@@ -1,0 +1,432 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+<title>BuildX GST - Profit and Loss Report</title>
+<!-- Tailwind CSS CDN with forms and container queries plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Custom Config -->
+<script data-purpose="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            }
+          },
+          fontSize: {
+            'xxs': '0.6875rem', /* 11px */
+            'tiny': '0.75rem',    /* 12px */
+            'compact': '0.8125rem' /* 13px */
+          }
+        }
+      }
+    };
+  </script>
+<!-- Custom Styles for Typography & Mobile Polish -->
+<style data-purpose="custom-layout">
+    body {
+      background-color: #F8FAFC;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .safe-top {
+      padding-top: env(safe-area-inset-top, 8px);
+    }
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 16px);
+    }
+    /* Hide scrollbar for neat horizontal chips if needed */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex justify-center bg-slate-100">
+<!-- Mobile Viewport Shell (Constraint: 390px baseline) -->
+<div class="w-full max-w-[430px] bg-[#F8FAFC] min-h-screen flex flex-col border-x border-slate-200/80 shadow-sm relative safe-top safe-bottom">
+<!-- BEGIN: MainHeader -->
+<header class="px-3.5 pt-3 pb-2.5 bg-white border-b border-slate-200/80 sticky top-0 z-30" data-purpose="app-header"><div class="flex items-start justify-between gap-2"><div class="flex items-start gap-2.5"><button aria-label="Go Back" class="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 active:scale-95 transition-all shrink-0 mt-0.5" type="button"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div><h1 class="text-[14px] font-bold text-slate-900 leading-tight">Profit And Loss</h1><div class="mt-1 flex items-center"><span class="text-[10px] font-bold text-sky-800 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded tracking-wide uppercase">TRANSACTION REPORT</span></div></div></div><div class="text-right shrink-0"><p class="text-[10px] font-medium text-slate-400 uppercase tracking-tight">BLUEBIRD ENTERPRISE</p><p class="text-[11px] font-bold text-slate-700">FY 2026-27</p></div></div><div class="mt-2.5 flex items-center justify-between gap-2"><div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200/90 rounded-lg px-2.5 py-1.5 text-[11px] flex-1 min-w-0"><svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="text-slate-500 font-normal truncate">Period:</span><span class="font-bold text-slate-800 truncate">This Month</span><span class="text-[10px] text-slate-400 ml-auto hidden sm:inline truncate">2026-11-01 to 2026-11-30</span></div><div class="flex items-center gap-1 shrink-0"><button aria-label="Download PDF" class="w-8 h-8 rounded-lg bg-white border border-slate-200/90 flex items-center justify-center text-rose-600 hover:bg-slate-50 active:scale-95 transition-all shadow-sm" title="Download PDF" type="button"><svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><button aria-label="Share via WhatsApp" class="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center active:scale-95 transition-all shadow-sm" title="Share via WhatsApp" type="button"><svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.885-9.888 9.885m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"></path></svg></button><button aria-label="Print Report" class="w-8 h-8 rounded-lg bg-white border border-slate-200/90 flex items-center justify-center text-slate-600 hover:bg-slate-50 active:scale-95 transition-all shadow-sm" title="Print Report" type="button"><svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><button aria-label="Export to Excel" class="w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center active:scale-95 transition-all shadow-sm" title="Export to Excel" type="button"><svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button></div></div></header>
+<!-- END: MainHeader -->
+<!-- Main Content Scroll Area -->
+<main class="p-3.5 space-y-3.5 flex-1">
+<!-- BEGIN: FinancialSummaryGrid -->
+<section class="pt-0.5 pb-1" data-purpose="filter-bar"><div class="flex items-center justify-between gap-2"><div class="flex-1 flex items-center gap-1.5 bg-white border border-slate-200/90 rounded-lg px-2.5 py-1.5 shadow-sm text-[11px]"><svg class="w-3.5 h-3.5 text-sky-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="font-bold text-slate-800 truncate">This Month</span><span class="text-slate-400 font-normal truncate">• Nov 01 - Nov 30</span></div><button class="flex items-center gap-1 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-slate-700 shadow-sm active:scale-95 transition-all" id="open-filter-btn" onclick="document.getElementById('filter-drawer').classList.toggle('hidden')" type="button"><svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span>Filters</span><span class="bg-sky-50 text-sky-800 border border-sky-200 text-[10px] px-1 py-0 rounded font-bold">1</span></button></div></section><section class="py-1" data-purpose="financial-outcome-summary"><div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm"><div class="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-200"><div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-600"></span><span class="text-[12px] font-bold tracking-wide text-slate-900 uppercase">FINANCIAL OUTCOME SUMMARY</span></div><span class="text-[11px] font-normal text-slate-500 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded-md">Live Statement</span></div><div class="grid grid-cols-4 gap-2 pt-0.5 text-[11px]"><div><div class="text-[11px] font-normal text-slate-500 truncate">Total Profit</div><div class="text-[13px] font-bold text-emerald-600 mt-0.5">₹188.10</div><span class="text-[9px] font-medium text-emerald-700 block truncate">Surplus ↗</span></div><div><div class="text-[11px] font-normal text-slate-500 truncate">Total Loss</div><div class="text-[13px] font-bold text-rose-600 mt-0.5">₹0.00</div><span class="text-[9px] font-medium text-rose-600 block truncate">Deficit ↘</span></div><div><div class="text-[11px] font-normal text-slate-500 truncate">Net Result</div><div class="text-[13px] font-bold text-sky-700 mt-0.5">₹188.10</div><span class="text-[9px] font-medium text-sky-700 block truncate">Profit</span></div><div><div class="text-[11px] font-normal text-slate-500 truncate">P/L Ratio</div><div class="text-[13px] font-bold text-slate-900 mt-0.5">56.8%</div><span class="text-[9px] font-medium text-slate-500 block truncate">Margin %</span></div></div></div></section>
+<!-- END: FinancialSummaryGrid -->
+<!-- BEGIN: CompactFiltersToolbar -->
+
+<!-- END: CompactFiltersToolbar -->
+<!-- BEGIN: DetailedLedgerCards -->
+<section class="space-y-3" data-purpose="statement-particulars-list">
+<!-- Section Header Label -->
+<div class="flex items-center justify-between px-0.5 pt-1">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-blue-600"></span>
+<h2 class="text-tiny font-bold text-slate-900 tracking-wide uppercase">Statement Particulars</h2>
+</div>
+<span class="text-xxs text-slate-500 font-medium">5 Accounting Groups</span>
+</div>
+<!-- SECTION 1: SALES -->
+<article class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden" data-purpose="particular-section-sales">
+<header class="px-3 py-2 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded-md bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-semibold">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</span>
+<div>
+<h3 class="text-tiny font-bold text-slate-900 uppercase tracking-tight">Sales</h3>
+</div>
+</div>
+<span class="text-[10px] font-semibold text-slate-500 bg-slate-200/70 px-1.5 py-0.5 rounded">SECTION 01</span>
+</header>
+<div class="p-3 divide-y divide-slate-100 text-tiny">
+<!-- Row: Sale (+) -->
+<div class="py-1.5 flex items-center justify-between">
+<span class="text-slate-600 flex items-center gap-1.5">
+<span class="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold flex items-center justify-center">+</span>
+                Sale
+              </span>
+<span class="font-semibold text-slate-900 text-compact">₹330.96</span>
+</div>
+<!-- Row: Credit Note (-) -->
+<div class="py-1.5 flex items-center justify-between">
+<span class="text-slate-600 flex items-center gap-1.5">
+<span class="w-4 h-4 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold flex items-center justify-center">-</span>
+                Credit Note / Sales Return
+              </span>
+<span class="font-medium text-slate-400 text-compact">₹0.00</span>
+</div>
+<!-- Row: Sale FA (+) -->
+<div class="py-1.5 flex items-center justify-between">
+<span class="text-slate-600 flex items-center gap-1.5">
+<span class="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold flex items-center justify-center">+</span>
+                Sale FA (Fixed Assets)
+              </span>
+<span class="font-medium text-slate-400 text-compact">₹0.00</span>
+</div>
+<!-- Subtotal Row -->
+<div class="pt-2 mt-1 flex items-center justify-between bg-sky-50/60 -mx-3 -mb-3 px-3 py-2 border-t border-sky-100">
+<span class="font-bold text-sky-950 text-tiny">Net Sales Turnover</span>
+<span class="font-extrabold text-sky-900 text-compact">₹330.96</span>
+</div>
+</div>
+</article>
+<!-- SECTION 2: PURCHASE -->
+<article class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden" data-purpose="particular-section-purchase">
+<header class="px-3 py-2 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded-md bg-amber-100 text-amber-800 flex items-center justify-center text-xs font-semibold">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</span>
+<div>
+<h3 class="text-tiny font-bold text-slate-900 uppercase tracking-tight">Purchase</h3>
+</div>
+</div>
+<span class="text-[10px] font-semibold text-slate-500 bg-slate-200/70 px-1.5 py-0.5 rounded">SECTION 02</span>
+</header>
+<div class="p-3 divide-y divide-slate-100 text-tiny">
+<!-- Row: Purchase (-) -->
+<div class="py-1.5 flex items-center justify-between">
+<span class="text-slate-600 flex items-center gap-1.5">
+<span class="w-4 h-4 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold flex items-center justify-center">-</span>
+                Purchase
+              </span>
+<span class="font-semibold text-slate-900 text-compact">₹142.86</span>
+</div>
+<!-- Row: Debit Note (+) -->
+<div class="py-1.5 flex items-center justify-between">
+<span class="text-slate-600 flex items-center gap-1.5">
+<span class="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold flex items-center justify-center">+</span>
+                Debit Note / Purchase Return
+              </span>
+<span class="font-medium text-slate-400 text-compact">₹0.00</span>
+</div>
+<!-- Row: Purchase FA (-) -->
+<div class="py-1.5 flex items-center justify-between">
+<span class="text-slate-600 flex items-center gap-1.5">
+<span class="w-4 h-4 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold flex items-center justify-center">-</span>
+                Purchase FA (Fixed Assets)
+              </span>
+<span class="font-medium text-slate-400 text-compact">₹0.00</span>
+</div>
+<!-- Subtotal Row -->
+<div class="pt-2 mt-1 flex items-center justify-between bg-slate-100/70 -mx-3 -mb-3 px-3 py-2 border-t border-slate-200">
+<span class="font-bold text-slate-800 text-tiny">Net Purchases</span>
+<span class="font-extrabold text-slate-900 text-compact">₹142.86</span>
+</div>
+</div>
+</article>
+<!-- SECTION 3: DIRECT EXPENSES -->
+<article class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden" data-purpose="particular-section-expenses">
+<header class="px-3 py-2 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded-md bg-purple-100 text-purple-700 flex items-center justify-center text-xs font-semibold">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</span>
+<div>
+<h3 class="text-tiny font-bold text-slate-900 uppercase tracking-tight">Direct Expenses</h3>
+</div>
+</div>
+<span class="text-[10px] font-semibold text-slate-500 bg-slate-200/70 px-1.5 py-0.5 rounded">SECTION 03</span>
+</header>
+<div class="p-3 divide-y divide-slate-100 text-tiny">
+<!-- Row: Other Direct Expenses (-) -->
+<div class="py-1.5 flex items-center justify-between">
+<span class="text-slate-600 flex items-center gap-1.5">
+<span class="w-4 h-4 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold flex items-center justify-center">-</span>
+                Other Direct Expenses
+              </span>
+<span class="font-medium text-slate-400 text-compact">₹0.00</span>
+</div>
+<!-- Row: Payment-In Discount (-) -->
+<div class="py-1.5 flex items-center justify-between">
+<span class="text-slate-600 flex items-center gap-1.5">
+<span class="w-4 h-4 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold flex items-center justify-center">-</span>
+                Payment-In Discount
+              </span>
+<span class="font-medium text-slate-400 text-compact">₹0.00</span>
+</div>
+<!-- Subtotal Row -->
+<div class="pt-2 mt-1 flex items-center justify-between bg-slate-50 -mx-3 -mb-3 px-3 py-2 border-t border-slate-200">
+<span class="font-bold text-slate-700 text-tiny">Total Direct Expenses</span>
+<span class="font-semibold text-slate-600 text-compact">₹0.00</span>
+</div>
+</div>
+</article>
+<!-- SECTION 4: TAX EFFECTS (GST) -->
+<article class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden" data-purpose="particular-section-tax">
+<header class="px-3 py-2 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded-md bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs font-semibold">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</span>
+<div>
+<h3 class="text-tiny font-bold text-slate-900 uppercase tracking-tight">Tax Effects (GST)</h3>
+</div>
+</div>
+<span class="text-[10px] font-semibold text-slate-500 bg-slate-200/70 px-1.5 py-0.5 rounded">SECTION 04</span>
+</header>
+<div class="p-3 divide-y divide-slate-100 text-tiny">
+<!-- Row: GST Payable (-) -->
+<div class="py-1.5 flex items-center justify-between">
+<span class="text-slate-600 flex items-center gap-1.5">
+<span class="w-4 h-4 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold flex items-center justify-center">-</span>
+                GST Payable (Output)
+              </span>
+<span class="font-semibold text-rose-600 text-compact">₹29.04</span>
+</div>
+<!-- Row: GST Receivable (+) -->
+<div class="py-1.5 flex items-center justify-between">
+<span class="text-slate-600 flex items-center gap-1.5">
+<span class="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold flex items-center justify-center">+</span>
+                GST Receivable (ITC Input)
+              </span>
+<span class="font-semibold text-emerald-600 text-compact">₹29.04</span>
+</div>
+<!-- Subtotal Row -->
+<div class="pt-2 mt-1 flex items-center justify-between bg-slate-50 -mx-3 -mb-3 px-3 py-2 border-t border-slate-200">
+<span class="font-bold text-slate-700 text-tiny">Net Tax Impact</span>
+<span class="font-semibold text-slate-600 text-compact">₹0.00</span>
+</div>
+</div>
+</article>
+<!-- SECTION 5: STOCK VALUATION -->
+<article class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden" data-purpose="particular-section-stock">
+<header class="px-3 py-2 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-semibold">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</span>
+<div>
+<h3 class="text-tiny font-bold text-slate-900 uppercase tracking-tight">Stock Valuation</h3>
+</div>
+</div>
+<span class="text-[10px] font-semibold text-slate-500 bg-slate-200/70 px-1.5 py-0.5 rounded">SECTION 05</span>
+</header>
+<div class="p-3 divide-y divide-slate-100 text-tiny">
+<!-- Row: Opening Stock (-) -->
+<div class="py-1.5 flex items-center justify-between">
+<span class="text-slate-600 flex items-center gap-1.5">
+<span class="w-4 h-4 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold flex items-center justify-center">-</span>
+                Opening Stock
+              </span>
+<span class="font-medium text-slate-400 text-compact">₹0.00</span>
+</div>
+<!-- Row: Closing Stock (+) -->
+<div class="py-1.5 flex items-center justify-between">
+<span class="text-slate-600 flex items-center gap-1.5">
+<span class="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold flex items-center justify-center">+</span>
+                Closing Stock
+              </span>
+<span class="font-medium text-slate-400 text-compact">₹0.00</span>
+</div>
+<!-- Row: Opening Stock FA (-) -->
+<div class="py-1.5 flex items-center justify-between">
+<span class="text-slate-600 flex items-center gap-1.5">
+<span class="w-4 h-4 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold flex items-center justify-center">-</span>
+                Opening Stock FA
+              </span>
+<span class="font-medium text-slate-400 text-compact">₹0.00</span>
+</div>
+<!-- Row: Closing Stock FA (+) -->
+<div class="py-1.5 flex items-center justify-between">
+<span class="text-slate-600 flex items-center gap-1.5">
+<span class="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold flex items-center justify-center">+</span>
+                Closing Stock FA
+              </span>
+<span class="font-medium text-slate-400 text-compact">₹0.00</span>
+</div>
+<!-- Subtotal Row -->
+<div class="pt-2 mt-1 flex items-center justify-between bg-slate-50 -mx-3 -mb-3 px-3 py-2 border-t border-slate-200">
+<span class="font-bold text-slate-700 text-tiny">Net Stock Adjustment</span>
+<span class="font-semibold text-slate-600 text-compact">₹0.00</span>
+</div>
+</div>
+</article>
+</section>
+<!-- END: DetailedLedgerCards -->
+<!-- BEGIN: FinalProfitCards -->
+<section class="space-y-2.5 pt-1" data-purpose="final-totals-card">
+<!-- GROSS PROFIT CARD -->
+<div class="bg-emerald-50 border-2 border-emerald-300 rounded-xl p-3 shadow-xs">
+<div class="flex items-center justify-between">
+<div>
+<span class="text-xxs font-bold text-emerald-700 uppercase tracking-wider">Operational Trading Surplus</span>
+<h3 class="text-tiny font-bold text-emerald-950 uppercase">GROSS PROFIT</h3>
+</div>
+<div class="text-right">
+<span class="text-base font-black text-emerald-700 tracking-tight">₹188.10</span>
+<span class="block text-[10px] text-emerald-800 font-semibold">Margin: 56.8%</span>
+</div>
+</div>
+</div>
+<!-- NET PROFIT CARD -->
+<div class="bg-sky-50 border-2 border-sky-300 rounded-xl p-3 shadow-xs">
+<div class="flex items-center justify-between">
+<div>
+<span class="text-xxs font-bold text-sky-700 uppercase tracking-wider">Statutory Audit Outcome</span>
+<h3 class="text-tiny font-bold text-sky-950 uppercase">NET PROFIT (SURPLUS)</h3>
+</div>
+<div class="text-right">
+<span class="text-base font-black text-sky-700 tracking-tight">₹188.10</span>
+<span class="block text-[10px] text-sky-800 font-semibold">Transferred to Capital</span>
+</div>
+</div>
+</div>
+</section>
+<!-- END: FinalProfitCards -->
+</main>
+<!-- BEGIN: FilterDrawerModal -->
+<div class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex flex-col justify-end hidden transition-opacity" data-purpose="filter-modal" id="filter-drawer">
+<div class="bg-white rounded-t-2xl p-4 shadow-2xl max-w-[430px] w-full mx-auto space-y-4 border-t border-slate-200">
+<!-- Drawer Header -->
+<div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<h3 class="text-compact font-bold text-slate-900">Filter Statement</h3>
+</div>
+<button class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200" id="close-filter-btn" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+<!-- Filter Options -->
+<div class="space-y-3 text-tiny">
+<!-- Preset Period -->
+<div>
+<label class="block text-xxs font-bold text-slate-500 uppercase mb-1">Accounting Period</label>
+<select class="w-full text-tiny rounded-lg border-slate-300 py-2 focus:ring-sky-500 focus:border-sky-500 text-slate-700 font-medium">
+<option selected="">This Month (Nov 2026)</option>
+<option>Previous Month (Oct 2026)</option>
+<option>Current Quarter (Q3 FY 26-27)</option>
+<option>Entire FY 2026-27</option>
+<option>Custom Date Range</option>
+</select>
+</div>
+<!-- Accountant / Branch Filter -->
+<div>
+<label class="block text-xxs font-bold text-slate-500 uppercase mb-1">Company / Branch</label>
+<select class="w-full text-tiny rounded-lg border-slate-300 py-2 focus:ring-sky-500 focus:border-sky-500 text-slate-700 font-medium">
+<option selected="">BLUEBIRD ENTERPRISE (Primary)</option>
+<option>All Consolidated Entities</option>
+</select>
+</div>
+<!-- Accounting Standard Mode -->
+<div>
+<label class="block text-xxs font-bold text-slate-500 uppercase mb-1">Valuation Method</label>
+<div class="grid grid-cols-2 gap-2">
+<button class="py-1.5 px-3 rounded-lg border border-sky-600 bg-sky-50 text-sky-700 font-semibold text-center text-tiny" type="button">Accrual Basis</button>
+<button class="py-1.5 px-3 rounded-lg border border-slate-200 bg-white text-slate-600 font-medium text-center text-tiny" type="button">Cash Basis</button>
+</div>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="pt-2 flex items-center gap-2">
+<button class="w-1/3 py-2.5 rounded-lg border border-slate-300 text-slate-700 font-semibold text-tiny hover:bg-slate-50" id="reset-filter-btn" type="button">Reset</button>
+<button class="w-2/3 py-2.5 rounded-lg bg-blue-600 text-white font-bold text-tiny hover:bg-blue-700 shadow-sm" id="apply-filter-btn" type="button">Apply Filters</button>
+</div>
+</div>
+</div>
+<!-- END: FilterDrawerModal -->
+</div>
+<!-- JavaScript for Interactive Drawer -->
+<script data-purpose="drawer-interactivity">
+    const filterDrawer = document.getElementById('filter-drawer');
+    const openBtn = document.getElementById('open-filter-btn');
+    const closeBtn = document.getElementById('close-filter-btn');
+    const applyBtn = document.getElementById('apply-filter-btn');
+    const resetBtn = document.getElementById('reset-filter-btn');
+
+    function toggleDrawer(show) {
+      if (show) {
+        filterDrawer.classList.remove('hidden');
+      } else {
+        filterDrawer.classList.add('hidden');
+      }
+    }
+
+    if (openBtn) openBtn.addEventListener('click', () => toggleDrawer(true));
+    if (closeBtn) closeBtn.addEventListener('click', () => toggleDrawer(false));
+    if (applyBtn) applyBtn.addEventListener('click', () => toggleDrawer(false));
+    if (resetBtn) resetBtn.addEventListener('click', () => toggleDrawer(false));
+
+    // Close when tapping backdrop
+    if (filterDrawer) {
+      filterDrawer.addEventListener('click', (e) => {
+        if (e.target === filterDrawer) {
+          toggleDrawer(false);
+        }
+      });
+    }
+  </script>
+
+
+
+
+</body></html>

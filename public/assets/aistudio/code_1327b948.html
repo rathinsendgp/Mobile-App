@@ -1,0 +1,910 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BUILDxGST - Party Settings Mobile</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#1e62d4',
+              600: '#0052cc',
+              700: '#0c4a6e',
+              900: '#0f172a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom compact scrollbar */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .toggle-checkbox:checked {
+      transform: translateX(100%);
+      background-color: #ffffff;
+    }
+    .toggle-checkbox:checked + .toggle-label {
+      background-color: #0052cc;
+    }
+    .toggle-checkbox {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .toggle-label {
+      transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+</head>
+<body class="bg-[#f4f7fb] text-slate-800 antialiased min-h-screen pb-24 selection:bg-blue-100">
+
+  <!-- TOP APP BAR / HEADER -->
+  <header class="sticky top-0 z-40 bg-white border-b border-slate-200 px-3 py-2.5 shadow-sm">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center space-x-2.5">
+        <button class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-100 active:scale-95 transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+          </svg>
+        </button>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-[15px] font-bold text-slate-900 tracking-tight leading-none">Party Settings</h1>
+            <span class="px-1.5 py-0.5 text-[9px] font-bold bg-blue-50 text-blue-700 rounded border border-blue-200 uppercase">Master</span>
+          </div>
+          <p class="text-[11px] text-slate-500 font-medium mt-0.5">Customer &amp; Vendor governance &amp; custom schema</p>
+        </div>
+      </div>
+      <!-- Firm Pill Badge -->
+      <div class="flex items-center bg-slate-100 border border-slate-200/80 rounded-full px-2.5 py-1 text-[11px] font-semibold text-slate-700 gap-1.5 shadow-xs">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span class="truncate max-w-[90px]">BLUEBIRD ENT.</span>
+        <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+        </svg>
+      </div>
+    </div>
+
+    <!-- QUICK STATS BAR / TOTAL COUNT -->
+    <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+      <div class="flex items-center gap-2">
+        <span class="text-slate-500">Total Party Directory:</span>
+        <span class="font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-100 text-[11px]">1,482 Counterparties</span>
+      </div>
+      <div class="flex items-center gap-2 text-slate-500">
+        <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 1,290 Active</span>
+        <span class="text-slate-300">•</span>
+        
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN SCROLLABLE CONTENT -->
+  <main class="max-w-md mx-auto px-3 py-3 space-y-3">
+
+    <!-- 1. MASTER PROFILING & OPERATIONAL GUARDRAILS -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <!-- Section Header -->
+      <div class="px-3.5 py-2.5 bg-gradient-to-r from-slate-50 to-blue-50/30 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-md bg-blue-600 text-white flex items-center justify-center font-bold text-[11px] shadow-xs">
+            1
+          </div>
+          <div>
+            <h2 class="text-xs font-bold text-slate-900 tracking-wide uppercase">Master Profiling &amp; Operational Guardrails</h2>
+            <p class="text-[10px] text-slate-500">Grouping, dispatch address, credit freezes &amp; reminder intervals</p>
+          </div>
+        </div>
+        <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">Active</span>
+      </div>
+
+      <div class="p-3 space-y-3">
+        <!-- Setting 1: Party Grouping & Classification Hierarchy -->
+        <div class="p-2.5 rounded-lg border border-slate-200/90 bg-slate-50/50 hover:bg-white transition-all">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex-1">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="partyGrouping" checked="" onchange="markUnsaved()" class="w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500 transition-all cursor-pointer">
+                <span class="text-xs font-bold text-slate-800">Party Grouping &amp; Classification Hierarchy</span>
+              </label>
+              
+            </div>
+            
+          </div>
+
+          <!-- Micro group preview tags -->
+          
+        </div>
+
+        <!-- Setting 2: Consignee Shipping Address Dispatch Management -->
+        <div class="p-2.5 rounded-lg border border-slate-200/90 bg-slate-50/50 hover:bg-white transition-all space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex-1">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="consigneeDispatch" checked="" onchange="markUnsaved()" class="w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500 transition-all cursor-pointer">
+                <span class="text-xs font-bold text-slate-800">Consignee Shipping Address Dispatch Management</span>
+              </label>
+              <p class="text-[11px] text-slate-500 ml-6 mt-0.5 leading-snug">
+                Maintain multiple physical delivery godowns &amp; branch sites separate from Party Registered GSTIN Address.
+              </p>
+            </div>
+          </div>
+
+          <!-- Sub-option: Auto-include in Tax Invoice Header -->
+          <div class="ml-6 p-2 rounded bg-white border border-slate-200 flex items-center justify-between">
+            <label class="flex items-center gap-2 cursor-pointer flex-1">
+              <input type="checkbox" id="autoIncludeShipping" checked="" onchange="markUnsaved()" class="w-3.5 h-3.5 rounded text-blue-600 border-slate-300 focus:ring-blue-500 transition-all cursor-pointer">
+              <span class="text-[11px] font-semibold text-slate-700">Auto-include Shipping Details in Tax Invoice Header</span>
+            </label>
+            <span class="text-[9px] text-slate-400 bg-slate-50 px-1 rounded border border-slate-200 font-mono">Rule 46</span>
+          </div>
+        </div>
+
+        <!-- Setting 3: Counterparty Credit Status & Freeze Controls -->
+        <div class="p-2.5 rounded-lg border border-slate-200/90 bg-slate-50/50 hover:bg-white transition-all">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex-1">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="creditFreeze" checked="" onchange="markUnsaved()" class="w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500 transition-all cursor-pointer">
+                <span class="text-xs font-bold text-slate-800">Counterparty Credit Status &amp; Freeze Controls</span>
+              </label>
+              <p class="text-[11px] text-slate-500 ml-6 mt-0.5 leading-snug">
+                Preserve credit limit caps and overdue grace period control. Disallows new billing when limit breached.
+              </p>
+            </div>
+            <span class="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">Enforced</span>
+          </div>
+
+          <!-- Credit Controls Snapshot -->
+          <div class="ml-6 mt-2 grid grid-cols-2 gap-2 text-[11px]">
+            <div class="bg-white p-1.5 rounded border border-slate-200">
+              <span class="text-slate-400 block text-[9px] uppercase font-bold">Hard Stop on Limit</span>
+              <span class="font-semibold text-slate-700 flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Enabled
+              </span>
+            </div>
+            <div class="bg-white p-1.5 rounded border border-slate-200">
+              <span class="text-slate-400 block text-[9px] uppercase font-bold">Grace Period</span>
+              <span class="font-semibold text-slate-700">7 Days Past Due</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Setting 4: Payment Reminders & Aging Notification Triggers -->
+        <div class="p-2.5 rounded-lg border border-slate-200/90 bg-slate-50/50 hover:bg-white transition-all space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex-1">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="paymentReminders" checked="" onchange="markUnsaved()" class="w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500 transition-all cursor-pointer">
+                <span class="text-xs font-bold text-slate-800">Payment Reminders &amp; Aging Notification Triggers</span>
+              </label>
+              <p class="text-[11px] text-slate-500 ml-6 mt-0.5 leading-snug">
+                Automatically generate WhatsApp &amp; SMS payment alert notifications based on invoice due dates.
+              </p>
+            </div>
+          </div>
+
+          <!-- Interactive Inputs row -->
+          <div class="ml-6 flex items-center justify-between gap-2 pt-1 border-t border-slate-200/60">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-medium text-slate-600">Remind when overdue past:</span>
+              <div class="relative w-16">
+                <input type="number" id="overdueDays" value="15" min="1" max="90" onchange="markUnsaved()" class="w-full text-center text-xs font-bold py-1 px-1.5 bg-white border border-slate-300 rounded focus:ring-1 focus:ring-blue-500 text-slate-800">
+              </div>
+              <span class="text-[11px] text-slate-500 font-medium">Days</span>
+            </div>
+
+            <!-- Edit Reminder Template Action -->
+            <button onclick="openModal('templateModal')" class="text-[11px] text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1 px-2 py-1 bg-blue-50 border border-blue-200/60 rounded hover:bg-blue-100 transition-all active:scale-95">
+              <svg class="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+              </svg>
+              <span>Edit Template</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. LOYALTY POINTS & REWARDS ENGINE -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <!-- Section Header -->
+      <div class="px-3.5 py-2.5 bg-gradient-to-r from-slate-50 to-amber-50/40 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-md bg-amber-500 text-white flex items-center justify-center font-bold text-[11px] shadow-xs">
+            2
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h2 class="text-xs font-bold text-slate-900 tracking-wide uppercase">Loyalty Points &amp; Rewards Engine</h2>
+              <span class="px-1.5 py-0.2 text-[9px] font-bold bg-amber-100 text-amber-800 rounded">Retention</span>
+            </div>
+            <p class="text-[10px] text-slate-500">Tier rules, redemption caps, earning basis and ledger simulation</p>
+          </div>
+        </div>
+
+        <!-- Master Toggle -->
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input type="checkbox" id="loyaltyToggle" checked="" onchange="toggleLoyaltyEngine(this.checked); markUnsaved()" class="sr-only peer">
+          <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+        </label>
+      </div>
+
+      <div id="loyaltyContent" class="p-3 space-y-3 transition-opacity duration-200">
+        <!-- Configuration Grid -->
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <!-- Earning Rate -->
+          <div class="p-2 rounded-lg border border-slate-200 bg-slate-50/60">
+            <span class="text-slate-500 font-medium block text-[10px]">Earning Rate</span>
+            <div class="flex items-baseline gap-1 mt-1">
+              <span class="font-extrabold text-blue-700 text-sm">1 Point</span>
+              <span class="text-slate-500 text-[10px]">per</span>
+            </div>
+            <div class="mt-1 flex items-center gap-1">
+              <span class="text-slate-400 font-semibold">₹</span>
+              <input type="number" id="earningSpend" value="100" min="10" step="10" oninput="updateSimulation(); markUnsaved()" class="w-full bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs font-bold text-slate-800 focus:ring-1 focus:ring-blue-500">
+            </div>
+            <span class="text-[9px] text-slate-400 mt-1 block">Spent on eligible orders</span>
+          </div>
+
+          <!-- Point Redemption Value -->
+          <div class="p-2 rounded-lg border border-slate-200 bg-slate-50/60">
+            <span class="text-slate-500 font-medium block text-[10px]">Point Cash Value</span>
+            <div class="flex items-baseline gap-1 mt-1">
+              <span class="font-extrabold text-emerald-700 text-sm">1 Point =</span>
+            </div>
+            <div class="mt-1 flex items-center gap-1">
+              <span class="text-slate-400 font-semibold">₹</span>
+              <input type="number" id="pointValue" value="1.00" min="0.10" step="0.25" oninput="updateSimulation(); markUnsaved()" class="w-full bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs font-bold text-slate-800 focus:ring-1 focus:ring-blue-500">
+            </div>
+            <span class="text-[9px] text-slate-400 mt-1 block">Direct bill deduction</span>
+          </div>
+
+          <!-- Minimum Bill Threshold -->
+          <div class="p-2 rounded-lg border border-slate-200 bg-slate-50/60">
+            <span class="text-slate-500 font-medium block text-[10px]">Min. Bill Threshold</span>
+            <div class="mt-1.5 flex items-center gap-1">
+              <span class="text-slate-400 font-semibold text-xs">₹</span>
+              <input type="number" id="minBill" value="500" min="0" step="50" oninput="updateSimulation(); markUnsaved()" class="w-full bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs font-bold text-slate-800 focus:ring-1 focus:ring-blue-500">
+            </div>
+            <span class="text-[9px] text-slate-400 mt-1 block">To qualify for earning</span>
+          </div>
+
+          <!-- Max Redemption Cap % -->
+          <div class="p-2 rounded-lg border border-slate-200 bg-slate-50/60">
+            <span class="text-slate-500 font-medium block text-[10px]">Max Redemption Cap</span>
+            <div class="mt-1.5 flex items-center gap-1">
+              <input type="number" id="maxRedemptionCap" value="25" min="1" max="100" oninput="updateSimulation(); markUnsaved()" class="w-full bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs font-bold text-slate-800 focus:ring-1 focus:ring-blue-500">
+              <span class="text-slate-600 font-bold text-xs">%</span>
+            </div>
+            <span class="text-[9px] text-slate-400 mt-1 block">Of invoice total max</span>
+          </div>
+        </div>
+
+        <!-- Calculation Basis Selection -->
+        <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50/40">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-bold text-slate-800">Calculation Basis:</span>
+            <span class="text-[9px] text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.2 rounded font-medium">Statutory Compliance</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-blue-500 bg-blue-50/70 cursor-pointer text-[11px] font-medium text-slate-800 transition-all basis-option" id="basisGrandTotalWrapper">
+              <input type="radio" name="calcBasis" value="grandTotal" checked="" onchange="handleBasisChange('grandTotal')" class="text-blue-600 focus:ring-blue-500 cursor-pointer">
+              <span>Grand Total</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer text-[11px] font-medium text-slate-600 transition-all basis-option" id="basisTaxableWrapper">
+              <input type="radio" name="calcBasis" value="taxableSubtotal" onchange="handleBasisChange('taxableSubtotal')" class="text-blue-600 focus:ring-blue-500 cursor-pointer">
+              <span>Taxable Subtotal</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Reward Simulation Matrix Card -->
+        <div class="p-2.5 rounded-lg border border-blue-200 bg-gradient-to-br from-blue-50/80 via-white to-indigo-50/50 shadow-2xs">
+          <div class="flex items-center justify-between mb-1.5">
+            <div class="flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+              </svg>
+              <span class="text-[11px] font-bold text-slate-900 uppercase tracking-tight">Reward Simulation Matrix</span>
+            </div>
+            <span class="text-[9px] font-semibold text-blue-700 bg-white px-1.5 py-0.5 rounded border border-blue-200">Live Model</span>
+          </div>
+
+          <!-- Simulation inputs and dynamic outputs -->
+          <div class="space-y-1.5 text-[11px]">
+            <div class="flex items-center justify-between bg-white/90 p-1.5 rounded border border-slate-200/80">
+              <span class="text-slate-500">Sample Invoice Spend:</span>
+              <div class="flex items-center gap-1">
+                <span class="font-bold text-slate-500">₹</span>
+                <input type="number" id="simSpend" value="5000" step="500" oninput="updateSimulation()" class="w-20 text-right bg-slate-50 border border-slate-300 rounded px-1.5 py-0.5 text-xs font-bold text-slate-900 focus:ring-1 focus:ring-blue-500">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5 pt-1">
+              <div class="bg-white/90 p-2 rounded border border-slate-200">
+                <span class="text-[10px] text-slate-500 block">Points Earned:</span>
+                <span id="simEarnedPoints" class="text-sm font-extrabold text-blue-700">50 Points</span>
+                <span id="simEarnedValue" class="text-[10px] text-slate-400 block mt-0.5">Worth ₹50.00 store credit</span>
+              </div>
+              <div class="bg-white/90 p-2 rounded border border-slate-200">
+                <span class="text-[10px] text-slate-500 block">Max Redeem Allowed:</span>
+                <span id="simMaxRedeem" class="text-sm font-extrabold text-emerald-700">₹1250.00</span>
+                <span id="simRedeemCapText" class="text-[10px] text-slate-400 block mt-0.5">Cap: 25% of ₹5,000</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prominent Button: Open Loyalty Points Dashboard & Ledger -->
+        <button onclick="openLoyaltyLedgerToast()" class="w-full py-2.5 px-3 rounded-lg bg-gradient-to-r from-blue-700 to-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm hover:from-blue-800 hover:to-indigo-800 active:scale-[0.99] transition-all">
+          <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <span>Open Loyalty Points Dashboard &amp; Ledger</span>
+          <svg class="w-3.5 h-3.5 text-blue-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. CUSTOM MASTER SCHEMA & INVOICE PRINTING FIELDS -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <!-- Section Header -->
+      <div class="px-3.5 py-2.5 bg-gradient-to-r from-slate-50 to-indigo-50/40 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-md bg-indigo-600 text-white flex items-center justify-center font-bold text-[11px] shadow-xs">
+            3
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h2 class="text-xs font-bold text-slate-900 tracking-wide uppercase">Custom Master Schema &amp; Invoice Printing Fields</h2>
+              <span id="schemaStatusBadge" class="px-1.5 py-0.2 text-[9px] font-bold bg-emerald-100 text-emerald-800 rounded">Active</span>
+            </div>
+            <p class="text-[10px] text-slate-500">Party attribute extensions &amp; statutory invoice print mapping</p>
+          </div>
+        </div>
+
+        <!-- Master Schema Toggle -->
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input type="checkbox" id="schemaMasterToggle" checked="" onchange="toggleMasterSchema(this.checked); markUnsaved()" class="sr-only peer">
+          <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+        </label>
+      </div>
+
+      <div id="schemaContainer" class="p-3 space-y-2.5">
+        <!-- Schema Controls bar -->
+        <div class="flex items-center justify-between">
+          <div class="text-[11px] text-slate-600">
+            Configured Fields: <span id="customFieldCount" class="font-bold text-slate-900">4 Defined</span>
+          </div>
+          <!-- Add Custom Field Action -->
+          <button onclick="openModal('addFieldModal')" class="text-[11px] text-white bg-blue-600 hover:bg-blue-700 font-semibold px-2.5 py-1 rounded-md flex items-center gap-1 shadow-xs transition-all active:scale-95">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+            </svg>
+            <span>Add Custom Field</span>
+          </button>
+        </div>
+
+        <!-- Individual Custom Fields List -->
+        <div id="customFieldsList" class="space-y-2">
+
+          <!-- FIELD 01: TEXT - PAN / Reference Number -->
+          <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50/60 hover:bg-white transition-all space-y-2" id="field-card-1">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[9px] font-mono font-bold bg-slate-200 text-slate-700 px-1 py-0.5 rounded">#01</span>
+                <span class="text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.2 rounded uppercase">TEXT</span>
+                <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">Active</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="text-[11px] font-medium text-slate-600 flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" checked="" onchange="markUnsaved()" class="w-3.5 h-3.5 rounded text-blue-600 border-slate-300">
+                  <span>Enabled</span>
+                </label>
+                <button onclick="deleteField('field-card-1')" class="text-slate-400 hover:text-rose-600 p-0.5" title="Remove Field">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Field Name Edit & Options -->
+            <div class="grid grid-cols-1 gap-1.5">
+              <div class="flex items-center gap-2">
+                <label class="text-[10px] text-slate-500 w-16">Field Name:</label>
+                <input type="text" value="PAN / Reference Number" oninput="markUnsaved()" class="flex-1 bg-white border border-slate-300 rounded px-2 py-1 text-xs font-semibold text-slate-800 focus:ring-1 focus:ring-blue-500">
+              </div>
+            </div>
+
+            <!-- Print on Tax Invoice Option -->
+            <div class="pt-1.5 border-t border-slate-200 flex items-center justify-between text-[11px]">
+              <label class="flex items-center gap-1.5 cursor-pointer text-slate-700">
+                <input type="checkbox" checked="" onchange="markUnsaved()" class="w-3.5 h-3.5 rounded text-blue-600 border-slate-300">
+                <span>Print on Tax Invoice</span>
+              </label>
+              <span class="text-[9px] text-slate-400">Position: Party Header</span>
+            </div>
+          </div>
+
+          <!-- FIELD 02: TAG - Zone / Territory Tag -->
+          <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50/60 hover:bg-white transition-all space-y-2" id="field-card-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[9px] font-mono font-bold bg-slate-200 text-slate-700 px-1 py-0.5 rounded">#02</span>
+                <span class="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-1.5 py-0.2 rounded uppercase">TAG</span>
+                <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">Active</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="text-[11px] font-medium text-slate-600 flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" checked="" onchange="markUnsaved()" class="w-3.5 h-3.5 rounded text-blue-600 border-slate-300">
+                  <span>Enabled</span>
+                </label>
+                <button onclick="deleteField('field-card-2')" class="text-slate-400 hover:text-rose-600 p-0.5" title="Remove Field">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-1.5">
+              <div class="flex items-center gap-2">
+                <label class="text-[10px] text-slate-500 w-16">Field Name:</label>
+                <input type="text" value="Zone / Territory Tag" oninput="markUnsaved()" class="flex-1 bg-white border border-slate-300 rounded px-2 py-1 text-xs font-semibold text-slate-800 focus:ring-1 focus:ring-blue-500">
+              </div>
+            </div>
+
+            <div class="pt-1.5 border-t border-slate-200 flex items-center justify-between text-[11px]">
+              <label class="flex items-center gap-1.5 cursor-pointer text-slate-700">
+                <input type="checkbox" onchange="markUnsaved()" class="w-3.5 h-3.5 rounded text-blue-600 border-slate-300">
+                <span>Print on Tax Invoice</span>
+              </label>
+              <span class="text-[9px] text-slate-400">Position: Internal Ledger</span>
+            </div>
+          </div>
+
+          <!-- FIELD 03: NUMBER - Payment Terms / Credit Window -->
+          <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50/60 hover:bg-white transition-all space-y-2" id="field-card-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[9px] font-mono font-bold bg-slate-200 text-slate-700 px-1 py-0.5 rounded">#03</span>
+                <span class="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded uppercase">NUMBER</span>
+                <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">Active</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="text-[11px] font-medium text-slate-600 flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" checked="" onchange="markUnsaved()" class="w-3.5 h-3.5 rounded text-blue-600 border-slate-300">
+                  <span>Enabled</span>
+                </label>
+                <button onclick="deleteField('field-card-3')" class="text-slate-400 hover:text-rose-600 p-0.5" title="Remove Field">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-1.5">
+              <div class="flex items-center gap-2">
+                <label class="text-[10px] text-slate-500 w-16">Field Name:</label>
+                <input type="text" value="Payment Terms / Credit Window (Days)" oninput="markUnsaved()" class="flex-1 bg-white border border-slate-300 rounded px-2 py-1 text-xs font-semibold text-slate-800 focus:ring-1 focus:ring-blue-500">
+              </div>
+            </div>
+
+            <div class="pt-1.5 border-t border-slate-200 flex items-center justify-between text-[11px]">
+              <label class="flex items-center gap-1.5 cursor-pointer text-slate-700">
+                <input type="checkbox" checked="" onchange="markUnsaved()" class="w-3.5 h-3.5 rounded text-blue-600 border-slate-300">
+                <span>Print on Tax Invoice</span>
+              </label>
+              <span class="text-[9px] text-slate-400">Position: Footer Terms</span>
+            </div>
+          </div>
+
+          <!-- FIELD 04: DATE PICKER - Licence / Reg Date -->
+          <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50/60 hover:bg-white transition-all space-y-2" id="field-card-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[9px] font-mono font-bold bg-slate-200 text-slate-700 px-1 py-0.5 rounded">#04</span>
+                <span class="text-[10px] font-bold text-teal-700 bg-teal-50 border border-teal-200 px-1.5 py-0.2 rounded uppercase">DATE PICKER</span>
+                <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">Active</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="text-[11px] font-medium text-slate-600 flex items-center gap-1 cursor-pointer">
+                  <input type="checkbox" checked="" onchange="markUnsaved()" class="w-3.5 h-3.5 rounded text-blue-600 border-slate-300">
+                  <span>Enabled</span>
+                </label>
+                <button onclick="deleteField('field-card-4')" class="text-slate-400 hover:text-rose-600 p-0.5" title="Remove Field">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-1.5">
+              <div class="flex items-center gap-2">
+                <label class="text-[10px] text-slate-500 w-16">Field Name:</label>
+                <input type="text" value="Licence / Reg Date" oninput="markUnsaved()" class="flex-1 bg-white border border-slate-300 rounded px-2 py-1 text-xs font-semibold text-slate-800 focus:ring-1 focus:ring-blue-500">
+              </div>
+            </div>
+
+            <div class="pt-1.5 border-t border-slate-200 flex items-center justify-between text-[11px]">
+              <label class="flex items-center gap-1.5 cursor-pointer text-slate-700">
+                <input type="checkbox" onchange="markUnsaved()" class="w-3.5 h-3.5 rounded text-blue-600 border-slate-300">
+                <span>Print on Tax Invoice</span>
+              </label>
+              <span class="text-[9px] text-slate-400">Position: Compliance Box</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- INFORMATIVE STATUTORY FOOTNOTE -->
+    <div class="py-1 px-2 text-center">
+      <p class="text-[10px] text-slate-400 flex items-center justify-center gap-1">
+        <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+        </svg>
+        <span>Changes sync instantly across all POS billing counters &amp; tax invoices.</span>
+      </p>
+    </div>
+
+  </main>
+
+  <!-- STICKY BOTTOM SAVE ACTION BAR -->
+  <footer class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2 shadow-lg max-w-md mx-auto">
+    <div class="flex items-center justify-between">
+      <!-- Unsaved Changes indicator -->
+      <div class="flex items-center gap-1.5">
+        <span id="unsavedDot" class="w-2 h-2 rounded-full bg-slate-300 transition-colors"></span>
+        <div>
+          <span id="unsavedText" class="text-[11px] font-medium text-slate-500 block leading-none">All changes saved</span>
+          <span class="text-[9px] text-slate-400">Auto-sync enabled</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2">
+        <button onclick="handleCancel()" class="px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-all active:scale-95">
+          Cancel
+        </button>
+        <button onclick="handleSave()" class="px-4 py-1.5 text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 rounded-lg shadow-sm flex items-center gap-1.5 transition-all active:scale-95">
+          <svg class="w-3.5 h-3.5 text-blue-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+          </svg>
+          <span>Save Changes</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL: ADD CUSTOM FIELD -->
+  <div id="addFieldModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-xl shadow-xl border border-slate-200 overflow-hidden transform transition-all animate-in fade-in zoom-in-95">
+      <div class="px-4 py-3 bg-gradient-to-r from-slate-50 to-blue-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-xs font-bold text-slate-900 uppercase">Add New Custom Master Field</h3>
+        <button onclick="closeModal('addFieldModal')" class="text-slate-400 hover:text-slate-600">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div>
+          <label class="text-[11px] font-semibold text-slate-700 block mb-1">Field Label / Name</label>
+          <input type="text" id="newFieldName" placeholder="e.g. FSSAI No, Route Code, Vendor Code" class="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-800 focus:bg-white focus:ring-1 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label class="text-[11px] font-semibold text-slate-700 block mb-1">Supported Field Type</label>
+          <select id="newFieldType" class="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-800 font-medium focus:bg-white focus:ring-1 focus:ring-blue-500">
+            <option value="TEXT">TEXT (Single Line / Alphanumeric)</option>
+            <option value="TAG">TAG (Category / Dropdown Selection)</option>
+            <option value="NUMBER">NUMBER (Numeric Metric / Counter)</option>
+            <option value="DATE PICKER">DATE PICKER (Calendar Date)</option>
+          </select>
+        </div>
+
+        <div class="space-y-2 pt-1 border-t border-slate-100">
+          <label class="flex items-center gap-2 cursor-pointer text-[11px] text-slate-700">
+            <input type="checkbox" id="newFieldPrint" checked="" class="w-3.5 h-3.5 rounded text-blue-600 border-slate-300">
+            <span class="font-medium">Print on Tax Invoice Header</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer text-[11px] text-slate-700">
+            <input type="checkbox" id="newFieldMandatory" class="w-3.5 h-3.5 rounded text-blue-600 border-slate-300">
+            <span class="font-medium">Make Field Mandatory during Party Entry</span>
+          </label>
+        </div>
+
+        <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button onclick="closeModal('addFieldModal')" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-md">Cancel</button>
+          <button onclick="addNewCustomField()" class="px-4 py-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-md shadow-xs">Add Field</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT REMINDER TEMPLATE -->
+  <div id="templateModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-xl shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-4 py-3 bg-gradient-to-r from-slate-50 to-blue-50 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-xs font-bold text-slate-900 uppercase">Payment Reminder Template</h3>
+          <p class="text-[10px] text-slate-500">WhatsApp &amp; SMS Overdue Alert</p>
+        </div>
+        <button onclick="closeModal('templateModal')" class="text-slate-400 hover:text-slate-600">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="p-4 space-y-2.5">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-[11px] font-semibold text-slate-700">Message Draft</label>
+            <span class="text-[9px] text-blue-600 bg-blue-50 px-1 rounded">Dynamic Tags</span>
+          </div>
+          <textarea rows="4" class="w-full bg-slate-50 border border-slate-300 rounded p-2 text-xs text-slate-800 leading-relaxed focus:bg-white focus:ring-1 focus:ring-blue-500">Dear {Party_Name}, your payment of {Total_Due} towards Invoice #{Invoice_No} is overdue by {Overdue_Days} days. Please clear the pending dues to ensure uninterrupted supply. UPI Link: {Instant_UPI_Link} - Team {Business_Name}</textarea>
+        </div>
+
+        <div class="flex flex-wrap gap-1">
+          <span class="text-[9px] bg-slate-100 text-slate-600 border border-slate-200 rounded px-1.5 py-0.5">{Party_Name}</span>
+          <span class="text-[9px] bg-slate-100 text-slate-600 border border-slate-200 rounded px-1.5 py-0.5">{Total_Due}</span>
+          <span class="text-[9px] bg-slate-100 text-slate-600 border border-slate-200 rounded px-1.5 py-0.5">{Invoice_No}</span>
+          <span class="text-[9px] bg-slate-100 text-slate-600 border border-slate-200 rounded px-1.5 py-0.5">{Instant_UPI_Link}</span>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button onclick="closeModal('templateModal')" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-md">Close</button>
+          <button onclick="saveTemplate()" class="px-4 py-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-md">Save Template</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastNotification" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-3.5 py-2 rounded-lg text-xs font-semibold shadow-xl border border-slate-700 hidden items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastMessage">Settings updated successfully!</span>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC & SIMULATION ENGINE -->
+  <script>
+    let hasUnsavedChanges = false;
+    let fieldCount = 4;
+
+    function markUnsaved() {
+      hasUnsavedChanges = true;
+      document.getElementById('unsavedDot').classList.remove('bg-slate-300');
+      document.getElementById('unsavedDot').classList.add('bg-amber-500');
+      document.getElementById('unsavedText').innerText = 'Unsaved changes';
+      document.getElementById('unsavedText').classList.add('text-amber-700', 'font-bold');
+    }
+
+    function handleSave() {
+      hasUnsavedChanges = false;
+      document.getElementById('unsavedDot').classList.remove('bg-amber-500');
+      document.getElementById('unsavedDot').classList.add('bg-emerald-500');
+      document.getElementById('unsavedText').innerText = 'All changes saved';
+      document.getElementById('unsavedText').classList.remove('text-amber-700', 'font-bold');
+      showToast('Party Settings saved & synced to cloud ledger');
+    }
+
+    function handleCancel() {
+      if (hasUnsavedChanges) {
+        if (confirm('Discard all unsaved changes and reset to current master values?')) {
+          location.reload();
+        }
+      } else {
+        showToast('No pending changes to cancel');
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toastNotification');
+      document.getElementById('toastMessage').innerText = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2500);
+    }
+
+    // Modal controls
+    function openModal(id) {
+      const modal = document.getElementById(id);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const modal = document.getElementById(id);
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveTemplate() {
+      closeModal('templateModal');
+      markUnsaved();
+      showToast('Reminder template updated');
+    }
+
+    // Loyalty Engine Controls
+    function toggleLoyaltyEngine(isActive) {
+      const content = document.getElementById('loyaltyContent');
+      if (isActive) {
+        content.classList.remove('opacity-40', 'pointer-events-none');
+      } else {
+        content.classList.add('opacity-40', 'pointer-events-none');
+      }
+    }
+
+    function handleBasisChange(type) {
+      const gWrapper = document.getElementById('basisGrandTotalWrapper');
+      const tWrapper = document.getElementById('basisTaxableWrapper');
+      if (type === 'grandTotal') {
+        gWrapper.classList.add('border-blue-500', 'bg-blue-50/70', 'text-slate-800');
+        gWrapper.classList.remove('border-slate-200', 'bg-white', 'text-slate-600');
+        tWrapper.classList.remove('border-blue-500', 'bg-blue-50/70', 'text-slate-800');
+        tWrapper.classList.add('border-slate-200', 'bg-white', 'text-slate-600');
+      } else {
+        tWrapper.classList.add('border-blue-500', 'bg-blue-50/70', 'text-slate-800');
+        tWrapper.classList.remove('border-slate-200', 'bg-white', 'text-slate-600');
+        gWrapper.classList.remove('border-blue-500', 'bg-blue-50/70', 'text-slate-800');
+        gWrapper.classList.add('border-slate-200', 'bg-white', 'text-slate-600');
+      }
+      updateSimulation();
+      markUnsaved();
+    }
+
+    function updateSimulation() {
+      const spend = parseFloat(document.getElementById('simSpend').value) || 0;
+      const earningRate = parseFloat(document.getElementById('earningSpend').value) || 100;
+      const ptValue = parseFloat(document.getElementById('pointValue').value) || 1.0;
+      const minBill = parseFloat(document.getElementById('minBill').value) || 0;
+      const capPct = parseFloat(document.getElementById('maxRedemptionCap').value) || 25;
+
+      if (spend < minBill) {
+        document.getElementById('simEarnedPoints').innerText = '0 Points';
+        document.getElementById('simEarnedValue').innerText = `Bill below threshold (₹${minBill.toFixed(2)})`;
+      } else {
+        const earned = Math.floor(spend / earningRate);
+        const earnedVal = earned * ptValue;
+        document.getElementById('simEarnedPoints').innerText = `${earned} Points`;
+        document.getElementById('simEarnedValue').innerText = `Worth ₹${earnedVal.toFixed(2)} store credit`;
+      }
+
+      const maxRedeemCash = (spend * (capPct / 100));
+      document.getElementById('simMaxRedeem').innerText = `₹${maxRedeemCash.toFixed(2)}`;
+      document.getElementById('simRedeemCapText').innerText = `Cap: ${capPct}% of ₹${spend.toLocaleString('en-IN')}`;
+    }
+
+    function openLoyaltyLedgerToast() {
+      showToast('Opening Loyalty Points Ledger & Tier Matrix...');
+    }
+
+    // Custom Master Schema Controls
+    function toggleMasterSchema(isActive) {
+      const container = document.getElementById('schemaContainer');
+      const badge = document.getElementById('schemaStatusBadge');
+      if (isActive) {
+        container.classList.remove('opacity-40', 'pointer-events-none');
+        badge.innerText = 'Active';
+        badge.className = 'px-1.5 py-0.2 text-[9px] font-bold bg-emerald-100 text-emerald-800 rounded';
+      } else {
+        container.classList.add('opacity-40', 'pointer-events-none');
+        badge.innerText = 'Inactive';
+        badge.className = 'px-1.5 py-0.2 text-[9px] font-bold bg-slate-200 text-slate-700 rounded';
+      }
+    }
+
+    function deleteField(id) {
+      const card = document.getElementById(id);
+      if (card) {
+        card.remove();
+        fieldCount--;
+        document.getElementById('customFieldCount').innerText = `${fieldCount} Defined`;
+        markUnsaved();
+        showToast('Custom field removed from master schema');
+      }
+    }
+
+    function addNewCustomField() {
+      const name = document.getElementById('newFieldName').value.trim();
+      const type = document.getElementById('newFieldType').value;
+      const printOnInvoice = document.getElementById('newFieldPrint').checked;
+
+      if (!name) {
+        alert('Please enter a field name');
+        return;
+      }
+
+      fieldCount++;
+      const newId = `field-card-${Date.now()}`;
+      let colorClass = 'text-blue-700 bg-blue-50 border-blue-200';
+      if (type === 'TAG') colorClass = 'text-purple-700 bg-purple-50 border-purple-200';
+      if (type === 'NUMBER') colorClass = 'text-amber-700 bg-amber-50 border-amber-200';
+      if (type === 'DATE PICKER') colorClass = 'text-teal-700 bg-teal-50 border-teal-200';
+
+      const fieldHtml = `
+        <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50/60 hover:bg-white transition-all space-y-2 animate-in fade-in" id="${newId}">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[9px] font-mono font-bold bg-slate-200 text-slate-700 px-1 py-0.5 rounded">#0${fieldCount}</span>
+              <span class="text-[10px] font-bold ${colorClass} border px-1.5 py-0.2 rounded uppercase">${type}</span>
+              <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">Active</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-[11px] font-medium text-slate-600 flex items-center gap-1 cursor-pointer">
+                <input type="checkbox" checked onchange="markUnsaved()" class="w-3.5 h-3.5 rounded text-blue-600 border-slate-300">
+                <span>Enabled</span>
+              </label>
+              <button onclick="deleteField('${newId}')" class="text-slate-400 hover:text-rose-600 p-0.5" title="Remove Field">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-1.5">
+            <div class="flex items-center gap-2">
+              <label class="text-[10px] text-slate-500 w-16">Field Name:</label>
+              <input type="text" value="${name}" oninput="markUnsaved()" class="flex-1 bg-white border border-slate-300 rounded px-2 py-1 text-xs font-semibold text-slate-800 focus:ring-1 focus:ring-blue-500">
+            </div>
+          </div>
+
+          <div class="pt-1.5 border-t border-slate-200 flex items-center justify-between text-[11px]">
+            <label class="flex items-center gap-1.5 cursor-pointer text-slate-700">
+              <input type="checkbox" ${printOnInvoice ? 'checked' : ''} onchange="markUnsaved()" class="w-3.5 h-3.5 rounded text-blue-600 border-slate-300">
+              <span>Print on Tax Invoice</span>
+            </label>
+            <span class="text-[9px] text-slate-400">Position: Auto-Map</span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('customFieldsList').insertAdjacentHTML('beforeend', fieldHtml);
+      document.getElementById('customFieldCount').innerText = `${fieldCount} Defined`;
+      document.getElementById('newFieldName').value = '';
+      closeModal('addFieldModal');
+      markUnsaved();
+      showToast(`Added custom field "${name}"`);
+    }
+
+    // Initialize Simulation
+    window.addEventListener('DOMContentLoaded', () => {
+      updateSimulation();
+    });
+  </script>
+
+
+
+</body></html>

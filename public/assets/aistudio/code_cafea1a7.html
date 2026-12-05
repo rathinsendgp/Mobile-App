@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BUILDxGST - Service & AMC Reminders Mobile</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .custom-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 flex justify-center min-h-screen">
+  <div class="w-full max-w-[412px] bg-white min-h-screen flex flex-col shadow-xl text-slate-800 pb-20 relative">
+
+    <!-- Top App Bar / Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <button class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600 transition-colors" title="Back">
+          <i class="fa-solid fa-arrow-left text-sm"></i>
+        </button>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm font-bold text-slate-900 tracking-tight leading-none">Service & AMC Reminders</h1>
+            <span class="bg-rose-50 border border-rose-200 text-rose-600 text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wide">PRO</span>
+          </div>
+          <p class="text-[10px] text-slate-500 font-medium mt-0.5">Automated warranty, service & AMC renewal alerts</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 text-[10px] font-semibold px-2 py-1 rounded-full border border-emerald-200">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          BLUEBIRD ENT.
+        </span>
+      </div>
+    </header>
+
+    <!-- Scrollable Content Body -->
+    <main class="flex-1 px-3.5 py-3 space-y-3 custom-scrollbar">
+
+      <!-- System Status & Dispatch Protocol Banner -->
+      <section class="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200/80 rounded-xl p-3 shadow-xs">
+        <div class="flex items-start gap-2.5">
+          <div class="w-7 h-7 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-600 shrink-0 mt-0.5">
+            <i class="fa-solid fa-triangle-exclamation text-xs"></i>
+          </div>
+          <div class="flex-1">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-900">PRO Access Restricted</span>
+              <span class="text-[9px] font-semibold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded border border-amber-200">Read-Only Mode</span>
+            </div>
+            <p class="text-[10px] text-amber-800/90 leading-tight mt-0.5">
+              Service & AMC automated workflows are available under the <strong>BUILDxGST Enterprise PRO</strong> subscription. Current workspace operates under standard tier.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-2.5 pt-2 border-t border-amber-200/60 grid grid-cols-2 gap-2 text-[10px]">
+          <div class="bg-white/80 p-2 rounded-lg border border-amber-100">
+            <div class="flex items-center gap-1 text-slate-500 font-medium">
+              <i class="fa-solid fa-robot text-slate-400 text-[10px]"></i> Background Sending
+            </div>
+            <div class="font-bold text-rose-600 mt-0.5 flex items-center gap-1">
+              <i class="fa-solid fa-circle-xmark text-[10px]"></i> Disabled
+            </div>
+          </div>
+          <div class="bg-white/80 p-2 rounded-lg border border-amber-100">
+            <div class="flex items-center gap-1 text-slate-500 font-medium">
+              <i class="fa-brands fa-whatsapp text-emerald-600 text-[10px]"></i> Manual Dispatch
+            </div>
+            <div class="font-bold text-emerald-700 mt-0.5 flex items-center gap-1">
+              <i class="fa-solid fa-circle-check text-[10px]"></i> Free Click-to-Chat
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-2 flex items-center justify-between text-[10px] px-1">
+          <div class="flex items-center gap-1.5 text-slate-600">
+            <i class="fa-solid fa-tower-broadcast text-rose-500"></i>
+            <span>External DLT SMS API: <strong class="text-rose-600 font-semibold">NOT CONFIGURED</strong></span>
+          </div>
+          <button id="btn-reset-defaults" class="text-indigo-600 font-semibold hover:text-indigo-800 text-[10px] flex items-center gap-1">
+            <i class="fa-solid fa-rotate-left text-[9px]"></i> Reset Defaults
+          </button>
+        </div>
+      </section>
+
+      <!-- Section 1: Reminder Workflows & Conditions -->
+      <section class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs">
+        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-bold flex items-center justify-center border border-blue-200">1</span>
+            <h2 class="text-xs font-bold text-slate-900 tracking-tight">REMINDER WORKFLOWS &amp; CONDITIONS</h2>
+          </div>
+          <span class="text-[9px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+            3 Workflows Active
+          </span>
+        </div>
+
+        <!-- Workflow Item 1 -->
+        <div class="mt-2.5 p-2.5 rounded-lg border border-slate-200 bg-slate-50/50 space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2">
+              <input type="checkbox" checked disabled class="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-0 cursor-not-allowed">
+              <div>
+                <p class="text-[11px] font-bold text-slate-800 leading-tight">Periodic Service &amp; Maintenance Reminders</p>
+                <p class="text-[10px] text-slate-500 leading-normal mt-0.5">
+                  Sends scheduled servicing notification based on preset service cycle interval from transaction date.
+                </p>
+              </div>
+            </div>
+            <span class="shrink-0 text-[9px] font-semibold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded border border-emerald-200">Active</span>
+          </div>
+          <div class="flex items-center justify-between pl-6 text-[10px] text-slate-500">
+            <span>Dispatch Mode: <strong class="text-slate-700">Manual (Click-to-Chat)</strong></span>
+            <span class="text-blue-600 font-medium">Default: 90 Days</span>
+          </div>
+        </div>
+
+        <!-- Workflow Item 2 -->
+        <div class="mt-2 p-2.5 rounded-lg border border-slate-200 bg-slate-50/50 space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2">
+              <input type="checkbox" checked disabled class="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-0 cursor-not-allowed">
+              <div>
+                <p class="text-[11px] font-bold text-slate-800 leading-tight">Annual Maintenance Contract (AMC) Renewal Alerts</p>
+                <p class="text-[10px] text-slate-500 leading-normal mt-0.5">
+                  Tracks AMC expiry dates from billing contracts and prepares timely renewal proposals for counterparties.
+                </p>
+              </div>
+            </div>
+            <span class="shrink-0 text-[9px] font-semibold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded border border-emerald-200">Active</span>
+          </div>
+          <div class="flex items-center justify-between pl-6 text-[10px] text-slate-500">
+            <span>Dispatch Mode: <strong class="text-slate-700">Manual (Click-to-Chat)</strong></span>
+            <span class="text-blue-600 font-medium">Renewal Window</span>
+          </div>
+        </div>
+
+        <!-- Workflow Item 3 -->
+        <div class="mt-2 p-2.5 rounded-lg border border-slate-200 bg-slate-50/50 space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2">
+              <input type="checkbox" checked disabled class="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-0 cursor-not-allowed">
+              <div>
+                <p class="text-[11px] font-bold text-slate-800 leading-tight">Product Warranty Expiry &amp; Extension Alerts</p>
+                <p class="text-[10px] text-slate-500 leading-normal mt-0.5">
+                  Monitors item serial numbers/IMEI and dispatches notification prior to statutory warranty lapses.
+                </p>
+              </div>
+            </div>
+            <span class="shrink-0 text-[9px] font-semibold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded border border-emerald-200">Active</span>
+          </div>
+          <div class="flex items-center justify-between pl-6 text-[10px] text-slate-500">
+            <span>Dispatch Mode: <strong class="text-slate-700">Manual (Click-to-Chat)</strong></span>
+            <span class="text-blue-600 font-medium">Warranty Tracker</span>
+          </div>
+        </div>
+
+        <!-- Trigger Conditions & Parameters Dropdowns -->
+        <div class="mt-3 pt-2.5 border-t border-slate-100 space-y-2">
+          <p class="text-[10px] font-bold text-slate-700 uppercase tracking-wider">Trigger Parameters &amp; Lead Times</p>
+          
+          <div class="grid grid-cols-1 gap-2">
+            <!-- Dropdown 1: Alert in Advance -->
+            <div>
+              <label class="block text-[10px] font-medium text-slate-600 mb-1">Alert in Advance</label>
+              <div class="relative">
+                <select id="select-lead-time" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 appearance-none focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer">
+                  <option value="3">3 Days Before</option>
+                  <option value="7" selected>7 Days Before (Recommended)</option>
+                  <option value="15">15 Days Before</option>
+                  <option value="30">30 Days Before</option>
+                </select>
+                <i class="fa-solid fa-chevron-down absolute right-3 top-2.5 text-[10px] text-slate-400 pointer-events-none"></i>
+              </div>
+            </div>
+
+            <!-- Dropdown 2 & 3 in grid -->
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-medium text-slate-600 mb-1">Default AMC Period</label>
+                <div class="relative">
+                  <select id="select-amc-period" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-800 appearance-none focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer">
+                    <option value="6">6 Months</option>
+                    <option value="12" selected>12 Months (Annual)</option>
+                    <option value="24">24 Months (2 Yrs)</option>
+                    <option value="36">36 Months (3 Yrs)</option>
+                  </select>
+                  <i class="fa-solid fa-chevron-down absolute right-2.5 top-2.5 text-[10px] text-slate-400 pointer-events-none"></i>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[10px] font-medium text-slate-600 mb-1">Default Warranty</label>
+                <div class="relative">
+                  <select id="select-warranty-period" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-800 appearance-none focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer">
+                    <option value="6m">6 Months</option>
+                    <option value="1y" selected>1 Year Standard</option>
+                    <option value="2y">2 Years Extended</option>
+                    <option value="3y">3 Years</option>
+                  </select>
+                  <i class="fa-solid fa-chevron-down absolute right-2.5 top-2.5 text-[10px] text-slate-400 pointer-events-none"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Notification Channels -->
+      <section class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs">
+        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold flex items-center justify-center border border-emerald-200">2</span>
+            <h2 class="text-xs font-bold text-slate-900 tracking-tight">NOTIFICATION CHANNELS</h2>
+          </div>
+          <span class="text-[9px] font-semibold text-slate-500">1 Available / 1 Offline</span>
+        </div>
+
+        <div class="mt-2.5 space-y-2">
+          <!-- WhatsApp Automation Card -->
+          <div class="p-2.5 rounded-lg border border-emerald-200 bg-emerald-50/40 flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2.5">
+              <div class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                <i class="fa-brands fa-whatsapp text-sm"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <h3 class="text-[11px] font-bold text-slate-900">WhatsApp Automation</h3>
+                  <span class="text-[9px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.2 rounded">Selected</span>
+                </div>
+                <p class="text-[10px] text-slate-600 mt-0.5">
+                  Free WhatsApp Click-to-Chat dispatch via official web &amp; mobile app protocol. No API fees.
+                </p>
+                <div class="mt-1 flex items-center gap-2 text-[9px] font-semibold text-emerald-800">
+                  <span class="inline-flex items-center gap-1"><i class="fa-solid fa-circle-check text-emerald-600"></i> Active Status</span>
+                  <span>•</span>
+                  <span>100% Free Dispatch</span>
+                </div>
+              </div>
+            </div>
+            <div class="pt-0.5">
+              <span class="w-4 h-4 rounded-full bg-emerald-600 flex items-center justify-center text-white text-[9px]">
+                <i class="fa-solid fa-check"></i>
+              </span>
+            </div>
+          </div>
+
+          <!-- SMS Gateway Card (Disabled) -->
+          <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 flex items-start justify-between gap-2 opacity-80">
+            <div class="flex items-start gap-2.5">
+              <div class="w-7 h-7 rounded-lg bg-slate-300 text-slate-600 flex items-center justify-center shrink-0 mt-0.5">
+                <i class="fa-solid fa-comment-sms text-xs"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <h3 class="text-[11px] font-bold text-slate-700">SMS Gateway</h3>
+                  <span class="text-[9px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.2 rounded">NOT CONFIGURED</span>
+                </div>
+                <p class="text-[10px] text-slate-500 mt-0.5">
+                  External DLT SMS API Gateway setup required. Bulk statutory GSM delivery requires TRAI DLT registration.
+                </p>
+                <div class="mt-1 flex items-center gap-2 text-[9px] font-medium text-slate-500">
+                  <span class="inline-flex items-center gap-1 text-amber-700"><i class="fa-solid fa-lock text-[8px]"></i> Gateway Setup Required</span>
+                </div>
+              </div>
+            </div>
+            <div class="pt-0.5">
+              <span class="w-4 h-4 rounded-full border border-slate-300 bg-white"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Message Template Editor -->
+      <section class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs">
+        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-md bg-purple-50 text-purple-700 text-[10px] font-bold flex items-center justify-center border border-purple-200">3</span>
+            <h2 class="text-xs font-bold text-slate-900 tracking-tight">MESSAGE TEMPLATE EDITOR</h2>
+          </div>
+          <span class="text-[9px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">
+            WhatsApp Template
+          </span>
+        </div>
+
+        <div class="mt-2.5">
+          <label class="block text-[10px] font-semibold text-slate-700 mb-1">WhatsApp Notification Message Text</label>
+          <div class="relative">
+            <textarea id="template-editor" rows="4" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-[11px] text-slate-800 leading-relaxed font-normal focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 transition-all resize-none" placeholder="Type notification message here...">Dear {Customer_Name}, this is a gentle reminder from {Firm_Name} that your service/maintenance for {Service_Item} is due on {Due_Date}. Please contact us at {Firm_Phone} to schedule your appointment.</textarea>
+          </div>
+          <p class="text-[9px] text-slate-400 mt-1 flex items-center justify-between">
+            <span>Character Count: <strong id="char-count" class="text-slate-600">198</strong></span>
+            <span>Tag placeholders auto-render counterparty data</span>
+          </p>
+        </div>
+
+        <!-- Available Dynamic Tags -->
+        <div class="mt-2.5 pt-2 border-t border-slate-100">
+          <p class="text-[10px] font-bold text-slate-700 mb-1.5 flex items-center gap-1">
+            <i class="fa-solid fa-tags text-blue-500 text-[9px]"></i> Available Dynamic Tags (Click to Insert):
+          </p>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" class="tag-btn text-[10px] font-mono bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-2 py-1 rounded-md border border-blue-200 transition-colors" data-tag="{Customer_Name}">{Customer_Name}</button>
+            <button type="button" class="tag-btn text-[10px] font-mono bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-2 py-1 rounded-md border border-blue-200 transition-colors" data-tag="{Service_Item}">{Service_Item}</button>
+            <button type="button" class="tag-btn text-[10px] font-mono bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-2 py-1 rounded-md border border-blue-200 transition-colors" data-tag="{Due_Date}">{Due_Date}</button>
+            <button type="button" class="tag-btn text-[10px] font-mono bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-2 py-1 rounded-md border border-blue-200 transition-colors" data-tag="{Firm_Name}">{Firm_Name}</button>
+            <button type="button" class="tag-btn text-[10px] font-mono bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-2 py-1 rounded-md border border-blue-200 transition-colors" data-tag="{Firm_Phone}">{Firm_Phone}</button>
+            <button type="button" class="tag-btn text-[10px] font-mono bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold px-2 py-1 rounded-md border border-blue-200 transition-colors" data-tag="{Invoice_No}">{Invoice_No}</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4: Preview Sample Message (WhatsApp Simulation) -->
+      <section class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs">
+        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-md bg-amber-50 text-amber-700 text-[10px] font-bold flex items-center justify-center border border-amber-200">4</span>
+            <h2 class="text-xs font-bold text-slate-900 tracking-tight">PREVIEW SAMPLE MESSAGE</h2>
+          </div>
+          <span class="text-[9px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 flex items-center gap-1">
+            <i class="fa-brands fa-whatsapp text-emerald-600"></i> Live WhatsApp Preview
+          </span>
+        </div>
+
+        <div class="mt-2.5">
+          <!-- WhatsApp Chat Mock Container -->
+          <div class="rounded-xl overflow-hidden border border-emerald-300/60 shadow-inner bg-[#EFEAE2] relative">
+            <!-- Simulated WhatsApp Header -->
+            <div class="bg-[#075E54] text-white px-3 py-2 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-900 flex items-center justify-center font-bold text-[10px]">
+                  B
+                </div>
+                <div>
+                  <p class="text-[11px] font-bold leading-tight">BLUEBIRD ENTERPRISE</p>
+                  <p class="text-[8px] text-emerald-200 leading-none">Official GST Billing Channel</p>
+                </div>
+              </div>
+              <span class="text-[9px] text-emerald-100 bg-emerald-800/80 px-1.5 py-0.5 rounded font-mono">GST Verified</span>
+            </div>
+
+            <!-- WhatsApp Message Bubble -->
+            <div class="p-3">
+              <div class="max-w-[90%] bg-white rounded-lg rounded-tl-none p-2.5 shadow-sm border border-slate-200/60 text-slate-800 relative">
+                <!-- Timestamp & Sender info -->
+                <div class="text-[9px] font-bold text-emerald-800 mb-1 flex items-center gap-1">
+                  <i class="fa-solid fa-bell text-[8px]"></i> SERVICE RENEWAL NOTICE
+                </div>
+                <!-- Dynamic Content Display -->
+                <p id="whatsapp-preview-text" class="text-[11px] leading-relaxed text-slate-800 whitespace-pre-wrap">
+Dear City Traders (Rajesh Kumar), this is a gentle reminder from BLUEBIRD ENTERPRISE that your service/maintenance for Dot & Key Hydra-Dose Machine is due on 24 Oct 2026. Please contact us at +91 98765 43210 to schedule your appointment.
+                </p>
+                <!-- Message Footer with ticks -->
+                <div class="flex items-center justify-end gap-1 mt-1.5 text-[8px] text-slate-400 font-medium">
+                  <span>10:45 AM</span>
+                  <span class="text-blue-500 font-bold"><i class="fa-solid fa-check-double"></i></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Click-to-Chat Quick Action Demo Strip -->
+            <div class="bg-white/90 border-t border-slate-200 px-3 py-2 flex items-center justify-between">
+              <span class="text-[9px] text-slate-500">Preview simulated for counterparty <strong class="text-slate-700">City Traders</strong></span>
+              <button class="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold px-2.5 py-1 rounded-md flex items-center gap-1 shadow-xs transition-colors">
+                <i class="fa-brands fa-whatsapp text-xs"></i> Test Dispatch
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PRO-Restricted Access Notice & CTA -->
+        <div class="mt-3 p-2.5 rounded-lg bg-rose-50 border border-rose-200 flex flex-col items-center text-center">
+          <div class="flex items-center gap-1.5 text-rose-700 font-bold text-[11px]">
+            <i class="fa-solid fa-lock text-[10px]"></i> Access Restricted (PRO Permission Required)
+          </div>
+          <p class="text-[10px] text-rose-600/90 mt-0.5 leading-tight max-w-xs">
+            Automated scheduled execution and external gateway sync require active BUILDxGST Enterprise PRO permissions.
+          </p>
+          <button class="mt-2 bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white text-[11px] font-bold px-4 py-1.5 rounded-lg shadow-sm flex items-center gap-1.5 transition-all">
+            <i class="fa-solid fa-crown text-[10px] text-amber-300"></i> Upgrade to Enterprise PRO
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Sticky Bottom Action Bar (Read-Only PRO Enforced) -->
+    <footer class="fixed bottom-0 left-0 right-0 max-w-[412px] mx-auto bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-2.5 flex items-center justify-between z-30 shadow-lg">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+        <div class="leading-none">
+          <p class="text-[11px] font-bold text-slate-700">Read-Only Mode</p>
+          <p class="text-[9px] text-slate-400">PRO Permission Required</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button class="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 text-[11px] font-semibold hover:bg-slate-50 transition-colors">
+          Close
+        </button>
+        <!-- Disabled Save Changes button per PRO security specification -->
+        <button disabled class="px-4 py-1.5 rounded-lg bg-slate-200 text-slate-400 text-[11px] font-bold cursor-not-allowed flex items-center gap-1.5" title="Save disabled: PRO permission required">
+          <i class="fa-solid fa-lock text-[10px]"></i> Save Changes
+        </button>
+      </div>
+    </footer>
+
+    <!-- Interactive script for template editor & preview synchronization -->
+    <script>
+      const templateEditor = document.getElementById('template-editor');
+      const whatsappPreview = document.getElementById('whatsapp-preview-text');
+      const charCount = document.getElementById('char-count');
+      const tagButtons = document.querySelectorAll('.tag-btn');
+      const btnResetDefaults = document.getElementById('btn-reset-defaults');
+      const selectLeadTime = document.getElementById('select-lead-time');
+
+      const sampleData = {
+        '{Customer_Name}': 'City Traders (Rajesh Kumar)',
+        '{Service_Item}': 'Dot & Key Hydra-Dose Machine',
+        '{Due_Date}': '24 Oct 2026',
+        '{Firm_Name}': 'BLUEBIRD ENTERPRISE',
+        '{Firm_Phone}': '+91 98765 43210',
+        '{Invoice_No}': '#INV-2026-089'
+      };
+
+      function updatePreview() {
+        let text = templateEditor.value;
+        charCount.textContent = text.length;
+        
+        let renderedText = text;
+        for (const [tag, value] of Object.entries(sampleData)) {
+          renderedText = renderedText.replaceAll(tag, value);
+        }
+        whatsappPreview.textContent = renderedText;
+      }
+
+      templateEditor.addEventListener('input', updatePreview);
+
+      // Tag click insertion
+      tagButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tag = btn.getAttribute('data-tag');
+          const start = templateEditor.selectionStart;
+          const end = templateEditor.selectionEnd;
+          const val = templateEditor.value;
+          templateEditor.value = val.substring(0, start) + tag + val.substring(end);
+          templateEditor.selectionStart = templateEditor.selectionEnd = start + tag.length;
+          templateEditor.focus();
+          updatePreview();
+        });
+      });
+
+      // Reset Defaults
+      const defaultTemplate = "Dear {Customer_Name}, this is a gentle reminder from {Firm_Name} that your service/maintenance for {Service_Item} is due on {Due_Date}. Please contact us at {Firm_Phone} to schedule your appointment.";
+      btnResetDefaults.addEventListener('click', () => {
+        templateEditor.value = defaultTemplate;
+        selectLeadTime.value = '7';
+        updatePreview();
+      });
+
+      // Initial render
+      updatePreview();
+    </script>
+  </div>
+</body>
+</html>

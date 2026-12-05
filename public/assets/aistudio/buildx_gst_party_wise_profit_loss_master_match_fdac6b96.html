@@ -1,0 +1,389 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+<title>BuildX GST - Party Wise Profit &amp; Loss</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<style data-purpose="custom-styling">
+    /* Custom scrollbar hiding for smooth mobile horizontal carousels */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* iOS Safe area compatibility */
+    .safe-top {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+  </style>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased font-sans select-none flex justify-center min-h-screen">
+<!-- Mobile Viewport Container -->
+<div class="w-full max-w-[390px] bg-[#f8faff] min-h-screen flex flex-col pb-8 relative shadow-xl border-x border-slate-200">
+<!-- BEGIN: TopAppHeader (Exact Bill Wise Profit Style) -->
+<header class="bg-white border-b border-slate-200 sticky top-0 z-30 px-3.5 safe-top pb-2.5">
+<!-- Row 1: Back, Title & Enterprise FY info -->
+<div class="flex items-start justify-between gap-2 pt-2.5">
+<div class="flex items-start gap-2.5">
+<button aria-label="Go Back" class="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-700 active:bg-slate-100 transition-colors shrink-0" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M15 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+<div>
+<h1 class="text-[13px] font-bold text-slate-900 tracking-tight leading-snug">Party Wise Profit &amp; Loss</h1>
+<!-- Row 2: Standard badge directly below title -->
+<div class="mt-1 flex items-center">
+<span class="bg-sky-50 text-sky-700 border border-sky-200 text-[10.5px] font-semibold px-1.5 py-0.5 rounded uppercase tracking-wider">PARTY REPORT</span>
+</div>
+</div>
+</div>
+<div class="text-right shrink-0">
+<p class="text-[11px] font-bold text-slate-700 uppercase tracking-tight">BLUEBIRD ENTERPRISE</p>
+<p class="text-[10px] text-slate-500 font-medium">FY 2026-27</p>
+</div>
+</div>
+<!-- Row 3: Unified Period pill & exactly 4 export icon buttons -->
+<div class="mt-2.5 flex items-center justify-between gap-2">
+<div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200/90 rounded-lg px-2.5 py-1.5 text-[11px] flex-1 min-w-0">
+<svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="text-slate-500 font-normal">Period:</span>
+<span class="font-bold text-slate-800 truncate">This Month</span>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Download PDF" class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-rose-600 hover:bg-slate-50 active:scale-95 transition-all shadow-xs" title="Download PDF" type="button">
+<svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+<button aria-label="Share via WhatsApp" class="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center active:scale-95 transition-all shadow-xs" title="Share via WhatsApp" type="button">
+<svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+<path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.885-9.888 9.885m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"></path>
+</svg>
+</button>
+<button aria-label="Print Report" class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-50 active:scale-95 transition-all shadow-xs" title="Print Report" type="button">
+<svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+<button aria-label="Export to Excel" class="w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center active:scale-95 transition-all shadow-xs" title="Export to Excel" type="button">
+<svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+</div>
+</header>
+<!-- END: TopAppHeader -->
+<!-- BEGIN: Filter Toolbar -->
+<section class="px-3.5 pt-2.5 pb-1" data-purpose="filter-bar">
+<div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl p-2 shadow-xs">
+<!-- Left: Date Indicator Pill -->
+<div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200/80 rounded-lg px-2 py-1 text-[11px] text-slate-700 flex-1 min-w-0">
+<svg class="w-3.5 h-3.5 text-sky-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="font-bold truncate">This Month</span>
+<span class="text-slate-400 font-normal truncate">• Nov 01 - Nov 30</span>
+</div>
+<!-- Right: Filters Button -->
+<button class="bg-sky-50 border border-sky-200 rounded-lg text-primary text-[11px] font-semibold h-7 px-2.5 flex items-center gap-1.5 shrink-0 active:scale-95 transition-all" onclick="document.getElementById('filterDrawer').classList.toggle('hidden')" type="button">
+<svg class="w-3.5 h-3.5 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Filters</span>
+<span class="bg-primary text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">2</span>
+</button>
+</div>
+</section>
+<!-- END: Filter Toolbar -->
+<!-- BEGIN: Party Wise Profit Summary (Exact Bill Wise Profit Compact Container) -->
+<section class="px-3.5 py-2" data-purpose="kpi-summary-card">
+<div class="bg-white rounded-xl p-3 border border-slate-200 shadow-xs space-y-2">
+<!-- Header Row -->
+<div class="flex items-center justify-between pb-1 border-b border-slate-100">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span class="text-[11.5px] font-bold uppercase tracking-wider text-slate-800">PARTY WISE PROFIT SUMMARY</span>
+</div>
+<span class="text-[11px] font-medium bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full border border-slate-200">2 Evaluated Parties</span>
+</div>
+<!-- Metrics Grid: Exactly 4 compact columns in a single horizontal row -->
+<div class="grid grid-cols-4 gap-1 text-center pt-0.5">
+<div>
+<div class="text-[10.5px] font-medium text-slate-500 uppercase truncate">Turnover</div>
+<div class="text-[13px] font-bold text-slate-900 mt-0.5 tabular-nums">₹330.96</div>
+</div>
+<div>
+<div class="text-[10.5px] font-medium text-slate-500 uppercase truncate">Total COGS</div>
+<div class="text-[13px] font-bold text-slate-900 mt-0.5 tabular-nums">₹292.86</div>
+</div>
+<div>
+<div class="text-[10.5px] font-bold text-emerald-600 uppercase truncate">Gross Profit</div>
+<div class="text-[13px] font-bold text-emerald-600 mt-0.5 tabular-nums">₹38.10</div>
+</div>
+<div>
+<div class="text-[10.5px] font-bold text-emerald-600 uppercase truncate">Net Profit</div>
+<div class="text-[13px] font-bold text-emerald-600 mt-0.5 tabular-nums">₹32.58</div>
+</div>
+</div>
+<!-- Secondary sub-metrics row / badges -->
+<div class="flex items-center justify-between pt-1.5 border-t border-slate-100 text-[11px]">
+<span class="font-semibold text-slate-600">Avg Margin: <strong class="text-sky-700 font-bold">11.51%</strong></span>
+<span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+        Net Profitable
+      </span>
+</div>
+</div>
+</section>
+<!-- END: Party Wise Profit Summary -->
+<!-- BEGIN: Profitability Information Strip -->
+<div class="px-3.5 py-1">
+<div class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] flex items-center justify-between text-slate-600">
+<div class="flex items-center gap-1.5 truncate">
+<span class="material-symbols-outlined text-[14px] text-slate-500 shrink-0">info</span>
+<span class="truncate">FIFO Valuation (Tax Exclusive)</span>
+</div>
+<span class="font-mono text-[10px] text-slate-500 bg-white border border-slate-200/90 px-1.5 py-0.5 rounded shrink-0">
+      Margin: (Sale - COGS) / Sale × 100
+    </span>
+</div>
+</div>
+<!-- END: Profitability Information Strip -->
+<!-- BEGIN: Detailed Party Profit Register -->
+<main class="px-3.5 pt-2 flex-1" data-purpose="ledger-feed">
+<div class="flex flex-col w-full space-y-2.5">
+<!-- Section Header -->
+<div class="flex items-center justify-between px-0.5 pt-1">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<h2 class="text-[11.5px] font-bold uppercase tracking-wider text-slate-700">PARTY WISE PROFIT &amp; LOSS REGISTER</h2>
+</div>
+<span class="text-[11px] font-semibold text-slate-500">2 Parties Found</span>
+</div>
+<!-- Party Card 1: MAHI ENTERPRISES -->
+<article class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2">
+<!-- Top Row -->
+<div class="flex items-start justify-between gap-2">
+<div class="min-w-0">
+<h3 class="text-[13px] font-bold text-slate-900 truncate">MAHI ENTERPRISES</h3>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="bg-sky-50 text-sky-700 border border-sky-200 text-[10px] px-1.5 py-0.2 rounded font-semibold">DOT &amp; KEY</span>
+<span class="text-slate-300">•</span>
+<span class="text-[11px] text-slate-500 font-mono truncate">19ADACA1322M1ZQ</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold px-1.5 py-0.5 rounded">
+            High Profit
+          </span>
+<button aria-label="More actions" class="w-7 h-7 flex items-center justify-center rounded-lg bg-slate-50 text-slate-500 hover:bg-slate-100 active:scale-95 transition-all" onclick="toggleMenu('menu-mahi')" type="button">
+<span class="material-symbols-outlined text-[16px]">more_vert</span>
+</button>
+</div>
+</div>
+<!-- Quick Action Menu Drawer (Collapsible) -->
+<div class="hidden bg-slate-50 border border-slate-200/90 rounded-lg p-1.5 transition-all" id="menu-mahi">
+<div class="grid grid-cols-3 gap-1.5 text-center">
+<button class="bg-white text-primary text-[11px] font-semibold py-1 px-2 rounded border border-slate-200 hover:bg-slate-50" type="button">Ledger</button>
+<button class="bg-white text-slate-700 text-[11px] font-semibold py-1 px-2 rounded border border-slate-200 hover:bg-slate-50" type="button">Invoices (1)</button>
+<button class="bg-white text-slate-700 text-[11px] font-semibold py-1 px-2 rounded border border-slate-200 hover:bg-slate-50" type="button">Share P&amp;L</button>
+</div>
+</div>
+<!-- 4-Column Financial Metric Quadrant -->
+<div class="bg-slate-50/80 rounded-lg p-2 border border-slate-150 grid grid-cols-4 gap-1 text-center">
+<div>
+<span class="text-[10px] font-medium text-slate-500 block uppercase">Turnover</span>
+<span class="text-[12.5px] font-bold text-slate-900 mt-0.5 block tabular-nums">₹152.38</span>
+</div>
+<div>
+<span class="text-[10px] font-medium text-slate-500 block uppercase">Cost of Goods</span>
+<span class="text-[12.5px] font-bold text-slate-900 mt-0.5 block tabular-nums">₹142.86</span>
+</div>
+<div>
+<span class="text-[10px] font-bold text-emerald-600 block uppercase">Gross Profit</span>
+<span class="text-[12.5px] font-bold text-emerald-600 mt-0.5 block tabular-nums">+₹9.52</span>
+</div>
+<div>
+<span class="text-[10px] font-bold text-emerald-700 block uppercase">Margin</span>
+<span class="text-[12.5px] font-bold text-emerald-700 mt-0.5 block tabular-nums">6.2%</span>
+</div>
+</div>
+</article>
+<!-- Party Card 2: RAJ GRAAN STORE -->
+<article class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2">
+<!-- Top Row -->
+<div class="flex items-start justify-between gap-2">
+<div class="min-w-0">
+<h3 class="text-[13px] font-bold text-slate-900 truncate">RAJ GRAAN STORE</h3>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="bg-sky-50 text-sky-700 border border-sky-200 text-[10px] px-1.5 py-0.2 rounded font-semibold">DOT &amp; KEY</span>
+<span class="text-slate-300">•</span>
+<span class="text-[11px] text-slate-500 font-mono">URP</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold px-1.5 py-0.5 rounded">
+            High Profit
+          </span>
+<button aria-label="More actions" class="w-7 h-7 flex items-center justify-center rounded-lg bg-slate-50 text-slate-500 hover:bg-slate-100 active:scale-95 transition-all" onclick="toggleMenu('menu-raj')" type="button">
+<span class="material-symbols-outlined text-[16px]">more_vert</span>
+</button>
+</div>
+</div>
+<!-- Quick Action Menu Drawer (Collapsible) -->
+<div class="hidden bg-slate-50 border border-slate-200/90 rounded-lg p-1.5 transition-all" id="menu-raj">
+<div class="grid grid-cols-3 gap-1.5 text-center">
+<button class="bg-white text-primary text-[11px] font-semibold py-1 px-2 rounded border border-slate-200 hover:bg-slate-50" type="button">Ledger</button>
+<button class="bg-white text-slate-700 text-[11px] font-semibold py-1 px-2 rounded border border-slate-200 hover:bg-slate-50" type="button">Invoices (1)</button>
+<button class="bg-white text-slate-700 text-[11px] font-semibold py-1 px-2 rounded border border-slate-200 hover:bg-slate-50" type="button">Share P&amp;L</button>
+</div>
+</div>
+<!-- 4-Column Financial Metric Quadrant -->
+<div class="grid grid-cols-4 gap-1 bg-slate-50/80 rounded-lg p-2 border border-slate-150 text-center">
+<div>
+<span class="text-[10px] font-medium text-slate-500 block uppercase">Turnover</span>
+<span class="text-[12.5px] font-bold text-slate-900 mt-0.5 block tabular-nums">₹178.58</span>
+</div>
+<div>
+<span class="text-[10px] font-medium text-slate-500 block uppercase">Cost of Goods</span>
+<span class="text-[12.5px] font-bold text-slate-900 mt-0.5 block tabular-nums">₹150.00</span>
+</div>
+<div>
+<span class="text-[10px] font-bold text-emerald-600 block uppercase">Gross Profit</span>
+<span class="text-[12.5px] font-bold text-emerald-600 mt-0.5 block tabular-nums">+₹28.58</span>
+</div>
+<div>
+<span class="text-[10px] font-bold text-emerald-700 block uppercase">Margin</span>
+<span class="text-[12.5px] font-bold text-emerald-700 mt-0.5 block tabular-nums">16.0%</span>
+</div>
+</div>
+</article>
+<!-- BEGIN: Total Party Summary Card -->
+<article class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2 mt-1">
+<div class="flex items-center justify-between pb-1.5 border-b border-slate-100">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[17px]">verified</span>
+<span class="text-[11.5px] font-bold uppercase tracking-wider text-slate-800">TOTAL PARTY SUMMARY</span>
+</div>
+<span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+          100% Profitable
+        </span>
+</div>
+<div class="grid grid-cols-4 gap-1.5 text-center pt-0.5">
+<div class="bg-slate-50 rounded-lg p-1.5 border border-slate-150">
+<span class="text-[10px] text-slate-500 block uppercase font-medium">Turnover</span>
+<span class="text-[12px] font-bold text-slate-900 mt-0.5 block tabular-nums">₹330.96</span>
+</div>
+<div class="bg-slate-50 rounded-lg p-1.5 border border-slate-150">
+<span class="text-[10px] text-slate-500 block uppercase font-medium">COGS</span>
+<span class="text-[12px] font-bold text-slate-900 mt-0.5 block tabular-nums">₹292.86</span>
+</div>
+<div class="bg-slate-50 rounded-lg p-1.5 border border-slate-150">
+<span class="text-[10px] text-emerald-700 block uppercase font-bold">Net Profit</span>
+<span class="text-[12px] font-bold text-emerald-600 mt-0.5 block tabular-nums">₹38.10</span>
+</div>
+<div class="bg-slate-50 rounded-lg p-1.5 border border-slate-150">
+<span class="text-[10px] text-sky-800 block uppercase font-bold">Overall</span>
+<span class="text-[12px] font-bold text-sky-700 mt-0.5 block tabular-nums">11.5%</span>
+</div>
+</div>
+</article>
+<!-- END: Total Party Summary Card -->
+<!-- BEGIN: Audit Footer Notice -->
+<div class="pt-3 pb-2 text-center">
+
+</div>
+<!-- END: Audit Footer Notice -->
+</div>
+</main>
+<!-- END: Detailed Party Profit Register -->
+<!-- BEGIN: Interactive Bottom-Sheet Modal Drawer (Filters) -->
+<div class="fixed inset-0 z-50 bg-slate-900/40 flex flex-col justify-end hidden" id="filterDrawer">
+<div class="bg-white rounded-t-2xl p-4 shadow-xl border-t border-slate-200 max-w-[390px] mx-auto w-full">
+<div class="flex items-center justify-between pb-3 border-b border-slate-100">
+<div class="flex items-center gap-2">
+<span class="text-[13px] font-bold text-slate-900">Filter Transactions</span>
+<span class="text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-200 px-1.5 py-0.5 rounded">Active: 2</span>
+</div>
+<button class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center font-bold text-[12px]" onclick="document.getElementById('filterDrawer').classList.add('hidden')">✕</button>
+</div>
+<div class="space-y-3 py-3 text-[11px]">
+<div>
+<label class="text-[10px] font-bold text-slate-500 uppercase">Search Party / GSTIN</label>
+<div class="relative mt-1">
+<input class="w-full h-8 text-[11px] font-normal text-slate-700 bg-slate-50 border border-slate-200 rounded-md px-2.5 pl-7 focus:outline-none focus:border-sky-500" placeholder="Type party name or GSTIN..." type="text">
+<svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="text-[10px] font-bold text-slate-500 uppercase">Party Group</label>
+<select class="w-full mt-1 h-8 text-[11px] font-normal text-slate-700 bg-slate-50 border border-slate-200 rounded-md px-2 focus:outline-none focus:border-sky-500">
+<option>All Party Groups</option>
+<option selected="">DOT &amp; KEY</option>
+<option>Retail</option>
+<option>Wholesale</option>
+</select>
+</div>
+<div>
+<label class="text-[10px] font-bold text-slate-500 uppercase">Select Party</label>
+<select class="w-full mt-1 h-8 text-[11px] font-normal text-slate-700 bg-slate-50 border border-slate-200 rounded-md px-2 focus:outline-none focus:border-sky-500">
+<option>All Parties</option>
+<option>MAHI ENTERPRISES</option>
+<option>RAJ GRAAN STORE</option>
+</select>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="text-[10px] font-bold text-slate-500 uppercase">Date Range</label>
+<select class="w-full mt-1 h-8 text-[11px] font-normal text-slate-700 bg-slate-50 border border-slate-200 rounded-md px-2 focus:outline-none focus:border-sky-500">
+<option selected="">This Month (Nov 2026)</option>
+<option>Last Month</option>
+<option>Current FY 2026-27</option>
+<option>Custom Range</option>
+</select>
+</div>
+<div>
+<label class="text-[10px] font-bold text-slate-500 uppercase">User</label>
+<select class="w-full mt-1 h-8 text-[11px] font-normal text-slate-700 bg-slate-50 border border-slate-200 rounded-md px-2 focus:outline-none focus:border-sky-500">
+<option>All Users</option>
+<option>Admin</option>
+<option>Sales 01</option>
+</select>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+<button class="flex-1 py-2 text-[11px] font-bold text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors" onclick="document.getElementById('filterDrawer').classList.add('hidden')" type="button">Reset</button>
+<button class="flex-1 py-2 text-[11px] font-bold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors shadow-sm" onclick="document.getElementById('filterDrawer').classList.add('hidden')" type="button">Apply Filters</button>
+</div>
+</div>
+</div>
+<!-- END: Interactive Bottom-Sheet Modal Drawer -->
+<script>
+  function toggleMenu(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('hidden');
+  }
+</script>
+</div>
+
+
+</body></html>

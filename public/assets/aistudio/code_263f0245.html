@@ -1,0 +1,761 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+<title>BUILDxGST - Print Settings Mobile</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+              950: '#0f172a',
+            },
+            surface: '#f8fafc',
+            borderSubtle: '#e2e8f0',
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+<style data-purpose="custom-scroll-and-touch">
+    /* Native smooth scrolling and hide scrollbar for horizontal chip containers */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    body {
+      -webkit-tap-highlight-color: transparent;
+      background-color: #f1f5f9;
+    }
+  </style>
+<style data-purpose="toggle-switch-transitions">
+    /* Dynamic styling transitions for interactive mobile switches */
+    .toggle-checkbox:checked {
+      right: 0;
+      border-color: #1e3a8a;
+    }
+    .toggle-checkbox:checked + .toggle-label {
+      background-color: #1e3a8a;
+    }
+    .toggle-checkbox {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .toggle-label {
+      transition: background-color 0.2s ease-in-out;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased text-slate-800 bg-slate-100 flex justify-center selection:bg-blue-100 selection:text-blue-900">
+<!-- Main Mobile Canvas Container (Viewport 393px standard) -->
+<div class="w-full max-w-[412px] bg-white min-h-screen shadow-2xl relative flex flex-col pb-28 border-x border-slate-200">
+<!-- BEGIN: MobileStatusBar -->
+
+<!-- END: MobileStatusBar -->
+<!-- BEGIN: MainHeader -->
+<header class="px-4 py-3 bg-white border-b border-slate-200 sticky top-7 z-30 shadow-sm" data-purpose="app-header"><div class="flex items-center justify-between mb-2"><button aria-label="Go back" class="p-2 -ml-2 text-slate-700 hover:bg-slate-100 rounded-full transition flex items-center justify-center active:scale-95" id="btn-back" type="button"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" stroke-linecap="round" stroke-linejoin="round"></path></svg></button><button class="bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5 active:bg-slate-100 transition" type="button"><span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="tracking-tight text-[11px] font-bold text-slate-800">BLUEBIRD ENT.</span><svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></div><div><h1 class="text-xl font-bold text-slate-900 tracking-tight">Print Settings</h1><p class="text-xs text-slate-500 mt-0.5">Configure invoice templates, printer layouts and print output.</p></div></header>
+<!-- END: MainHeader -->
+<!-- Main Content Stream -->
+<main class="px-3.5 py-3.5 space-y-4">
+<!-- BEGIN: Section1ComplianceCard -->
+<section class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-xs" data-purpose="compliance-engine-card">
+<div class="flex items-start justify-between">
+<div class="flex items-center space-x-2">
+<div class="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-700">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<div>
+<h2 class="text-xs font-bold text-slate-900 leading-tight">Tax Invoice Template Engine</h2>
+<p class="text-[10px] text-slate-500 font-medium">Print Compliance Rules Engine</p>
+</div>
+</div>
+<span class="bg-emerald-100 text-emerald-800 text-[9px] font-bold px-2 py-0.5 rounded-full border border-emerald-300 uppercase tracking-wider">v2.4 Active</span>
+</div>
+
+<!-- Compliance Specification Chips -->
+
+<!-- Action Buttons -->
+<div class="flex items-center space-x-2 mt-3 pt-2.5 border-t border-slate-100">
+<button class="flex-1 py-1.5 px-3 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-[11px] font-semibold flex items-center justify-center space-x-1.5 transition" id="btn-reset-defaults" type="button">
+<svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Reset Defaults</span>
+</button>
+<button class="flex-1 py-1.5 px-3 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-semibold flex items-center justify-center space-x-1.5 shadow-xs transition active:scale-98" id="btn-pdf-preview" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>PDF Preview</span>
+</button>
+</div>
+</section>
+<!-- END: Section1ComplianceCard -->
+<!-- BEGIN: Section2PrinterHardware -->
+<section class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-xs" data-purpose="printer-architecture">
+<div class="flex items-center justify-between mb-2">
+<div class="flex items-center space-x-2">
+<div class="w-7 h-7 rounded-md bg-indigo-50 text-indigo-700 flex items-center justify-center">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M6.72 13.829c-.24-1.076-.672-2.126-1.27-3.109m12.55 3.109c.24-1.076.672-2.126 1.27-3.109M12 3v3m0 12v3m-9-9h3m12 0h3" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<div>
+<h2 class="text-xs font-bold text-slate-900">Printer Hardware &amp; Output</h2>
+<p class="text-[10px] text-slate-500">Output Template Architecture</p>
+</div>
+</div>
+<span class="text-[10px] text-blue-700 font-semibold cursor-pointer hover:underline">Browse Formats</span>
+</div>
+<!-- Segmented Tab for Printer Type -->
+<div class="bg-slate-100 p-1 rounded-lg flex space-x-1 mt-2.5 text-xs font-semibold" data-purpose="printer-type-selector">
+<button class="printer-type-btn active flex-1 py-1.5 px-2 rounded-md bg-white text-slate-900 shadow-xs text-center text-[10px] font-bold border border-slate-200/60 transition" type="button">
+            Office Laser / Inkjet
+          </button>
+<button class="printer-type-btn flex-1 py-1.5 px-2 rounded-md text-slate-600 hover:text-slate-900 text-center text-[10px] font-medium transition" type="button">
+            Thermal Roll (58/80mm)
+          </button>
+</div>
+<!-- Document Architecture Selector (5 Cards Carousel) -->
+<div class="mt-3.5">
+<label class="block text-[11px] font-bold text-slate-800 mb-1.5">Choose Document Architecture</label>
+<div class="grid grid-cols-2 gap-2" id="template-card-container">
+<!-- Template 1 -->
+<div class="template-card cursor-pointer border rounded-lg p-2.5 hover:border-slate-300 transition border-slate-200 bg-slate-50" data-template="tally">
+<div class="flex items-center justify-between">
+<span class="text-[10px] font-bold text-slate-800">Tally Classical</span>
+<span class="w-3.5 h-3.5 rounded-full border border-slate-300 check-indicator"></span>
+</div>
+
+</div>
+<!-- Template 2 -->
+<div class="template-card cursor-pointer border rounded-lg p-2.5 hover:border-slate-300 transition border-slate-200 bg-slate-50" data-template="ledger">
+<div class="flex items-center justify-between">
+<span class="text-[10px] font-bold text-slate-800">Landscape Ledger</span>
+<span class="w-3.5 h-3.5 rounded-full border border-slate-300 check-indicator"></span>
+</div>
+
+</div>
+<!-- Template 3: SELECTED -->
+<div class="template-card cursor-pointer rounded-lg p-2.5 shadow-xs transition border-slate-200 bg-slate-50" data-template="modern">
+<div class="flex items-center justify-between">
+<span class="text-[10px] font-bold text-blue-900">Modern B2B GST</span>
+<span class="w-3.5 h-3.5 rounded-full border border-slate-300 check-indicator"></span>
+</div>
+
+</div>
+<!-- Template 4 -->
+<div class="template-card cursor-pointer border rounded-lg p-2.5 hover:border-slate-300 transition border-slate-200 bg-slate-50" data-template="minimal">
+<div class="flex items-center justify-between">
+<span class="text-[10px] font-bold text-slate-800">Minimal Tax</span>
+<span class="w-3.5 h-3.5 rounded-full border border-slate-300 check-indicator"></span>
+</div>
+
+</div>
+<!-- Template 5: Spanning Card -->
+<div class="template-card col-span-2 cursor-pointer border rounded-lg p-2 hover:border-slate-300 transition flex items-center justify-between border-2 border-blue-700 bg-blue-50/50" data-template="executive">
+<div>
+<span class="text-[10px] font-bold text-slate-800">Executive Theme</span>
+
+</div>
+<span class="w-4 h-4 rounded-full bg-blue-700 text-white flex items-center justify-center text-[9px] font-bold check-indicator">✓</span>
+</div>
+</div>
+</div>
+<!-- Master Dimension Selectors -->
+<div class="mt-3.5 space-y-2.5 pt-2.5 border-t border-slate-100">
+<div>
+<label class="block text-[10px] font-semibold text-slate-600 mb-1">Master Page Size &amp; Orientation</label>
+<select class="w-full text-xs font-medium rounded-lg border-slate-300 bg-white py-1.5 px-2.5 text-slate-800 focus:ring-1 focus:ring-blue-600 focus:border-blue-600">
+<option selected="">A4 Portrait (210 x 297 mm)</option>
+<option>A4 Landscape (297 x 210 mm)</option>
+<option>A5 Landscape (148 x 210 mm)</option>
+<option>Thermal 80mm Roll (Auto-Cut)</option>
+</select>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-[10px] font-semibold text-slate-600 mb-1">Company Name Size</label>
+<select class="w-full text-xs font-medium rounded-lg border-slate-300 bg-white py-1.5 px-2 text-slate-800 focus:ring-1 focus:ring-blue-600 focus:border-blue-600">
+<option>Medium (14pt Semi)</option>
+<option selected="">Large (16pt Bold)</option>
+<option>Extra Large (18pt)</option>
+</select>
+</div>
+<div>
+<label class="block text-[10px] font-semibold text-slate-600 mb-1">Invoice Text Size</label>
+<select class="w-full text-xs font-medium rounded-lg border-slate-300 bg-white py-1.5 px-2 text-slate-800 focus:ring-1 focus:ring-blue-600 focus:border-blue-600">
+<option>Compact (8pt)</option>
+<option selected="">Regular (9pt)</option>
+<option>Comfortable (10pt)</option>
+</select>
+</div>
+</div>
+</div>
+</section>
+<!-- END: Section2PrinterHardware -->
+<!-- BEGIN: Section3HeaderMetadata -->
+<section class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-xs" data-purpose="header-metadata-settings">
+<div class="flex items-center space-x-2 mb-2">
+<div class="w-7 h-7 rounded-md bg-amber-50 text-amber-700 flex items-center justify-center">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<div>
+<h2 class="text-xs font-bold text-slate-900">Header Metadata &amp; Brand</h2>
+<p class="text-[10px] text-slate-500">Business identification &amp; legal masthead</p>
+</div>
+</div>
+<!-- Toggles Stack -->
+<div class="divide-y divide-slate-100 text-xs">
+<!-- Toggle Item 1 -->
+<div class="py-2.5 flex items-center justify-between">
+<div class="pr-2">
+<span class="font-semibold text-slate-800 text-[11px] block">Print Company Legal Name</span>
+<span class="text-[10px] text-slate-500 block leading-tight">Display registered trade alias &amp; legal entity name</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-900"></div>
+</label>
+</div>
+<!-- Toggle Item 2 -->
+<div class="py-2.5 flex items-center justify-between">
+<div class="pr-2">
+<div class="flex items-center space-x-1">
+<span class="font-semibold text-slate-800 text-[11px]">Include GSTIN / State Code</span>
+<span class="text-[8px] bg-red-100 text-red-700 px-1 font-bold rounded">MANDATORY</span>
+</div>
+<span class="text-[10px] text-slate-500 block leading-tight">Mandatory supplier identity with 2-digit state code</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-900"></div>
+</label>
+</div>
+<!-- Toggle Item 3 -->
+<div class="py-2.5 flex items-center justify-between">
+<div class="pr-2">
+<span class="font-semibold text-slate-800 text-[11px] block">Registered Contact &amp; Email</span>
+<span class="text-[10px] text-slate-500 block leading-tight">Include phone, WhatsApp support line &amp; billing email</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-900"></div>
+</label>
+</div>
+<!-- Toggle Item 4 -->
+<div class="py-2.5 flex flex-col gap-1.5"><div class="flex items-center justify-between"><div class="flex items-center space-x-1"><span class="font-semibold text-slate-800 text-[11px]">Statutory Copy Marking Stamp</span><span class="text-[10px] text-slate-400 hover:text-slate-600 cursor-pointer flex items-center" title="Configure stamp printed on copy"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3m.08 4h.01" stroke-linecap="round" stroke-linejoin="round"></path></svg></span></div><span class="text-[10px] text-slate-500 block leading-tight">Print copy stamp mark</span></div><div class="relative mt-1"><select class="w-full text-xs font-medium rounded-lg border border-blue-700 bg-white py-2 px-2.5 text-slate-800 focus:ring-1 focus:ring-blue-600 focus:border-blue-700 cursor-pointer shadow-xs"><option value="none" selected="">None (Hide Copy Stamp)</option><option value="original">Original for Recipient</option><option value="duplicate">Duplicate for Transporter</option><option value="triplicate">Triplicate for Supplier</option></select></div></div>
+<!-- Stepper: Top Margin Spacing -->
+<div class="py-2.5 flex items-center justify-between">
+<div>
+<span class="font-semibold text-slate-800 text-[11px] block">Top Margin Spacing (Header Offset)</span>
+<span class="text-[10px] text-slate-500 block">Accommodate pre-printed bill stationary</span>
+</div>
+<div class="flex items-center space-x-1.5 border border-slate-300 rounded-lg p-0.5 bg-slate-50">
+<button class="w-6 h-6 flex items-center justify-center rounded bg-white text-slate-700 shadow-xs font-bold text-xs hover:bg-slate-100 active:scale-95" id="btn-margin-decrease" type="button">-</button>
+<span class="text-xs font-bold text-slate-800 px-1" id="margin-value-display">0 mm</span>
+<button class="w-6 h-6 flex items-center justify-center rounded bg-white text-slate-700 shadow-xs font-bold text-xs hover:bg-slate-100 active:scale-95" id="btn-margin-increase" type="button">+</button>
+</div>
+</div>
+</div>
+<!-- Document Titles & Aliases Accordion Link -->
+<div class="mt-3">
+<button class="w-full flex items-center justify-between p-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition active:scale-98 cursor-pointer" id="accordion-titles-toggle" onclick="document.getElementById('modal-headings-aliases').classList.remove('hidden')" type="button">
+<span class="text-[11px] font-bold text-slate-800">Customize Document Titles &amp; Aliases</span>
+<div class="flex items-center space-x-1">
+<span class="text-[9px] bg-blue-100 text-blue-800 px-1.5 py-0.2 rounded font-bold">12 Configured</span>
+<svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8.25 4.5l7.5 7.5-7.5 7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</div>
+</button>
+
+</div>
+<!-- Statutory Warning Callout -->
+
+</section>
+<!-- END: Section3HeaderMetadata -->
+<!-- BEGIN: Section4LineItemMatrix -->
+<section class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-xs" data-purpose="line-item-matrix">
+<div class="flex items-center space-x-2 mb-2">
+<div class="w-7 h-7 rounded-md bg-purple-50 text-purple-700 flex items-center justify-center">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M3.75 3.75v4.5m0 3.75v4.5m0 3.75h16.5m-16.5-12h16.5m-16.5 6h16.5m0-12v16.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<div>
+<h2 class="text-xs font-bold text-slate-900">Line Item Matrix &amp; Table</h2>
+<p class="text-[10px] text-slate-500">Grid density &amp; product breakdown columns</p>
+</div>
+</div>
+<div class="divide-y divide-slate-100 text-xs">
+<div class="py-2.5 flex items-center justify-between">
+<div class="pr-2">
+<span class="font-semibold text-slate-800 text-[11px] block">Stretch Item Table Across Full Sheet</span>
+<span class="text-[10px] text-slate-500 block leading-tight">Eliminate bottom blank gap on multi-page invoices</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-900"></div>
+</label>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<div class="pr-2">
+<span class="font-semibold text-slate-800 text-[11px] block">Show Product Image on Print</span>
+<span class="text-[10px] text-slate-500 block leading-tight">Thumbnail 32x32px alongside description (consumes ink)</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-900"></div>
+</label>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<div class="pr-2">
+<span class="font-semibold text-slate-800 text-[11px] block">Total Unit Quantity Summation</span>
+<span class="text-[10px] text-slate-500 block leading-tight">Display aggregated PCS / KGS total in table footer</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-900"></div>
+</label>
+</div>
+<div class="py-2.5 flex items-center justify-between">
+<div class="pr-2">
+<span class="font-semibold text-slate-800 text-[11px] block">Display Decimals (up to 2 places)</span>
+<span class="text-[10px] text-slate-500 block leading-tight">Print ₹0.00 exact paise without truncation</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-900"></div>
+</label>
+</div>
+<!-- Stepper: Enforce Minimum Rows -->
+<div class="py-2.5 flex items-center justify-between">
+<div>
+<span class="font-semibold text-slate-800 text-[11px] block">Enforce Minimum Line Rows</span>
+<span class="text-[10px] text-slate-500 block">Default blank padding for aesthetics</span>
+</div>
+<div class="flex items-center space-x-1.5 border border-slate-300 rounded-lg p-0.5 bg-slate-50">
+<button class="w-6 h-6 flex items-center justify-center rounded bg-white text-slate-700 shadow-xs font-bold text-xs hover:bg-slate-100 active:scale-95" id="btn-rows-decrease" type="button">-</button>
+<span class="text-xs font-bold text-slate-800 px-1" id="rows-value-display">0 Rows</span>
+<button class="w-6 h-6 flex items-center justify-center rounded bg-white text-slate-700 shadow-xs font-bold text-xs hover:bg-slate-100 active:scale-95" id="btn-rows-increase" type="button">+</button>
+</div>
+</div>
+</div>
+<!-- Column Customizer Pills Container -->
+<div class="mt-3 p-2.5 bg-slate-50 border border-slate-200 rounded-lg"><div class="flex items-center justify-between mb-2"><button type="button" onclick="document.getElementById('columnCustomizationModal').classList.remove('hidden')" class="text-[11px] font-bold text-slate-800 hover:text-blue-700 flex items-center space-x-1 cursor-pointer transition text-left"><svg class="w-3.5 h-3.5 text-blue-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h18M3 10h18M3 16h18"></path></svg><span>Active Column Layout (8 Selected)</span></button><button class="text-[10px] text-blue-700 font-bold hover:underline cursor-pointer flex items-center gap-0.5" type="button" onclick="document.getElementById('columnCustomizationModal').classList.remove('hidden')"><span>Reorder</span><svg class="w-3 h-3 text-blue-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"></path></svg></button></div></div>
+</section>
+<!-- END: Section4LineItemMatrix -->
+<!-- BEGIN: Section5FinancialTotalsAndLegal -->
+<section class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-xs" data-purpose="totals-and-signatory">
+<div class="flex items-center space-x-2 mb-2">
+<div class="w-7 h-7 rounded-md bg-emerald-50 text-emerald-700 flex items-center justify-center">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<div>
+<h2 class="text-xs font-bold text-slate-900">Financial Totals &amp; Legal Clauses</h2>
+<p class="text-[10px] text-slate-500">Tax summary, banking details &amp; signature verification</p>
+</div>
+</div>
+<!-- Sub-Section A: Tax & Breakdown -->
+<div class="mt-2.5">
+<span class="text-[10px] font-bold text-blue-900 uppercase tracking-wider block mb-1">Sub-Section A: Tax &amp; Amount Breakdown</span>
+<div class="divide-y divide-slate-100 text-xs">
+<div class="py-2 flex items-center justify-between">
+<div class="pr-2">
+<span class="font-semibold text-slate-800 text-[11px] block">Display Tax Slabs Summary (HSN/SAC)</span>
+<span class="text-[10px] text-slate-500 block leading-tight">Separate CGST, SGST, IGST rate-wise values</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-900"></div>
+</label>
+</div>
+<div class="py-2 flex items-center justify-between">
+<div class="pr-2">
+<span class="font-semibold text-slate-800 text-[11px] block">Print Amount in Words (Indian Currency)</span>
+<span class="text-[10px] text-slate-500 block leading-tight">e.g., "INR Twenty Two Thousand Three Hundred..."</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-900"></div>
+</label>
+</div>
+<div class="py-2 flex items-center justify-between">
+<div class="pr-2">
+<span class="font-semibold text-slate-800 text-[11px] block">Include 'You Saved' Rebate Banner</span>
+<span class="text-[10px] text-slate-500 block leading-tight">Highlight total customer trade discount savings</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-900"></div>
+</label>
+</div>
+<div class="py-2 flex items-center justify-between">
+<div class="pr-2">
+<span class="font-semibold text-slate-800 text-[11px] block">Show Total MRP &amp; Gross Total</span>
+<span class="text-[10px] text-slate-500 block leading-tight">Print pre-discount MRP and gross summary</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-900"></div>
+</label>
+</div>
+<div class="py-2 flex items-center justify-between">
+<div class="pr-2">
+<span class="font-semibold text-slate-800 text-[11px] block">Show Bank QR Code &amp; UPI Details</span>
+<span class="text-[10px] text-slate-500 block leading-tight">Dynamic BharatPe/UPI QR for instant scan &amp; pay</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-900"></div>
+</label>
+</div>
+</div>
+</div>
+<!-- Sub-Section B: Legal Clauses & Signatory -->
+<div class="mt-4 pt-3 border-t border-slate-100">
+<span class="text-[10px] font-bold text-blue-900 uppercase tracking-wider block mb-1">Sub-Section B: Legal Disclosures &amp; Signature</span>
+<div class="divide-y divide-slate-100 text-xs">
+<div class="py-2 flex items-center justify-between">
+<div class="pr-2">
+<span class="font-semibold text-slate-800 text-[11px] block">Print Standard Terms &amp; Conditions</span>
+<span class="text-[10px] text-slate-500 block leading-tight">Goods once sold cannot be returned; Mumbai jurisdiction</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-900"></div>
+</label>
+</div>
+<div class="py-2 flex items-center justify-between">
+<div class="pr-2">
+<span class="font-semibold text-slate-800 text-[11px] block">Print Dispatch &amp; Delivery Verification</span>
+<span class="text-[10px] text-slate-500 block leading-tight">Include receiver's stamp &amp; signature acknowledgment line</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-900"></div>
+</label>
+</div>
+<div class="py-2 flex items-center justify-between">
+<div class="pr-2">
+<span class="font-semibold text-slate-800 text-[11px] block">Authorized Signatory Box</span>
+<span class="text-[10px] text-slate-500 block leading-tight">Company seal and digital sign area at bottom right</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+<input checked="" class="sr-only peer" type="checkbox">
+<div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-900"></div>
+</label>
+</div>
+</div>
+<!-- Signatory Configuration Card & Upload Dropzone -->
+<div class="mt-3 bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-2">
+<div class="flex items-center justify-between">
+<span class="text-[11px] font-bold text-slate-800">Signatory Profile</span>
+<button class="text-[10px] text-blue-700 font-bold hover:underline" type="button">Edit Profile</button>
+</div>
+<div class="flex items-center justify-between bg-white border border-slate-200 p-2 rounded">
+<div class="flex items-center space-x-2">
+<div class="w-6 h-6 rounded bg-blue-100 text-blue-800 font-bold text-[10px] flex items-center justify-center">RS</div>
+<div>
+<span class="text-[11px] font-semibold text-slate-800 block">Rajesh Sharma</span>
+<span class="text-[9px] text-slate-500 block">Director / Managing Partner</span>
+</div>
+</div>
+<span class="text-[9px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded font-semibold border border-emerald-200">Active</span>
+</div>
+<!-- Signature File Upload Dropzone -->
+<div>
+<label class="block text-[10px] font-semibold text-slate-600 mb-1">Authorized Signature Stamp (PNG)</label>
+<div class="border-2 border-dashed border-slate-300 rounded-lg p-3 text-center bg-white hover:bg-slate-50 transition">
+<svg class="mx-auto h-6 w-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</svg>
+<div class="flex items-center justify-center space-x-1.5 mt-1">
+<span class="text-[10px] font-bold text-blue-700 hover:underline cursor-pointer">signature_corp.png</span>
+<span class="text-[9px] text-emerald-600 bg-emerald-50 px-1.5 py-0.2 rounded font-semibold border border-emerald-200">Uploaded</span>
+</div>
+<p class="text-[9px] text-slate-400 mt-1">PNG, JPEG, WebP • Max size: 2 MB</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- END: Section5FinancialTotalsAndLegal -->
+</main>
+<!-- BEGIN: StickyFooterSaveBar -->
+<footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[412px] bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-2.5 z-50 flex items-center justify-between shadow-lg" data-purpose="save-bar">
+<!-- Unsaved Status -->
+<div class="flex items-center space-x-2">
+<span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+<div>
+<span class="block text-[11px] font-bold text-slate-800 leading-tight">Unsaved changes</span>
+<span class="block text-[9px] text-slate-500 leading-none">Auto-sync with cloud ledger</span>
+</div>
+</div>
+<!-- Footer Buttons -->
+<div class="flex items-center space-x-2">
+<button class="py-1.5 px-3 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold active:scale-95 transition" id="btn-cancel" type="button">
+          Cancel
+        </button>
+<button class="py-1.5 px-3.5 rounded-lg bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold flex items-center space-x-1 shadow-sm active:scale-95 transition" id="btn-save-changes" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+<path d="M4.5 12.75l6 6 9-13.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Save Changes</span>
+</button>
+</div>
+</footer>
+<!-- END: StickyFooterSaveBar -->
+<!-- Interactive Toast Notification -->
+<div class="fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 flex items-center space-x-2" id="toast">
+<span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+<span id="toast-message">Settings saved successfully</span>
+</div><div class="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/60 backdrop-blur-xs hidden" id="modal-headings-aliases" role="dialog" aria-modal="true">
+<div class="bg-white shadow-2xl border border-slate-200 w-full max-w-[390px] max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150 rounded-xl">
+<!-- Header -->
+<div class="p-3.5 pb-2.5 border-b border-slate-100 flex items-start justify-between">
+<div class="pr-2">
+<h3 class="text-xs font-bold text-slate-900 leading-snug">Customize Document Headings &amp; Aliases</h3>
+<p class="text-[9px] text-slate-500 mt-0.5 leading-tight">Each transaction type uses its own heading so customizing Sale Invoice never renames Credit Notes, Estimates, or Orders.</p>
+</div>
+<button type="button" onclick="document.getElementById('modal-headings-aliases').classList.add('hidden')" class="w-6 h-6 rounded-md border border-blue-600 text-blue-700 hover:bg-blue-50 flex items-center justify-center flex-shrink-0 transition active:scale-95" aria-label="Close dialog">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</div>
+
+<!-- Form Fields Grid (Scrollable) -->
+<div class="p-3 space-y-2.5 overflow-y-auto max-h-[64vh]">
+<!-- Field 1 & 2 -->
+<div>
+<label class="block text-[9px] font-bold text-slate-700 mb-0.5">Taxable GST Sale Invoice</label>
+<input type="text" value="TAX INVOICE" class="w-full text-[10px] font-semibold text-slate-900 uppercase border border-slate-300 rounded-md px-2 py-1.5 focus:border-blue-700 focus:ring-1 focus:ring-blue-600 bg-white shadow-xs">
+<p class="text-[8px] text-slate-400 mt-0.5">CGST Rule 46 — Cannot use "Bill of Supply"</p>
+</div>
+
+<div>
+<label class="block text-[9px] font-bold text-slate-700 mb-0.5">Exempt / Composition Bill of Supply</label>
+<input type="text" value="BILL OF SUPPLY" class="w-full text-[10px] font-semibold text-slate-900 uppercase border border-slate-300 rounded-md px-2 py-1.5 focus:border-blue-700 focus:ring-1 focus:ring-blue-600 bg-white shadow-xs">
+<p class="text-[8px] text-slate-400 mt-0.5">CGST Rule 49 — Cannot use "Tax Invoice"</p>
+</div>
+
+<!-- Field 3 & 4 -->
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-[9px] font-bold text-slate-700 mb-0.5 truncate" title="Purchase Bill / Tax Invoice">Purchase Bill / Tax Invoice</label>
+<input type="text" value="PURCHASE BILL" class="w-full text-[10px] font-semibold text-slate-900 uppercase border border-slate-300 rounded-md px-2 py-1.5 focus:border-blue-700 focus:ring-1 focus:ring-blue-600 bg-white shadow-xs">
+</div>
+<div>
+<label class="block text-[9px] font-bold text-slate-700 mb-0.5 truncate" title="Sales Return / Credit Note">Sales Return / Credit Note</label>
+<input type="text" value="CREDIT NOTE / SALES RETURN" class="w-full text-[10px] font-semibold text-slate-900 uppercase border border-slate-300 rounded-md px-2 py-1.5 focus:border-blue-700 focus:ring-1 focus:ring-blue-600 bg-white shadow-xs">
+</div>
+</div>
+
+<!-- Field 5 & 6 -->
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-[9px] font-bold text-slate-700 mb-0.5 truncate" title="Purchase Return / Debit Note">Purchase Return / Debit Note</label>
+<input type="text" value="DEBIT NOTE / PURCHASE RETURN" class="w-full text-[10px] font-semibold text-slate-900 uppercase border border-slate-300 rounded-md px-2 py-1.5 focus:border-blue-700 focus:ring-1 focus:ring-blue-600 bg-white shadow-xs">
+</div>
+<div>
+<label class="block text-[9px] font-bold text-slate-700 mb-0.5 truncate" title="Estimate / Quotation">Estimate / Quotation</label>
+<input type="text" value="ESTIMATES / QUOTATION" class="w-full text-[10px] font-semibold text-slate-900 uppercase border border-slate-300 rounded-md px-2 py-1.5 focus:border-blue-700 focus:ring-1 focus:ring-blue-600 bg-white shadow-xs">
+</div>
+</div>
+
+<!-- Field 7 & 8 -->
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-[9px] font-bold text-slate-700 mb-0.5 truncate" title="Proforma Invoice">Proforma Invoice</label>
+<input type="text" value="PROFORMA INVOICE" class="w-full text-[10px] font-semibold text-slate-900 uppercase border border-slate-300 rounded-md px-2 py-1.5 focus:border-blue-700 focus:ring-1 focus:ring-blue-600 bg-white shadow-xs">
+</div>
+<div>
+<label class="block text-[9px] font-bold text-slate-700 mb-0.5 truncate" title="Sale Order">Sale Order</label>
+<input type="text" value="SALE ORDER" class="w-full text-[10px] font-semibold text-slate-900 uppercase border border-slate-300 rounded-md px-2 py-1.5 focus:border-blue-700 focus:ring-1 focus:ring-blue-600 bg-white shadow-xs">
+</div>
+</div>
+
+<!-- Field 9 & 10 -->
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-[9px] font-bold text-slate-700 mb-0.5 truncate" title="Purchase Order">Purchase Order</label>
+<input type="text" value="PURCHASE ORDER" class="w-full text-[10px] font-semibold text-slate-900 uppercase border border-slate-300 rounded-md px-2 py-1.5 focus:border-blue-700 focus:ring-1 focus:ring-blue-600 bg-white shadow-xs">
+</div>
+<div>
+<label class="block text-[9px] font-bold text-slate-700 mb-0.5 truncate" title="Delivery Challan (Rule 55)">Delivery Challan (Rule 55)</label>
+<input type="text" value="DELIVERY CHALLAN" class="w-full text-[10px] font-semibold text-slate-900 uppercase border border-slate-300 rounded-md px-2 py-1.5 focus:border-blue-700 focus:ring-1 focus:ring-blue-600 bg-white shadow-xs">
+</div>
+</div>
+
+<!-- Field 11 & 12 -->
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-[9px] font-bold text-slate-700 mb-0.5 truncate" title="Payment In Receipt Voucher">Payment In Receipt Voucher</label>
+<input type="text" value="PAYMENT RECEIPT" class="w-full text-[10px] font-semibold text-slate-900 uppercase border border-slate-300 rounded-md px-2 py-1.5 focus:border-blue-700 focus:ring-1 focus:ring-blue-600 bg-white shadow-xs">
+</div>
+<div>
+<label class="block text-[9px] font-bold text-slate-700 mb-0.5 truncate" title="Payment Out Voucher">Payment Out Voucher</label>
+<input type="text" value="PAYMENT VOUCHER" class="w-full text-[10px] font-semibold text-slate-900 uppercase border border-slate-300 rounded-md px-2 py-1.5 focus:border-blue-700 focus:ring-1 focus:ring-blue-600 bg-white shadow-xs">
+</div>
+</div>
+</div>
+
+<!-- Modal Footer -->
+<div class="p-2.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-1.5">
+<button type="button" onclick="showToast('Standard titles restored')" class="px-2 py-1.5 border border-slate-300 rounded-md text-[10px] font-semibold text-slate-600 hover:bg-white bg-white active:scale-95 transition shadow-xs">Reset Standard Titles</button>
+<div class="flex items-center space-x-1.5">
+<button type="button" onclick="document.getElementById('modal-headings-aliases').classList.add('hidden')" class="px-2.5 py-1.5 text-[10px] font-semibold text-slate-600 hover:text-slate-900 active:scale-95 transition">Cancel</button>
+<button type="button" onclick="document.getElementById('modal-headings-aliases').classList.add('hidden'); showToast('Document titles &amp; aliases applied')" class="px-3 py-1.5 bg-blue-900 hover:bg-blue-800 text-white rounded-md text-[10px] font-bold active:scale-95 transition shadow-xs">Apply Titles</button>
+</div>
+</div>
+</div>
+</div><div class="fixed inset-0 z-50 flex items-center justify-center p-2.5 bg-slate-900/60 backdrop-blur-xs hidden" id="columnCustomizationModal" role="dialog" aria-modal="true"><div class="bg-white shadow-2xl border border-slate-200 w-full max-w-[412px] max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150 rounded-xl"><div class="p-3.5 pb-2.5 border-b border-slate-100 flex items-start justify-between bg-white"><div class="pr-2"><div class="flex items-center space-x-1.5 mb-1"><div class="w-5 h-5 rounded bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12"></path></svg></div><h3 class="text-xs font-bold text-slate-900 leading-snug">Item Table Column Customization</h3></div><div class="flex items-center flex-wrap gap-1 mb-1"><span class="text-[8px] bg-blue-50 text-blue-700 px-1.5 py-0.2 rounded font-bold uppercase tracking-wider border border-blue-200">Auto-synced to sale item entry &amp; print</span><span class="text-[8px] bg-slate-100 text-slate-700 px-1.5 py-0.2 rounded font-semibold">BLUEBIRD ENTERPRISE</span></div><p class="text-[9px] text-slate-500 leading-tight">Customize column visibility, order, editable labels, and widths — automatically synchronized with Sale Item Entry and Print.</p></div><button type="button" onclick="document.getElementById('columnCustomizationModal').classList.add('hidden')" class="w-6 h-6 rounded-md border border-blue-600 text-blue-700 hover:bg-blue-50 flex items-center justify-center flex-shrink-0 transition active:scale-95 cursor-pointer" aria-label="Close dialog"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path></svg></button></div><div class="p-2 overflow-y-auto max-h-[66vh] bg-slate-50"><div class="border border-slate-200 rounded-lg overflow-x-auto bg-white shadow-xs"><table class="w-full text-left border-collapse text-[10px]"><thead><tr class="bg-slate-100 border-b border-slate-200 text-slate-600 font-bold sticky top-0 z-10 text-[9px] uppercase tracking-wider"><th class="py-2 px-1 text-center w-8">#</th><th class="py-2 px-1 text-center w-10">Move</th><th class="py-2 px-1.5 text-center w-12">Visible</th><th class="py-2 px-2">Column Title (Label)</th><th class="py-2 px-1.5 text-center w-16">Width</th></tr></thead><tbody class="divide-y divide-slate-100 text-slate-800 font-medium"><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">1</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" checked="" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="Sl. No." class="w-full text-[10px] font-semibold text-slate-800 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="45 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="bg-blue-50/40 hover:bg-blue-50 transition"><td class="py-1.5 px-1 text-center font-bold text-blue-900 text-[9px]">2</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" checked="" disabled="" class="rounded text-blue-900 border-slate-300 w-3.5 h-3.5 opacity-70 cursor-not-allowed"></td><td class="py-1.5 px-2"><div class="flex items-center space-x-1"><input type="text" value="Item Name" class="w-full text-[10px] font-bold text-slate-900 border border-slate-200 rounded px-1.5 py-0.5 bg-white"><span class="text-[8px] bg-red-100 text-red-700 px-1 rounded font-bold whitespace-nowrap">Required</span></div></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="340 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">3</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="Item Code" class="w-full text-[10px] text-slate-700 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="90 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">4</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" checked="" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><div class="flex items-center space-x-1"><input type="text" value="HSN / SAC" class="w-full text-[10px] font-semibold text-slate-800 border border-slate-200 rounded px-1.5 py-0.5 bg-white"><span class="text-[8px] bg-blue-50 text-blue-700 px-1 rounded font-bold whitespace-nowrap">HSN Col</span></div></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="90 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition opacity-80"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">5</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><div class="flex items-center space-x-1"><input type="text" value="Batch No." class="w-full text-[10px] text-slate-700 border border-slate-200 rounded px-1.5 py-0.5 bg-white"><span class="text-[8px] bg-red-100 text-red-700 px-1 rounded font-bold whitespace-nowrap">Master OFF</span></div></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="90 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition opacity-80"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">6</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><div class="flex items-center space-x-1"><input type="text" value="Exp Date" class="w-full text-[10px] text-slate-700 border border-slate-200 rounded px-1.5 py-0.5 bg-white"><span class="text-[8px] bg-red-100 text-red-700 px-1 rounded font-bold whitespace-nowrap">Master OFF</span></div></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="85 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">7</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" checked="" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="Mfg Date" class="w-full text-[10px] font-semibold text-slate-800 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="85 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">8</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" checked="" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="Model No." class="w-full text-[10px] font-semibold text-slate-800 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="95 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">9</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" checked="" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="Size / Color" class="w-full text-[10px] font-semibold text-slate-800 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="95 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">10</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" checked="" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="Quantity" class="w-full text-[10px] font-semibold text-slate-800 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="70 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">11</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="Unit" class="w-full text-[10px] text-slate-700 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="65 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">12</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" checked="" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="MRP" class="w-full text-[10px] font-semibold text-slate-800 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="95 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">13</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" checked="" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="Price / Unit" class="w-full text-[10px] font-semibold text-slate-800 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="95 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">14</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" checked="" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="Disc %" class="w-full text-[10px] font-semibold text-slate-800 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="75 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">15</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="Disc. (₹)" class="w-full text-[10px] text-slate-700 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="85 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">16</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" checked="" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="Taxable Price" class="w-full text-[10px] font-semibold text-slate-800 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="100 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">17</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" checked="" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="GST %" class="w-full text-[10px] font-semibold text-slate-800 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="75 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">18</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="CGST %" class="w-full text-[10px] text-slate-700 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="75 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">19</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="CGST Amount (₹)" class="w-full text-[10px] text-slate-700 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="90 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">20</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="SGST %" class="w-full text-[10px] text-slate-700 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="75 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">21</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="SGST Amount (₹)" class="w-full text-[10px] text-slate-700 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="90 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">22</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="IGST %" class="w-full text-[10px] text-slate-700 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="75 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">23</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" checked="" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="Tax (₹)" class="w-full text-[10px] font-semibold text-slate-800 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="90 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">24</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" checked="" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="Total (₹)" class="w-full text-[10px] font-semibold text-slate-800 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="110 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr><tr class="hover:bg-slate-50 transition"><td class="py-1.5 px-1 text-center font-bold text-slate-400 text-[9px]">25</td><td class="py-1.5 px-1 text-center"><div class="flex items-center justify-center space-x-0.5 text-slate-400"><button type="button" class="hover:text-blue-700 font-bold px-0.5">↑</button><button type="button" class="hover:text-blue-700 font-bold px-0.5">↓</button></div></td><td class="py-1.5 px-1.5 text-center"><input type="checkbox" class="rounded text-blue-900 border-slate-300 focus:ring-blue-600 w-3.5 h-3.5 cursor-pointer"></td><td class="py-1.5 px-2"><input type="text" value="Barcode" class="w-full text-[10px] text-slate-700 border border-slate-200 rounded px-1.5 py-0.5 bg-white"></td><td class="py-1.5 px-1.5 text-center"><input type="text" value="100 px" class="w-14 text-[9px] text-center font-medium border border-slate-200 rounded px-1 py-0.5 bg-white"></td></tr></tbody></table></div></div><div class="p-2.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-1.5"><button type="button" onclick="showToast('Standard column order restored')" class="px-2 py-1.5 border border-slate-300 rounded-md text-[10px] font-semibold text-slate-600 hover:bg-white bg-white active:scale-95 transition shadow-xs cursor-pointer">Reset Standard Order</button><div class="flex items-center space-x-1.5"><button type="button" onclick="document.getElementById('columnCustomizationModal').classList.add('hidden')" class="px-2.5 py-1.5 text-[10px] font-semibold text-slate-600 hover:text-slate-900 active:scale-95 transition cursor-pointer">Cancel</button><button type="button" onclick="document.getElementById('columnCustomizationModal').classList.add('hidden'); showToast('Column configuration applied')" class="px-3 py-1.5 bg-blue-900 hover:bg-blue-800 text-white rounded-md text-[10px] font-bold active:scale-95 transition shadow-xs cursor-pointer">Apply Columns</button></div></div></div></div>
+</div>
+<!-- BEGIN: InteractiveHandlersScript -->
+<script data-purpose="user-interactivity">
+    // Helper function for showing toasts
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      toastMsg.textContent = msg;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 2400);
+    }
+
+    // 1. Template selection logic
+    const templateCards = document.querySelectorAll('.template-card');
+    templateCards.forEach(card => {
+      card.addEventListener('click', () => {
+        templateCards.forEach(c => {
+          c.classList.remove('border-2', 'border-blue-700', 'bg-blue-50/50');
+          c.classList.add('border-slate-200', 'bg-slate-50');
+          const check = c.querySelector('.check-indicator');
+          if (check) {
+            check.className = 'w-3.5 h-3.5 rounded-full border border-slate-300 check-indicator';
+            check.innerHTML = '';
+          }
+        });
+
+        // Set active card
+        card.classList.remove('border-slate-200', 'bg-slate-50');
+        card.classList.add('border-2', 'border-blue-700', 'bg-blue-50/50');
+        const check = card.querySelector('.check-indicator');
+        if (check) {
+          check.className = 'w-4 h-4 rounded-full bg-blue-700 text-white flex items-center justify-center text-[9px] font-bold check-indicator';
+          check.innerHTML = '✓';
+        }
+      });
+    });
+
+    // 2. Printer Type Segmented Button
+    const printerBtns = document.querySelectorAll('.printer-type-btn');
+    printerBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        printerBtns.forEach(b => {
+          b.classList.remove('bg-white', 'text-slate-900', 'shadow-xs', 'font-bold', 'border', 'border-slate-200/60');
+          b.classList.add('text-slate-600', 'font-medium');
+        });
+        btn.classList.add('bg-white', 'text-slate-900', 'shadow-xs', 'font-bold', 'border', 'border-slate-200/60');
+        btn.classList.remove('text-slate-600', 'font-medium');
+      });
+    });
+
+    // 3. Margin Stepper Controls
+    let marginVal = 12;
+    const marginDisplay = document.getElementById('margin-value-display');
+    document.getElementById('btn-margin-decrease').addEventListener('click', () => {
+      if (marginVal > 0) {
+        marginVal -= 1;
+        marginDisplay.textContent = marginVal + ' mm';
+      }
+    });
+    document.getElementById('btn-margin-increase').addEventListener('click', () => {
+      if (marginVal < 50) {
+        marginVal += 1;
+        marginDisplay.textContent = marginVal + ' mm';
+      }
+    });
+
+    // 4. Line Row Stepper Controls
+    let rowsVal = 8;
+    const rowsDisplay = document.getElementById('rows-value-display');
+    document.getElementById('btn-rows-decrease').addEventListener('click', () => {
+      if (rowsVal > 1) {
+        rowsVal -= 1;
+        rowsDisplay.textContent = rowsVal + ' Rows';
+      }
+    });
+    document.getElementById('btn-rows-increase').addEventListener('click', () => {
+      if (rowsVal < 25) {
+        rowsVal += 1;
+        rowsDisplay.textContent = rowsVal + ' Rows';
+      }
+    });
+
+    // 5. Expandable Document Titles Accordion
+    const titlesBtn = document.getElementById('accordion-titles-toggle');
+    const titlesContent = document.getElementById('accordion-titles-content');
+    const titlesArrow = document.getElementById('titles-arrow');
+    titlesBtn.addEventListener('click', () => {
+      const isHidden = titlesContent.classList.contains('hidden');
+      if (isHidden) {
+        titlesContent.classList.remove('hidden');
+        titlesArrow.classList.add('rotate-180');
+      } else {
+        titlesContent.classList.add('hidden');
+        titlesArrow.classList.remove('rotate-180');
+      }
+    });
+
+    // 6. Action buttons triggers
+    document.getElementById('btn-reset-defaults').addEventListener('click', () => {
+      if (confirm('Reset print preferences to factory defaults for BLUEBIRD ENTERPRISE?')) {
+        showToast('Template defaults restored');
+      }
+    });
+
+    document.getElementById('btn-pdf-preview').addEventListener('click', () => {
+      showToast('Generating A4 PDF rendering preview...');
+    });
+
+    document.getElementById('btn-save-changes').addEventListener('click', () => {
+      showToast('All print layout preferences saved & synced!');
+    });
+
+    document.getElementById('btn-cancel').addEventListener('click', () => {
+      showToast('Unsaved changes discarded');
+    });
+
+    document.getElementById('btn-back').addEventListener('click', () => {
+      showToast('Navigating back to Settings...');
+    });
+  </script>
+<!-- END: InteractiveHandlersScript -->
+
+
+
+
+
+
+
+
+</body></html>

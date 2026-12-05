@@ -1,0 +1,202 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"><meta content="mobile_stack" name="shell-type">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+  @layer base {
+    html, body {
+      width: 100vw;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+    }
+    body {
+      overscroll-behavior: none;
+    }
+    .pb-safe {
+      padding-bottom: env(safe-area-inset-bottom, 16px);
+    }
+    .pt-safe {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+  }
+  ::-webkit-scrollbar { display: none; }
+</style>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "primary": "#0f2347",
+          "secondary": "#0051d5",
+          "surface": "#f8faff",
+          "on-surface": "#0f172a",
+          "on-surface-variant": "#64748b",
+          "outline-border": "#e2e8f0"
+        }
+      }
+    }
+  };
+</script>
+</head>
+<body class="bg-[#f4f7fb] text-slate-800 antialiased min-h-screen flex flex-col items-center">
+<div class="w-full max-w-md mx-auto flex flex-col min-h-screen bg-[#f4f7fb]">
+<!-- Master Header -->
+<header class="w-full bg-white border-b border-slate-200/80 pt-safe shadow-[0_1px_3px_rgba(0,0,0,0.03)] sticky top-0 z-40">
+<!-- Top Brand Row -->
+<div class="px-3.5 h-13 py-2 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<button aria-label="Go Back" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-slate-100 active:scale-95 transition-all -ml-1" onclick="history.back()" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-blue-600 text-[18px]">assured_workload</span>
+<span class="font-extrabold text-[14px] tracking-tight text-slate-900">BuildX GST</span>
+<span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-mono text-[9px] font-bold border border-blue-200/60">ERP</span>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            PORTAL SYNC
+          </span>
+<div class="w-7 h-7 rounded-full bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]">person</span>
+</div>
+</div>
+</div>
+<!-- Report Title & Action Bar -->
+<div class="px-3.5 pt-1 pb-3 flex flex-col gap-2">
+<div class="flex items-start justify-between">
+<div>
+<h1 class="text-[17px] font-bold text-slate-900 leading-snug">GSTR-2B / ITC</h1>
+<p class="text-[11px] text-slate-500 font-medium">Inward Supplies &amp; Input Tax Credit</p>
+<div class="flex items-center gap-1.5 text-[11px] text-slate-600 font-medium mt-0.5">
+<span class="text-slate-800 font-semibold truncate max-w-[170px]">BLUEBIRD ENTERPRISE</span>
+<span class="text-slate-300">•</span>
+<span class="font-mono text-slate-500 text-[10px]">FY 2026-27</span>
+</div>
+</div>
+<!-- Export Actions -->
+<div class="flex items-center gap-1 bg-slate-50 border border-slate-200/80 p-1 rounded-xl">
+<button aria-label="Export PDF" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-600 hover:text-blue-700 hover:bg-white active:scale-95 transition-all" title="PDF" type="button">
+<span class="material-symbols-outlined text-[16px]">picture_as_pdf</span>
+</button>
+<button aria-label="Export Excel" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-600 hover:text-emerald-700 hover:bg-white active:scale-95 transition-all" title="Excel" type="button">
+<span class="material-symbols-outlined text-[16px]">table_view</span>
+</button>
+<button aria-label="Export JSON" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-600 hover:text-amber-700 hover:bg-white active:scale-95 transition-all" title="JSON" type="button">
+<span class="material-symbols-outlined text-[16px]">data_object</span>
+</button>
+<button aria-label="Share via WhatsApp" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-600 hover:text-green-600 hover:bg-white active:scale-95 transition-all" title="WhatsApp" type="button">
+<span class="material-symbols-outlined text-[16px]">chat</span>
+</button>
+<button aria-label="Print Statement" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white active:scale-95 transition-all" title="Print" type="button">
+<span class="material-symbols-outlined text-[16px]">print</span>
+</button>
+</div>
+</div>
+<!-- Period and Filter bar -->
+<div class="flex items-center gap-2 pt-1">
+<div class="flex items-center gap-1.5 flex-1 min-w-0">
+<div class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 border border-slate-200/70 text-slate-700 text-[11px] font-semibold flex-shrink-0">
+<span class="material-symbols-outlined text-[13px] text-blue-600">calendar_today</span>
+<span>FY 2026-27</span>
+</div>
+<div class="inline-flex items-center px-2 py-1 rounded-lg bg-blue-50 border border-blue-200/80 text-blue-700 text-[11px] font-semibold flex-shrink-0">
+              Nov 2026
+            </div>
+<span class="font-mono text-[10px] text-slate-400 truncate">01/04/2026 - 31/03/2027</span>
+</div>
+</div>
+<!-- Search input -->
+<div class="relative flex items-center mt-0.5">
+<span class="material-symbols-outlined text-[16px] absolute left-2.5 text-slate-400 pointer-events-none">search</span>
+<input class="w-full h-8 pl-8 pr-7 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-blue-500 transition-all" placeholder="Search supplier, bill number, GSTIN..." type="text">
+<button aria-label="Filter parameters" class="absolute right-2 text-slate-400 hover:text-slate-700 flex items-center" type="button">
+<span class="material-symbols-outlined text-[15px]">tune</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Content Stream Container -->
+<main class="flex-1 px-3 pt-3 pb-6 flex flex-col gap-3">
+<!-- Mandatory Compliance Alert Banner -->
+<div class="bg-gradient-to-r from-blue-50/90 via-sky-50/70 to-indigo-50/80 rounded-xl border border-blue-100/90 p-2.5 flex items-start gap-2.5 shadow-xs">
+<div class="w-6 h-6 rounded-md bg-blue-600 flex items-center justify-center flex-shrink-0 text-white mt-0.5 shadow-xs">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="text-[11px] font-bold text-slate-800 tracking-tight">Rule 36(4) Inward ITC Limit</span>
+<span class="px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 text-[9px] font-semibold">Active FY 26-27</span>
+</div>
+<p class="text-[10px] text-slate-600 leading-tight mt-0.5">ITC claim restricted to auto-drafted GSTR-2B inward statement. Unmatched claims flagged for verification.</p>
+</div>
+</div>
+<!-- SECTION BOX 1: INWARD ITC MODULES (Strict sample styling) -->
+<div class="bg-white rounded-xl border border-slate-200/80 p-3 shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-col gap-2.5">
+  <div class="flex items-center justify-between pb-1 border-b border-slate-200/70">
+    <div class="flex items-center gap-1.5">
+      <span class="w-2 h-2 rounded-full bg-[#00288e]"></span>
+      <span class="text-[11px] font-bold text-slate-800 tracking-wider uppercase">SECTION BOX • STATUTORY MODULES</span>
+    </div>
+    <span class="text-[10px] font-medium text-slate-400">Statutory Schedules</span>
+  </div>
+  <div class="grid grid-cols-2 gap-2.5">
+    <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-2.5 flex flex-col justify-between hover:bg-white transition-all">
+      <div class="flex items-start justify-between gap-1">
+        <h3 class="text-[12px] font-bold text-slate-900 leading-snug">Inward ITC Register</h3>
+        <span class="px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 text-[10px] font-bold border border-blue-200/60">1 Bill</span>
+      </div>
+      <p class="text-[10px] text-slate-500 font-medium mt-1 leading-tight">Table 4A Filing</p>
+      <p class="text-[10.5px] font-mono font-bold text-slate-700 mt-0.5 tracking-tight">₹142.86 Taxable • ₹7.14 ITC</p>
+    </div>
+    <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-2.5 flex flex-col justify-between hover:bg-white transition-all">
+      <div class="flex items-start justify-between gap-1">
+        <h3 class="text-[12px] font-bold text-slate-900 leading-snug truncate">Supplier-wise Summary</h3>
+        <span class="px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 text-[10px] font-bold border border-blue-200/60">1 Active</span>
+      </div>
+      <p class="text-[10px] text-slate-500 font-medium mt-1 leading-tight">Consolidated Accumulation</p>
+      <p class="text-[10.5px] font-mono font-medium text-slate-700 mt-0.5 tracking-tight truncate">Hindustan Unilever (PB..)</p>
+    </div>
+    <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-2.5 flex flex-col justify-between hover:bg-white transition-all">
+      <div class="flex items-start justify-between gap-1">
+        <h3 class="text-[12px] font-bold text-slate-900 leading-snug truncate">Ineligible &amp; Blocked ITC</h3>
+        <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 text-[10px] font-bold border border-slate-200">0</span>
+      </div>
+      <p class="text-[10px] text-slate-500 font-medium mt-1 leading-tight truncate">Sec 17(5) Audit &amp; Credits</p>
+      <p class="text-[10.5px] font-mono font-bold text-slate-700 mt-0.5 tracking-tight">₹0.00 Disallowed ITC</p>
+    </div>
+    <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-2.5 flex flex-col justify-between hover:bg-white transition-all">
+      <div class="flex items-start justify-between gap-1">
+        <h3 class="text-[12px] font-bold text-slate-900 leading-snug truncate">GSTR-2B Statement</h3>
+        <span class="px-1.5 py-0.2 rounded bg-[#ffdad6] text-[#ba1a1a] text-[10px] font-bold border border-rose-200/60">1 Pending</span>
+      </div>
+      <p class="text-[10px] text-slate-500 font-medium mt-1 leading-tight truncate">Books vs Portal 2B Matching</p>
+      <p class="text-[10.5px] font-mono font-bold text-blue-600 mt-0.5 tracking-tight">1 Voucher Pending Match</p>
+    </div>
+  </div>
+</div>
+<!-- SECTION BOX 2: SUMMARIES & DOCUMENTS (Exact visual recreation of Sample.png) -->
+
+<!-- Ledger Snapshot Strip -->
+<div class="bg-white rounded-xl border border-slate-200/80 p-2.5 flex items-center justify-between text-[11px]">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-blue-600 text-[16px]">account_balance_wallet</span>
+<span class="font-medium text-slate-600">Eligible ITC Pool:</span>
+<span class="font-bold font-mono text-slate-900">₹7.14</span>
+</div>
+<div class="flex items-center gap-1 text-slate-500">
+<span>Taxable:</span>
+<span class="font-semibold font-mono text-slate-800">₹142.86</span>
+</div>
+</div>
+<!-- Statutory Verification Seal Footer -->
+
+</main>
+</div>
+
+
+</body></html>

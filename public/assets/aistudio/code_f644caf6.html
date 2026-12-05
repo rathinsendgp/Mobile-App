@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
+<title>Stock Adjustment History - BuildX GST</title>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts & Phosphor Icons -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@phosphor-icons/web"></script>
+<!-- Tailwind Configuration -->
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            },
+            surface: {
+              main: '#f8fafc',
+              card: '#ffffff',
+              border: '#e2e8f0',
+              muted: '#64748b'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+<style data-purpose="base-styling">
+    body {
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    /* Hide scrollbars for slick horizontal pills */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-[#f8faff] text-slate-800 font-sans antialiased pb-28"><header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md text-slate-800 border-b border-slate-200/80 shadow-sm"><div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between"><div class="flex items-center space-x-2.5"><button aria-label="Go Back" class="w-8 h-8 rounded-xl bg-slate-100/80 hover:bg-slate-200 active:scale-95 flex items-center justify-center transition-all text-slate-700 border border-slate-200/70" type="button"><i class="ph-bold ph-arrow-left text-xs"></i></button><div><div class="flex items-center space-x-2"><h1 class="text-xs font-bold text-slate-900 tracking-tight leading-tight">Stock Adjustment History</h1><span class="inline-flex items-center px-2 py-0.5 text-[11px] font-semibold bg-brand-50 text-brand-700 rounded-full border border-brand-500/30 whitespace-nowrap">1 Record</span></div><p class="text-[11px] text-slate-500 font-medium leading-none mt-0.5">Manual additions &amp; outward reductions</p></div></div><div class="flex items-center space-x-1.5"><button aria-label="Refresh Data" class="w-8 h-8 rounded-xl bg-slate-100/80 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center border border-slate-200/70 transition-all" type="button"><i class="ph-bold ph-arrow-clockwise text-xs text-slate-600"></i></button></div></div></header><main class="px-3.5 pt-3.5 space-y-3.5 max-w-md mx-auto"><section class="grid grid-cols-2 gap-2.5" data-purpose="kpi-metrics-grid"><div class="bg-white p-3 rounded-xl border border-slate-200/80 shadow-sm hover:border-slate-300 transition-colors"><div class="flex items-center justify-between text-slate-500 mb-1"><span class="text-[10px] font-bold tracking-wider uppercase text-slate-500">Total Adjustments</span><div class="w-5 h-5 rounded-lg bg-slate-100 flex items-center justify-center"><i class="ph-bold ph-arrows-left-right text-slate-500 text-xs"></i></div></div><div class="text-xs font-bold text-slate-900 leading-tight">1</div><p class="text-[11px] text-slate-400 font-medium mt-0.5 truncate">Manual stock corrections</p></div><div class="bg-white p-3 rounded-xl border border-slate-200/80 shadow-sm hover:border-slate-300 transition-colors"><div class="flex items-center justify-between text-emerald-600 mb-1"><span class="text-[10px] font-bold tracking-wider uppercase text-emerald-700">Stock Added</span><div class="w-5 h-5 rounded-lg bg-emerald-50 flex items-center justify-center"><i class="ph-bold ph-arrow-down-left text-xs text-emerald-600"></i></div></div><div class="text-xs font-bold text-emerald-700 leading-tight">+5</div><p class="text-[11px] text-slate-400 font-medium mt-0.5 truncate">Total inward adjustment</p></div><div class="bg-white p-3 rounded-xl border border-slate-200/80 shadow-sm hover:border-slate-300 transition-colors"><div class="flex items-center justify-between text-rose-600 mb-1"><span class="text-[10px] font-bold tracking-wider uppercase text-rose-700">Stock Reduced</span><div class="w-5 h-5 rounded-lg bg-rose-50 flex items-center justify-center"><i class="ph-bold ph-arrow-up-right text-xs text-rose-600"></i></div></div><div class="text-xs font-bold text-rose-700 leading-tight">-0</div><p class="text-[11px] text-slate-400 font-medium mt-0.5 truncate">Total outward adjustment</p></div><div class="bg-white p-3 rounded-xl border border-slate-200/80 shadow-sm hover:border-slate-300 transition-colors"><div class="flex items-center justify-between text-brand-600 mb-1"><span class="text-[10px] font-bold tracking-wider uppercase text-brand-700">Net Adjustment</span><div class="w-5 h-5 rounded-lg bg-brand-50 flex items-center justify-center"><i class="ph-bold ph-scales text-xs text-brand-600"></i></div></div><div class="text-xs font-bold text-brand-700 leading-tight">+5</div><p class="text-[11px] text-slate-400 font-medium mt-0.5 truncate">Added minus reduced</p></div></section><section class="bg-white p-3 rounded-xl border border-slate-200/80 shadow-sm space-y-2.5" data-purpose="search-and-filters"><div class="relative"><i class="ph-bold ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i><input class="w-full pl-9 pr-3 py-2 text-xs bg-slate-50/70 border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-brand-500 focus:border-brand-500 transition-all font-medium" placeholder="Search item name, SKU, batch..." type="text"></div><div class="flex items-center space-x-2 overflow-x-auto no-scrollbar py-0.5"><button class="flex-shrink-0 inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg border border-brand-500/40 bg-brand-50 text-brand-700 font-bold text-xs shadow-sm" type="button"><span>All Products Group</span><i class="ph-bold ph-caret-down text-[10px]"></i></button><button class="flex-shrink-0 inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 font-medium text-xs hover:bg-slate-50 shadow-sm" type="button"><span>All Reasons</span><i class="ph-bold ph-caret-down text-[10px]"></i></button></div><div class="flex items-center space-x-1.5 overflow-x-auto no-scrollbar pt-1 border-t border-slate-100"><button class="flex-shrink-0 px-2.5 py-1 rounded-full border border-slate-200 bg-white text-slate-600 text-xs hover:bg-slate-50 shadow-sm transition-colors" type="button">Today</button><button class="flex-shrink-0 px-2.5 py-1 rounded-full border border-slate-200 bg-white text-slate-600 text-xs hover:bg-slate-50 shadow-sm transition-colors" type="button">This Week</button><button class="flex-shrink-0 px-2.5 py-1 rounded-full bg-brand-600 text-white font-bold text-xs shadow-sm transition-colors" type="button">This Month</button><button class="flex-shrink-0 px-2.5 py-1 rounded-full border border-slate-200 bg-white text-slate-600 text-xs hover:bg-slate-50 shadow-sm transition-colors" type="button">Custom</button></div></section><section class="space-y-3" data-purpose="history-record-list"><div class="flex items-center justify-between px-1"><span class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Adjustment Records</span><span class="text-[11px] text-slate-500 font-medium">Sorted by: Newest first</span></div><article class="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden hover:border-brand-500/50 transition-all"><div class="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between"><div class="flex items-center space-x-1.5 text-slate-600 text-xs font-medium"><i class="ph-bold ph-calendar-blank text-slate-400 text-xs"></i><span>20 Oct 2026, 04:30 PM</span></div><span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300"><i class="ph-bold ph-plus text-[9px] mr-1"></i> Stock Added</span></div><div class="p-3.5 space-y-3"><div><div class="flex items-start justify-between"><h3 class="text-xs font-bold text-slate-900 leading-snug">Dot &amp; Key 10% Vitamin C Glow Serum 10ml</h3></div><div class="flex items-center flex-wrap gap-1.5 mt-1.5"><span class="text-[11px] font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200/60 font-medium">SKU: SKU-MI-003</span><span class="text-slate-300 text-xs">•</span><span class="text-[11px] font-medium text-slate-500 bg-slate-50 px-2 py-0.5 rounded border border-slate-100">Valuation: ₹150.00 / PCS</span></div></div><div class="grid grid-cols-3 gap-2 p-2.5 bg-slate-50/90 rounded-lg border border-slate-200/60 text-center"><div><p class="text-[10px] text-slate-500 uppercase font-medium">Previous</p><p class="text-xs font-bold text-slate-700 mt-0.5">45 PCS</p></div><div class="border-x border-slate-200/70"><p class="text-[10px] text-emerald-700 uppercase font-bold">Adjustment</p><p class="text-xs font-bold text-emerald-600 mt-0.5">+5 PCS</p></div><div><p class="text-[10px] text-slate-500 uppercase font-medium">New Stock</p><p class="text-xs font-bold text-brand-700 mt-0.5">50 PCS</p></div></div><div class="grid grid-cols-2 gap-y-2.5 gap-x-2 text-xs border-t border-slate-100 pt-2.5"><div><span class="text-slate-400 font-medium text-[11px] block">Total Value Impact</span><p class="font-bold text-slate-800 text-xs mt-0.5">₹750.00</p></div><div><span class="text-slate-400 font-medium text-[11px] block">Reason</span><p class="font-medium text-slate-700 text-xs mt-0.5 truncate">Physical Count Reconciliation</p></div><div><span class="text-slate-400 font-medium text-[11px] block">Batch / Expiry</span><p class="font-mono font-medium text-slate-700 text-xs mt-0.5">BATCH-202610 • 10/27</p></div><div><span class="text-slate-400 font-medium text-[11px] block">Adjusted By</span><p class="font-medium text-slate-700 text-xs mt-0.5 truncate">Admin (Store Manager)</p></div></div><div class="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200/60 text-xs text-amber-900 flex items-start space-x-2"><i class="ph-fill ph-note-pencil text-amber-600 mt-0.5 text-xs flex-shrink-0"></i><span class="font-medium leading-relaxed"><strong class="font-bold text-amber-900">Remark:</strong> Store count matched after quarterly physical inventory audit.</span></div></div><div class="px-3.5 py-2.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between text-xs"><span class="text-[11px] text-slate-500 font-medium flex items-center space-x-1"><i class="ph-bold ph-calendar-blank text-[11px] text-slate-400"></i><span>Voucher #ADJ-2026-001</span></span><div class="flex items-center space-x-1.5"><button class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-700 text-[11px] font-medium hover:bg-slate-50 shadow-sm transition-all" type="button"><i class="ph-bold ph-note-pencil text-[10px] text-slate-500"></i><span>View Slip</span></button></div></div></article></section></main><nav class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200/80 z-50 p-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]"><div class="max-w-md mx-auto"><button class="w-full py-2.5 px-4 bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white rounded-xl font-bold text-xs shadow-sm flex items-center justify-center space-x-2 transition-all" type="button"><i class="ph-bold ph-plus text-xs"></i><span>&nbsp;New Stock Adjustment</span></button></div></nav>
+
+
+
+
+
+</body></html>

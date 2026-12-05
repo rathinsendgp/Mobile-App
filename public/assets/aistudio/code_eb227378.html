@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>BuildX GST - Add Item / Service Modal</title>
+<!-- Google Fonts: Inter -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#0f172a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+<style data-purpose="custom-scrollbars-and-resets">
+    /* Native iOS smooth scrolling and subtle clean styling */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #f1f5f9;
+    }
+    input::placeholder, textarea::placeholder {
+      color: #94a3b8;
+    }
+    /* Hide scrollbars while allowing scroll */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:p-4">
+<!-- BEGIN: ModalContainer -->
+<!-- Constrained mobile view wrapper simulating iOS modal viewport -->
+<div class="w-full max-w-md bg-white min-h-screen sm:min-h-0 sm:rounded-2xl shadow-xl flex flex-col relative overflow-hidden border border-slate-100" data-purpose="mobile-modal-wrapper"><!-- Header Section -->
+<header class="sticky top-0 bg-white z-20 px-4 py-3 border-b border-slate-100 flex items-center justify-between shadow-xs">
+<div class="flex items-center gap-2.5">
+<div class="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0" id="header-icon-box">
+<svg class="w-5 h-5" fill="none" id="icon-goods" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<svg class="w-5 h-5 hidden" fill="none" id="icon-service" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<h1 class="text-xs font-bold text-slate-900 tracking-tight" id="modal-title">Add New Item / Goods</h1>
+<span class="px-1.5 py-0.5 text-[10px] font-semibold bg-blue-50 text-blue-600 rounded border border-blue-200 uppercase tracking-wide" id="badge-type">PHYSICAL GOODS</span>
+</div>
+<p class="text-[11px] text-slate-500 font-normal leading-tight mt-0.5" id="modal-subtitle">Configure goods details, inventory tracking, tax rules &amp; categories</p>
+</div>
+</div>
+<button aria-label="Close Modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+</header>
+<!-- Form Body -->
+<main class="flex-1 overflow-y-auto px-4 py-3 space-y-3 bg-slate-50/70 pb-24 text-xs">
+<!-- Item Classification Pill Switch -->
+<div class="bg-white rounded-xl border border-slate-200/80 p-3 shadow-xs space-y-2">
+<label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+      Item Classification <span class="text-red-500">*</span>
+</label>
+<div aria-label="Item Classification" class="grid grid-cols-2 gap-2" role="radiogroup">
+<!-- Option Goods -->
+<div class="cursor-pointer border-2 border-blue-600 bg-blue-50/20 rounded-xl p-2.5 flex items-center gap-2.5 transition-all duration-150 select-none shadow-xs" id="option-goods" onclick="selectClassification('goods')">
+<div class="w-4 h-4 rounded-full border-2 border-blue-600 flex items-center justify-center flex-shrink-0 bg-white">
+<div class="w-2 h-2 rounded-full bg-blue-600" id="dot-goods"></div>
+</div>
+<div>
+<div class="font-bold text-slate-900 text-xs leading-none">Goods</div>
+<div class="text-[10px] text-slate-500 font-normal mt-1 leading-none">Physical Stock Item</div>
+</div>
+</div>
+<!-- Option Service -->
+<div class="cursor-pointer border border-slate-200 bg-white rounded-xl p-2.5 flex items-center gap-2.5 hover:border-slate-300 transition-all duration-150 select-none" id="option-service" onclick="selectClassification('service')">
+<div class="w-4 h-4 rounded-full border border-slate-400 flex items-center justify-center flex-shrink-0 bg-white">
+<div class="w-2 h-2 rounded-full bg-transparent" id="dot-service"></div>
+</div>
+<div>
+<div class="font-bold text-slate-900 text-xs leading-none">Service</div>
+<div class="text-[10px] text-slate-500 font-normal mt-1 leading-none">SAC / Non-inventory</div>
+</div>
+</div>
+</div>
+</div>
+<!-- GOODS VIEW -->
+<div class="space-y-3 block" id="view-goods">
+<!-- Basic Details Card -->
+<div class="border border-slate-200/80 rounded-xl p-3 bg-white space-y-2.5 shadow-xs">
+<div class="flex items-center justify-between pb-1 border-b border-slate-100">
+<h2 class="text-[11px] font-bold text-slate-800 uppercase tracking-wide">Basic Information</h2>
+<span class="text-[9px] font-bold tracking-wider uppercase px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded">Master Linked</span>
+</div>
+<div>
+<label class="block font-bold text-slate-700 text-xs mb-1">
+          Item Name <span class="text-red-500">*</span>
+</label>
+<input class="w-full text-xs rounded-lg border-slate-300 px-3 py-2 text-slate-800 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs transition bg-white" placeholder="e.g. Cotton T-Shirt / Product Name" type="text"/>
+</div>
+<div class="grid grid-cols-12 gap-2">
+<div class="col-span-7">
+<div class="flex items-center justify-between mb-1">
+<label class="font-bold text-slate-700 text-xs">Category / Group</label>
+<a class="text-[10px] font-medium text-blue-600 hover:underline flex items-center gap-0.5" href="#">
+<svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+              Manage
+            </a>
+</div>
+<div class="flex gap-1.5">
+<select class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-2.5 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs bg-white">
+<option selected="">GENERAL</option>
+<option>APPAREL</option>
+<option>ELECTRONICS</option>
+</select>
+<button class="px-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-600 hover:bg-slate-100 flex items-center justify-center font-bold text-xs leading-none" title="Add Category" type="button">+</button>
+</div>
+</div>
+<div class="col-span-5">
+<label class="block font-bold text-slate-700 text-xs mb-1">Primary Unit</label>
+<select class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-2.5 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs bg-white">
+<option selected="">PCS (Pieces)</option>
+<option>BOX (Boxes)</option>
+<option>KGS (Kilograms)</option>
+<option>MTR (Meters)</option>
+</select>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block font-bold text-slate-700 text-xs mb-1">HSN / SAC Code</label>
+<input class="w-full text-xs rounded-lg border-slate-300 px-3 py-1.5 text-slate-800 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs font-mono transition bg-white" placeholder="e.g. 33049930 / 85171200" type="text"/>
+</div>
+<div>
+<label class="block font-bold text-slate-700 text-xs mb-1">GST Tax Rate (%)</label>
+<select class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-2 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs bg-white">
+<option>0% - Nil / Exempted</option>
+<option>5% - 5% (Reduced Rate)</option>
+<option>12% - 12% (Standard)</option>
+<option selected="">18% - 18% (Standard GST Rate)</option>
+<option>28% - 28% (Luxury / Higher Rate)</option>
+</select>
+</div>
+</div>
+</div>
+<!-- Sales & Pricing Structure Card -->
+<section class="border border-slate-200/80 rounded-xl p-3 bg-white space-y-2.5 shadow-xs" data-purpose="goods-sales-pricing">
+<div class="flex items-center justify-between pb-1 border-b border-slate-100">
+<h2 class="text-[11px] font-bold text-slate-800 uppercase tracking-wide">Sales &amp; Pricing Structure</h2>
+<span class="text-[9px] px-2 py-0.5 rounded-full font-medium bg-blue-50 text-blue-700 border border-blue-200">Customer Outward Pricing</span>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">MRP Value (₹)</label>
+<input class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-3 text-slate-800 text-right focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs font-mono bg-white" type="text" value="0.00"/>
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Sale Price (₹) <span class="text-red-500">*</span></label>
+<input class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-3 text-slate-800 text-right focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs font-mono bg-white" type="text" value="0.00"/>
+</div>
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Sale Tax Type</label>
+<select class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-2.5 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs bg-white">
+<option selected="">With GST (Inclusive)</option>
+<option>Without GST (Exclusive)</option>
+</select>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Wholesale Price (₹)</label>
+<input class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-3 text-slate-800 text-right focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs font-mono bg-white" type="text" value="0.00"/>
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Sale Disc (%)</label>
+<input class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-3 text-slate-800 text-right focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs font-mono bg-white" type="text" value="0"/>
+</div>
+</div>
+</section>
+<!-- Purchase & Inventory Tracking Card -->
+<section class="border border-slate-200/80 rounded-xl p-3 bg-white space-y-2.5 shadow-xs" data-purpose="goods-inventory-tracking">
+<div class="flex items-center justify-between pb-1 border-b border-slate-100">
+<h2 class="text-[11px] font-bold text-slate-800 uppercase tracking-wide">Purchase &amp; Inventory Tracking</h2>
+<span class="text-[9px] px-2 py-0.5 rounded-full font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">Vendor Inward Pricing</span>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Purchase Price (₹)</label>
+<input class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-3 text-slate-800 text-right focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs font-mono bg-white" type="text" value="0.00"/>
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Purchase Tax Type</label>
+<select class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-2 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs bg-white">
+<option selected="">Without GST (Exclusive)</option>
+<option>With GST (Inclusive)</option>
+</select>
+</div>
+</div>
+<div class="grid grid-cols-3 gap-2">
+<div>
+<label class="block text-[11px] font-bold text-slate-700 mb-1">Opening Stock</label>
+<input class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-2 text-center text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs font-mono bg-white" type="text" value="0"/>
+</div>
+<div>
+<label class="block text-[11px] font-bold text-slate-700 mb-1 truncate">Stock Value (₹)</label>
+<input class="w-full text-xs rounded-lg bg-slate-100/70 border-slate-200 py-1.5 px-2 text-center text-slate-600 font-mono select-none" readonly="" type="text" value="0.00"/>
+</div>
+<div>
+<label class="block text-[11px] font-bold text-slate-700 mb-1">Low Stock Alert</label>
+<input class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-2 text-center text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs font-mono bg-white" type="text" value="10"/>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Item Code / SKU</label>
+<input class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-3 text-slate-800 font-mono focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs bg-white" type="text" value="ITEM-SKU-01"/>
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Barcode / EAN</label>
+<input class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-3 text-slate-800 font-mono focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs bg-white" type="text" value="8901234567890"/>
+</div>
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Item Status</label>
+<select class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-2.5 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs bg-white">
+<option selected="">ACTIVE (Available in Billing)</option>
+<option>INACTIVE (Hidden)</option>
+</select>
+</div>
+</section>
+<!-- Batch Tracking & Specifications Card -->
+<section class="border border-blue-100 rounded-xl p-3 bg-blue-50/20 space-y-2 shadow-xs" data-purpose="goods-batch-tracking">
+<div class="flex items-center justify-between pb-1 border-b border-blue-100/50">
+<h2 class="text-[11px] font-bold text-slate-800 uppercase tracking-wide">Batch Tracking &amp; Specifications</h2>
+<span class="text-[9px] px-2 py-0.5 rounded font-semibold bg-blue-100 text-blue-700 tracking-tight">ACTIVE IN SETTINGS</span>
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Serial / IMEI No.</label>
+<select class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-2.5 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs bg-white">
+<option selected="">No Tracking (Standard Quantity)</option>
+<option>Serial Number Tracking</option>
+<option>Batch &amp; Expiry Date Tracking</option>
+</select>
+</div>
+<p class="text-[11px] text-slate-500 font-normal flex items-start gap-1 leading-snug">
+<span class="text-blue-500 font-bold leading-none mt-0.5">•</span> Standard quantity-based product. Unit-level tracking not required.
+      </p>
+</section>
+</div>
+<!-- SERVICE VIEW (Hidden by default) -->
+<div class="space-y-3 hidden" id="view-service">
+<div class="border border-slate-200/80 rounded-xl p-3 bg-white space-y-2.5 shadow-xs">
+<div class="flex items-center justify-between pb-1 border-b border-slate-100">
+<h2 class="text-[11px] font-bold text-slate-800 uppercase tracking-wide">Service Details</h2>
+<span class="text-[9px] font-bold tracking-wider uppercase px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded">Master Linked</span>
+</div>
+<div>
+<label class="block font-bold text-slate-700 text-xs mb-1">
+          Service Name <span class="text-red-500">*</span>
+</label>
+<input class="w-full text-xs rounded-lg border-slate-300 px-3 py-2 text-slate-800 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs transition bg-white" placeholder="e.g. Website Maintenance &amp; Consulting Service" type="text"/>
+</div>
+<div class="grid grid-cols-12 gap-2">
+<div class="col-span-7">
+<div class="flex items-center justify-between mb-1">
+<label class="font-bold text-slate-700 text-xs">Category / Group</label>
+<a class="text-[10px] font-medium text-blue-600 hover:underline flex items-center gap-0.5" href="#">
+<svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+              Manage
+            </a>
+</div>
+<div class="flex gap-1.5">
+<select class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-2.5 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs bg-white">
+<option selected="">DOT &amp; KEY</option>
+<option>CONSULTANCY</option>
+<option>DEVELOPMENT</option>
+</select>
+<button class="px-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-600 hover:bg-slate-100 flex items-center justify-center font-bold text-xs leading-none" title="Add Category" type="button">+</button>
+</div>
+</div>
+<div class="col-span-5">
+<label class="block font-bold text-slate-700 text-xs mb-1">Billing Unit</label>
+<select class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-2.5 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs bg-white">
+<option selected="">HRS (Hours)</option>
+<option>DAYS (Days)</option>
+<option>NOS (Numbers)</option>
+<option>MON (Months)</option>
+</select>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block font-bold text-slate-700 text-xs mb-1">SAC Code</label>
+<input class="w-full text-xs rounded-lg border-slate-300 px-3 py-1.5 text-slate-800 font-mono focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs transition bg-white" type="text" value="998314"/>
+</div>
+<div>
+<label class="block font-bold text-slate-700 text-xs mb-1">GST Tax Rate (%)</label>
+<select class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-2 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs bg-white">
+<option>0% - Nil / Exempted</option>
+<option>5% - 5% (Reduced Rate)</option>
+<option>12% - 12% (Standard)</option>
+<option selected="">18% - 18% (Standard GST Rate)</option>
+<option>28% - 28% (Luxury / Higher Rate)</option>
+</select>
+</div>
+</div>
+</div>
+<section class="border border-slate-200/80 rounded-xl p-3 bg-white space-y-2.5 shadow-xs" data-purpose="service-billing-pricing">
+<div class="flex items-center justify-between pb-1 border-b border-slate-100">
+<h2 class="text-[11px] font-bold text-slate-800 uppercase tracking-wide">Service Billing &amp; Pricing</h2>
+<span class="text-[9px] px-2 py-0.5 rounded-full font-medium bg-blue-50 text-blue-700 border border-blue-200">Customer Outward Pricing</span>
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Rate / Base Price (₹) <span class="text-red-500">*</span></label>
+<input class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-3 text-slate-800 text-right focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs font-mono bg-white" type="text" value="0.00"/>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Sale Tax Type</label>
+<select class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-2 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs bg-white">
+<option selected="">With GST (Inclusive)</option>
+<option>Without GST (Exclusive)</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Default Discount (%)</label>
+<input class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-3 text-slate-800 text-right focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs font-mono bg-white" type="text" value="0"/>
+</div>
+</div>
+</section>
+<section class="border border-slate-200/80 rounded-xl p-3 bg-white space-y-2.5 shadow-xs" data-purpose="service-subcontract-cost">
+<div class="flex items-center justify-between pb-1 border-b border-slate-100">
+<h2 class="text-[11px] font-bold text-slate-800 uppercase tracking-wide">Subcontract / Outsource Cost</h2>
+<span class="text-[9px] px-2 py-0.5 rounded-full font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">Vendor Inward Pricing</span>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Purchase Price (₹)</label>
+<input class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-3 text-slate-800 text-right focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs font-mono bg-white" type="text" value="0.00"/>
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Purchase Tax Type</label>
+<select class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-2 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs bg-white">
+<option selected="">Without GST (Exclusive)</option>
+<option>With GST (Inclusive)</option>
+</select>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Service Code / ID</label>
+<input class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-3 text-slate-800 font-mono focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs bg-white" type="text" value="SRV-9138"/>
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Status</label>
+<select class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-2 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs bg-white">
+<option selected="">ACTIVE (Show in Billing)</option>
+<option>INACTIVE (Hide in Billing)</option>
+</select>
+</div>
+</div>
+</section>
+<section class="border border-slate-200/80 rounded-xl p-3 bg-white space-y-2.5 shadow-xs" data-purpose="service-terms">
+<h2 class="text-[11px] font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-1">Service Scope &amp; Billing Terms</h2>
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Scope of Work / Description</label>
+<textarea class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-3 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs leading-relaxed bg-white" placeholder="e.g. Monthly maintenance including server updates, cloud backup &amp; 24x7 support" rows="2"></textarea>
+</div>
+<div>
+<label class="block text-xs font-bold text-slate-700 mb-1">Billing Frequency</label>
+<select class="w-full text-xs rounded-lg border-slate-300 py-1.5 px-2.5 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 shadow-xs bg-white">
+<option selected="">One-Time</option>
+<option>Monthly Recurring</option>
+<option>Quarterly</option>
+<option>Annually</option>
+</select>
+</div>
+</section>
+</div>
+</main>
+<!-- Sticky Bottom Actions -->
+<footer class="sticky bottom-0 bg-white border-t border-slate-200 p-3 px-4 flex items-center justify-between gap-2.5 shadow-lg z-20" data-purpose="modal-actions-bar">
+<button class="w-1/2 py-2 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs tracking-wide transition active:scale-[0.98] shadow-xs" type="button">
+    Cancel
+  </button>
+<button class="w-1/2 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs tracking-wide shadow-sm flex items-center justify-center gap-1.5 transition active:scale-[0.98]" id="btn-save" type="button">
+<svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24">
+<path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span id="save-button-text">Save Item</span>
+</button>
+</footer></div>
+<!-- END: ModalContainer -->
+<!-- BEGIN: InteractiveScripts -->
+<script data-purpose="classification-toggle-logic">
+    /**
+     * Toggles between 'goods' and 'service' view mode
+     * Updates radio indicators, top header icon & badges, button label, and dynamic inputs
+     */
+    function selectClassification(type) {
+      const optGoods = document.getElementById('option-goods');
+      const optService = document.getElementById('option-service');
+      const dotGoods = document.getElementById('dot-goods');
+      const dotService = document.getElementById('dot-service');
+      
+      const viewGoods = document.getElementById('view-goods');
+      const viewService = document.getElementById('view-service');
+      
+      const iconGoods = document.getElementById('icon-goods');
+      const iconService = document.getElementById('icon-service');
+      const modalTitle = document.getElementById('modal-title');
+      const modalSubtitle = document.getElementById('modal-subtitle');
+      const badgeType = document.getElementById('badge-type');
+      const saveBtnText = document.getElementById('save-button-text');
+
+      if (type === 'goods') {
+        // Option 1: Goods Active Styles
+        optGoods.className = 'cursor-pointer border-2 border-blue-600 bg-blue-50/20 rounded-xl p-3 flex items-center gap-3 transition-all duration-150 select-none shadow-sm';
+        optGoods.children[0].className = 'w-4 h-4 rounded-full border-2 border-blue-600 flex items-center justify-center flex-shrink-0 bg-white';
+        dotGoods.className = 'w-2 h-2 rounded-full bg-blue-600';
+
+        // Service Inactive Styles
+        optService.className = 'cursor-pointer border border-slate-200 bg-white rounded-xl p-3 flex items-center gap-3 hover:border-slate-300 transition-all duration-150 select-none';
+        optService.children[0].className = 'w-4 h-4 rounded-full border border-slate-400 flex items-center justify-center flex-shrink-0 bg-white';
+        dotService.className = 'w-2 h-2 rounded-full bg-transparent';
+
+        // Toggle Views
+        viewGoods.classList.remove('hidden');
+        viewService.classList.add('hidden');
+
+        // Header Metadata
+        iconGoods.classList.remove('hidden');
+        iconService.classList.add('hidden');
+        modalTitle.textContent = 'Add New Item / Goods';
+        badgeType.textContent = 'PHYSICAL GOODS';
+        modalSubtitle.textContent = 'Configure goods details, inventory tracking, tax rules & category management';
+        saveBtnText.textContent = 'Save Item';
+
+      } else {
+        // Option 2: Service Active Styles
+        optService.className = 'cursor-pointer border-2 border-blue-600 bg-blue-50/20 rounded-xl p-3 flex items-center gap-3 transition-all duration-150 select-none shadow-sm';
+        optService.children[0].className = 'w-4 h-4 rounded-full border-2 border-blue-600 flex items-center justify-center flex-shrink-0 bg-white';
+        dotService.className = 'w-2 h-2 rounded-full bg-blue-600';
+
+        // Goods Inactive Styles
+        optGoods.className = 'cursor-pointer border border-slate-200 bg-white rounded-xl p-3 flex items-center gap-3 hover:border-slate-300 transition-all duration-150 select-none';
+        optGoods.children[0].className = 'w-4 h-4 rounded-full border border-slate-400 flex items-center justify-center flex-shrink-0 bg-white';
+        dotGoods.className = 'w-2 h-2 rounded-full bg-transparent';
+
+        // Toggle Views
+        viewGoods.classList.add('hidden');
+        viewService.classList.remove('hidden');
+
+        // Header Metadata
+        iconGoods.classList.add('hidden');
+        iconService.classList.remove('hidden');
+        modalTitle.textContent = 'Add New Service (SAC)';
+        badgeType.textContent = 'SERVICE (SAC)';
+        modalSubtitle.textContent = 'Configure service description, SAC classification, tax rates, pricing & scope of work';
+        saveBtnText.textContent = 'Save Service';
+      }
+    }
+  </script>
+<!-- END: InteractiveScripts -->
+</body></html>

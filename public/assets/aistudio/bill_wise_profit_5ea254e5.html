@@ -1,0 +1,254 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+<title>BuildX GST - Bill Wise Profit</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<style data-purpose="custom-styling">
+    /* Custom scrollbar hiding for smooth mobile horizontal carousels */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* iOS Safe area compatibility */
+    .safe-top {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased font-sans select-none flex justify-center min-h-screen">
+<!-- Mobile Viewport Container -->
+<div class="w-full max-w-md bg-[#f8faff] min-h-screen flex flex-col pb-28 relative shadow-xl border-x border-slate-200">
+<!-- BEGIN: TopAppHeader -->
+<header class="bg-white border-b border-slate-200/90 sticky top-0 z-30 px-3.5 pt-3 pb-2.5 safe-top">
+<div class="flex items-start justify-between gap-2"><div class="flex items-start gap-2.5"><button aria-label="Go Back" class="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 active:bg-slate-100 transition-colors shrink-0 mt-0.5" type="button"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div><h1 class="text-[14px] font-bold text-slate-900 leading-tight">Bill Wise Profit</h1><div class="mt-1 flex items-center"><span class="text-[10px] font-bold text-sky-800 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded tracking-wide uppercase">TRANSACTION REPORT</span></div></div></div><div class="text-right shrink-0"><p class="text-[10px] font-medium text-slate-400 uppercase tracking-tight">BLUEBIRD ENTERPRISE</p><p class="text-[11px] font-bold text-slate-700">FY 2026-27</p></div></div>
+<!-- Compact Header Export Bar & Period Indicator -->
+<div class="mt-2.5 flex items-center justify-between gap-2">
+<div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200/90 rounded-lg px-2.5 py-1.5 text-[11px] flex-1 min-w-0">
+<svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="text-slate-500 font-normal truncate">Period:</span>
+<span class="font-bold text-slate-800 truncate">This Month</span>
+<span class="text-[10px] text-slate-400 ml-auto hidden sm:inline truncate">2026-11-01 to 2026-11-30</span>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Download PDF" class="w-8 h-8 rounded-lg bg-white border border-slate-200/90 flex items-center justify-center text-rose-500 hover:bg-slate-50 active:scale-95 transition-all shadow-sm" title="Download PDF" type="button">
+<svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+<button aria-label="Share via WhatsApp" class="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center active:scale-95 transition-all shadow-sm" title="Share via WhatsApp" type="button">
+<svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+<path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.885-9.888 9.885m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"></path>
+</svg>
+</button>
+<button aria-label="Print Report" class="w-8 h-8 rounded-lg bg-white border border-slate-200/90 flex items-center justify-center text-slate-600 hover:bg-slate-50 active:scale-95 transition-all shadow-sm" title="Print Report" type="button">
+<svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+<button aria-label="Export to Excel" class="w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center active:scale-95 transition-all shadow-sm" title="Export to Excel" type="button">
+<svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+</div>
+</header>
+<!-- END: TopAppHeader -->
+<!-- BEGIN: QuickFiltersSection -->
+<section class="px-3.5 pt-2.5 pb-1" data-purpose="filter-bar">
+<div class="flex items-center justify-between gap-2">
+<!-- Compact Date Range Selector -->
+<div class="flex-1 flex items-center gap-1.5 bg-white border border-slate-200/90 rounded-lg px-2.5 py-1.5 shadow-sm text-[11px]">
+<svg class="w-3.5 h-3.5 text-sky-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="font-bold text-slate-800 truncate">This Month</span>
+<span class="text-slate-400 font-normal truncate">• Nov 01 - Nov 30</span>
+</div>
+<!-- Filter Toggle Drawer Button -->
+<button class="flex items-center gap-1 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-slate-700 shadow-sm active:scale-95 transition-all" onclick="document.getElementById('filterDrawer').classList.toggle('hidden')" type="button">
+<svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Filters</span>
+<span class="bg-sky-50 text-sky-800 border border-sky-200 text-[10px] px-1 py-0 rounded font-bold">1</span>
+</button>
+</div>
+</section>
+<!-- END: QuickFiltersSection -->
+<!-- BEGIN: QuickActionsToolbar -->
+<!-- END: QuickActionsToolbar -->
+<!-- BEGIN: MetricSummaryCardsGrid -->
+<section class="px-3.5 py-2" data-purpose="kpi-summary-card"><div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm"><div class="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-200"><div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-600"></span><span class="text-[12px] font-bold tracking-wide text-slate-900 uppercase">PROFIT &amp; MARGIN SUMMARY</span></div><span class="text-[11px] font-normal text-slate-500 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded-md">2 Bills Analyzed</span></div><div class="space-y-2.5"><div class="grid grid-cols-4 gap-2 pt-0.5 text-[11px]"><div><div class="text-[11px] font-normal text-slate-500 truncate">Total Bills</div><div class="text-[13px] font-bold text-slate-900 mt-0.5">2 Bills</div></div><div><div class="text-[11px] font-normal text-slate-500 truncate">Profitable Bills</div><div class="text-[13px] font-bold text-slate-900 mt-0.5">2 / 2 <span class="text-[10px] font-normal text-slate-400">(0)</span></div></div><div><div class="text-[11px] font-normal text-slate-500 truncate">Taxable Sales</div><div class="text-[13px] font-bold text-slate-900 mt-0.5">₹330.96</div></div><div><div class="text-[11px] font-normal text-slate-500 truncate">Total COGS</div><div class="text-[13px] font-bold text-slate-900 mt-0.5">₹292.86</div></div></div><div class="grid grid-cols-4 gap-2 pt-2 border-t border-slate-100 text-[11px]"><div><div class="text-[11px] font-normal text-slate-500 truncate">Invoice Value</div><div class="text-[13px] font-bold text-slate-900 mt-0.5">₹360.00</div></div><div><div class="text-[11px] font-normal text-slate-500 truncate">Max Profit</div><div class="text-[13px] font-bold text-slate-900 mt-0.5">₹28.58</div></div><div><div class="text-[11px] font-bold text-emerald-700 truncate">Net Profit</div><div class="text-[13px] font-bold text-emerald-600 mt-0.5">₹38.10</div></div><div><div class="text-[11px] font-bold text-sky-800 truncate">Avg Margin</div><div class="text-[13px] font-bold text-sky-700 mt-0.5">11.51%</div></div></div></div></div></section>
+<!-- END: MetricSummaryCardsGrid -->
+<!-- BEGIN: DetailedLedgerFeed -->
+<main class="px-3.5 pt-3 flex-1" data-purpose="ledger-feed"><div class="flex items-center justify-between mb-2">
+<div class="flex items-center gap-1.5">
+<h2 class="text-[11px] font-bold text-slate-700 tracking-wide uppercase">DETAILED BILL REGISTER</h2>
+<span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200/80">2 Invoices Found</span>
+</div>
+<span class="text-[10px] font-normal text-slate-400">Page 1 of 1</span>
+</div>
+<div class="space-y-2.5">
+<!-- Record Card 1 -->
+<article class="bg-white rounded-xl border border-slate-200/90 p-3 shadow-sm hover:border-slate-300 transition-colors">
+<!-- Header Row -->
+<div class="flex items-center justify-between pb-2 border-b border-slate-100 text-[11px]">
+<div class="flex items-center gap-1.5">
+<span class="text-[13px] font-bold text-sky-700">INV-0001</span>
+<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">PARTIAL</span>
+</div>
+<div class="flex items-center gap-2 text-slate-400 text-[10px]">
+<span>2026-11-21</span>
+<span class="bg-slate-50 border border-slate-200/80 px-1.5 py-0.5 rounded font-normal text-slate-600">Credit</span>
+</div>
+</div>
+<!-- Party Details -->
+<div class="py-2">
+<div class="text-[12px] font-bold text-slate-900 leading-snug">MAHI ENTERPRISES (DOT &amp; KEY)</div>
+<div class="text-[10px] font-mono text-slate-400 mt-0.5">GSTIN: 19ADACA1322M1ZQ</div>
+</div>
+<!-- 4-Quadrant Metrics Matrix -->
+<div class="grid grid-cols-4 gap-1.5 bg-slate-50 rounded-lg p-2 border border-slate-100 text-[11px]">
+<div>
+<div class="text-[10px] font-normal text-slate-400 truncate">Taxable Sales</div>
+<div class="text-[12px] font-bold text-slate-800">₹152.38</div>
+</div>
+<div>
+<div class="text-[10px] font-normal text-slate-400 truncate">Cost of Goods</div>
+<div class="text-[12px] font-bold text-slate-700">₹142.86</div>
+</div>
+<div>
+<div class="text-[10px] font-normal text-emerald-700 truncate">Profit (₹)</div>
+<div class="text-[12px] font-bold text-emerald-600">₹9.52</div>
+</div>
+<div>
+<div class="text-[10px] font-normal text-sky-700 truncate">Margin %</div>
+<div class="text-[12px] font-bold text-sky-700">6.25%</div>
+</div>
+</div>
+</article>
+<!-- Record Card 2 -->
+<article class="bg-white rounded-xl border border-slate-200/90 p-3 shadow-sm hover:border-slate-300 transition-colors">
+<!-- Header Row -->
+<div class="flex items-center justify-between pb-2 border-b border-slate-100 text-[11px]">
+<div class="flex items-center gap-1.5">
+<span class="text-[13px] font-bold text-sky-700">INV-0002</span>
+<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">UNPAID</span>
+</div>
+<div class="flex items-center gap-2 text-slate-400 text-[10px]">
+<span>2026-11-22</span>
+<span class="bg-slate-50 border border-slate-200/80 px-1.5 py-0.5 rounded font-normal text-slate-600">Credit</span>
+</div>
+</div>
+<!-- Party Details -->
+<div class="py-2">
+<div class="text-[12px] font-bold text-slate-900 leading-snug">RAJ GRAAN STORE (DOT &amp; KEY)</div>
+<div class="text-[10px] font-mono text-slate-400 mt-0.5">GSTIN: URP</div>
+</div>
+<!-- 4-Quadrant Metrics Matrix -->
+<div class="grid grid-cols-4 gap-1.5 bg-slate-50 rounded-lg p-2 border border-slate-100 text-[11px]">
+<div>
+<div class="text-[10px] font-normal text-slate-400 truncate">Taxable Sales</div>
+<div class="text-[12px] font-bold text-slate-800">₹178.58</div>
+</div>
+<div>
+<div class="text-[10px] font-normal text-slate-400 truncate">Cost of Goods</div>
+<div class="text-[12px] font-bold text-slate-700">₹150.00</div>
+</div>
+<div>
+<div class="text-[10px] font-normal text-emerald-700 truncate">Profit (₹)</div>
+<div class="text-[12px] font-bold text-emerald-600">₹28.58</div>
+</div>
+<div>
+<div class="text-[10px] font-normal text-sky-700 truncate">Margin %</div>
+<div class="text-[12px] font-bold text-sky-700">16.00%</div>
+</div>
+</div>
+</article>
+</div>
+<!-- Pagination Note -->
+<div class="py-2.5 flex items-center justify-between text-[11px] text-slate-400">
+<span class="font-normal">Showing 1 to 2 of 2 records</span>
+<span class="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded">100% Loaded</span>
+</div></main>
+<!-- END: DetailedLedgerFeed -->
+<!-- BEGIN: GrandTotalDock -->
+<!-- Filter Drawer Modal/Slide-up (hidden by default) -->
+<div class="hidden fixed inset-0 z-50 bg-slate-900/40 flex flex-col justify-end" id="filterDrawer">
+<div class="bg-white rounded-t-2xl p-4 shadow-xl border-t border-slate-200 max-w-md mx-auto w-full">
+<div class="flex items-center justify-between pb-3 border-b border-slate-100">
+<div class="flex items-center gap-2">
+<span class="text-[13px] font-bold text-slate-900">Filter Transactions</span>
+<span class="text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-200 px-1.5 py-0.5 rounded">Active Filters: 1</span>
+</div>
+<button class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center font-bold text-[12px]" onclick="document.getElementById('filterDrawer').classList.add('hidden')">✕</button>
+</div>
+<div class="space-y-3 py-3 text-[11px]">
+<div>
+<label class="text-[10px] font-bold text-slate-500 uppercase">Users</label>
+<select class="w-full mt-1 h-8 text-[11px] font-normal text-slate-700 bg-slate-50 border border-slate-200 rounded-md px-2 focus:outline-none focus:border-sky-500">
+<option>All Users</option>
+<option>Admin</option>
+<option>Sales 01</option>
+</select>
+</div>
+<div>
+<label class="text-[10px] font-bold text-slate-500 uppercase">Party Group</label>
+<select class="w-full mt-1 h-8 text-[11px] font-normal text-slate-700 bg-slate-50 border border-slate-200 rounded-md px-2 focus:outline-none focus:border-sky-500">
+<option>All Party Groups</option>
+<option>Retail</option>
+<option>Wholesale</option>
+</select>
+</div>
+<div>
+<label class="text-[10px] font-bold text-slate-500 uppercase">Party Name</label>
+<select class="w-full mt-1 h-8 text-[11px] font-normal text-slate-700 bg-slate-50 border border-slate-200 rounded-md px-2 focus:outline-none focus:border-sky-500">
+<option>All Parties</option>
+<option>MAHI ENTERPRISES</option>
+<option>RAJ GRAAN STORE</option>
+</select>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="text-[10px] font-bold text-slate-500 uppercase">Payment Type</label>
+<select class="w-full mt-1 h-8 text-[11px] font-normal text-slate-700 bg-slate-50 border border-slate-200 rounded-md px-2 focus:outline-none focus:border-sky-500">
+<option>All Types</option>
+<option>Credit</option>
+<option>Cash</option>
+</select>
+</div>
+<div>
+<label class="text-[10px] font-bold text-slate-500 uppercase">Payment Status</label>
+<select class="w-full mt-1 h-8 text-[11px] font-normal text-slate-700 bg-slate-50 border border-slate-200 rounded-md px-2 focus:outline-none focus:border-sky-500">
+<option>All Status</option>
+<option>Paid</option>
+<option>Partial</option>
+<option>Unpaid</option>
+</select>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+<button class="flex-1 py-2 text-[11px] font-bold text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors" onclick="document.getElementById('filterDrawer').classList.add('hidden')" type="button">Reset</button>
+<button class="flex-1 py-2 text-[11px] font-bold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors shadow-sm" onclick="document.getElementById('filterDrawer').classList.add('hidden')" type="button">Apply Filters</button>
+</div>
+</div>
+</div><div class="px-3.5 mb-2 mt-auto" data-purpose="grand-total-summary"></div>
+<!-- END: GrandTotalDock -->
+<!-- BEGIN: FixedBottomNavigation -->
+<nav class="fixed bottom-0 left-0 right-0 z-40 max-w-md mx-auto bg-white border-t border-slate-200/90 safe-bottom shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.03)]" data-purpose="mobile-navbar">
+</nav>
+<!-- END: FixedBottomNavigation -->
+</div>
+
+
+</body></html>

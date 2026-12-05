@@ -1,0 +1,398 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
+<title>BuildX GST - Day Book / All Transactions</title>
+<!-- Tailwind CSS CDN with forms and container queries plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              navy: '#0b1d3a',
+              navyLight: '#183153',
+              blue: '#0284c7',
+              mint: '#10b981',
+              rose: '#e11d48',
+              slateBg: '#f8fafc',
+            }
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+<!-- BEGIN: CustomStyles -->
+<style data-purpose="typography">
+    /* Enforcing the strict 12px-13px typography scale throughout the app */
+    body, button, input, select, textarea, table, span, p, h1, h2, h3 {
+      font-size: 12.5px;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+      -webkit-font-smoothing: antialiased;
+    }
+    .text-metric {
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .text-label {
+      font-size: 12px;
+      font-weight: 400;
+    }
+  </style>
+<style data-purpose="layout-utilities">
+    /* Hide scrollbars for clean tactile mobile UI feel */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Safe area padding support for modern mobile devices */
+    .safe-top {
+      padding-top: max(12px, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+  </style>
+<!-- END: CustomStyles -->
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-sky-100 flex justify-center min-h-screen">
+<!-- Mobile Viewport Wrapper (390px max-width standard) -->
+<div class="w-full max-w-md bg-[#f8faff] min-h-screen flex flex-col relative shadow-2xl border-x border-slate-200" data-purpose="mobile-viewport-container">
+<!-- BEGIN: MainHeader -->
+<header class="bg-white border-b border-slate-200 sticky top-0 z-30 px-3.5 safe-top pb-2.5" data-purpose="app-header"><div class="flex items-start justify-between gap-2"><div class="flex items-start gap-2.5"><button aria-label="Go Back" class="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-600 active:bg-slate-100 transition-all shrink-0 mt-0.5" type="button"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><div><h1 class="text-[13px] font-bold text-slate-900 leading-tight">Day Book / All Transactions</h1><div class="mt-1 flex items-center"><span class="text-[11px] font-semibold text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded tracking-wider uppercase inline-flex">TRANSACTION REPORT</span></div></div></div><div class="text-right shrink-0"><p class="text-[11px] font-semibold text-slate-500 uppercase tracking-tight">BLUEBIRD ENTERPRISE</p><p class="text-[11px] font-bold text-slate-700">FY 2026-27</p></div></div><div class="mt-2.5 flex items-center justify-between gap-2"><div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] flex-1 min-w-0"><svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="text-slate-500 font-normal truncate">Period:</span><span class="font-bold text-slate-800 truncate">This Month</span><span class="text-[11px] text-slate-400 ml-auto hidden sm:inline truncate">Nov 01 - Nov 30</span></div><div class="flex items-center gap-1.5 shrink-0" data-purpose="header-quick-export-actions"><button aria-label="Download PDF" class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-rose-600 active:bg-rose-50 active:scale-95 transition shadow-xs" title="Download PDF" type="button"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><button aria-label="Share via WhatsApp" class="w-8 h-8 rounded-lg bg-emerald-600 border border-emerald-700 text-white flex items-center justify-center active:bg-emerald-700 active:scale-95 transition shadow-xs" title="Share via WhatsApp" type="button"><svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"></path></svg></button><button aria-label="Print Report" class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 active:bg-slate-100 active:scale-95 transition shadow-xs" title="Print Report" type="button"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><button aria-label="Export to Excel" class="w-8 h-8 rounded-lg bg-slate-900 border border-slate-900 text-emerald-400 active:bg-slate-800 active:scale-95 transition shadow-xs" title="Export to Excel" type="button"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button></div></div></header>
+<!-- END: MainHeader -->
+<!-- Scrollable Main Content Canvas -->
+<main class="flex-1 px-3.5 pt-3 pb-16 overflow-y-auto space-y-3" data-purpose="report-main-content">
+<!-- BEGIN: DarkNavyGrandTotalCard -->
+<section class="bg-white border border-slate-200 rounded-xl p-2 shadow-xs mb-3" data-purpose="quick-filters-bar"><div class="flex items-center justify-between gap-2"><div class="flex-1 flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 shadow-xs text-[11px]"><svg class="w-3.5 h-3.5 text-sky-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span class="font-bold text-slate-800 truncate">This Month</span><span class="text-slate-400 font-normal truncate">• Nov 01 - Nov 30</span></div><button class="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-slate-700 shadow-xs active:scale-95 transition-all shrink-0" onclick="document.getElementById('filter-drawer').classList.remove('hidden')" type="button"><svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg><span>Filters</span><span class="bg-sky-50 text-sky-700 border border-sky-200 text-[11px] px-1 py-0 rounded font-bold">3</span></button></div></section><article class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2.5 mb-3" data-purpose="grand-total-summary"><div class="flex items-center justify-between pb-2 border-b border-slate-200"><div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-600"></span><span class="text-[12px] font-bold uppercase tracking-wider text-slate-900">GRAND TOTAL SUMMARY</span></div><span class="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200">5 Entries • 3 Parties</span></div><div class="grid grid-cols-4 gap-2 pt-0.5 text-[11px]"><div><div class="text-[11px] font-normal text-slate-500 truncate">Total Debit (Dr)</div><div class="text-[13px] font-bold text-slate-900 mt-0.5">₹860.00</div></div><div><div class="text-[11px] font-normal text-slate-500 truncate">Total Credit (Cr)</div><div class="text-[13px] font-bold text-slate-900 mt-0.5">₹250.00</div></div><div><div class="text-[11px] font-bold text-emerald-700 truncate">Net Flow</div><div class="text-[13px] font-bold text-emerald-600 mt-0.5">+₹610.00</div></div><div><div class="text-[11px] font-normal text-slate-500 truncate">Active Parties</div><div class="text-[13px] font-bold text-slate-800 mt-0.5">3 Parties</div></div></div></article>
+<!-- END: DarkNavyGrandTotalCard -->
+<!-- BEGIN: FiltersToolbarSection -->
+
+<!-- END: FiltersToolbarSection -->
+<!-- BEGIN: TransactionFeedSection -->
+<section class="space-y-2.5" data-purpose="transaction-ledger-feed">
+<!-- Section Header with Count -->
+<div class="flex items-center justify-between px-0.5 pt-1">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<h2 class="text-[12px] font-bold uppercase tracking-wider text-slate-700">Detailed Transaction Register</h2>
+</div>
+<span class="text-[12px] font-normal text-slate-500">5 Records Found</span>
+</div>
+<!-- Transaction 1: PB-0001 (PURCHASE) -->
+<article class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2 transition active:bg-slate-50/60" data-purpose="transaction-card">
+<!-- Card Header: Ref No + Type Badge + Date + More Actions -->
+<div class="flex items-center justify-between pb-2 border-b border-slate-100">
+<div class="flex items-center gap-2">
+<span class="font-bold text-slate-900 text-[13px]">PB-0001</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#e0f2fe] text-[#0284c7] border border-sky-200 uppercase">
+                PURCHASE
+              </span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-[12px] font-normal text-slate-500">2026-11-21</span>
+<button aria-label="Transaction Options" class="w-6 h-6 flex items-center justify-center rounded border border-slate-200 bg-white text-slate-500 hover:text-slate-700 active:bg-slate-100 transition" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+</div>
+<!-- Party Name -->
+<div>
+<p class="text-[11px] font-normal text-slate-400 uppercase tracking-tight">Party Name</p>
+<p class="text-[13px] font-bold text-slate-800 tracking-tight truncate">HINDUSTAN UNILEVER (DOT &amp; KEY)</p>
+</div>
+<!-- Metrics Quadrants -->
+<div class="grid grid-cols-3 gap-2 bg-slate-50/80 rounded-lg p-2 border border-slate-100">
+<div>
+<p class="text-[11px] font-normal text-slate-500">Debit (₹)</p>
+<p class="text-[13px] font-bold text-slate-400 mt-0.5">₹0.00</p>
+</div>
+<div>
+<p class="text-[11px] font-normal text-rose-600">Credit (₹)</p>
+<p class="text-[13px] font-bold text-rose-600 mt-0.5">₹150.00</p>
+</div>
+<div>
+<p class="text-[11px] font-normal text-slate-500">Mode / Ref</p>
+<p class="text-[12px] font-semibold text-slate-700 mt-0.5 truncate">Credit Bill</p>
+</div>
+</div>
+</article>
+<!-- Transaction 2: INV-0001 (SALE) -->
+<article class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2 transition active:bg-slate-50/60" data-purpose="transaction-card">
+<!-- Card Header: Ref No + Type Badge + Date + More Actions -->
+<div class="flex items-center justify-between pb-2 border-b border-slate-100">
+<div class="flex items-center gap-2">
+<span class="font-bold text-slate-900 text-[13px]">INV-0001</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#ecfdf5] text-[#059669] border border-emerald-200 uppercase">
+                SALE
+              </span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-[12px] font-normal text-slate-500">2026-11-21</span>
+<button aria-label="Transaction Options" class="w-6 h-6 flex items-center justify-center rounded border border-slate-200 bg-white text-slate-500 hover:text-slate-700 active:bg-slate-100 transition" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+</div>
+<!-- Party Name -->
+<div>
+<p class="text-[11px] font-normal text-slate-400 uppercase tracking-tight">Party Name</p>
+<p class="text-[13px] font-bold text-slate-800 tracking-tight truncate">MAHI ENTERPRISES (DOT &amp; KEY)</p>
+</div>
+<!-- Metrics Quadrants -->
+<div class="grid grid-cols-3 gap-2 bg-slate-50/80 rounded-lg p-2 border border-slate-100">
+<div>
+<p class="text-[11px] font-normal text-emerald-600">Debit (₹)</p>
+<p class="text-[13px] font-bold text-emerald-700 mt-0.5">₹160.00</p>
+</div>
+<div>
+<p class="text-[11px] font-normal text-slate-500">Credit (₹)</p>
+<p class="text-[13px] font-bold text-slate-400 mt-0.5">₹0.00</p>
+</div>
+<div>
+<p class="text-[11px] font-normal text-slate-500">Mode / Ref</p>
+<p class="text-[12px] font-semibold text-slate-700 mt-0.5 truncate">Credit Invoice</p>
+</div>
+</div>
+</article>
+<!-- Transaction 3: PMT-0001 (PAYMENT-OUT) -->
+<article class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2 transition active:bg-slate-50/60" data-purpose="transaction-card">
+<!-- Card Header: Ref No + Type Badge + Date + More Actions -->
+<div class="flex items-center justify-between pb-2 border-b border-slate-100">
+<div class="flex items-center gap-2">
+<span class="font-bold text-slate-900 text-[13px]">PMT-0001</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#fef3c7] text-[#d97706] border border-amber-200 uppercase">
+                PAYMENT-OUT
+              </span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-[12px] font-normal text-slate-500">2026-11-22</span>
+<button aria-label="Transaction Options" class="w-6 h-6 flex items-center justify-center rounded border border-slate-200 bg-white text-slate-500 hover:text-slate-700 active:bg-slate-100 transition" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+</div>
+<!-- Party Name -->
+<div>
+<p class="text-[11px] font-normal text-slate-400 uppercase tracking-tight">Party Name</p>
+<p class="text-[13px] font-bold text-slate-800 tracking-tight truncate">HINDUSTAN UNILEVER (DOT &amp; KEY)</p>
+</div>
+<!-- Metrics Quadrants -->
+<div class="grid grid-cols-3 gap-2 bg-slate-50/80 rounded-lg p-2 border border-slate-100">
+<div>
+<p class="text-[11px] font-normal text-emerald-600">Debit (₹)</p>
+<p class="text-[13px] font-bold text-emerald-700 mt-0.5">₹500.00</p>
+</div>
+<div>
+<p class="text-[11px] font-normal text-slate-500">Credit (₹)</p>
+<p class="text-[13px] font-bold text-slate-400 mt-0.5">₹0.00</p>
+</div>
+<div>
+<p class="text-[11px] font-normal text-slate-500">Mode / Ref</p>
+<p class="text-[12px] font-semibold text-slate-700 mt-0.5 truncate">Bank / UPI</p>
+</div>
+</div>
+</article>
+<!-- Transaction 4: REC-0001 (PAYMENT-IN) -->
+<article class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2 transition active:bg-slate-50/60" data-purpose="transaction-card">
+<!-- Card Header: Ref No + Type Badge + Date + More Actions -->
+<div class="flex items-center justify-between pb-2 border-b border-slate-100">
+<div class="flex items-center gap-2">
+<span class="font-bold text-slate-900 text-[13px]">REC-0001</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#ccfbf1] text-[#0d9488] border border-teal-200 uppercase">
+                PAYMENT-IN
+              </span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-[12px] font-normal text-slate-500">2026-11-22</span>
+<button aria-label="Transaction Options" class="w-6 h-6 flex items-center justify-center rounded border border-slate-200 bg-white text-slate-500 hover:text-slate-700 active:bg-slate-100 transition" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+</div>
+<!-- Party Name -->
+<div>
+<p class="text-[11px] font-normal text-slate-400 uppercase tracking-tight">Party Name</p>
+<p class="text-[13px] font-bold text-slate-800 tracking-tight truncate">MAHI ENTERPRISES (DOT &amp; KEY)</p>
+</div>
+<!-- Metrics Quadrants -->
+<div class="grid grid-cols-3 gap-2 bg-slate-50/80 rounded-lg p-2 border border-slate-100">
+<div>
+<p class="text-[11px] font-normal text-slate-500">Debit (₹)</p>
+<p class="text-[13px] font-bold text-slate-400 mt-0.5">₹0.00</p>
+</div>
+<div>
+<p class="text-[11px] font-normal text-rose-600">Credit (₹)</p>
+<p class="text-[13px] font-bold text-rose-600 mt-0.5">₹100.00</p>
+</div>
+<div>
+<p class="text-[11px] font-normal text-slate-500">Mode / Ref</p>
+<p class="text-[12px] font-semibold text-slate-700 mt-0.5 truncate">Cash Receipt</p>
+</div>
+</div>
+</article>
+<!-- Transaction 5: INV-0002 (SALE) -->
+<article class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2 transition active:bg-slate-50/60" data-purpose="transaction-card">
+<!-- Card Header: Ref No + Type Badge + Date + More Actions -->
+<div class="flex items-center justify-between pb-2 border-b border-slate-100">
+<div class="flex items-center gap-2">
+<span class="font-bold text-slate-900 text-[13px]">INV-0002</span>
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#ecfdf5] text-[#059669] border border-emerald-200 uppercase">
+                SALE
+              </span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-[12px] font-normal text-slate-500">2026-11-22</span>
+<button aria-label="Transaction Options" class="w-6 h-6 flex items-center justify-center rounded border border-slate-200 bg-white text-slate-500 hover:text-slate-700 active:bg-slate-100 transition" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+</div>
+<!-- Party Name -->
+<div>
+<p class="text-[11px] font-normal text-slate-400 uppercase tracking-tight">Party Name</p>
+<p class="text-[13px] font-bold text-slate-800 tracking-tight truncate">RAJ GRAAN STORE (DOT &amp; KEY)</p>
+</div>
+<!-- Metrics Quadrants -->
+<div class="grid grid-cols-3 gap-2 bg-slate-50/80 rounded-lg p-2 border border-slate-100">
+<div>
+<p class="text-[11px] font-normal text-emerald-600">Debit (₹)</p>
+<p class="text-[13px] font-bold text-emerald-700 mt-0.5">₹200.00</p>
+</div>
+<div>
+<p class="text-[11px] font-normal text-slate-500">Credit (₹)</p>
+<p class="text-[13px] font-bold text-slate-400 mt-0.5">₹0.00</p>
+</div>
+<div>
+<p class="text-[11px] font-normal text-slate-500">Mode / Ref</p>
+<p class="text-[12px] font-semibold text-slate-700 mt-0.5 truncate">Credit Invoice</p>
+</div>
+</div>
+</article>
+<!-- BEGIN: GrandTotalFooterCard -->
+
+<!-- END: GrandTotalFooterCard -->
+<div class="py-2.5 flex items-center justify-between text-[11px] text-slate-400"><span class="font-normal">Showing 1 to 5 of 5 records</span><span class="text-[11px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded shadow-xs">100% Loaded</span></div></section>
+<!-- END: TransactionFeedSection -->
+</main><nav class="fixed bottom-0 left-0 right-0 z-40 max-w-md mx-auto bg-white border-t border-slate-200 safe-bottom shadow-2xl" data-purpose="mobile-navbar"></nav>
+<!-- BEGIN: FilterBottomSheetDrawer -->
+<div class="hidden fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 backdrop-blur-xs transition-opacity" data-purpose="filter-modal-drawer" id="filter-drawer">
+<div class="bg-white w-full max-w-md rounded-t-2xl shadow-2xl border-t border-slate-200 flex flex-col max-h-[85vh] overflow-hidden animate-in fade-in slide-in-from-bottom-6 duration-200">
+<!-- Drawer Header -->
+<div class="p-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-sky-600"></span>
+<h3 class="font-bold text-slate-900 text-[13px] tracking-tight">Filter Day Book Transactions</h3>
+<span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">3 Active</span>
+</div>
+<button aria-label="Close filters" class="w-7 h-7 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 active:bg-slate-100 active:scale-95 transition" onclick="document.getElementById('filter-drawer').classList.add('hidden')" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+<!-- Filter Controls Body -->
+<div class="p-3.5 overflow-y-auto space-y-3">
+<!-- Search Input -->
+<div class="space-y-1">
+<label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Search Voucher / Party</label>
+<div class="relative">
+<span class="absolute inset-y-0 left-0 flex items-center pl-2.5 pointer-events-none text-slate-400">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</span>
+<input class="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-2.5 py-1.5 text-slate-800 text-[12px] font-normal placeholder-slate-400 focus:bg-white focus:border-sky-500 focus:ring-0" placeholder="Search Party Name / Voucher No..." type="text">
+</div>
+</div>
+<!-- Date Range Pill Box -->
+<div class="space-y-1">
+<label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Date Range</label>
+<div class="flex items-center justify-between border border-slate-200 rounded-lg p-2 bg-slate-50/50">
+<div class="flex items-center gap-2">
+<svg class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="font-semibold text-slate-800 text-[12px]">This Month</span>
+</div>
+<span class="text-[11px] text-slate-500">Nov 01 - Nov 30</span>
+</div>
+</div>
+<!-- User & Party Group Row -->
+<div class="grid grid-cols-2 gap-2.5">
+<div class="space-y-1">
+<label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">User / Staff</label>
+<select class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 text-[12px] font-normal focus:border-sky-500 focus:ring-0">
+<option selected="">All Users</option>
+<option>Admin (Owner)</option>
+<option>Deepak (Sales)</option>
+<option>Aman (Billing)</option>
+</select>
+</div>
+<div class="space-y-1">
+<label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Party Group</label>
+<select class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 text-[12px] font-normal focus:border-sky-500 focus:ring-0">
+<option selected="">All Party Groups</option>
+<option>Retailers</option>
+<option>Wholesalers</option>
+<option>Distributors</option>
+</select>
+</div>
+</div>
+<!-- Party / Customer Select -->
+<div class="space-y-1">
+<label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Select Party</label>
+<select class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 text-[12px] font-normal focus:border-sky-500 focus:ring-0">
+<option selected="">All Parties</option>
+<option>HINDUSTAN UNILEVER (DOT &amp; KEY)</option>
+<option>MAHI ENTERPRISES (DOT &amp; KEY)</option>
+<option>RAJ GRAAN STORE (DOT &amp; KEY)</option>
+</select>
+</div>
+<!-- Transaction Type -->
+<div class="space-y-1">
+<label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Transaction Type</label>
+<select class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 text-[12px] font-normal focus:border-sky-500 focus:ring-0">
+<option selected="">All Transactions</option>
+<option>Purchase</option>
+<option>Sale</option>
+<option>Payment-In</option>
+<option>Payment-Out</option>
+</select>
+</div>
+</div>
+<!-- Filter Drawer Actions Footer -->
+<div class="p-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2.5">
+<button class="flex-1 h-8 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 text-[12px] font-semibold active:bg-slate-100 transition" onclick="document.getElementById('filter-drawer').classList.add('hidden')" type="button">
+            Reset Filters
+          </button>
+<button class="flex-1 h-8 flex items-center justify-center rounded-lg bg-sky-600 text-white text-[12px] font-semibold active:bg-sky-700 shadow-xs transition" onclick="document.getElementById('filter-drawer').classList.add('hidden')" type="button">
+            Apply Filters
+          </button>
+</div>
+</div>
+</div>
+<!-- END: FilterBottomSheetDrawer -->
+</div>
+
+
+
+
+</body></html>

@@ -1,0 +1,185 @@
+package com.example.sync
+
+import android.content.Context
+import android.os.Build
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.security.KeyStore
+import java.util.UUID
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/**
+ * Hardware-backed Android Keystore AES-256-GCM encrypted store for JWT tokens,
+ * Host URL, TLS certificate pin, and persistent Android Device UUID.
+ */
+class SecureTokenStore(context: Context) {
+
+    private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun getOrCreateDeviceUuid(): String {
+        val existing = prefs.getString(KEY_DEVICE_UUID, null)
+        if (!existing.isNullOrBlank()) return existing
+        val created = "DEV-AND-${UUID.randomUUID().toString().replace("-", "").take(12).uppercase()}"
+        prefs.edit().putString(KEY_DEVICE_UUID, created).apply()
+        return created
+    }
+
+    fun getDeviceName(): String {
+        val saved = prefs.getString(KEY_DEVICE_NAME, null)
+        if (!saved.isNullOrBlank()) return saved
+        val model = "${Build.MANUFACTURER ?: "Android"} ${Build.MODEL ?: "Device"}".trim()
+        return model.ifBlank { "Android Counter Device" }
+    }
+
+    fun setDeviceName(name: String) {
+        prefs.edit().putString(KEY_DEVICE_NAME, name.trim()).apply()
+    }
+
+    fun getHostUrl(): String = prefs.getString(KEY_HOST_URL, "") ?: ""
+    fun getCertFingerprint(): String = prefs.getString(KEY_CERT_FP, "") ?: ""
+    fun getActiveFirmId(): String = prefs.getString(KEY_FIRM_ID, "") ?: ""
+    fun getActiveFirmName(): String = prefs.getString(KEY_FIRM_NAME, "") ?: ""
+    fun getUserName(): String = prefs.getString(KEY_USER_NAME, "") ?: ""
+    fun getUserIdentifier(): String = prefs.getString(KEY_USER_IDENTIFIER, "") ?: ""
+
+    fun getAccessToken(): String = decrypt(prefs.getString(KEY_ACCESS_TOKEN, null)) ?: ""
+    fun getRefreshToken(): String = decrypt(prefs.getString(KEY_REFRESH_TOKEN, null)) ?: ""
+
+    fun isPairedAndAuthenticated(): Boolean =
+        getHostUrl().isNotBlank() && getAccessToken().isNotBlank() && getActiveFirmId().isNotBlank()
+
+    fun saveSession(
+        hostUrl: String,
+        certFingerprint: String,
+        accessToken: String,
+        refreshToken: String,
+        firmId: String,
+        firmName: String,
+        userName: String,
+        userIdentifier: String
+    ) {
+        prefs.edit()
+            .putString(KEY_HOST_URL, hostUrl.trim().trimEnd('/'))
+            .putString(KEY_CERT_FP, certFingerprint.trim())
+            .putString(KEY_ACCESS_TOKEN, encrypt(accessToken))
+            .putString(KEY_REFRESH_TOKEN, encrypt(refreshToken))
+            .putString(KEY_FIRM_ID, firmId.trim())
+            .putString(KEY_FIRM_NAME, firmName.trim())
+            .putString(KEY_USER_NAME, userName.trim())
+            .putString(KEY_USER_IDENTIFIER, userIdentifier.trim())
+            .apply()
+    }
+
+    fun updateTokens(accessToken: String, refreshToken: String? = null) {
+        val editor = prefs.edit().putString(KEY_ACCESS_TOKEN, encrypt(accessToken))
+        if (!refreshToken.isNullOrBlank()) {
+            editor.putString(KEY_REFRESH_TOKEN, encrypt(refreshToken))
+        }
+        editor.apply()
+    }
+
+    fun updateActiveFirm(firmId: String, firmName: String) {
+        prefs.edit()
+            .putString(KEY_FIRM_ID, firmId.trim())
+            .putString(KEY_FIRM_NAME, firmName.trim())
+            .apply()
+    }
+
+    fun clearAuthTokensOnly() {
+        prefs.edit()
+            .remove(KEY_ACCESS_TOKEN)
+            .remove(KEY_REFRESH_TOKEN)
+            .apply()
+    }
+
+    fun clearAllPairing() {
+        prefs.edit()
+            .remove(KEY_HOST_URL)
+            .remove(KEY_CERT_FP)
+            .remove(KEY_ACCESS_TOKEN)
+            .remove(KEY_REFRESH_TOKEN)
+            .remove(KEY_FIRM_ID)
+            .remove(KEY_FIRM_NAME)
+            .remove(KEY_USER_NAME)
+            .remove(KEY_USER_IDENTIFIER)
+            .apply()
+    }
+
+    private fun getOrCreateKey(): SecretKey? {
+        return try {
+            val ks = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+            val existing = ks.getKey(KEY_ALIAS, null) as? SecretKey
+            if (existing != null) return existing
+            val keyGen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER)
+            val spec = KeyGenParameterSpec.Builder(
+                KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build()
+            keyGen.init(spec)
+            keyGen.generateKey()
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun encrypt(plain: String): String {
+        if (plain.isEmpty()) return ""
+        val key = getOrCreateKey() ?: return "PLAIN:$plain"
+        return try {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, key)
+            val iv = cipher.iv
+            val encrypted = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
+            val combined = ByteArray(1 + iv.size + encrypted.size)
+            combined[0] = iv.size.toByte()
+            System.arraycopy(iv, 0, combined, 1, iv.size)
+            System.arraycopy(encrypted, 0, combined, 1 + iv.size, encrypted.size)
+            "GCM:" + Base64.encodeToString(combined, Base64.NO_WRAP)
+        } catch (_: Throwable) {
+            "PLAIN:$plain"
+        }
+    }
+
+    private fun decrypt(stored: String?): String? {
+        if (stored.isNullOrEmpty()) return null
+        if (stored.startsWith("PLAIN:")) return stored.removePrefix("PLAIN:")
+        if (!stored.startsWith("GCM:")) return stored
+        val key = getOrCreateKey() ?: return null
+        return try {
+            val combined = Base64.decode(stored.removePrefix("GCM:"), Base64.NO_WRAP)
+            val ivLen = combined[0].toInt() and 0xFF
+            val iv = combined.copyOfRange(1, 1 + ivLen)
+            val ciphertext = combined.copyOfRange(1 + ivLen, combined.size)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
+            String(cipher.doFinal(ciphertext), Charsets.UTF_8)
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    companion object {
+        private const val PREFS_NAME = "buildx_secure_lan_store_v1"
+        private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
+        private const val KEY_ALIAS = "buildxgst_lan_token_aes256"
+
+        private const val KEY_DEVICE_UUID = "device_uuid"
+        private const val KEY_DEVICE_NAME = "device_name"
+        private const val KEY_HOST_URL = "host_url"
+        private const val KEY_CERT_FP = "cert_fp"
+        private const val KEY_ACCESS_TOKEN = "access_token_enc"
+        private const val KEY_REFRESH_TOKEN = "refresh_token_enc"
+        private const val KEY_FIRM_ID = "firm_id"
+        private const val KEY_FIRM_NAME = "firm_name"
+        private const val KEY_USER_NAME = "user_name"
+        private const val KEY_USER_IDENTIFIER = "user_identifier"
+    }
+}

@@ -1,0 +1,264 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+<title>BuildX GST - Import Parties from Excel</title>
+<!-- Tailwind CSS v3 with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              navy: '#0f172a',
+              slate: '#1e293b',
+              accent: '#1e40af',
+              canvas: '#f8faff',
+              surface: '#ffffff'
+            }
+          },
+          fontSize: {
+            'tiny': ['12px', '16px'],
+            'body': ['13px', '18px'],
+          }
+        }
+      }
+    }
+  </script>
+<!-- BEGIN: CustomStyles -->
+<style data-purpose="custom-scroll-and-touch">
+    /* Native-feeling mobile scrollbar suppression */
+    ::-webkit-scrollbar {
+      display: none;
+    }
+    * {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f1f5f9;
+    }
+  </style>
+<style data-purpose="tactile-elevation">
+    /* Subtle tactile border and card depth */
+    .tactile-card {
+      background: #ffffff;
+      border: 1px solid rgba(226, 232, 240, 0.95);
+      box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04), 0 1px 1px -1px rgba(15, 23, 42, 0.02);
+    }
+    .tactile-card-dark {
+      background: #0f172a;
+      border: 1px solid rgba(30, 41, 59, 0.85);
+      box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.12);
+    }
+    .tactile-button {
+      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.08);
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+    .tactile-button:active {
+      transform: scale(0.985);
+    }
+  </style>
+<!-- END: CustomStyles -->
+</head>
+<body class="min-h-screen bg-slate-100 flex justify-center text-slate-800 antialiased selection:bg-slate-200">
+<!-- Outer Mobile Viewport Frame -->
+<div class="w-full max-w-[420px] min-h-screen bg-[#f8faff] flex flex-col relative pb-36 shadow-2xl">
+<!-- BEGIN: TopBar -->
+<header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4 py-2.5 flex items-center justify-between" data-purpose="mobile-header">
+<!-- Back and Title Cluster -->
+<div class="flex items-center space-x-2.5">
+<button aria-label="Go Back" class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-700 active:bg-slate-200 transition-colors" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+<path d="M15.75 19.5L8.25 12l7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<div class="flex flex-col">
+<div class="flex items-center space-x-1.5">
+<span class="text-[13px] font-bold text-slate-900 leading-none">Import Parties</span>
+
+</div>
+<span class="text-[12px] font-normal text-slate-400 uppercase tracking-wider leading-tight mt-0.5">Bluebird Enterprise</span>
+</div>
+</div>
+<!-- Quick Actions -->
+
+</header>
+<!-- END: TopBar -->
+<!-- BEGIN: MainContent -->
+<main class="flex-1 px-3.5 pt-3 space-y-3" data-purpose="import-flow-container">
+<!-- BEGIN: HeroCard -->
+<!-- Dark Hero Banner adapted from desktop top header in reference image -->
+<section class="tactile-card-dark rounded-xl p-3.5 text-white" data-purpose="hero-overview">
+<!-- Tag Indicators -->
+<div class="flex items-center space-x-1.5 mb-2">
+<span class="bg-slate-800 text-slate-200 border border-slate-700 text-[12px] font-semibold px-2 py-0.5 rounded-full leading-none">Resources</span>
+<span class="bg-blue-900/60 text-blue-200 border border-blue-700/60 text-[12px] font-semibold px-2 py-0.5 rounded-full leading-none">Party Master Synchronization</span>
+</div>
+<!-- Headline & Description -->
+<h1 class="text-[13px] font-bold text-white mb-1 tracking-tight">Import Parties from Excel</h1>
+<p class="text-[12px] font-normal text-slate-300 leading-relaxed mb-3">
+          Bulk upload customers and vendors using Party Name / Phone / GSTIN matching rules without modifying sales, purchase, or accounting ledgers.
+        </p>
+<!-- Template Action -->
+<a class="tactile-button inline-flex items-center justify-center w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white rounded-lg py-2 px-3 text-[12px] font-semibold space-x-2" href="#template-section">
+<svg class="w-3.5 h-3.5 text-blue-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Download Excel Template</span>
+</a>
+</section>
+<!-- END: HeroCard -->
+<!-- BEGIN: UploadDropzoneCard -->
+<!-- Primary Interaction Upload Card as featured centrally in reference image -->
+<section class="tactile-card rounded-xl p-4 text-center relative overflow-hidden" data-purpose="upload-card">
+<!-- Subtle Top Pattern Accent -->
+<div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-indigo-500 to-slate-700"></div>
+<!-- Central File Icon Container -->
+<div class="flex justify-center mt-1 mb-3">
+
+</div>
+<!-- Card Title -->
+<h2 class="text-[13px] font-bold text-slate-900 mb-1">
+          Upload Party Master Excel File (.xlsx, .csv)
+        </h2>
+<!-- Explanatory Text matching screenshot -->
+<p class="text-[12px] font-normal text-slate-500 leading-relaxed max-w-[320px] mx-auto mb-3.5">
+          Ensure your spreadsheet matches the required column headers. Existing parties are matched by <strong class="font-bold text-slate-700">Party Name</strong>, <strong class="font-bold text-slate-700">Phone</strong>, or <strong class="font-bold text-slate-700">GSTIN</strong>.
+        </p>
+<!-- Hidden Native File Input -->
+<input accept=".xlsx, .xls, .csv" class="hidden" id="fileInput" type="file">
+<!-- Tactile Upload Action Button -->
+<button class="tactile-button w-full bg-brand-navy hover:bg-slate-800 text-white rounded-lg py-2.5 px-4 text-[13px] font-bold inline-flex items-center justify-center space-x-2 border border-slate-900" onclick="document.getElementById('fileInput').click()" type="button">
+<svg class="w-4 h-4 text-blue-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+<path d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Select Excel Spreadsheet</span>
+</button>
+<!-- Tap or Drag Hint -->
+<p class="text-[12px] font-normal text-slate-400 mt-2">
+          Drag and drop your spreadsheet anywhere on this card
+        </p>
+<!-- Format Compatibility Badges -->
+<div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-center space-x-1.5">
+<span class="text-[12px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200">.XLSX</span>
+<span class="text-[12px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded border border-slate-200">.CSV</span>
+
+
+</div>
+</section>
+<!-- END: UploadDropzoneCard -->
+<!-- BEGIN: SpecificationsCard -->
+<!-- Specifications & Safe Rules derived directly from screenshot bottom row -->
+<section class="tactile-card rounded-xl p-3.5 space-y-2.5" data-purpose="column-specs-and-rules">
+<!-- Section Header -->
+<div class="flex items-center space-x-2 pb-2 border-b border-slate-100">
+<div class="w-5 h-5 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+<path d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<span class="text-[12px] font-bold text-slate-800 tracking-wide uppercase">
+            Spreadsheet Specifications &amp; Safe Rules
+          </span>
+</div>
+<!-- Rule 1: Mandatory Columns -->
+<div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+<div class="flex items-center justify-between mb-0.5">
+<span class="text-[13px] font-bold text-slate-900">1. Mandatory Columns</span>
+<span class="text-[12px] font-bold text-red-600 bg-red-50 border border-red-200 px-1.5 rounded">Required</span>
+</div>
+<p class="text-[12px] font-normal text-slate-600 leading-normal">
+<strong class="font-bold text-slate-800">Party_Name</strong> is the primary key. All existing records are compared case-insensitively.
+          </p>
+</div>
+<!-- Rule 2: Types & Categories -->
+<div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+<div class="flex items-center justify-between mb-0.5">
+<span class="text-[13px] font-bold text-slate-900">2. Types &amp; Categories</span>
+<span class="text-[12px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 rounded">Field Map</span>
+</div>
+<p class="text-[12px] font-normal text-slate-600 leading-normal">
+            Party_Type supports <strong class="font-bold text-slate-800">CUSTOMER</strong>, <strong class="font-bold text-slate-800">SUPPLIER</strong>, <strong class="font-bold text-slate-800">BOTH</strong>. Category can be Retailers, Wholesalers, Distributors, etc.
+          </p>
+</div>
+<!-- Rule 3: Ledger Safety -->
+<div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+<div class="flex items-center justify-between mb-0.5">
+<span class="text-[13px] font-bold text-slate-900">3. Ledger Safety</span>
+<span class="text-[12px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 rounded">Protected</span>
+</div>
+<p class="text-[12px] font-normal text-slate-600 leading-normal">
+            Existing sales, invoices, and vouchers are <strong class="font-bold text-slate-800">never overwritten or deleted</strong> during party synchronization.
+          </p>
+</div>
+</section>
+<!-- END: SpecificationsCard -->
+<!-- BEGIN: TemplateDownloadSection -->
+<section class="tactile-card rounded-xl p-3.5" data-purpose="template-download-card" id="template-section">
+<div class="flex items-start space-x-2.5">
+<div class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 flex-shrink-0 flex items-center justify-center">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<div class="flex-1">
+<h3 class="text-[13px] font-bold text-slate-900">Need standard header templates?</h3>
+<p class="text-[12px] font-normal text-slate-600 mt-0.5 mb-2.5 leading-normal">
+              Download our pre-formatted template with sample GSTINs, state codes, and party classifications.
+            </p>
+<div class="grid grid-cols-2 gap-2">
+<button class="tactile-button bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 rounded-lg py-2 px-2 text-[12px] font-bold flex items-center justify-center space-x-1" type="button">
+<svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Excel (.xlsx)</span>
+</button>
+<button class="tactile-button bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 rounded-lg py-2 px-2 text-[12px] font-bold flex items-center justify-center space-x-1" type="button">
+<svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>CSV Template</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- END: TemplateDownloadSection -->
+</main>
+<!-- END: MainContent -->
+<!-- BEGIN: StickyBottomActionDock -->
+<div class="fixed bottom-[58px] left-0 right-0 max-w-[420px] mx-auto z-20 px-3.5 pb-2 pt-2 bg-gradient-to-t from-[#f8faff] via-[#f8faff]/95 to-transparent" data-purpose="floating-action-strip">
+<div class="tactile-card rounded-xl p-2 flex items-center space-x-2">
+<button class="tactile-button w-1/3 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-lg text-[13px] font-bold border border-slate-200/90 text-center" type="button">
+          Cancel
+        </button>
+<button class="tactile-button flex-1 bg-brand-navy hover:bg-slate-800 text-white py-2.5 rounded-lg text-[13px] font-bold border border-slate-900 flex items-center justify-center space-x-1.5 shadow-md" onclick="document.getElementById('fileInput').click()" type="button">
+<svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Select &amp; Proceed</span>
+</button>
+</div>
+</div>
+<!-- END: StickyBottomActionDock -->
+<!-- BEGIN: FixedMobileBottomNav -->
+
+<!-- END: FixedMobileBottomNav -->
+</div>
+<!-- BEGIN: InteractiveHandlers -->
+<script data-purpose="drag-drop-and-feedback">
+    // Add lightweight feedback for touch & drag interactions
+    const fileInput = document.getElementById('fileInput');
+    fileInput.addEventListener('change', function(e) {
+      if (this.files && this.files.length > 0) {
+        alert('Selected file: ' + this.files[0].name + ' (' + (this.files[0].size / 1024).toFixed(1) + ' KB)');
+      }
+    });
+  </script>
+<!-- END: InteractiveHandlers -->
+
+
+</body></html>

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Stock Summary Report By Item Category - BUILDxGST</title>
+<!-- Tailwind CSS v3 CDN with forms & container queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              teal: '#0d9488',
+              tealLight: '#f0fdfa',
+              tealBorder: '#5eead4',
+              navy: '#0f172a',
+            }
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Segoe UI"', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+<!-- BEGIN: Custom Styles -->
+<style data-purpose="base-layout">
+    body {
+      -webkit-font-smoothing: antialiased;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Hide default scrollbar for clean app experience */
+    ::-webkit-scrollbar {
+      display: none;
+    }
+  </style>
+<style data-purpose="export-buttons">
+    .export-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      background-color: #ffffff;
+      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+    }
+  </style>
+<!-- END: Custom Styles -->
+</head>
+<body class="flex justify-center min-h-screen bg-slate-100">
+<!-- Mobile Device Shell (matches 390px iPhone viewport width) -->
+<main class="w-full max-w-[420px] bg-white min-h-screen pb-8 border-x border-slate-200 shadow-sm flex flex-col font-sans">
+<!-- BEGIN: HeaderSection -->
+<header class="sticky top-0 z-30 bg-white border-b border-slate-100 px-4 pt-3 pb-2.5">
+<div class="flex items-center space-x-3">
+<!-- Back Arrow Button -->
+<button aria-label="Go Back" class="text-slate-800 p-1 -ml-1 rounded hover:bg-slate-100 active:scale-95 transition-transform" type="button">
+<svg class="w-6 h-6 stroke-[2.2]" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<!-- Header Titles -->
+<div class="flex-1 min-w-0">
+<h1 class="text-[17px] font-bold tracking-tight text-slate-900 leading-snug truncate">
+            Stock Summary By Category
+          </h1>
+<p class="text-[11px] font-medium tracking-wide text-slate-500 uppercase mt-0.5">
+            ITEM / STOCK REPORT • 3 ANALYZED CATEGORIES
+          </p>
+</div>
+</div>
+</header>
+<!-- END: HeaderSection -->
+<div class="p-4 space-y-3.5 flex-1">
+<!-- BEGIN: ActionButtons -->
+<section class="grid grid-cols-4 gap-2" data-purpose="report-quick-actions">
+<!-- PDF Button -->
+<button class="export-btn hover:bg-slate-50 active:scale-95" type="button">
+<span class="text-[9px] font-bold px-1 py-0.2 rounded bg-rose-50 text-rose-600 border border-rose-200 uppercase leading-none">PDF</span>
+<span>PDF</span>
+</button>
+<!-- Excel Button -->
+<button class="export-btn hover:bg-slate-50 active:scale-95" type="button">
+<span class="text-emerald-600 font-black text-xs leading-none">+</span>
+<span>Excel</span>
+</button>
+<!-- Share Button -->
+<button class="export-btn hover:bg-slate-50 active:scale-95" type="button">
+<svg class="w-3.5 h-3.5 text-emerald-500 fill-current" viewbox="0 0 24 24">
+<path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0012.04 2z"></path>
+</svg>
+<span>Share</span>
+</button>
+<!-- Print Button -->
+<button class="export-btn hover:bg-slate-50 active:scale-95" type="button">
+<svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Print</span>
+</button>
+</section>
+<!-- END: ActionButtons -->
+<!-- BEGIN: HeroMetricCard -->
+<!-- Highlighted Net Realized Inventory Valuation Card -->
+<section class="relative bg-teal-50/40 border border-teal-300 rounded-xl p-3.5" data-purpose="total-valuation-hero">
+<div class="flex justify-between items-start">
+<div class="space-y-1">
+<div class="flex items-center space-x-2">
+<span class="text-[11px] font-bold text-teal-800 uppercase tracking-wider">TOTAL STOCK VALUE</span>
+<span class="bg-teal-100 text-teal-700 text-[10px] font-semibold px-2 py-0.5 rounded-full border border-teal-200">
+                Valuation Basis
+              </span>
+</div>
+<div class="text-2xl font-black text-slate-900 tracking-tight">
+              ₹1,904.55
+            </div>
+<p class="text-[11px] text-slate-500 font-medium leading-none pt-0.5">
+              Total category inventory assets on FIFO valuation
+            </p>
+</div>
+<!-- Trend Asset Icon Badge -->
+<div class="w-9 h-9 rounded-xl bg-teal-100 flex items-center justify-center text-teal-700 shrink-0">
+<svg class="w-5 h-5 stroke-[2.5]" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+</div>
+</section>
+<!-- END: HeroMetricCard -->
+<!-- BEGIN: SupportingMetricsGrid -->
+<section class="grid grid-cols-2 gap-2.5" data-purpose="inventory-summary-cards">
+<!-- Total Catalog Items -->
+<div class="bg-white border border-slate-200 rounded-xl p-3 shadow-none">
+<span class="text-[10px] font-bold text-slate-500 tracking-wider uppercase block">TOTAL ITEMS</span>
+<div class="text-base font-extrabold text-slate-900 mt-1">12 Products</div>
+<span class="text-[11px] text-slate-400 mt-0.5 block font-medium">Across 3 Categories</span>
+</div>
+<!-- Total Stock On-Hand Quantity -->
+<div class="bg-white border border-slate-200 rounded-xl p-3 shadow-none">
+<span class="text-[10px] font-bold text-slate-500 tracking-wider uppercase block">TOTAL STOCK QTY</span>
+<div class="text-base font-extrabold text-slate-900 mt-1">+14 PCS</div>
+<span class="text-[11px] text-emerald-600 font-semibold mt-0.5 block">Aggregate On-Hand</span>
+</div>
+<!-- Low Stock Items Warning Card -->
+<div class="col-span-2 bg-white border border-amber-200 rounded-xl p-3 flex items-center justify-between">
+<div>
+<div class="flex items-center space-x-2">
+<span class="text-[10px] font-bold text-slate-600 tracking-wider uppercase">LOW STOCK / DEFICIT ITEMS</span>
+<span class="bg-rose-100 text-rose-700 text-[9px] font-extrabold px-1.5 py-0.5 rounded leading-tight">ACTION NEEDED</span>
+</div>
+<div class="text-base font-extrabold text-rose-600 mt-0.5">12 Items Below Threshold</div>
+<span class="text-[11px] text-slate-500 font-medium">Reorder buffer levels breached</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 font-bold text-sm">
+            !
+          </div>
+</div>
+</section>
+<!-- END: SupportingMetricsGrid -->
+<!-- BEGIN: FilterAndSearch -->
+<section class="space-y-2.5 pt-1" data-purpose="filters-and-search">
+<!-- Filter Pills Bar -->
+<div class="flex items-center space-x-2 overflow-x-auto no-scrollbar pb-0.5">
+<button class="text-xs font-semibold px-3 py-1.5 rounded-full border border-teal-500 text-teal-700 bg-teal-50/70 whitespace-nowrap active:scale-95" type="button">
+            All Categories (Consolidated)
+          </button>
+<button class="text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-200 text-slate-700 bg-white flex items-center space-x-1 whitespace-nowrap" type="button">
+<span>This Month</span>
+<svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+<!-- Search Bar -->
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<input class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-teal-500 focus:border-teal-500" placeholder="Search Category or Item..." type="text"/>
+</div>
+</section>
+<!-- END: FilterAndSearch -->
+<!-- BEGIN: CategoryRecordsSection -->
+<section class="space-y-3 pt-1" data-purpose="category-breakdown-list">
+<!-- Section Header -->
+<div class="flex items-center justify-between px-0.5">
+<div class="flex items-center space-x-1.5">
+<span class="w-2 h-2 rounded-full bg-teal-600"></span>
+<h2 class="text-xs font-black tracking-wide text-slate-800 uppercase">CATEGORY RECORDS (3)</h2>
+</div>
+<span class="text-[11px] font-semibold text-slate-400">Ranked by Stock Value</span>
+</div>
+<!-- CATEGORY CARD 1: DOT & KEY (EXPANDED VIEW) -->
+<article class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm space-y-3">
+<!-- Category Title Header -->
+<div class="flex justify-between items-start">
+<div>
+<div class="flex items-center space-x-2">
+<h3 class="text-sm font-black text-slate-900 tracking-tight">DOT &amp; KEY</h3>
+<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
+                  4 Items • Active
+                </span>
+</div>
+</div>
+<!-- Valuation Badge -->
+<div class="text-right">
+<span class="text-[10px] font-semibold text-slate-400 block">Stock Value</span>
+<span class="text-xs font-extrabold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200 inline-block">
+                ₹1,428.60
+              </span>
+</div>
+</div>
+<!-- Category Consolidated Stock Grid -->
+<div class="grid grid-cols-4 gap-1.5 bg-slate-50/80 p-2 rounded-lg border border-slate-100 text-center">
+<div>
+<span class="text-[9px] font-semibold text-slate-400 uppercase block">Opening</span>
+<span class="text-xs font-bold text-slate-800">0 PCS</span>
+</div>
+<div>
+<span class="text-[9px] font-semibold text-slate-400 uppercase block">Stock In</span>
+<span class="text-xs font-bold text-emerald-600">+15 PCS</span>
+</div>
+<div>
+<span class="text-[9px] font-semibold text-slate-400 uppercase block">Stock Out</span>
+<span class="text-xs font-bold text-rose-600">-2 PCS</span>
+</div>
+<div>
+<span class="text-[9px] font-semibold text-slate-400 uppercase block">Balance Qty</span>
+<span class="text-xs font-extrabold text-slate-900">+13 PCS</span>
+</div>
+</div>
+<!-- Secondary Category Information Bar -->
+<div class="flex justify-between items-center text-[11px] pt-0.5 text-slate-500">
+<span>Low Stock Items: <b class="text-rose-600 font-bold">4 Items Below Min</b></span>
+<span class="text-slate-400 font-medium">Avg Unit Cost: ₹109.89</span>
+</div>
+<!-- Expanded Items Header -->
+<div class="border-t border-slate-100 pt-2.5 flex items-center justify-between">
+<span class="text-xs font-bold text-slate-800">Associated Products (4 Records)</span>
+<button class="text-xs font-bold text-teal-700 flex items-center space-x-0.5" type="button">
+<span>Expanded View</span>
+<svg class="w-3.5 h-3.5 stroke-[2.5]" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M5 15l7-7 7 7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+</div>
+<!-- EXPANDED PRODUCT LIST -->
+<div class="space-y-2 pt-0.5">
+<!-- Item 1 -->
+<div class="border border-slate-100 rounded-lg p-2.5 bg-slate-50/50 space-y-2">
+<div class="flex justify-between items-start">
+<h4 class="text-xs font-bold text-slate-900 leading-snug">
+                  Dot &amp; Key 10% Vitamin C Glow Serum 10ml @200
+                </h4>
+<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 shrink-0 ml-1">
+                  Low Stock
+                </span>
+</div>
+<!-- Product Metric Pills -->
+<div class="grid grid-cols-4 gap-1 text-center bg-white p-1.5 rounded border border-slate-200/80 text-[10px]">
+<div>
+<span class="text-slate-400 block text-[8px] uppercase font-bold">In / Out</span>
+<span class="font-semibold text-slate-700">+10 / -1</span>
+</div>
+<div>
+<span class="text-slate-400 block text-[8px] uppercase font-bold">Current</span>
+<span class="font-black text-slate-900">9 PCS</span>
+</div>
+<div>
+<span class="text-slate-400 block text-[8px] uppercase font-bold">Min Buffer</span>
+<span class="font-semibold text-slate-500">10 PCS</span>
+</div>
+<div>
+<span class="text-slate-400 block text-[8px] uppercase font-bold">Valuation</span>
+<span class="font-bold text-teal-700">₹1,285.74</span>
+</div>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="border border-slate-100 rounded-lg p-2.5 bg-slate-50/50 space-y-2">
+<div class="flex justify-between items-start">
+<h4 class="text-xs font-bold text-slate-900 leading-snug">
+                  Dot &amp; Key 10% Vitamin C Glow Serum 30ml @200
+                </h4>
+<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 shrink-0 ml-1">
+                  Low Stock
+                </span>
+</div>
+<div class="grid grid-cols-4 gap-1 text-center bg-white p-1.5 rounded border border-slate-200/80 text-[10px]">
+<div>
+<span class="text-slate-400 block text-[8px] uppercase font-bold">In / Out</span>
+<span class="font-semibold text-slate-700">+5 / -1</span>
+</div>
+<div>
+<span class="text-slate-400 block text-[8px] uppercase font-bold">Current</span>
+<span class="font-black text-slate-900">4 PCS</span>
+</div>
+<div>
+<span class="text-slate-400 block text-[8px] uppercase font-bold">Min Buffer</span>
+<span class="font-semibold text-slate-500">15 PCS</span>
+</div>
+<div>
+<span class="text-slate-400 block text-[8px] uppercase font-bold">Valuation</span>
+<span class="font-bold text-teal-700">₹142.86</span>
+</div>
+</div>
+</div>
+<!-- Item 3 (Negative / Critical Breach) -->
+<div class="border border-rose-100 rounded-lg p-2.5 bg-rose-50/30 space-y-2">
+<div class="flex justify-between items-start">
+<h4 class="text-xs font-bold text-slate-900 leading-snug">
+                  Dot &amp; Key 15% Vitamin C Serum 10ml @200
+                </h4>
+<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200 shrink-0 ml-1">
+                  Negative Stock
+                </span>
+</div>
+<div class="grid grid-cols-4 gap-1 text-center bg-white p-1.5 rounded border border-rose-200 text-[10px]">
+<div>
+<span class="text-slate-400 block text-[8px] uppercase font-bold">In / Out</span>
+<span class="font-semibold text-slate-700">0 / 0</span>
+</div>
+<div>
+<span class="text-rose-500 block text-[8px] uppercase font-bold">Current</span>
+<span class="font-black text-rose-600">-1 PCS</span>
+</div>
+<div>
+<span class="text-slate-400 block text-[8px] uppercase font-bold">Min Buffer</span>
+<span class="font-semibold text-slate-500">10 PCS</span>
+</div>
+<div>
+<span class="text-slate-400 block text-[8px] uppercase font-bold">Valuation</span>
+<span class="font-bold text-slate-500">₹0.00</span>
+</div>
+</div>
+</div>
+<!-- Item 4 (Zero Movement / Stock Out) -->
+<div class="border border-slate-100 rounded-lg p-2.5 bg-slate-50/50 space-y-2">
+<div class="flex justify-between items-start">
+<h4 class="text-xs font-bold text-slate-900 leading-snug">
+                  Dot &amp; Key 15% Vitamin C Serum 20ml @200
+                </h4>
+<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 shrink-0 ml-1">
+                  Zero Stock
+                </span>
+</div>
+<div class="grid grid-cols-4 gap-1 text-center bg-white p-1.5 rounded border border-slate-200 text-[10px]">
+<div>
+<span class="text-slate-400 block text-[8px] uppercase font-bold">In / Out</span>
+<span class="font-semibold text-slate-700">0 / 0</span>
+</div>
+<div>
+<span class="text-slate-400 block text-[8px] uppercase font-bold">Current</span>
+<span class="font-black text-slate-700">0 PCS</span>
+</div>
+<div>
+<span class="text-slate-400 block text-[8px] uppercase font-bold">Min Buffer</span>
+<span class="font-semibold text-slate-500">12 PCS</span>
+</div>
+<div>
+<span class="text-slate-400 block text-[8px] uppercase font-bold">Valuation</span>
+<span class="font-bold text-slate-500">₹0.00</span>
+</div>
+</div>
+</div>
+</div>
+</article>
+<!-- CATEGORY CARD 2: LOUIS (COLLAPSED VIEW) -->
+<article class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm space-y-2.5">
+<div class="flex justify-between items-start">
+<div class="flex items-center space-x-2">
+<h3 class="text-sm font-black text-slate-900 tracking-tight">LOUIS</h3>
+<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                4 Items
+              </span>
+</div>
+<div class="text-right">
+<span class="text-[10px] font-semibold text-slate-400 block">Stock Value</span>
+<span class="text-xs font-extrabold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200 inline-block">
+                ₹285.00
+              </span>
+</div>
+</div>
+<!-- Compact Metrics Row -->
+<div class="grid grid-cols-4 gap-1.5 bg-slate-50/80 p-2 rounded-lg border border-slate-100 text-center">
+<div>
+<span class="text-[9px] font-semibold text-slate-400 uppercase block">Opening</span>
+<span class="text-xs font-bold text-slate-800">0 PCS</span>
+</div>
+<div>
+<span class="text-[9px] font-semibold text-slate-400 uppercase block">Stock In</span>
+<span class="text-xs font-bold text-emerald-600">+3 PCS</span>
+</div>
+<div>
+<span class="text-[9px] font-semibold text-slate-400 uppercase block">Stock Out</span>
+<span class="text-xs font-bold text-slate-500">0 PCS</span>
+</div>
+<div>
+<span class="text-[9px] font-semibold text-slate-400 uppercase block">Balance Qty</span>
+<span class="text-xs font-extrabold text-slate-900">+3 PCS</span>
+</div>
+</div>
+<!-- Expand Toggle Button -->
+<button class="w-full mt-1 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-center text-xs font-bold text-slate-700 flex items-center justify-center space-x-1" type="button">
+<span>View 4 Associated Products</span>
+<svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</article>
+<!-- CATEGORY CARD 3: PLUM (COLLAPSED VIEW) -->
+<article class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm space-y-2.5">
+<div class="flex justify-between items-start">
+<div class="flex items-center space-x-2">
+<h3 class="text-sm font-black text-slate-900 tracking-tight">PLUM</h3>
+<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                4 Items
+              </span>
+</div>
+<div class="text-right">
+<span class="text-[10px] font-semibold text-slate-400 block">Stock Value</span>
+<span class="text-xs font-extrabold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-200 inline-block">
+                ₹190.95
+              </span>
+</div>
+</div>
+<!-- Compact Metrics Row -->
+<div class="grid grid-cols-4 gap-1.5 bg-slate-50/80 p-2 rounded-lg border border-slate-100 text-center">
+<div>
+<span class="text-[9px] font-semibold text-slate-400 uppercase block">Opening</span>
+<span class="text-xs font-bold text-slate-800">0 PCS</span>
+</div>
+<div>
+<span class="text-[9px] font-semibold text-slate-400 uppercase block">Stock In</span>
+<span class="text-xs font-bold text-slate-500">0 PCS</span>
+</div>
+<div>
+<span class="text-[9px] font-semibold text-slate-400 uppercase block">Stock Out</span>
+<span class="text-xs font-bold text-rose-600">-2 PCS</span>
+</div>
+<div>
+<span class="text-[9px] font-semibold text-slate-400 uppercase block">Balance Qty</span>
+<span class="text-xs font-extrabold text-rose-600">-2 PCS</span>
+</div>
+</div>
+<!-- Expand Toggle Button -->
+<button class="w-full mt-1 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-center text-xs font-bold text-slate-700 flex items-center justify-center space-x-1" type="button">
+<span>View 4 Associated Products</span>
+<svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</article>
+</section>
+<!-- END: CategoryRecordsSection -->
+<!-- BEGIN: ReportSummaryCard -->
+<!-- Standardized Bottom Audit Summary Box -->
+<section class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3" data-purpose="bottom-aggregate-summary">
+<div class="flex items-center justify-between pb-1 border-b border-slate-100">
+<div class="flex items-center space-x-2">
+<span class="w-2.5 h-2.5 rounded bg-teal-600 inline-block"></span>
+<h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-tight">REPORT TOTAL SUMMARY</h3>
+</div>
+<span class="text-[10px] font-medium text-slate-400">3 Categories | Complete Ledger</span>
+</div>
+<!-- Ledger Table Key-Value Pairs -->
+<div class="space-y-1.5 text-xs">
+<div class="flex justify-between text-slate-600">
+<span>Total Categories:</span>
+<span class="font-bold text-slate-900">3</span>
+</div>
+<div class="flex justify-between text-slate-600">
+<span>Total Catalog Products:</span>
+<span class="font-bold text-slate-900">12</span>
+</div>
+<div class="flex justify-between text-slate-600">
+<span>Total Opening Quantity:</span>
+<span class="font-bold text-slate-900">0 PCS</span>
+</div>
+<div class="flex justify-between text-slate-600">
+<span>Total Stock In (Purchases/Returns):</span>
+<span class="font-bold text-emerald-600">+18 PCS</span>
+</div>
+<div class="flex justify-between text-slate-600">
+<span>Total Stock Out (Sales/Losses):</span>
+<span class="font-bold text-rose-600">-4 PCS</span>
+</div>
+<div class="flex justify-between text-slate-600">
+<span>Total Low Stock Items:</span>
+<span class="font-bold text-rose-600">12 Items</span>
+</div>
+</div>
+<div class="border-t border-slate-100 pt-2 flex items-end justify-between">
+<div>
+<span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">TOTAL STOCK VALUE</span>
+<span class="text-xl font-black text-teal-800 tracking-tight leading-tight">₹1,904.55</span>
+<span class="text-[10px] text-teal-700 bg-teal-50 px-2 py-0.5 rounded font-semibold inline-block border border-teal-200 mt-1">
+              FIFO Realized Assets
+            </span>
+</div>
+<div class="text-right">
+<span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">NET ON-HAND UNITS</span>
+<span class="text-lg font-black text-slate-900 tracking-tight leading-tight">+14 PCS</span>
+<span class="text-[10px] text-slate-500 font-semibold block mt-1">3 Available Categories</span>
+</div>
+</div>
+</section>
+<!-- END: ReportSummaryCard -->
+<!-- BEGIN: FooterBreakdownLink -->
+<footer class="pt-2 px-1 flex items-center justify-between text-[11px] font-medium text-slate-600">
+<div class="flex items-center space-x-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
+<span>Calculated on FIFO Cost Basis</span>
+</div>
+<a class="text-teal-700 font-bold flex items-center hover:underline" href="#breakdown">
+<span>Detailed Breakdown</span>
+<svg class="w-3.5 h-3.5 ml-0.5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+</svg>
+</a>
+</footer>
+<!-- END: FooterBreakdownLink -->
+</div>
+</main>
+</body></html>

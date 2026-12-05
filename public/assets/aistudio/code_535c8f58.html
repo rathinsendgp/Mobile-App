@@ -1,0 +1,604 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"><meta content="mobile_tab" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "primary-fixed-dim": "#b8c4ff", "on-tertiary-fixed": "#00201d", "surface-container-low": "#eff4ff", "tertiary-fixed": "#89f5e7", "secondary": "#0051d5", "on-secondary": "#ffffff", "error-container": "#ffdad6", "inverse-on-surface": "#eaf1ff", "on-secondary-fixed-variant": "#003ea8", "on-tertiary-container": "#5fcdbf", "surface-variant": "#d3e4fe", "on-primary-fixed-variant": "#173bab", "primary-container": "#1e40af", "tertiary-fixed-dim": "#6bd8cb", "tertiary-container": "#00554e", "secondary-fixed": "#dbe1ff", "error": "#ba1a1a", "surface-container-highest": "#d3e4fe", "on-error": "#ffffff", "on-primary-container": "#a8b8ff", "surface-bright": "#f8f9ff", "surface-container-lowest": "#ffffff", "outline": "#757684", "on-secondary-container": "#fefcff", "primary": "#00288e", "on-background": "#0b1c30", "on-primary-fixed": "#001453", "on-surface-variant": "#444653", "surface-container": "#e5eeff", "inverse-surface": "#213145", "on-primary": "#ffffff", "surface-dim": "#cbdbf5", "secondary-container": "#316bf3", "outline-variant": "#c4c5d5", "on-secondary-fixed": "#00174b", "background": "#f8f9ff", "on-error-container": "#93000a", "primary-fixed": "#dde1ff", "on-surface": "#0b1c30", "surface-container-high": "#dce9ff", "inverse-primary": "#b8c4ff", "surface": "#f8f9ff", "surface-tint": "#3755c3", "tertiary": "#003c36", "on-tertiary-fixed-variant": "#005049", "secondary-fixed-dim": "#b4c5ff", "on-tertiary": "#ffffff" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-md": "1rem", "space-lg": "1.25rem", "space-xs": "0.25rem", "gutter": "1rem", "space-sm": "0.5rem", "space-xl": "1.75rem", "margin": "1rem" }, "fontFamily": { "headline-md": ["Inter"], "metric-xl": ["Inter"], "headline-sm": ["Inter"], "body-sm": ["Inter"], "body-md": ["Inter"], "label-lg": ["Inter"], "body-lg": ["Inter"], "display-lg": ["Inter"], "metric-lg": ["Inter"], "label-sm": ["Inter"], "label-md": ["Inter"], "headline-lg": ["Inter"] }, "fontSize": { "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "metric-xl": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.005em", "fontWeight": "600" }], "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }], "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }], "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" }], "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }], "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "metric-lg": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }], "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }] } } } }</script><style>@layer base{html,body{width:100%;margin:0;padding:0;}body{overscroll-behavior-y:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style></head><body class="bg-surface font-body-md text-on-surface flex flex-col min-h-screen selection:bg-secondary-fixed"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-gutter flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm min-w-0"><button aria-label="Go back" class="w-11 h-11 -ml-1.5 flex items-center justify-center rounded-full text-on-surface hover:bg-surface-container active:scale-95 transition-transform shrink-0" onclick="history.back()" type="button"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><div class="flex flex-col min-w-0"><h1 class="font-headline-sm text-headline-sm text-on-surface truncate tracking-tight">Reports</h1><p class="font-label-sm text-label-sm text-on-surface-variant truncate uppercase tracking-wider">BLUEBIRD ENTERPRISE</p></div></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 pb-24 bg-surface"><div class="flex flex-col w-full px-gutter pb-24 space-y-space-md">
+<!-- Search & Global Quick Actions -->
+<div class="flex flex-col gap-space-sm pt-space-xs">
+<div class="relative flex items-center w-full h-12 bg-surface-container-lowest rounded-xl shadow-sm">
+<span class="material-symbols-outlined absolute left-3.5 text-on-surface-variant text-[20px]">search</span>
+<input class="w-full h-full pl-11 pr-10 bg-transparent text-[13px] font-normal text-on-surface placeholder:text-on-surface-variant outline-none" id="reportSearchInput" placeholder="Search reports, registers, or statements..." type="search">
+<button aria-label="Clear search" class="hidden absolute right-3 w-7 h-7 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container" id="clearSearchBtn" type="button">
+<span class="material-symbols-outlined text-[16px]">close</span>
+</button>
+</div>
+<!-- Quick Summary KPI Pill Row -->
+
+</div>
+<!-- Favorites Pin Row -->
+<div class="flex flex-col gap-1.5">
+
+
+</div>
+<!-- Category 1: Transaction Report (from IMAGE_2) -->
+<div class="report-group flex flex-col bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden" data-group="transaction">
+<button aria-expanded="false" class="accordion-toggle w-full flex items-center justify-between p-space-md bg-surface-container-lowest active:bg-surface-container-low transition-colors" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-xl bg-secondary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-secondary text-[20px]">receipt_long</span>
+</div>
+<div class="flex flex-col text-left min-w-0">
+<span class="text-[13px] font-semibold text-on-surface truncate">Transaction Report</span>
+<span class="text-[12px] font-normal text-on-surface-variant truncate">Sales, registers &amp; ledger balances</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant text-[12px] font-semibold">9 Reports</span>
+<span class="accordion-chevron material-symbols-outlined text-on-surface-variant text-[20px] transition-transform duration-200">expand_more</span>
+</div>
+</button>
+<div class="accordion-content flex flex-col px-space-md pb-space-md pt-0 space-y-1.5 hidden">
+<!-- Item 1 (Active Sales Report from Reference) -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-high/60 active:scale-[0.99] transition-transform" data-name="Sales Report">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-6 h-6 rounded-full bg-secondary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-secondary text-[14px]">check</span>
+</div>
+<span class="text-[13px] font-semibold text-primary truncate">Sales Report</span>
+<span class="px-1.5 py-0.5 rounded bg-primary-fixed text-on-primary-fixed-variant text-[12px] font-semibold shrink-0">Active</span>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Sales Report" class="w-8 h-8 flex items-center justify-center rounded-lg text-secondary hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Purchase">
+<span class="text-[12px] font-normal text-on-surface truncate">Purchase</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Purchase" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 3 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Day book">
+<span class="text-[12px] font-normal text-on-surface truncate">Day book</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Day book" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 4 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Profit And Loss">
+<span class="text-[12px] font-normal text-on-surface truncate">Profit And Loss</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Profit And Loss" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 5 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Bill Wise Profit">
+<span class="text-[12px] font-normal text-on-surface truncate">Bill Wise Profit</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Bill Wise Profit" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 6 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Cash Flow Report">
+<span class="text-[12px] font-normal text-on-surface truncate">Cash Flow Report</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Cash Flow Report" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 7 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Trial Balance Report">
+<span class="text-[12px] font-normal text-on-surface truncate">Trial Balance Report</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Trial Balance Report" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 8 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Balance Sheet">
+<span class="text-[12px] font-normal text-on-surface truncate">Balance Sheet</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Balance Sheet" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 9 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Audit Trail Register">
+<span class="text-[12px] font-normal text-on-surface truncate">Audit Trail Register</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Audit Trail Register" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Category 2: Party Report (from IMAGE_3) -->
+<div class="report-group flex flex-col bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden" data-group="party">
+<button aria-expanded="false" class="accordion-toggle w-full flex items-center justify-between p-space-md bg-surface-container-lowest active:bg-surface-container-low transition-colors" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-xl bg-tertiary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-tertiary text-[20px]">group</span>
+</div>
+<div class="flex flex-col text-left min-w-0">
+<span class="text-[13px] font-semibold text-on-surface truncate">Party Report</span>
+<span class="text-[12px] font-normal text-on-surface-variant truncate">Customer &amp; vendor statements</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[12px] font-semibold">5 Reports</span>
+<span class="accordion-chevron material-symbols-outlined text-on-surface-variant text-[20px] transition-transform duration-200">expand_more</span>
+</div>
+</button>
+<div class="accordion-content flex flex-col px-space-md pb-space-md pt-0 space-y-1.5 hidden">
+<!-- Item 1 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Party Statement">
+<span class="text-[12px] font-normal text-on-surface truncate">Party Statement</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Party Statement" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Party wise Profit &amp; Loss">
+<span class="text-[12px] font-normal text-on-surface truncate">Party wise Profit &amp; Loss</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Party wise Profit &amp; Loss" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 3 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Party Report By Item">
+<span class="text-[12px] font-normal text-on-surface truncate">Party Report By Item</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Party Report By Item" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 4 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Sale Purchase By Party">
+<span class="text-[12px] font-normal text-on-surface truncate">Sale Purchase By Party</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Sale Purchase By Party" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 5 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Sale Purchase By Party Group">
+<span class="text-[12px] font-normal text-on-surface truncate">Sale Purchase By Party Group</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Sale Purchase By Party Group" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Category 3: GST Reports (from IMAGE_5) -->
+<div class="report-group flex flex-col bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden" data-group="gst">
+<button aria-expanded="false" class="accordion-toggle w-full flex items-center justify-between p-space-md bg-surface-container-lowest active:bg-surface-container-low transition-colors" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-xl bg-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-[20px]">account_balance</span>
+</div>
+<div class="flex flex-col text-left min-w-0">
+<span class="text-[13px] font-semibold text-on-surface truncate">GST Reports</span>
+<span class="text-[12px] font-normal text-on-surface-variant truncate">Government filings &amp; tax returns</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed text-[12px] font-semibold">9 • Compliant</span>
+<span class="accordion-chevron material-symbols-outlined text-on-surface-variant text-[20px] transition-transform duration-200">expand_more</span>
+</div>
+</button>
+<div class="accordion-content flex flex-col px-space-md pb-space-md pt-0 space-y-1.5 hidden">
+<!-- Item 1 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="GSTR 1">
+<div class="flex items-center gap-2 min-w-0">
+<span class="text-[12px] font-semibold text-on-surface truncate">GSTR 1</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface text-[12px] font-normal shrink-0">Outward</span>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export GSTR 1" class="w-8 h-8 flex items-center justify-center rounded-lg text-secondary hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="GSTR 2 / 2B">
+<div class="flex items-center gap-2 min-w-0">
+<span class="text-[12px] font-semibold text-on-surface truncate">GSTR 2 / 2B</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface text-[12px] font-normal shrink-0">Auto-Drafted ITC</span>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export GSTR 2 / 2B" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 3 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="GSTR 3B">
+<div class="flex items-center gap-2 min-w-0">
+<span class="text-[12px] font-semibold text-on-surface truncate">GSTR 3B</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface text-[12px] font-normal shrink-0">Monthly Summary</span>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export GSTR 3B" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 4 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="GSTR 9">
+<span class="text-[12px] font-normal text-on-surface truncate">GSTR 9 (Annual Return)</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export GSTR 9" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 5 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Sale Summary By HSN">
+<span class="text-[12px] font-normal text-on-surface truncate">Sale Summary By HSN</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Sale Summary By HSN" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 6 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="SAC Report">
+<span class="text-[12px] font-normal text-on-surface truncate">SAC Report</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export SAC Report" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 7 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="GST Reconciliation">
+<span class="text-[12px] font-normal text-on-surface truncate">GST Reconciliation</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export GST Reconciliation" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 8 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="GST Rate Report">
+<span class="text-[12px] font-normal text-on-surface truncate">GST Rate Report</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export GST Rate Report" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 9 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="GST Exceptions / Audit">
+<span class="text-[12px] font-normal text-on-surface truncate">GST Exceptions / Audit</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export GST Exceptions" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Category 4: Item / Stock Report (from IMAGE_4) -->
+<div class="report-group flex flex-col bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden" data-group="stock">
+<button aria-expanded="false" class="accordion-toggle w-full flex items-center justify-between p-space-md bg-surface-container-lowest active:bg-surface-container-low transition-colors" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-xl bg-surface-container-highest flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-secondary text-[20px]">inventory_2</span>
+</div>
+<div class="flex flex-col text-left min-w-0">
+<span class="text-[13px] font-semibold text-on-surface truncate">Item / Stock Report</span>
+<span class="text-[12px] font-normal text-on-surface-variant truncate">Inventory valuation &amp; low stock</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[12px] font-semibold">10 Reports</span>
+<span class="accordion-chevron material-symbols-outlined text-on-surface-variant text-[20px] transition-transform duration-200">expand_more</span>
+</div>
+</button>
+<div class="accordion-content flex flex-col px-space-md pb-space-md pt-0 space-y-1.5 hidden">
+<!-- Item 1 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Stock Summary">
+<span class="text-[12px] font-normal text-on-surface truncate">Stock Summary</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Stock Summary" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Item Report By Party">
+<span class="text-[12px] font-normal text-on-surface truncate">Item Report By Party</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Item Report By Party" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 3 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Item Wise Profit And Loss">
+<span class="text-[12px] font-normal text-on-surface truncate">Item Wise Profit And Loss</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Item Wise Profit And Loss" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 4 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Item Category Wise Profit And Loss">
+<span class="text-[12px] font-normal text-on-surface truncate">Item Category Wise Profit And Loss</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Item Category Wise P&amp;L" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 5 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Low Stock Summary">
+<div class="flex items-center gap-2 min-w-0">
+<span class="text-[12px] font-normal text-on-surface truncate">Low Stock Summary</span>
+<span class="px-1.5 py-0.5 rounded bg-error-container text-on-error-container text-[12px] font-semibold shrink-0">Alerts</span>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Low Stock Summary" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 6 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Stock Detail">
+<span class="text-[12px] font-normal text-on-surface truncate">Stock Detail</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Stock Detail" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 7 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Sale / Purchase Report By Item Category">
+<span class="text-[12px] font-normal text-on-surface truncate">Sale / Purchase Report By Item Category</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Sale/Purchase By Category" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 8 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Stock Summary Report By Item Category">
+<span class="text-[12px] font-normal text-on-surface truncate">Stock Summary Report By Item Category</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Stock Summary By Category" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 9 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Item Wise Discount">
+<span class="text-[12px] font-normal text-on-surface truncate">Item Wise Discount</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Item Wise Discount" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Item 10 -->
+<div class="report-item flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors" data-name="Expiry Management">
+<span class="text-[12px] font-normal text-on-surface truncate">Expiry Management</span>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Expiry Management" class="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Category 5: Bank Statement (from IMAGE_6) -->
+<div class="report-group flex flex-col bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden" data-group="bank">
+<button aria-expanded="true" class="accordion-toggle w-full flex items-center justify-between p-space-md bg-surface-container-lowest active:bg-surface-container-low transition-colors" type="button">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-9 h-9 rounded-xl bg-secondary-fixed-dim flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-[20px]">account_balance_wallet</span>
+</div>
+<div class="flex flex-col text-left min-w-0">
+<span class="text-[13px] font-semibold text-on-surface truncate">Bank Statement</span>
+<span class="text-[12px] font-normal text-on-surface-variant truncate">Reconciliations &amp; passbook sync</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[12px] font-semibold">1 Active</span>
+<span class="accordion-chevron material-symbols-outlined text-on-surface-variant text-[20px] transition-transform duration-200 rotate-180">expand_more</span>
+</div>
+</button>
+<div class="accordion-content flex flex-col px-space-md pb-space-md pt-0 space-y-1.5">
+<!-- Item 1 -->
+<div class="report-item flex flex-col p-3 rounded-xl bg-surface-container-low active:bg-surface-container transition-colors gap-2" data-name="Bank Statement">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="text-[13px] font-semibold text-on-surface truncate">Bank Statement</span>
+<span class="px-1.5 py-0.2 rounded bg-tertiary-fixed text-on-tertiary-fixed text-[12px] font-semibold shrink-0">Live Sync</span>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Export Bank Statement" class="w-8 h-8 flex items-center justify-center rounded-lg text-secondary hover:bg-surface-container" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">chevron_right</span>
+</div>
+</div>
+<p class="text-[12px] font-normal text-on-surface-variant pl-4">
+          Bank reconciliations, ledger passbook feed, payment-in &amp; pay-out settlement sync.
+        </p>
+</div>
+</div>
+</div>
+<!-- Empty State for Live Search -->
+<div class="hidden flex-col items-center justify-center p-8 text-center bg-surface-container-lowest rounded-2xl shadow-sm" id="noResultsState">
+<div class="w-12 h-12 rounded-full bg-surface-container-high flex items-center justify-center mb-3">
+<span class="material-symbols-outlined text-on-surface-variant text-[24px]">search_off</span>
+</div>
+<span class="text-[13px] font-semibold text-on-surface mb-1">No matching reports found</span>
+<p class="text-[12px] font-normal text-on-surface-variant max-w-xs mb-3">
+      Check your spelling or browse report groups above.
+    </p>
+<button class="px-4 py-2 rounded-xl bg-secondary text-on-secondary text-[12px] font-semibold active:scale-95 transition-transform" id="resetSearchBtn" type="button">
+      Reset Search
+    </button>
+</div>
+<!-- Pro Tips / Contextual Helper Banner -->
+
+</div>
+<script>
+  (function() {
+    // Accordion Toggle Handling
+    const toggles = document.querySelectorAll('.accordion-toggle');
+    toggles.forEach(toggle => {
+      toggle.addEventListener('click', () => {
+        const content = toggle.nextElementSibling;
+        const chevron = toggle.querySelector('.accordion-chevron');
+        const isHidden = content.classList.contains('hidden');
+        
+        if (isHidden) {
+          content.classList.remove('hidden');
+          chevron.classList.add('rotate-180');
+          toggle.setAttribute('aria-expanded', 'true');
+        } else {
+          content.classList.add('hidden');
+          chevron.classList.remove('rotate-180');
+          toggle.setAttribute('aria-expanded', 'false');
+        }
+      });
+    });
+
+    // Real-Time Search Filtering
+    const searchInput = document.getElementById('reportSearchInput');
+    const clearBtn = document.getElementById('clearSearchBtn');
+    const noResults = document.getElementById('noResultsState');
+    const resetBtn = document.getElementById('resetSearchBtn');
+    const reportItems = document.querySelectorAll('.report-item');
+    const reportGroups = document.querySelectorAll('.report-group');
+
+    function applyFilter(query) {
+      const q = query.toLowerCase().trim();
+      let totalVisible = 0;
+
+      if (q.length > 0) {
+        clearBtn.classList.remove('hidden');
+        clearBtn.classList.add('flex');
+      } else {
+        clearBtn.classList.add('hidden');
+        clearBtn.classList.remove('flex');
+      }
+
+      reportGroups.forEach(group => {
+        const items = group.querySelectorAll('.report-item');
+        let groupHasMatch = false;
+
+        items.forEach(item => {
+          const name = (item.getAttribute('data-name') || '').toLowerCase();
+          const text = item.textContent.toLowerCase();
+          if (name.includes(q) || text.includes(q)) {
+            item.classList.remove('hidden');
+            groupHasMatch = true;
+            totalVisible++;
+          } else {
+            item.classList.add('hidden');
+          }
+        });
+
+        const content = group.querySelector('.accordion-content');
+        const chevron = group.querySelector('.accordion-chevron');
+        const toggle = group.querySelector('.accordion-toggle');
+
+        if (groupHasMatch) {
+          group.classList.remove('hidden');
+          if (q.length > 0) {
+            content.classList.remove('hidden');
+            chevron.classList.add('rotate-180');
+            toggle.setAttribute('aria-expanded', 'true');
+          }
+        } else {
+          group.classList.add('hidden');
+        }
+      });
+
+      if (totalVisible === 0) {
+        noResults.classList.remove('hidden');
+        noResults.classList.add('flex');
+      } else {
+        noResults.classList.add('hidden');
+        noResults.classList.remove('flex');
+      }
+    }
+
+    searchInput.addEventListener('input', (e) => {
+      applyFilter(e.target.value);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      applyFilter('');
+      searchInput.focus();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      applyFilter('');
+      searchInput.focus();
+    });
+  })();
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-2px_12px_rgba(15,23,42,0.05)]" data-active-classes="text-secondary font-semibold"></nav>
+
+</body></html>

@@ -1,0 +1,462 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+<title>BuildX GST - Import Items</title>
+<!-- Tailwind CSS v3 with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Custom Configuration -->
+<script data-purpose="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            },
+            calm: {
+              bg: '#f8faff',
+              surface: '#ffffff',
+              border: '#e2e8f0',
+              muted: '#64748b',
+              dark: '#0f172a'
+            }
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Segoe UI"', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+<!-- Base Micro-Styles for Calm Minimalist Touch Experience -->
+<style data-purpose="base-styling">
+    body {
+      background-color: #f8faff;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    /* Enforce strict micro typography scale */
+    * {
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-[#f8faff] text-calm-dark antialiased min-h-screen pb-44 flex flex-col items-center">
+<!-- Mobile Container Wrapper constrained to mobile viewports -->
+<div class="w-full max-w-md min-h-screen flex flex-col relative" data-purpose="mobile-viewport">
+<!-- BEGIN: TopHeader -->
+<!-- Top Navigation Bar & Brand Badge -->
+<header class="sticky top-0 z-40 bg-[#f8faff]/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<!-- Back button -->
+<button aria-label="Go back" class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-sm active:scale-95 transition-transform" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M15 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+<div>
+<div class="flex items-center gap-1.5">
+<h1 class="font-bold text-slate-900 tracking-tight">Import Items</h1>
+<span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-semibold tracking-wide" style="font-size: 10px;">ITEM MASTER</span>
+</div>
+<p class="text-slate-500 font-normal mt-0.5" style="font-size: 11px;">BLUEBIRD ENTERPRISE</p>
+</div>
+</div>
+<!-- Header options menu button -->
+<button aria-label="Options" class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-sm active:scale-95 transition-transform" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+<!-- Quick Mode Source Selector Tabs -->
+<nav aria-label="Import Mode" class="flex gap-2 mt-3 pt-1 border-t border-slate-200/50">
+<button class="flex-1 py-1.5 px-3 rounded-lg bg-brand-800 text-white font-semibold shadow-sm flex items-center justify-center gap-1.5" type="button">
+<svg class="w-3.5 h-3.5 text-blue-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.5L19 7.5V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+          Spreadsheet (Excel)
+        </button>
+<button class="flex-1 py-1.5 px-3 rounded-lg bg-white border border-slate-200 text-slate-600 font-normal hover:bg-slate-50 flex items-center justify-center gap-1.5" type="button">
+<svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+          Barcode Fast
+        </button>
+</nav>
+</header>
+<!-- END: TopHeader -->
+<!-- BEGIN: MainContent -->
+<main class="flex-1 px-4 py-3 space-y-3.5">
+<!-- SECTION: Upload & Active File Card -->
+<section class="bg-white rounded-xl border border-slate-200/80 p-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.03)]" data-purpose="upload-card">
+<div class="border-2 border-dashed border-blue-200 bg-blue-50/40 rounded-lg p-3 text-center flex flex-col items-center">
+<div class="w-9 h-9 rounded-full bg-blue-100/80 text-brand-700 flex items-center justify-center mb-1.5">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="font-bold text-slate-800">Upload Excel / CSV Spreadsheet</span>
+<span class="text-slate-500 font-normal mt-0.5">Supports .xlsx, .xls, .csv files</span>
+<button class="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-800 hover:bg-brand-900 text-white rounded-md font-bold shadow-sm active:scale-95 transition-transform" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+            Select &amp; Upload File
+          </button>
+</div>
+<!-- Active Loaded File Banner -->
+<div class="mt-2.5 p-2 bg-emerald-50/80 border border-emerald-200/80 rounded-lg flex items-center justify-between">
+<div class="flex items-center gap-1.5 overflow-hidden">
+<svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="text-emerald-900 font-semibold truncate" style="font-size: 12px;">BuildX_Official_Item_Master_Template.xlsx</span>
+</div>
+<button aria-label="Remove active file" class="text-slate-400 hover:text-slate-600 shrink-0 pl-1.5" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+</section>
+<!-- SECTION: Import Guidelines & Template Info -->
+<section class="bg-white rounded-xl border border-slate-200/80 p-3 shadow-[0_2px_8px_rgba(0,0,0,0.03)]" data-purpose="guidelines-card">
+<details class="group" open="">
+<summary class="flex items-center justify-between cursor-pointer list-none">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-md bg-blue-100 text-brand-700 flex items-center justify-center">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.5L19 7.5V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<span class="font-bold text-slate-800">Import Guidelines &amp; Template</span>
+</div>
+<svg class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</summary>
+<div class="mt-2.5 pt-2 border-t border-slate-100 space-y-1.5">
+<div class="flex items-start gap-1.5">
+<span class="text-emerald-600 font-bold">✓</span>
+<p class="text-slate-600 font-normal">
+<strong class="font-bold text-slate-700">Required Columns:</strong> Item Name (Mandatory), Sale Price, Unit (Defaults to PCS).
+              </p>
+</div>
+<div class="flex items-start gap-1.5">
+<span class="text-emerald-600 font-bold">✓</span>
+<p class="text-slate-600 font-normal">
+<strong class="font-bold text-slate-700">Supported GST Slabs:</strong> 0%, 5%, 12%, 18%, 28% automatically validated.
+              </p>
+</div>
+<div class="flex items-start gap-1.5">
+<span class="text-emerald-600 font-bold">✓</span>
+<p class="text-slate-600 font-normal">
+<strong class="font-bold text-slate-700">Duplicate Rule:</strong> Existing items matching Barcode or SKU update safely.
+              </p>
+</div>
+<!-- Download Buttons -->
+<div class="grid grid-cols-2 gap-2 pt-2">
+<button class="py-1.5 px-2 bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-lg text-slate-700 font-semibold flex items-center justify-center gap-1.5" type="button">
+<svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+                Template (.xlsx)
+              </button>
+<button class="py-1.5 px-2 bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-lg text-slate-700 font-semibold flex items-center justify-center gap-1.5" type="button">
+<svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+                CSV Template
+              </button>
+</div>
+</div>
+</details>
+</section>
+<!-- SECTION: Preview Header, Filters & Search -->
+<section class="space-y-2 pt-1" data-purpose="preview-controls">
+<div class="flex items-center justify-between">
+<h2 class="font-bold text-slate-900 tracking-tight">Preview Items for Import</h2>
+<span class="text-slate-500 font-normal" style="font-size: 11px;">12 Total Rows</span>
+</div>
+<!-- Filter Pill Chips -->
+<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+<button class="px-2.5 py-1 rounded-full bg-brand-800 text-white font-bold shrink-0" type="button">
+            All (12)
+          </button>
+<button class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600 font-normal shrink-0" type="button">
+            New (0)
+          </button>
+<button class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-brand-700 font-bold shrink-0" type="button">
+            Updates (12)
+          </button>
+</div>
+<!-- Search input box -->
+<div class="relative">
+<input class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-brand-600" placeholder="Search preview items or SKU..." type="text">
+<svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+</section>
+<!-- SECTION: Imported Items Cards Feed -->
+<section class="space-y-1.5" data-purpose="items-card-feed"><article class="bg-white rounded-lg border border-slate-200/80 p-2 shadow-sm space-y-1.5 relative">
+<div class="flex items-center justify-between gap-1.5">
+<div class="flex-1 flex items-center gap-1.5 overflow-hidden">
+<span class="font-bold text-slate-900 truncate">Plum 10% Rice Water Serum 10ml @100</span>
+<span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200 font-semibold shrink-0" style="font-size: 10px;">GOODS</span>
+</div>
+<button aria-label="Delete item" class="w-6 h-6 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</button>
+</div>
+<p class="text-slate-500 font-normal" style="font-size: 10px;">PLUM • HSN: <span class="font-semibold text-slate-700">33049930</span> • Unit: <span class="font-semibold text-slate-700">PCS</span></p>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/70 py-1 px-1.5 rounded border border-slate-100 text-center">
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">MRP</span><span class="font-bold text-slate-800 text-[11px]">₹100.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">Sale (Incl.)</span><span class="font-bold text-emerald-700 text-[11px]">₹100.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">Purchase</span><span class="font-bold text-slate-800 text-[11px]">₹50.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">GST %</span><span class="font-bold text-blue-700 text-[11px]">18%</span></div>
+</div>
+<div class="flex items-center justify-between pt-0.5 border-t border-slate-100 text-slate-600">
+<span class="font-normal text-[10px]">SKU: <strong class="font-semibold text-slate-800">SKU-JQ-001</strong> • Stock: 0</span>
+<span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold inline-flex items-center gap-0.5 text-[10px]"><svg class="w-2.5 h-2.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg> UPDATE</span>
+</div>
+</article>
+<article class="bg-white rounded-lg border border-slate-200/80 p-2 shadow-sm space-y-1.5 relative">
+<div class="flex items-center justify-between gap-1.5">
+<div class="flex-1 flex items-center gap-1.5 overflow-hidden">
+<span class="font-bold text-slate-900 truncate">Plum 10% Rice Water Serum 15ml @100</span>
+<span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200 font-semibold shrink-0" style="font-size: 10px;">GOODS</span>
+</div>
+<button aria-label="Delete item" class="w-6 h-6 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</button>
+</div>
+<p class="text-slate-500 font-normal" style="font-size: 10px;">PLUM • HSN: <span class="font-semibold text-slate-700">33049190</span> • Unit: <span class="font-semibold text-slate-700">PCS</span></p>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/70 py-1 px-1.5 rounded border border-slate-100 text-center">
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">MRP</span><span class="font-bold text-slate-800 text-[11px]">₹100.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">Sale (Incl.)</span><span class="font-bold text-emerald-700 text-[11px]">₹100.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">Purchase</span><span class="font-bold text-slate-800 text-[11px]">₹50.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">GST %</span><span class="font-bold text-blue-700 text-[11px]">12%</span></div>
+</div>
+<div class="flex items-center justify-between pt-0.5 border-t border-slate-100 text-slate-600">
+<span class="font-normal text-[10px]">SKU: <strong class="font-semibold text-slate-800">SKU-SM-002</strong> • Stock: 0</span>
+<span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold inline-flex items-center gap-0.5 text-[10px]"><svg class="w-2.5 h-2.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg> UPDATE</span>
+</div>
+</article>
+<article class="bg-white rounded-lg border border-slate-200/80 p-2 shadow-sm space-y-1.5 relative">
+<div class="flex items-center justify-between gap-1.5">
+<div class="flex-1 flex items-center gap-1.5 overflow-hidden">
+<span class="font-bold text-slate-900 truncate">Dot &amp; Key 10% Vitamin C Glow Serum 10ml @200</span>
+<span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200 font-semibold shrink-0" style="font-size: 10px;">GOODS</span>
+</div>
+<button aria-label="Delete item" class="w-6 h-6 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</button>
+</div>
+<p class="text-slate-500 font-normal" style="font-size: 10px;">DOT &amp; KEY • HSN: <span class="font-semibold text-slate-700">33049193</span> • Unit: <span class="font-semibold text-slate-700">PCS</span></p>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/70 py-1 px-1.5 rounded border border-slate-100 text-center">
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">MRP</span><span class="font-bold text-slate-800 text-[11px]">₹200.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">Sale (Incl.)</span><span class="font-bold text-emerald-700 text-[11px]">₹200.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">Purchase</span><span class="font-bold text-slate-800 text-[11px]">₹150.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">GST %</span><span class="font-bold text-blue-700 text-[11px]">5%</span></div>
+</div>
+<div class="flex items-center justify-between pt-0.5 border-t border-slate-100 text-slate-600">
+<span class="font-normal text-[10px]">SKU: <strong class="font-semibold text-slate-800">SKU-MI-003</strong> • Stock: 0</span>
+<span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold inline-flex items-center gap-0.5 text-[10px]"><svg class="w-2.5 h-2.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg> UPDATE</span>
+</div>
+</article>
+<article class="bg-white rounded-lg border border-slate-200/80 p-2 shadow-sm space-y-1.5 relative">
+<div class="flex items-center justify-between gap-1.5">
+<div class="flex-1 flex items-center gap-1.5 overflow-hidden">
+<span class="font-bold text-slate-900 truncate">Dot &amp; Key 15% Vitamin C Serum 10ml @200</span>
+<span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200 font-semibold shrink-0" style="font-size: 10px;">GOODS</span>
+</div>
+<button aria-label="Delete item" class="w-6 h-6 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</button>
+</div>
+<p class="text-slate-500 font-normal" style="font-size: 10px;">DOT &amp; KEY • HSN: <span class="font-semibold text-slate-700">33049930</span> • Unit: <span class="font-semibold text-slate-700">PCS</span></p>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/70 py-1 px-1.5 rounded border border-slate-100 text-center">
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">MRP</span><span class="font-bold text-slate-800 text-[11px]">₹200.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">Sale (Incl.)</span><span class="font-bold text-emerald-700 text-[11px]">₹200.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">Purchase</span><span class="font-bold text-slate-800 text-[11px]">₹150.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">GST %</span><span class="font-bold text-blue-700 text-[11px]">18%</span></div>
+</div>
+<div class="flex items-center justify-between pt-0.5 border-t border-slate-100 text-slate-600">
+<span class="font-normal text-[10px]">SKU: <strong class="font-semibold text-slate-800">SKU-MI-005</strong> • Stock: 0</span>
+<span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold inline-flex items-center gap-0.5 text-[10px]"><svg class="w-2.5 h-2.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg> UPDATE</span>
+</div>
+</article>
+<article class="bg-white rounded-lg border border-slate-200/80 p-2 shadow-sm space-y-1.5 relative">
+<div class="flex items-center justify-between gap-1.5">
+<div class="flex-1 flex items-center gap-1.5 overflow-hidden">
+<span class="font-bold text-slate-900 truncate">Louis Green Tea Toner 200ml @150</span>
+<span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200 font-semibold shrink-0" style="font-size: 10px;">GOODS</span>
+</div>
+<button aria-label="Delete item" class="w-6 h-6 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</button>
+</div>
+<p class="text-slate-500 font-normal" style="font-size: 10px;">LOUIS • HSN: <span class="font-semibold text-slate-700">33049930</span> • Unit: <span class="font-semibold text-slate-700">PCS</span></p>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/70 py-1 px-1.5 rounded border border-slate-100 text-center">
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">MRP</span><span class="font-bold text-slate-800 text-[11px]">₹150.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">Sale (Incl.)</span><span class="font-bold text-emerald-700 text-[11px]">₹150.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">Purchase</span><span class="font-bold text-slate-800 text-[11px]">₹120.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">GST %</span><span class="font-bold text-blue-700 text-[11px]">18%</span></div>
+</div>
+<div class="flex items-center justify-between pt-0.5 border-t border-slate-100 text-slate-600">
+<span class="font-normal text-[10px]">SKU: <strong class="font-semibold text-slate-800">SKU-MI-007</strong> • Stock: 0</span>
+<span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold inline-flex items-center gap-0.5 text-[10px]"><svg class="w-2.5 h-2.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg> UPDATE</span>
+</div>
+</article>
+<article class="bg-white rounded-lg border border-slate-200/80 p-2 shadow-sm space-y-1.5 relative">
+<div class="flex items-center justify-between gap-1.5">
+<div class="flex-1 flex items-center gap-1.5 overflow-hidden">
+<span class="font-bold text-slate-900 truncate">Louis Green Tea Toner 80ml @90</span>
+<span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200 font-semibold shrink-0" style="font-size: 10px;">GOODS</span>
+</div>
+<button aria-label="Delete item" class="w-6 h-6 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</button>
+</div>
+<p class="text-slate-500 font-normal" style="font-size: 10px;">LOUIS • HSN: <span class="font-semibold text-slate-700">33049930</span> • Unit: <span class="font-semibold text-slate-700">PCS</span></p>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/70 py-1 px-1.5 rounded border border-slate-100 text-center">
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">MRP</span><span class="font-bold text-slate-800 text-[11px]">₹90.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">Sale (Incl.)</span><span class="font-bold text-emerald-700 text-[11px]">₹90.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">Purchase</span><span class="font-bold text-slate-800 text-[11px]">₹68.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">GST %</span><span class="font-bold text-blue-700 text-[11px]">18%</span></div>
+</div>
+<div class="flex items-center justify-between pt-0.5 border-t border-slate-100 text-slate-600">
+<span class="font-normal text-[10px]">SKU: <strong class="font-semibold text-slate-800">SKU-MI-008</strong> • Stock: 0</span>
+<span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold inline-flex items-center gap-0.5 text-[10px]"><svg class="w-2.5 h-2.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg> UPDATE</span>
+</div>
+</article>
+<article class="bg-white rounded-lg border border-slate-200/80 p-2 shadow-sm space-y-1.5 relative">
+<div class="flex items-center justify-between gap-1.5">
+<div class="flex-1 flex items-center gap-1.5 overflow-hidden">
+<span class="font-bold text-slate-900 truncate">Dot &amp; Key Vitamin C Serum 30ml @450</span>
+<span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200 font-semibold shrink-0" style="font-size: 10px;">GOODS</span>
+</div>
+<button aria-label="Delete item" class="w-6 h-6 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</button>
+</div>
+<p class="text-slate-500 font-normal" style="font-size: 10px;">DOT &amp; KEY • HSN: <span class="font-semibold text-slate-700">33049193</span> • Unit: <span class="font-semibold text-slate-700">PCS</span></p>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/70 py-1 px-1.5 rounded border border-slate-100 text-center">
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">MRP</span><span class="font-bold text-slate-800 text-[11px]">₹450.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">Sale (Incl.)</span><span class="font-bold text-emerald-700 text-[11px]">₹420.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">Purchase</span><span class="font-bold text-slate-800 text-[11px]">₹310.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">GST %</span><span class="font-bold text-blue-700 text-[11px]">18%</span></div>
+</div>
+<div class="flex items-center justify-between pt-0.5 border-t border-slate-100 text-slate-600">
+<span class="font-normal text-[10px]">SKU: <strong class="font-semibold text-slate-800">SKU-MI-011</strong> • Stock: 0</span>
+<span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold inline-flex items-center gap-0.5 text-[10px]"><svg class="w-2.5 h-2.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg> UPDATE</span>
+</div>
+</article>
+<article class="bg-white rounded-lg border border-slate-200/80 p-2 shadow-sm space-y-1.5 relative">
+<div class="flex items-center justify-between gap-1.5">
+<div class="flex-1 flex items-center gap-1.5 overflow-hidden">
+<span class="font-bold text-slate-900 truncate">Plum Rice Water 20ml @180</span>
+<span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200 font-semibold shrink-0" style="font-size: 10px;">GOODS</span>
+</div>
+<button aria-label="Delete item" class="w-6 h-6 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</button>
+</div>
+<p class="text-slate-500 font-normal" style="font-size: 10px;">PLUM • HSN: <span class="font-semibold text-slate-700">33049930</span> • Unit: <span class="font-semibold text-slate-700">PCS</span></p>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/70 py-1 px-1.5 rounded border border-slate-100 text-center">
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">MRP</span><span class="font-bold text-slate-800 text-[11px]">₹180.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">Sale (Incl.)</span><span class="font-bold text-emerald-700 text-[11px]">₹170.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">Purchase</span><span class="font-bold text-slate-800 text-[11px]">₹110.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">GST %</span><span class="font-bold text-blue-700 text-[11px]">18%</span></div>
+</div>
+<div class="flex items-center justify-between pt-0.5 border-t border-slate-100 text-slate-600">
+<span class="font-normal text-[10px]">SKU: <strong class="font-semibold text-slate-800">SKU-JQ-009</strong> • Stock: 0</span>
+<span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold inline-flex items-center gap-0.5 text-[10px]"><svg class="w-2.5 h-2.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg> UPDATE</span>
+</div>
+</article>
+<article class="bg-white rounded-lg border border-slate-200/80 p-2 shadow-sm space-y-1.5 relative">
+<div class="flex items-center justify-between gap-1.5">
+<div class="flex-1 flex items-center gap-1.5 overflow-hidden">
+<span class="font-bold text-slate-900 truncate">Louis Face Wash 100ml @130</span>
+<span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200 font-semibold shrink-0" style="font-size: 10px;">GOODS</span>
+</div>
+<button aria-label="Delete item" class="w-6 h-6 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</button>
+</div>
+<p class="text-slate-500 font-normal" style="font-size: 10px;">LOUIS • HSN: <span class="font-semibold text-slate-700">33049930</span> • Unit: <span class="font-semibold text-slate-700">PCS</span></p>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/70 py-1 px-1.5 rounded border border-slate-100 text-center">
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">MRP</span><span class="font-bold text-slate-800 text-[11px]">₹130.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">Sale (Incl.)</span><span class="font-bold text-emerald-700 text-[11px]">₹125.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">Purchase</span><span class="font-bold text-slate-800 text-[11px]">₹85.00</span></div>
+<div><span class="text-slate-500 font-normal block" style="font-size: 9px;">GST %</span><span class="font-bold text-blue-700 text-[11px]">18%</span></div>
+</div>
+<div class="flex items-center justify-between pt-0.5 border-t border-slate-100 text-slate-600">
+<span class="font-normal text-[10px]">SKU: <strong class="font-semibold text-slate-800">SKU-MI-014</strong> • Stock: 0</span>
+<span class="px-1.5 py-0.2 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold inline-flex items-center gap-0.5 text-[10px]"><svg class="w-2.5 h-2.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg> UPDATE</span>
+</div>
+</article>
+<div class="text-center py-1.5 text-slate-500 font-normal" style="font-size: 11px;">Showing 9 of 12 preview rows • 12 item(s) ready to sync</div></section>
+</main>
+<!-- END: MainContent -->
+<!-- BEGIN: StickyActionDock -->
+<!-- Two-tier fixed bottom controls: Action buttons & Main Mobile Navigation -->
+<div class="fixed bottom-0 left-0 right-0 z-50 flex justify-center pointer-events-none" data-purpose="bottom-container">
+<div class="w-full max-w-md bg-white border-t border-slate-200/90 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] pointer-events-auto">
+<!-- Upper Bar: Commit & Clear Action Triggers -->
+<div class="px-4 py-2.5 bg-slate-50/90 border-b border-slate-200/70 flex items-center gap-2.5">
+<button class="py-2.5 px-3 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl font-semibold shadow-sm transition active:scale-95 shrink-0" type="button">
+            Clear All
+          </button>
+<button class="flex-1 py-2.5 px-3 bg-brand-800 hover:bg-brand-900 text-white rounded-xl font-bold shadow-md shadow-brand-800/20 flex items-center justify-center gap-1.5 active:scale-95 transition" type="button">
+<svg class="w-4 h-4 text-blue-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+            Commit &amp; Import (12 Items)
+          </button>
+</div>
+<!-- Lower Bar: iOS Style Tab Bar -->
+
+</div>
+</div>
+<!-- END: StickyActionDock -->
+</div>
+<!-- Micro-interactions Script -->
+<script data-purpose="card-feed-interactions">
+    document.addEventListener('DOMContentLoaded', () => {
+      // Handle remove card interaction with subtle fade
+      const deleteButtons = document.querySelectorAll('button[aria-label="Delete item"]');
+      deleteButtons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const card = e.currentTarget.closest('article');
+          if (card) {
+            card.style.opacity = '0';
+            card.style.transform = 'scale(0.96)';
+            card.style.transition = 'all 0.2s ease-out';
+            setTimeout(() => card.remove(), 200);
+          }
+        });
+      });
+    });
+  </script>
+
+
+</body></html>

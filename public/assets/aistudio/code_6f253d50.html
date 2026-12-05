@@ -1,0 +1,382 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+<title>Item Wise Profit And Loss - BUILDxGST</title>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<style data-purpose="custom-typography">
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+  </style>
+<style data-purpose="mobile-enhancements">
+    /* Subtle touch active states and utility touches */
+    .touch-ripple:active {
+      transform: scale(0.98);
+      opacity: 0.9;
+    }
+    /* Hide scrollbar for clean horizontal pill scrolling */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen pb-12 flex justify-center">
+<!-- Mobile Viewport Container (iOS optimized frame 390px - 420px max) -->
+<div class="w-full max-w-md bg-white min-h-screen flex flex-col shadow-sm border-x border-slate-200">
+<!-- BEGIN: TopAppBar -->
+<header class="sticky top-0 z-30 bg-white border-b border-slate-100 px-4 pt-3 pb-3">
+<!-- Status Bar Area & Brand Indicator -->
+
+<!-- Main Navigation and Title -->
+<div class="flex items-start gap-3">
+<button aria-label="Go Back" class="p-1 -ml-1 text-slate-700 hover:text-slate-900 touch-ripple" type="button">
+<!-- Back Arrow SVG -->
+<svg class="w-6 h-6 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+<path d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<div class="flex-1">
+<h1 class="text-lg font-bold text-slate-900 leading-tight">
+            Item Wise Profit And Loss
+          </h1>
+<p class="text-[11px] text-slate-500 font-medium mt-0.5 flex flex-wrap items-center gap-1.5">
+<span>ITEM / STOCK REPORT</span>
+<span class="text-slate-300">•</span>
+<span>2 Traded Items</span>
+<span class="text-slate-300">•</span>
+<span>2 Units Sold</span>
+</p>
+</div>
+</div>
+<!-- Filter Badge Bar -->
+
+</header>
+<!-- END: TopAppBar -->
+<main class="flex-1 px-4 pt-3 pb-8 space-y-4">
+<!-- BEGIN: ExportActionsBar -->
+<section class="grid grid-cols-4 gap-2" data-purpose="export-actions-bar">
+<!-- PDF Export Button -->
+<button class="flex items-center justify-center gap-1.5 py-2 px-1 border border-slate-200 rounded-xl bg-white hover:bg-slate-50 shadow-xs touch-ripple" type="button">
+<!-- PDF Red Icon -->
+<span class="bg-red-50 text-red-600 font-bold text-[9px] px-1 py-0.5 rounded border border-red-200">PDF</span>
+<span class="text-xs font-semibold text-slate-700">PDF</span>
+</button>
+<!-- Excel Export Button -->
+<button class="flex items-center justify-center gap-1.5 py-2 px-1 border border-slate-200 rounded-xl bg-white hover:bg-slate-50 shadow-xs touch-ripple" type="button">
+<!-- Excel Sheet Icon -->
+<svg class="w-4 h-4 text-emerald-600" fill="currentColor" viewBox="0 0 24 24">
+<path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"></path>
+</svg>
+<span class="text-xs font-semibold text-slate-700">Excel</span>
+</button>
+<!-- WhatsApp Export Button -->
+<button class="flex items-center justify-center gap-1.5 py-2 px-1 border border-slate-200 rounded-xl bg-white hover:bg-slate-50 shadow-xs touch-ripple" type="button">
+<!-- WhatsApp Icon -->
+<svg class="w-4 h-4 text-emerald-500 fill-current" viewBox="0 0 24 24">
+<path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"></path>
+</svg>
+<span class="text-xs font-semibold text-slate-700">Share</span>
+</button>
+<!-- Print Action Button -->
+<button class="flex items-center justify-center gap-1.5 py-2 px-1 border border-slate-200 rounded-xl bg-white hover:bg-slate-50 shadow-xs touch-ripple" type="button">
+<!-- Print Icon -->
+<svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-xs font-semibold text-slate-700">Print</span>
+</button>
+</section>
+<!-- END: ExportActionsBar -->
+<!-- BEGIN: ProfitLossSummaryCards -->
+<section class="space-y-2" data-purpose="profit-loss-summary">
+<!-- Prominent Hero Metric: Net Sales Turnover (Tax Excl.) -->
+<div class="bg-gradient-to-br from-white to-teal-50/40 border-2 border-teal-200 rounded-xl p-2.5 shadow-xs relative overflow-hidden">
+<div class="flex items-center justify-between">
+<div>
+<span class="text-[9px] font-bold uppercase tracking-wider text-teal-700 block">
+                Net Sales Turnover (Tax Excl.)
+              </span>
+<div class="flex items-baseline gap-1.5 mt-0.5">
+<span class="text-xl font-extrabold text-teal-800 tracking-tight">₹330.95</span>
+<span class="text-[9px] font-semibold text-teal-700 bg-teal-100/70 px-1 py-0.2 rounded">Net Realized</span>
+</div>
+<p class="text-[10px] text-slate-500 mt-0.5 font-medium">
+                Gross sales minus discount &amp; adjustments
+              </p>
+</div>
+<!-- Trending Icon -->
+<div class="p-1.5 bg-teal-100 rounded-lg text-teal-700 shrink-0">
+<svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2.5" viewBox="0 0 24 24">
+<path d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+</div>
+</div>
+<!-- 2x2 Grid of Secondary Financial Summary Cards -->
+<div class="grid grid-cols-2 gap-2">
+<!-- Card 1: Total Items & Units Sold -->
+<div class="bg-white border border-slate-200 rounded-lg p-2 flex flex-col justify-between shadow-2xs">
+<span class="text-[9px] font-bold uppercase tracking-wider text-slate-500">
+              Total Items &amp; Qty
+            </span>
+<div class="mt-1">
+<span class="text-sm font-bold text-slate-900 block leading-tight">2 Items</span>
+<span class="text-[10px] text-slate-500 font-medium">2 Units Sold</span>
+</div>
+</div>
+<!-- Card 2: Total Discount Given -->
+<div class="bg-white border border-amber-200 rounded-lg p-2 flex flex-col justify-between shadow-2xs">
+<div class="flex items-center justify-between">
+<span class="text-[9px] font-bold uppercase tracking-wider text-amber-800">
+                Total Discount
+              </span>
+<span class="text-[9px] font-bold bg-amber-100 text-amber-800 px-1 py-0.2 rounded">OFF</span>
+</div>
+<div class="mt-1">
+<span class="text-sm font-bold text-amber-600 block leading-tight">₹38.10</span>
+<span class="text-[10px] text-slate-500 font-medium">Invoice discounts</span>
+</div>
+</div>
+<!-- Card 3: Cost of Goods Sold (COGS) -->
+<div class="bg-white border border-slate-200 rounded-lg p-2 flex flex-col justify-between shadow-2xs">
+<span class="text-[9px] font-bold uppercase tracking-wider text-slate-500">
+              Cost of Goods (COGS)
+            </span>
+<div class="mt-1">
+<span class="text-sm font-bold text-slate-900 block leading-tight">₹292.86</span>
+<span class="text-[10px] text-slate-500 font-medium">Purchase cost basis</span>
+</div>
+</div>
+<!-- Card 4: Gross Profit & Margin -->
+<div class="bg-emerald-50/40 border border-emerald-300 rounded-lg p-2 flex flex-col justify-between shadow-2xs">
+<div class="flex items-center justify-between">
+<span class="text-[9px] font-bold uppercase tracking-wider text-emerald-800">
+                Gross Profit
+              </span>
+<span class="text-[9px] font-extrabold bg-emerald-100 text-emerald-800 px-1 rounded">11.5%</span>
+</div>
+<div class="mt-1">
+<span class="text-sm font-extrabold text-emerald-700 block leading-tight">₹38.09</span>
+<span class="text-[10px] text-emerald-800 font-medium">2 Items Profitable</span>
+</div>
+</div>
+</div>
+</section>
+<!-- END: ProfitLossSummaryCards -->
+<!-- BEGIN: SearchAndFilters -->
+<section class="space-y-2.5 pt-1" data-purpose="search-and-filters">
+<!-- Search Input with Magnifier Icon -->
+<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+<!-- Active Filter Pill -->
+<button class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full bg-teal-50 text-teal-700 border border-teal-400 touch-ripple" type="button">
+            All Categories
+          </button>
+<button class="shrink-0 text-xs font-medium px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 touch-ripple" type="button">
+            All Items
+          </button>
+<button class="shrink-0 text-xs font-medium px-3 py-1.5 rounded-full bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 flex items-center gap-1 touch-ripple" type="button">
+<span>This Month</span>
+<svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div><div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<input class="w-full bg-white border border-slate-300 pl-10 pr-4 py-2 text-xs rounded-full focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-slate-900 placeholder-slate-400 shadow-2xs" placeholder="Search Item, SKU, or Category..." type="search">
+</div>
+<!-- Scrollable Filter Chips -->
+
+</section>
+<!-- END: SearchAndFilters -->
+<!-- BEGIN: ItemWiseProfitRecords -->
+<section class="space-y-2 pt-1" data-purpose="item-records-list">
+<!-- Records Header -->
+<div class="flex items-center justify-between px-0.5">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-teal-600"></span>
+<h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">
+              Item Records (2)
+            </h2>
+</div>
+<span class="text-[11px] text-slate-500 font-medium">Ranked by Margin</span>
+</div>
+<!-- Item Card 1 -->
+<article class="bg-white border border-slate-200 rounded-xl p-2.5 shadow-2xs space-y-2" data-purpose="item-card">
+<!-- Item Title & Badges -->
+<div>
+<div class="flex items-start justify-between gap-2">
+<h3 class="text-xs font-bold text-slate-900 leading-snug">
+                DOT &amp; KEY 10% VITAMIN C GLOW SERUM 30ML @200
+              </h3>
+</div>
+
+</div>
+<!-- Financial 4-Box Matrix -->
+<div class="grid grid-cols-4 gap-1 bg-slate-50/80 px-1 py-1 rounded-lg border border-slate-100 text-center">
+<!-- Gross Sales -->
+<div class="px-0.5">
+<span class="text-[9px] uppercase tracking-tight text-slate-500 font-semibold block">Gross</span>
+<span class="text-xs font-semibold text-slate-800 block">₹178.57</span>
+</div>
+<!-- Discount -->
+<div class="px-0.5 border-l border-slate-200">
+<span class="text-[9px] uppercase tracking-tight text-slate-500 font-semibold block">Disc.</span>
+<span class="text-xs font-medium text-slate-400 block">₹0.00</span>
+</div>
+<!-- Net Sales -->
+<div class="px-0.5 border-l border-slate-200">
+<span class="text-[9px] uppercase tracking-tight text-slate-500 font-semibold block">Net Sales</span>
+<span class="text-xs font-semibold text-slate-800 block">₹178.57</span>
+</div>
+<!-- COGS -->
+<div class="px-0.5 border-l border-slate-200">
+<span class="text-[9px] uppercase tracking-tight text-slate-500 font-semibold block">COGS</span>
+<span class="text-xs font-medium text-slate-700 block">₹150.00</span>
+</div>
+</div>
+<!-- Bottom Profit Highlight Strip -->
+<div class="flex items-center justify-between pt-1 border-t border-dashed border-slate-200">
+<div class="flex items-center gap-1">
+<span class="text-[11px] text-slate-500 font-medium">Gross Profit:</span>
+<span class="text-xs font-black text-emerald-600">₹28.57</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="text-[10px] text-slate-400 font-medium">Margin:</span>
+<span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-1.5 py-0.2 rounded-full border border-emerald-200">
+                16.0%
+              </span>
+</div>
+</div>
+</article>
+<!-- Item Card 2 -->
+<article class="bg-white border border-slate-200 rounded-xl p-2.5 shadow-2xs space-y-2" data-purpose="item-card">
+<!-- Item Title & Badges -->
+<div>
+<div class="flex items-start justify-between gap-2">
+<h3 class="text-xs font-bold text-slate-900 leading-snug">
+                DOT &amp; KEY 10% VITAMIN C GLOW SERUM 10ML @200
+              </h3>
+
+</div>
+<div class="flex items-center gap-2 mt-0.5">
+
+
+</div>
+</div>
+<!-- Financial 4-Box Matrix -->
+<div class="grid grid-cols-4 gap-1 bg-slate-50/80 px-1 py-1 rounded-lg border border-slate-100 text-center">
+<!-- Gross Sales -->
+<div class="px-0.5">
+<span class="text-[9px] uppercase tracking-tight text-slate-500 font-semibold block">Gross</span>
+<span class="text-xs font-semibold text-slate-800 block">₹190.48</span>
+</div>
+<!-- Discount -->
+<div class="px-0.5 border-l border-slate-200">
+<span class="text-[9px] uppercase tracking-tight text-amber-700 font-semibold block">Disc.</span>
+<span class="text-xs font-semibold text-amber-600 block">₹38.10</span>
+</div>
+<!-- Net Sales -->
+<div class="px-0.5 border-l border-slate-200">
+<span class="text-[9px] uppercase tracking-tight text-slate-500 font-semibold block">Net Sales</span>
+<span class="text-xs font-semibold text-slate-800 block">₹152.38</span>
+</div>
+<!-- COGS -->
+<div class="px-0.5 border-l border-slate-200">
+<span class="text-[9px] uppercase tracking-tight text-slate-500 font-semibold block">COGS</span>
+<span class="text-xs font-medium text-slate-700 block">₹142.86</span>
+</div>
+</div>
+<!-- Bottom Profit Highlight Strip -->
+<div class="flex items-center justify-between pt-1 border-t border-dashed border-slate-200">
+<div class="flex items-center gap-1">
+<span class="text-[11px] text-slate-500 font-medium">Gross Profit:</span>
+<span class="text-xs font-black text-emerald-600">₹9.52</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="text-[10px] text-slate-400 font-medium">Margin:</span>
+<span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-1.5 py-0.2 rounded-full border border-emerald-200">
+                6.2%
+              </span>
+</div>
+</div>
+</article>
+</section>
+<!-- END: ItemWiseProfitRecords -->
+<!-- BEGIN: ReportTotalSummary -->
+<section class="pt-2" data-purpose="report-total-summary">
+<div class="bg-white border border-slate-200 text-slate-800 rounded-2xl p-4 shadow-sm space-y-3.5">
+<!-- Header of Total Box -->
+<div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 bg-teal-600 rounded-sm"></span>
+<h4 class="text-xs font-bold tracking-wider uppercase text-slate-800">
+                Report Total Summary
+              </h4>
+</div>
+<span class="text-[11px] font-medium text-slate-500">2 Items | 2 PCS Sold</span>
+</div>
+<!-- Breakdown Line Items -->
+<div class="space-y-2 text-xs">
+<div class="flex justify-between text-slate-600">
+<span class="text-slate-500">Total Gross Sales:</span>
+<span class="font-medium text-slate-900">₹369.05</span>
+</div>
+<div class="flex justify-between text-slate-600">
+<span class="text-slate-500">Total Discounts Given:</span>
+<span class="font-medium text-amber-600">− ₹38.10</span>
+</div>
+<div class="flex justify-between text-slate-600">
+<span class="text-slate-500">Net Sales Turnover:</span>
+<span class="font-bold text-slate-900">₹330.95</span>
+</div>
+<div class="flex justify-between text-slate-600">
+<span class="text-slate-500">Cost of Goods Sold (COGS):</span>
+<span class="font-medium text-slate-900">₹292.86</span>
+</div>
+<!-- Divider -->
+<div class="border-t border-slate-100 pt-2 flex items-center justify-between">
+<div>
+<span class="text-xs font-bold text-teal-800 block">TOTAL GROSS PROFIT</span>
+<span class="text-[10px] text-slate-500">Combined Margin</span>
+</div>
+<div class="text-right">
+<span class="text-lg font-black text-emerald-700 block">₹38.09</span>
+<span class="inline-block bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold px-2 py-0.5 rounded-full mt-0.5">
+                  11.5% Margin
+                </span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- END: ReportTotalSummary -->
+</main>
+<!-- BEGIN: BottomNavigationFooter -->
+<footer class="sticky bottom-0 bg-white border-t border-slate-200 px-4 py-2.5 flex items-center justify-between text-xs text-slate-500 z-30">
+<div class="flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+<span class="text-[11px] font-medium text-slate-600">Calculated on FIFO Cost Basis</span>
+</div>
+<button class="text-teal-700 font-bold text-xs flex items-center gap-0.5 hover:underline touch-ripple" type="button">
+        Detailed Breakdown
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</footer>
+<!-- END: BottomNavigationFooter -->
+</div>
+
+
+</body></html>

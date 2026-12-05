@@ -1,0 +1,1512 @@
+package com.example.ui.screens.reports
+
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.TableView
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.PartyEntity
+import com.example.data.VoucherEntity
+import com.example.ui.theme.InterFontFamily
+import com.example.viewmodel.formatIndianLong
+import java.io.OutputStream
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToLong
+
+// Shared Palette matching the 8 BuildX GST HTML Report Templates
+internal val TxBg = Color(0xFFF8FAFC)
+internal val TxCard = Color(0xFFFFFFFF)
+internal val TxSurfaceSoft = Color(0xFFF8FAFC)
+internal val TxSurfaceMuted = Color(0xFFF1F5F9)
+internal val TxBorder = Color(0xFFE2E8F0)
+internal val TxBorderStrong = Color(0xFFCBD5E1)
+internal val TxInk = Color(0xFF0F172A)
+internal val TxInkSub = Color(0xFF334155)
+internal val TxMuted = Color(0xFF64748B)
+internal val TxMutedLight = Color(0xFF94A3B8)
+
+internal val TxSkyBg = Color(0xFFEFF6FF)
+internal val TxSkySoft = Color(0xFFDBEAFE)
+internal val TxSkyBorder = Color(0xFFBFDBFE)
+internal val TxSkyBorderStrong = Color(0xFF93C5FD)
+internal val TxSky = Color(0xFF2563EB)
+internal val TxSkyDark = Color(0xFF1E40AF)
+
+internal val TxEmeraldBg = Color(0xFFECFDF5)
+internal val TxEmeraldSoft = Color(0xFFD1FAE5)
+internal val TxEmeraldBorder = Color(0xFFA7F3D0)
+internal val TxEmeraldBorderStrong = Color(0xFF6EE7B7)
+internal val TxEmerald = Color(0xFF059669)
+internal val TxEmeraldDark = Color(0xFF047857)
+internal val TxEmeraldAccent = Color(0xFF34D399)
+
+internal val TxRoseBg = Color(0xFFFFF1F2)
+internal val TxRoseSoft = Color(0xFFFFE4E6)
+internal val TxRoseBorder = Color(0xFFFECDD3)
+internal val TxRose = Color(0xFFE11D48)
+internal val TxRoseDark = Color(0xFFBE123C)
+
+internal val TxAmberBg = Color(0xFFFFFBEB)
+internal val TxAmberSoft = Color(0xFFFEF3C7)
+internal val TxAmberBorder = Color(0xFFFDE68A)
+internal val TxAmber = Color(0xFFD97706)
+internal val TxAmberDark = Color(0xFFB45309)
+
+internal val TxTealBg = Color(0xFFF0FDFA)
+internal val TxTealSoft = Color(0xFFCCFBF1)
+internal val TxTealBorder = Color(0xFF99F6E4)
+internal val TxTealDark = Color(0xFF0F766E)
+
+internal val TxIndigoBg = Color(0xFFEEF2FF)
+internal val TxIndigoBorder = Color(0xFFC7D2FE)
+internal val TxIndigoDark = Color(0xFF4338CA)
+
+enum class TransactionReportType(
+    val id: String,
+    val title: String,
+    val badgeText: String,
+    val fileSlug: String,
+    val isAsOfDate: Boolean = false
+) {
+    SALES("sales_report", "Sales Report", "TRANSACTION REPORT", "Sales_Report"),
+    PURCHASE("purchase_report", "Purchase Report", "TRANSACTION REPORT", "Purchase_Report"),
+    DAY_BOOK("day_book", "Day Book", "TRANSACTION REPORT", "Day_Book"),
+    PROFIT_AND_LOSS("profit_and_loss", "Profit & Loss", "TRANSACTION REPORT", "Profit_And_Loss"),
+    BILL_WISE_PROFIT("bill_wise_profit", "Bill Wise Profit", "TRANSACTION REPORT", "Bill_Wise_Profit"),
+    CASH_FLOW("cash_flow", "Cash Flow Report", "TRANSACTION REPORT", "Cash_Flow_Report"),
+    TRIAL_BALANCE("trial_balance", "Trial Balance", "TRANSACTION REPORT", "Trial_Balance"),
+    BALANCE_SHEET("balance_sheet", "Balance Sheet", "FINANCIAL REPORT", "Balance_Sheet", isAsOfDate = true),
+    PARTY_STATEMENT("party_statement", "Party Statement (Ledger)", "PARTY REPORT", "Party_Statement"),
+    PARTY_WISE_PNL("party_wise_pnl", "Party Wise Profit & Loss", "PARTY REPORT", "Party_Wise_PnL"),
+    PARTY_REPORT_BY_ITEM("party_report_by_item", "Party Report By Item", "PARTY REPORT", "Party_Report_By_Item"),
+    SALE_PURCHASE_BY_PARTY("sale_purchase_by_party", "Sale Purchase By Party", "PARTY REPORT", "Sale_Purchase_By_Party"),
+    SALE_PURCHASE_BY_GROUP("sale_purchase_by_group", "Sale Purchase By Party Group", "PARTY REPORT", "Sale_Purchase_By_Group");
+
+    companion object {
+        fun fromId(id: String): TransactionReportType =
+            entries.firstOrNull { it.id == id } ?: SALES
+    }
+}
+
+@Immutable
+data class ReportFilterState(
+    val periodPreset: String = "This Month",
+    val searchQuery: String = "",
+    val partyGroup: String = "All Groups",
+    val partyName: String = "All Parties",
+    val paymentMode: String = "All Modes",
+    val paymentStatus: String = "All Status",
+    val txType: String = "All Types",
+    val flowType: String = "All Flows",
+    val valuationMethod: String = "FIFO (Standard)",
+    val sortBy: String = "Name (A to Z)"
+) {
+    fun dateRangeSubtitle(isAsOfDate: Boolean): String {
+        val cal = java.util.Calendar.getInstance()
+        val isoFmt = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val shortFmt = java.text.SimpleDateFormat("MMM dd", Locale.US)
+        val fullFmt = java.text.SimpleDateFormat("MMM dd, yyyy", Locale.US)
+        val year = cal.get(java.util.Calendar.YEAR)
+        val month = cal.get(java.util.Calendar.MONTH) // 0-based
+        val fyStart = if (month >= 3) year else year - 1
+        val fyEnd = fyStart + 1
+        return if (isAsOfDate) {
+            when (periodPreset) {
+                "Today" -> isoFmt.format(cal.time)
+                "Last Month" -> {
+                    val c = (cal.clone() as java.util.Calendar).apply {
+                        add(java.util.Calendar.MONTH, -1)
+                        set(java.util.Calendar.DAY_OF_MONTH, getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+                    }
+                    isoFmt.format(c.time)
+                }
+                "This Quarter" -> {
+                    val qEndMonth = ((month / 3) * 3) + 2
+                    val c = (cal.clone() as java.util.Calendar).apply {
+                        set(java.util.Calendar.MONTH, qEndMonth)
+                        set(java.util.Calendar.DAY_OF_MONTH, getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+                    }
+                    isoFmt.format(c.time)
+                }
+                "FY 2026-27", "Full Financial Year" -> "$fyEnd-03-31"
+                "All Time" -> isoFmt.format(cal.time)
+                else -> {
+                    val c = (cal.clone() as java.util.Calendar).apply {
+                        set(java.util.Calendar.DAY_OF_MONTH, getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+                    }
+                    isoFmt.format(c.time)
+                }
+            }
+        } else {
+            when (periodPreset) {
+                "Today" -> fullFmt.format(cal.time)
+                "Last Month" -> {
+                    val c1 = (cal.clone() as java.util.Calendar).apply {
+                        add(java.util.Calendar.MONTH, -1)
+                        set(java.util.Calendar.DAY_OF_MONTH, 1)
+                    }
+                    val c2 = (c1.clone() as java.util.Calendar).apply {
+                        set(java.util.Calendar.DAY_OF_MONTH, getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+                    }
+                    "${shortFmt.format(c1.time)} - ${shortFmt.format(c2.time)}"
+                }
+                "This Quarter" -> {
+                    val qStartMonth = (month / 3) * 3
+                    val c1 = (cal.clone() as java.util.Calendar).apply {
+                        set(java.util.Calendar.MONTH, qStartMonth)
+                        set(java.util.Calendar.DAY_OF_MONTH, 1)
+                    }
+                    val c2 = (cal.clone() as java.util.Calendar).apply {
+                        set(java.util.Calendar.MONTH, qStartMonth + 2)
+                        set(java.util.Calendar.DAY_OF_MONTH, getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+                    }
+                    "${shortFmt.format(c1.time)} - ${shortFmt.format(c2.time)}"
+                }
+                "FY 2026-27", "Full Financial Year" -> "Apr 01, $fyStart - Mar 31, $fyEnd"
+                "All Time" -> "All Recorded Dates"
+                else -> {
+                    val c1 = (cal.clone() as java.util.Calendar).apply { set(java.util.Calendar.DAY_OF_MONTH, 1) }
+                    val c2 = (cal.clone() as java.util.Calendar).apply {
+                        set(java.util.Calendar.DAY_OF_MONTH, getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+                    }
+                    "${shortFmt.format(c1.time)} - ${shortFmt.format(c2.time)}"
+                }
+            }
+        }
+    }
+
+    fun activeFilterCount(): Int {
+        var c = 0
+        if (periodPreset != "This Month") c++
+        if (searchQuery.isNotBlank()) c++
+        if (partyGroup != "All Groups") c++
+        if (partyName != "All Parties") c++
+        if (paymentMode != "All Modes") c++
+        if (paymentStatus != "All Status") c++
+        if (txType != "All Types") c++
+        if (flowType != "All Flows") c++
+        if (valuationMethod != "FIFO (Standard)") c++
+        if (sortBy != "Name (A to Z)") c++
+        return c
+    }
+}
+
+@Immutable
+data class ReportExportPayload(
+    val title: String,
+    val subtitle: String,
+    val companyName: String,
+    val fyLabel: String = "FY 2026-27",
+    val periodLabel: String,
+    val kpiPairs: List<Pair<String, String>>,
+    val headers: List<String>,
+    val rows: List<List<String>>,
+    val footerNote: String = "Generated by BuildX GST"
+)
+
+internal fun formatInrExact(amount: Double, showSign: Boolean = false): String {
+    if (!amount.isFinite()) return "₹0.00"
+    val totalPaise = (abs(amount) * 100.0).roundToLong()
+    val rupees = totalPaise / 100L
+    val paise = (totalPaise % 100L).toInt()
+    val formattedInt = formatIndianLong(rupees)
+    val sb = StringBuilder(formattedInt.length + 7)
+    when {
+        amount < -0.004 -> sb.append("-₹")
+        showSign && amount > 0.004 -> sb.append("+₹")
+        else -> sb.append('₹')
+    }
+    sb.append(formattedInt).append('.')
+    if (paise < 10) sb.append('0')
+    sb.append(paise)
+    return sb.toString()
+}
+
+internal fun formatInrWhole(amount: Double): String {
+    if (!amount.isFinite()) return "₹0"
+    val rounded = abs(amount).roundToLong()
+    val formattedInt = formatIndianLong(rounded)
+    return if (amount < -0.5) "-₹$formattedInt" else "₹$formattedInt"
+}
+
+internal fun formatInrCompactMetric(amount: Double): String {
+    val absVal = abs(amount)
+    val prefix = if (amount < -0.004) "-₹" else "₹"
+    return when {
+        absVal >= 10_000_000.0 -> String.format(Locale.US, "%s%.2fCr", prefix, absVal / 10_000_000.0)
+        absVal >= 100_000.0 -> String.format(Locale.US, "%s%.2fL", prefix, absVal / 100_000.0)
+        else -> formatInrWhole(amount)
+    }
+}
+
+internal fun extractPaymentMode(note: String, status: String): String {
+    val raw = "$note $status".lowercase(Locale.getDefault())
+    return when {
+        raw.contains("upi") -> "UPI"
+        raw.contains("neft") || raw.contains("rtgs") || raw.contains("bank") || raw.contains("imps") -> "Bank / UPI"
+        raw.contains("cheque") || raw.contains("chq") -> "Cheque"
+        raw.contains("cash") -> "Cash"
+        raw.contains("credit") || raw.contains("unpaid") || raw.contains("overdue") -> "Credit"
+        else -> "Cash"
+    }
+}
+
+internal fun isBankMode(mode: String): Boolean {
+    val m = mode.lowercase(Locale.getDefault())
+    return m.contains("bank") || m.contains("upi") || m.contains("cheque") || m.contains("neft")
+}
+
+internal fun resolveVoucherStatus(voucher: VoucherEntity): String {
+    val st = voucher.status.uppercase(Locale.getDefault())
+    return when {
+        voucher.remainingBalance <= 0.01 || st.contains("PAID") || st.contains("SETTLED") -> "Paid"
+        voucher.remainingBalance < voucher.amount - 0.01 || st.contains("PARTIAL") -> "Partial"
+        st.contains("OVERDUE") -> "Overdue"
+        else -> "Unpaid"
+    }
+}
+
+internal fun matchPartyForVoucher(voucher: VoucherEntity, parties: List<PartyEntity>): PartyEntity? {
+    return parties.firstOrNull { p ->
+        (voucher.partyId > 0L && p.id == voucher.partyId) ||
+            p.name.equals(voucher.partyName, ignoreCase = true)
+    }
+}
+
+internal fun matchesPeriod(dateLabel: String, preset: String): Boolean {
+    if (preset.equals("All Time", ignoreCase = true) ||
+        preset.equals("Full Financial Year", ignoreCase = true) ||
+        preset.startsWith("FY ", ignoreCase = true)
+    ) return true
+    if (dateLabel.isBlank()) return true
+    val iso = com.example.domain.DateAndSeriesUtils.toIsoDate(dateLabel)
+    val cal = java.util.Calendar.getInstance()
+    val todayIso = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
+    val thisYm = todayIso.substring(0, 7)
+    val lastCal = (cal.clone() as java.util.Calendar).apply { add(java.util.Calendar.MONTH, -1) }
+    val lastYm = java.text.SimpleDateFormat("yyyy-MM", Locale.US).format(lastCal.time)
+    val qStartMonth = (cal.get(java.util.Calendar.MONTH) / 3) * 3 + 1
+    val qYear = cal.get(java.util.Calendar.YEAR)
+    val qMonths = (0..2).map { String.format(Locale.US, "%04d-%02d", qYear, qStartMonth + it) }.toSet()
+    val lower = dateLabel.lowercase(Locale.getDefault())
+    return when (preset) {
+        "Today" -> iso == todayIso || lower.contains("today")
+        "This Month" -> iso.startsWith(thisYm)
+        "Last Month" -> iso.startsWith(lastYm)
+        "This Quarter" -> iso.take(7) in qMonths
+        else -> true
+    }
+}
+
+internal fun buildCsvPayload(payload: ReportExportPayload): String {
+    fun esc(cell: String): String {
+        val clean = cell.replace("\"", "\"\"").replace("\n", " ")
+        return if (clean.contains(",") || clean.contains("\"")) "\"$clean\"" else clean
+    }
+    val sb = StringBuilder()
+    sb.appendLine("${esc(payload.companyName)},${esc(payload.title)},${esc(payload.periodLabel)},${esc(payload.fyLabel)}")
+    sb.appendLine()
+    payload.kpiPairs.forEach { (k, v) ->
+        sb.appendLine("${esc(k)},${esc(v)}")
+    }
+    sb.appendLine()
+    if (payload.headers.isNotEmpty()) {
+        sb.appendLine(payload.headers.joinToString(",") { esc(it) })
+    }
+    payload.rows.forEach { row ->
+        sb.appendLine(row.joinToString(",") { esc(it) })
+    }
+    sb.appendLine()
+    sb.appendLine(esc(payload.footerNote))
+    return sb.toString()
+}
+
+internal fun buildShareText(payload: ReportExportPayload): String {
+    val sb = StringBuilder()
+    sb.appendLine("*${payload.companyName}* — ${payload.title}")
+    sb.appendLine("${payload.periodLabel} | ${payload.fyLabel}")
+    sb.appendLine("--------------------------------")
+    payload.kpiPairs.forEach { (k, v) ->
+        sb.appendLine("$k: $v")
+    }
+    if (payload.rows.isNotEmpty()) {
+        sb.appendLine("--------------------------------")
+        payload.rows.take(8).forEach { r ->
+            sb.appendLine("• ${r.joinToString(" | ")}")
+        }
+        if (payload.rows.size > 8) {
+            sb.appendLine("... +${payload.rows.size - 8} more entries")
+        }
+    }
+    sb.appendLine("Generated via BuildX GST")
+    return sb.toString()
+}
+
+internal fun writeXlsxReportToStream(outputStream: OutputStream, payload: ReportExportPayload) {
+    val bytes = com.example.util.WindowsExcelExporter.buildWindowsReportXlsxBytes(
+        companyName = payload.companyName,
+        title = payload.title,
+        subtitle = payload.subtitle,
+        periodLabel = payload.periodLabel,
+        fyLabel = payload.fyLabel,
+        kpiPairs = payload.kpiPairs,
+        headers = payload.headers,
+        rows = payload.rows,
+        footerNote = payload.footerNote
+    )
+    outputStream.write(bytes)
+}
+
+internal fun printReportPayload(
+    context: android.content.Context,
+    payload: ReportExportPayload,
+    onFeedback: (String) -> Unit
+) {
+    com.example.util.WindowsExcelExporter.printWindowsReport(
+        context = context,
+        companyName = payload.companyName,
+        title = payload.title,
+        subtitle = payload.subtitle,
+        periodLabel = payload.periodLabel,
+        fyLabel = payload.fyLabel,
+        kpiPairs = payload.kpiPairs,
+        headers = payload.headers,
+        rows = payload.rows,
+        footerNote = payload.footerNote
+    ).onSuccess {
+        onFeedback("Opened print preview for ${payload.title}")
+    }.onFailure { err ->
+        onFeedback("Print failed: ${err.message ?: "Print service unavailable"}")
+    }
+}
+
+internal fun writePdfReportToStream(outputStream: OutputStream, payload: ReportExportPayload) {
+    com.example.util.WindowsExcelExporter.writeWindowsReportPdfToStream(
+        output = outputStream,
+        companyName = payload.companyName,
+        title = payload.title,
+        subtitle = payload.subtitle,
+        periodLabel = payload.periodLabel,
+        fyLabel = payload.fyLabel,
+        kpiPairs = payload.kpiPairs,
+        headers = payload.headers,
+        rows = payload.rows,
+        footerNote = payload.footerNote
+    )
+}
+
+@Composable
+internal fun TransactionReportHeader(
+    reportType: TransactionReportType,
+    companyName: String,
+    periodPreset: String,
+    periodSubtitle: String,
+    onBack: () -> Unit,
+    onExportPdf: () -> Unit,
+    onShareWhatsApp: () -> Unit,
+    onPrint: () -> Unit,
+    onExportExcel: () -> Unit
+) {
+    Surface(
+        color = TxCard.copy(alpha = 0.96f),
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+        ) {
+            // Row 1: Back + Title + Clean Company Subtitle
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = TxSurfaceSoft,
+                        border = BorderStroke(1.dp, TxBorder),
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(onClick = onBack)
+                            .testTag("tx_report_back_button")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Back to Reports",
+                                tint = TxInkSub,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = reportType.title,
+                            fontFamily = InterFontFamily,
+                            fontSize = 17.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TxInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "$companyName • FY 2026-27",
+                            fontFamily = InterFontFamily,
+                            fontSize = 12.sp,
+                            lineHeight = 15.sp,
+                            fontWeight = FontWeight.Normal,
+                            color = TxMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(color = TxSurfaceMuted, thickness = 1.dp)
+
+            // Row 2: Period Label + 4 Comfortable Export Action Buttons
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(TxSurfaceSoft)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = TxCard,
+                    border = BorderStroke(1.dp, TxBorder)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = if (reportType.isAsOfDate) "As of:" else "Period:",
+                            fontFamily = InterFontFamily,
+                            fontSize = 11.5.sp,
+                            lineHeight = 14.sp,
+                            color = TxMuted
+                        )
+                        Text(
+                            text = if (reportType.isAsOfDate) periodSubtitle else periodPreset,
+                            fontFamily = InterFontFamily,
+                            fontSize = 11.5.sp,
+                            lineHeight = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TxInk
+                        )
+                    }
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // PDF
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = TxRoseBg,
+                        border = BorderStroke(1.dp, TxRoseBorder),
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = onExportPdf)
+                            .testTag("tx_report_export_pdf")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.PictureAsPdf,
+                                contentDescription = "Export PDF",
+                                tint = TxRoseDark,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    // Excel / CSV
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = TxEmeraldBg,
+                        border = BorderStroke(1.dp, TxEmeraldBorder),
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = onExportExcel)
+                            .testTag("tx_report_export_excel")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.TableView,
+                                contentDescription = "Export Excel CSV",
+                                tint = TxEmeraldDark,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    // Share
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = TxEmeraldBg,
+                        border = BorderStroke(1.dp, TxEmeraldBorder),
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = onShareWhatsApp)
+                            .testTag("tx_report_share_whatsapp")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Share,
+                                contentDescription = "Share Report",
+                                tint = TxEmeraldDark,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    // Print
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = TxCard,
+                        border = BorderStroke(1.dp, TxBorder),
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = onPrint)
+                            .testTag("tx_report_print")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Print,
+                                contentDescription = "Print Report",
+                                tint = TxInkSub,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+            HorizontalDivider(color = TxBorder, thickness = 1.dp)
+        }
+    }
+}
+
+@Composable
+internal fun TransactionFilterBar(
+    reportType: TransactionReportType,
+    filterState: ReportFilterState,
+    onOpenFilterSheet: () -> Unit,
+    onOpenColumnsSheet: (() -> Unit)? = null
+) {
+    val activeCount = filterState.activeFilterCount()
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = TxCard,
+            border = BorderStroke(1.dp, TxBorder),
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(onClick = onOpenFilterSheet)
+                .testTag("tx_report_date_range_pill")
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.CalendarMonth,
+                    contentDescription = null,
+                    tint = TxSky,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = if (reportType.isAsOfDate) {
+                        "As of Date • ${filterState.dateRangeSubtitle(true)}"
+                    } else {
+                        "${filterState.periodPreset} • ${filterState.dateRangeSubtitle(false)}"
+                    },
+                    fontFamily = InterFontFamily,
+                    fontSize = 12.sp,
+                    lineHeight = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = TxInkSub,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        if (onOpenColumnsSheet != null) {
+            Spacer(modifier = Modifier.width(6.dp))
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = TxCard,
+                border = BorderStroke(1.dp, TxBorder),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(onClick = onOpenColumnsSheet)
+                    .testTag("tx_report_columns_button")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.TableView,
+                        contentDescription = "Custom Columns",
+                        tint = TxInkSub,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = "Cols",
+                        fontFamily = InterFontFamily,
+                        fontSize = 12.sp,
+                        lineHeight = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = TxInkSub
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.width(6.dp))
+
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = if (activeCount > 0) TxSkyBg else TxCard,
+            border = BorderStroke(1.dp, if (activeCount > 0) TxSkyBorderStrong else TxBorder),
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(onClick = onOpenFilterSheet)
+                .testTag("tx_report_filters_button")
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Tune,
+                    contentDescription = "Open Filters",
+                    tint = if (activeCount > 0) TxSkyDark else TxInkSub,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = "Filters",
+                    fontFamily = InterFontFamily,
+                    fontSize = 12.sp,
+                    lineHeight = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (activeCount > 0) TxSkyDark else TxInkSub
+                )
+                if (activeCount > 0) {
+                    Surface(
+                        shape = CircleShape,
+                        color = TxSky,
+                        modifier = Modifier.size(18.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = activeCount.toString(),
+                                fontFamily = InterFontFamily,
+                                fontSize = 11.sp,
+                                lineHeight = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+internal fun ReportFilterBottomSheet(
+    reportType: TransactionReportType,
+    initialState: ReportFilterState,
+    availableGroups: List<String>,
+    availableParties: List<String>,
+    onDismiss: () -> Unit,
+    onApply: (ReportFilterState) -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var draft by remember(initialState) { mutableStateOf(initialState) }
+
+    val periodOptions = listOf("This Month", "Today", "Last Month", "This Quarter", "FY 2026-27")
+    val paymentModes = listOf("All Modes", "Cash", "Bank / UPI", "Credit", "Cheque")
+    val paymentStatuses = listOf("All Status", "Paid", "Partial", "Unpaid", "Overdue")
+    val txTypes = listOf("All Types", "SALE", "PURCHASE", "PAYMENT-IN", "PAYMENT-OUT")
+    val flowTypes = listOf("All Flows", "Inflow Only", "Outflow Only")
+    val valuationMethods = listOf("FIFO (Standard)", "Weighted Average", "LIFO")
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = TxCard,
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 16.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Filter ${reportType.title}",
+                        fontFamily = InterFontFamily,
+                        fontSize = 15.sp,
+                        lineHeight = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TxInk
+                    )
+                    Text(
+                        text = "Refine date range, parties, and ledger scope",
+                        fontFamily = InterFontFamily,
+                        fontSize = 11.sp,
+                        lineHeight = 14.sp,
+                        color = TxMuted
+                    )
+                }
+                Surface(
+                    shape = CircleShape,
+                    color = TxSurfaceMuted,
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onDismiss)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close filters",
+                            tint = TxInkSub,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+
+            // Search input
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                FilterLabel("SEARCH REGISTER / LEDGER")
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = TxSurfaceSoft,
+                    border = BorderStroke(1.dp, TxBorder),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(42.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = TxMuted,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (draft.searchQuery.isEmpty()) {
+                                Text(
+                                    text = "Search invoice #, party name, GSTIN, account...",
+                                    fontFamily = InterFontFamily,
+                                    fontSize = 12.sp,
+                                    lineHeight = 15.sp,
+                                    color = TxMutedLight
+                                )
+                            }
+                            BasicTextField(
+                                value = draft.searchQuery,
+                                onValueChange = { draft = draft.copy(searchQuery = it) },
+                                singleLine = true,
+                                textStyle = TextStyle(
+                                    fontFamily = InterFontFamily,
+                                    fontSize = 12.sp,
+                                    color = TxInk
+                                ),
+                                cursorBrush = SolidColor(TxSky),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("tx_filter_search_input")
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Period Presets
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterLabel(if (reportType.isAsOfDate) "AS OF DATE PRESET" else "PERIOD PRESET")
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    periodOptions.forEach { preset ->
+                        FilterSelectChip(
+                            label = preset,
+                            selected = draft.periodPreset == preset,
+                            onClick = { draft = draft.copy(periodPreset = preset) }
+                        )
+                    }
+                }
+            }
+
+            // Report-specific filters
+            when (reportType) {
+                TransactionReportType.SALES, TransactionReportType.PURCHASE, TransactionReportType.BILL_WISE_PROFIT -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterLabel("PAYMENT STATUS")
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            paymentStatuses.forEach { st ->
+                                FilterSelectChip(
+                                    label = st,
+                                    selected = draft.paymentStatus == st,
+                                    onClick = { draft = draft.copy(paymentStatus = st) }
+                                )
+                            }
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterLabel("PAYMENT MODE")
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            paymentModes.forEach { mode ->
+                                FilterSelectChip(
+                                    label = mode,
+                                    selected = draft.paymentMode == mode,
+                                    onClick = { draft = draft.copy(paymentMode = mode) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                TransactionReportType.DAY_BOOK -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterLabel("TRANSACTION TYPE")
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            txTypes.forEach { t ->
+                                FilterSelectChip(
+                                    label = t,
+                                    selected = draft.txType == t,
+                                    onClick = { draft = draft.copy(txType = t) }
+                                )
+                            }
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterLabel("PAYMENT MODE")
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            paymentModes.forEach { mode ->
+                                FilterSelectChip(
+                                    label = mode,
+                                    selected = draft.paymentMode == mode,
+                                    onClick = { draft = draft.copy(paymentMode = mode) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                TransactionReportType.CASH_FLOW -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterLabel("FLOW DIRECTION")
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            flowTypes.forEach { f ->
+                                FilterSelectChip(
+                                    label = f,
+                                    selected = draft.flowType == f,
+                                    onClick = { draft = draft.copy(flowType = f) }
+                                )
+                            }
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterLabel("PAYMENT MODE")
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            listOf("All Modes", "Cash", "Bank / UPI").forEach { mode ->
+                                FilterSelectChip(
+                                    label = mode,
+                                    selected = draft.paymentMode == mode,
+                                    onClick = { draft = draft.copy(paymentMode = mode) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                TransactionReportType.PROFIT_AND_LOSS, TransactionReportType.BALANCE_SHEET -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterLabel("STOCK VALUATION METHOD")
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            valuationMethods.forEach { m ->
+                                FilterSelectChip(
+                                    label = m,
+                                    selected = draft.valuationMethod == m,
+                                    onClick = { draft = draft.copy(valuationMethod = m) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                TransactionReportType.TRIAL_BALANCE -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterLabel("ACCOUNT GROUP")
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            listOf("All Types", "REVENUE", "EXPENSE", "LIABILITY", "ASSET").forEach { g ->
+                                FilterSelectChip(
+                                    label = g,
+                                    selected = draft.txType == g,
+                                    onClick = { draft = draft.copy(txType = g) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                TransactionReportType.SALE_PURCHASE_BY_GROUP -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterLabel("GROUP SORTING")
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            listOf("Name (A to Z)", "Highest Turnover", "Lowest Turnover").forEach { s ->
+                                FilterSelectChip(
+                                    label = s,
+                                    selected = draft.sortBy == s,
+                                    onClick = { draft = draft.copy(sortBy = s) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                TransactionReportType.PARTY_STATEMENT,
+                TransactionReportType.PARTY_WISE_PNL,
+                TransactionReportType.PARTY_REPORT_BY_ITEM,
+                TransactionReportType.SALE_PURCHASE_BY_PARTY -> Unit
+            }
+
+            // Party Group & Party (for transactional & party reports)
+            if (reportType in listOf(
+                    TransactionReportType.SALES,
+                    TransactionReportType.PURCHASE,
+                    TransactionReportType.DAY_BOOK,
+                    TransactionReportType.BILL_WISE_PROFIT,
+                    TransactionReportType.CASH_FLOW,
+                    TransactionReportType.PARTY_STATEMENT,
+                    TransactionReportType.PARTY_WISE_PNL,
+                    TransactionReportType.PARTY_REPORT_BY_ITEM,
+                    TransactionReportType.SALE_PURCHASE_BY_PARTY,
+                    TransactionReportType.SALE_PURCHASE_BY_GROUP
+                )
+            ) {
+                if (availableGroups.size > 1) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterLabel("PARTY GROUP")
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            availableGroups.forEach { grp ->
+                                FilterSelectChip(
+                                    label = grp,
+                                    selected = draft.partyGroup == grp,
+                                    onClick = { draft = draft.copy(partyGroup = grp) }
+                                )
+                            }
+                        }
+                    }
+                }
+                if (availableParties.size > 1 && reportType != TransactionReportType.SALE_PURCHASE_BY_GROUP) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterLabel(if (reportType == TransactionReportType.PARTY_STATEMENT) "SELECT PARTY / COUNTERPART" else "SELECT PARTY")
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            availableParties.take(18).forEach { pName ->
+                                FilterSelectChip(
+                                    label = pName,
+                                    selected = draft.partyName == pName,
+                                    onClick = { draft = draft.copy(partyName = pName) }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(2.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        val reset = ReportFilterState()
+                        draft = reset
+                        onApply(reset)
+                    },
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, TxBorderStrong),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp)
+                        .testTag("tx_filter_reset_button")
+                ) {
+                    Text(
+                        text = "Reset All",
+                        fontFamily = InterFontFamily,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TxInkSub
+                    )
+                }
+                Button(
+                    onClick = { onApply(draft) },
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = TxSky),
+                    modifier = Modifier
+                        .weight(1.3f)
+                        .height(44.dp)
+                        .testTag("tx_filter_apply_button")
+                ) {
+                    Text(
+                        text = "Apply Filters",
+                        fontFamily = InterFontFamily,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterLabel(text: String) {
+    Text(
+        text = text,
+        fontFamily = InterFontFamily,
+        fontSize = 11.5.sp,
+        lineHeight = 15.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = TxMuted
+    )
+}
+
+@Composable
+private fun FilterSelectChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = if (selected) TxSkySoft else TxSurfaceSoft,
+        border = BorderStroke(1.dp, if (selected) TxSky else TxBorder),
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Text(
+            text = label,
+            fontFamily = InterFontFamily,
+            fontSize = 12.sp,
+            lineHeight = 15.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = if (selected) TxSkyDark else TxInkSub,
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
+        )
+    }
+}
+
+@Composable
+internal fun ReportSummarySectionCard(
+    title: String,
+    trailingBadge: String? = null,
+    trailingBadgeBg: Color = TxSurfaceMuted,
+    trailingBadgeText: Color = TxInkSub,
+    content: @Composable () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = TxCard,
+        border = BorderStroke(1.dp, TxBorder),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    fontFamily = InterFontFamily,
+                    fontSize = 13.sp,
+                    lineHeight = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TxInk
+                )
+                if (trailingBadge != null) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = trailingBadgeBg
+                    ) {
+                        Text(
+                            text = trailingBadge,
+                            fontFamily = InterFontFamily,
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = trailingBadgeText,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+            }
+            content()
+        }
+    }
+}
+
+@Composable
+internal fun ReportKpiCell(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    sublabel: String? = null,
+    bgColor: Color = TxSurfaceSoft,
+    borderColor: Color = TxBorder,
+    labelColor: Color = TxMuted,
+    valueColor: Color = TxInk,
+    sublabelColor: Color = TxMuted
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(bgColor)
+            .border(1.dp, borderColor, RoundedCornerShape(8.dp))
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Text(
+            text = label,
+            fontFamily = InterFontFamily,
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = labelColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = value,
+            fontFamily = InterFontFamily,
+            fontSize = 13.5.sp,
+            lineHeight = 17.sp,
+            fontWeight = FontWeight.Bold,
+            color = valueColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (sublabel != null) {
+            Text(
+                text = sublabel,
+                fontFamily = InterFontFamily,
+                fontSize = 10.5.sp,
+                lineHeight = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = sublabelColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+internal fun ReportRegisterSectionTitle(
+    title: String,
+    rightCaption: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            fontFamily = InterFontFamily,
+            fontSize = 13.sp,
+            lineHeight = 17.sp,
+            fontWeight = FontWeight.Bold,
+            color = TxInk
+        )
+        Text(
+            text = rightCaption,
+            fontFamily = InterFontFamily,
+            fontSize = 11.5.sp,
+            lineHeight = 15.sp,
+            fontWeight = FontWeight.Medium,
+            color = TxMuted
+        )
+    }
+}
+
+@Composable
+internal fun ReportPillTag(
+    text: String,
+    bgColor: Color,
+    textColor: Color,
+    borderColor: Color? = null
+) {
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = bgColor,
+        border = borderColor?.let { BorderStroke(1.dp, it) }
+    ) {
+        Text(
+            text = text,
+            fontFamily = InterFontFamily,
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = textColor,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.5.dp)
+        )
+    }
+}
+
+@Composable
+internal fun ReportMetricBox(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    valueColor: Color = TxInk,
+    bgColor: Color = TxSurfaceSoft
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(bgColor)
+            .padding(horizontal = 8.dp, vertical = 7.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = label,
+            fontFamily = InterFontFamily,
+            fontSize = 10.5.sp,
+            lineHeight = 13.sp,
+            fontWeight = FontWeight.Medium,
+            color = TxMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = value,
+            fontFamily = InterFontFamily,
+            fontSize = 12.sp,
+            lineHeight = 15.sp,
+            fontWeight = FontWeight.Bold,
+            color = valueColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+internal fun ReportEmptyCard(
+    title: String,
+    subtitle: String
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = TxCard,
+        border = BorderStroke(1.dp, TxBorder),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = title,
+                fontFamily = InterFontFamily,
+                fontSize = 14.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TxInk
+            )
+            Text(
+                text = subtitle,
+                fontFamily = InterFontFamily,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                color = TxMuted,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+internal fun ReportEndFooter(text: String) {
+    Text(
+        text = text,
+        fontFamily = InterFontFamily,
+        fontSize = 11.5.sp,
+        lineHeight = 15.sp,
+        color = TxMutedLight,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+    )
+}

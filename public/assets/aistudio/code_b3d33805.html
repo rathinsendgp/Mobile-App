@@ -1,0 +1,359 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>BUILDxGST – Expiry Management &amp; Batch Alerts</title>
+<!-- Tailwind CSS CDN with forms and container queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Custom configuration for fonts and palette alignment -->
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              teal: '#0ea5e9',
+              primary: '#0f766e',
+              accent: '#14b8a6'
+            }
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"SF Pro Display"', 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+<style data-purpose="base-layout">
+    /* Mobile constraint simulator mimicking iOS device viewport */
+    body {
+      background-color: #f1f5f9;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mobile-frame {
+      width: 100%;
+      max-width: 390px;
+      min-height: 100vh;
+      background-color: #ffffff;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+    }
+  </style>
+<style data-purpose="custom-scroll">
+    /* Smooth horizontal chip scrolling without scrollbar */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="text-slate-800">
+<!-- BEGIN: MobileContainer -->
+<main class="mobile-frame relative pb-6" data-purpose="expiry-management-mobile-screen">
+<!-- BEGIN: TopHeader -->
+<!-- Header with Back Button, Title and Report Subtitle -->
+<header class="px-3 py-2 border-b border-slate-100 flex flex-col gap-1 bg-white" data-purpose="screen-header">
+<div class="flex items-center gap-3">
+<!-- Back Navigation Button -->
+<button aria-label="Go Back" class="p-1 -ml-1 text-slate-700 hover:text-slate-900 transition-colors focus:outline-none" type="button">
+<svg class="w-6 h-6 stroke-[2.2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<!-- Screen Title -->
+<h1 class="text-[17px] font-bold text-slate-900 leading-tight">
+          Expiry Management &amp; Batch Alerts
+        </h1>
+</div>
+<!-- Report Scope Tagline -->
+<div class="pl-8">
+<p class="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+          ITEM / STOCK REPORT <span class="mx-1 text-slate-300">•</span> 6 TRACKED BATCHES <span class="mx-1 text-slate-300">•</span> 30D ALERT THRESHOLD
+        </p>
+</div>
+</header>
+<!-- END: TopHeader -->
+<div class="px-2.5 pt-2 pb-3 flex flex-col gap-2"><section aria-label="Export Actions" class="grid grid-cols-4 gap-1.5" data-purpose="export-action-toolbar"><button class="flex items-center justify-center gap-1 py-1 px-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 shadow-xs active:bg-slate-50 transition" type="button"><span class="text-[9px] font-black bg-rose-50 border border-rose-200 text-rose-600 px-1 py-0.2 rounded leading-none">PDF</span><span>PDF</span></button><button class="flex items-center justify-center gap-1 py-1 px-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 shadow-xs active:bg-slate-50 transition" type="button"><svg class="w-3 h-3 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path d="M4 2a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V4a2 2 0 00-2-2H4zm6 4a1 1 0 011 1v2h2a1 1 0 110 2h-2v2a1 1 0 11-2 0v-2H7a1 1 0 110-2h2V7a1 1 0 011-1z"></path></svg><span>Excel</span></button><button class="flex items-center justify-center gap-1 py-1 px-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 shadow-xs active:bg-slate-50 transition" type="button"><svg class="w-3 h-3 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Share</span></button><button class="flex items-center justify-center gap-1 py-1 px-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 shadow-xs active:bg-slate-50 transition" type="button"><svg class="w-3 h-3 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Print</span></button></section><section class="grid grid-cols-2 gap-1.5" data-purpose="metric-summary-cards"><div class="bg-rose-50/40 border border-rose-200/80 rounded-lg p-2 flex flex-col justify-between" data-purpose="metric-expired"><div class="flex items-center justify-between gap-1 mb-0.5"><span class="text-[9px] font-bold text-rose-700 tracking-wider uppercase">ALREADY EXPIRED</span><span class="w-1.5 h-1.5 rounded-full bg-rose-500 ring-2 ring-rose-200 inline-block"></span></div><div><div class="text-base font-extrabold text-rose-600 tracking-tight leading-tight">1 Batch</div><p class="text-[10px] text-slate-500 mt-0.5 leading-none">₹190.00 Expired loss</p></div></div><div class="bg-amber-50/40 border border-amber-200/80 rounded-lg p-2 flex flex-col justify-between" data-purpose="metric-expiring-soon"><div class="flex items-center justify-between gap-1 mb-0.5"><span class="text-[9px] font-bold text-amber-700 tracking-wider uppercase">EXPIRING SOON</span><span class="text-[9px] font-bold bg-amber-100 text-amber-800 px-1 py-0.2 rounded leading-none">30 DAYS</span></div><div><div class="text-base font-extrabold text-amber-600 tracking-tight leading-tight">2 Batches</div><p class="text-[10px] text-slate-500 mt-0.5 leading-none">₹1,435.74 In jeopardy</p></div></div><div class="bg-white border border-slate-200 rounded-lg p-2 flex flex-col justify-between shadow-xs" data-purpose="metric-total-batches"><div class="flex items-center justify-between gap-1 mb-0.5"><span class="text-[9px] font-bold text-slate-600 tracking-wider uppercase">TOTAL TRACKED</span><span class="text-[9px] font-semibold text-slate-600 bg-slate-100 px-1 py-0.2 rounded leading-none">Active</span></div><div><div class="text-base font-extrabold text-slate-900 tracking-tight leading-tight">6 Batches</div><p class="text-[10px] text-slate-500 mt-0.5 leading-none">3 Valid / Normal status</p></div></div><div class="bg-purple-50/30 border border-purple-200 rounded-lg p-2 flex flex-col justify-between" data-purpose="metric-at-risk-value"><div class="flex items-center justify-between gap-1 mb-0.5"><span class="text-[9px] font-bold text-purple-700 tracking-wider uppercase">AT-RISK VALUE</span><span class="text-[9px] font-bold text-purple-700 bg-purple-100 px-1 py-0.2 rounded leading-none">Action</span></div><div><div class="text-base font-extrabold text-purple-700 tracking-tight leading-tight">₹1,625.74</div><p class="text-[10px] text-slate-500 mt-0.5 leading-none">Expired + Expiring</p></div></div></section><section class="flex flex-col gap-1.5" data-purpose="filters-and-search"><div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" role="tablist"><button class="whitespace-nowrap bg-slate-900 text-white rounded-full px-2 py-0.5 text-[11px] font-semibold shadow-xs" type="button">All (6)</button><button class="whitespace-nowrap border border-rose-300 bg-rose-50 text-rose-700 rounded-full px-2 py-0.5 text-[11px] font-medium" type="button">Expired (1)</button><button class="whitespace-nowrap border border-amber-300 bg-amber-50 text-amber-800 rounded-full px-2 py-0.5 text-[11px] font-medium" type="button">Expiring Soon (2)</button><button class="whitespace-nowrap border border-emerald-300 bg-emerald-50 text-emerald-700 rounded-full px-2 py-0.5 text-[11px] font-medium" type="button">Valid (3)</button></div><div class="flex items-center gap-1.5"><button class="flex-1 flex items-center justify-between rounded-full border border-teal-500 text-teal-700 bg-teal-50/50 px-2.5 py-1 text-xs font-medium" type="button"><span>All Categories</span><svg class="w-3.5 h-3.5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button><button class="flex items-center justify-between gap-1 rounded-full border border-slate-200 bg-white text-slate-700 px-2.5 py-1 text-xs font-medium shadow-xs" type="button"><span>Alert: ≤ 30 Days</span><svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button></div><div class="relative flex items-center"><div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></div><input class="w-full pl-8 pr-2.5 py-1 bg-white border border-slate-200 rounded-lg text-xs placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-teal-500 focus:border-teal-500 shadow-xs" placeholder="Search Batch No, Item Name, SKU..." type="text"></div></section><div class="flex items-center justify-between pt-0.5"><div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-teal-600 inline-block"></span><h2 class="text-[11px] font-bold text-slate-900 tracking-wide uppercase">BATCH EXPIRY RECORDS (6)</h2></div><span class="text-[10px] text-slate-500 font-medium">Ranked by Urgency</span></div><section class="flex flex-col gap-2" data-purpose="batch-records-container"><!-- Batch Card 1: Expired -->
+<article class="bg-white border border-rose-300 rounded-lg p-2 shadow-xs flex flex-col gap-1" data-purpose="batch-card-expired">
+  <div class="flex items-start justify-between gap-1.5">
+    <div class="flex-1">
+      <h3 class="text-xs font-bold text-slate-900 leading-tight">PLUM 10% RICE WATER SERUM 10ML @100</h3>
+      <div class="flex flex-wrap items-center gap-1 mt-0.5 text-[9px] text-slate-500">
+        <span class="bg-slate-100 text-slate-700 font-semibold px-1 rounded">PLUM</span>
+        <span class="text-slate-300">•</span>
+        <span>SKU-PL-009</span>
+        <span class="text-slate-300">•</span>
+        <span class="font-mono text-slate-600">BT-PL-2024-01</span>
+      </div>
+    </div>
+    <span class="bg-rose-100 text-rose-700 font-extrabold px-1.5 py-0.5 rounded text-[9px] shrink-0 uppercase tracking-tight">EXPIRED 10D AGO</span>
+  </div>
+  <div class="bg-slate-50 rounded px-2 py-0.5 border border-slate-100 flex items-center justify-between text-[10px]">
+    <div class="flex items-center gap-1.5">
+      <span class="text-slate-500">MFG: 15 Oct 2024</span>
+      <span class="text-slate-300">|</span>
+      <span class="text-slate-900 font-semibold">EXP: 15 Nov 2026</span>
+    </div>
+    <span class="font-bold text-rose-600">-10d Overdue</span>
+  </div>
+  <div class="flex items-center justify-between px-2 py-1 bg-slate-50 border border-slate-200/80 rounded text-[11px]">
+    <div class="flex items-center gap-1">
+      <span class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Stock:</span>
+      <span class="font-bold text-rose-600 text-xs">2 PCS</span>
+    </div>
+    <div class="flex items-center gap-1">
+      <span class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">At-Risk:</span>
+      <span class="font-bold text-rose-600 text-xs">₹190.00</span>
+    </div>
+  </div>
+  <div class="pt-1 border-t border-dashed border-slate-200 flex flex-col gap-0.5 text-[10px]">
+    <div class="flex justify-between items-center text-slate-600">
+      <span class="text-slate-500">Warehouse: Bay A-04 / Shelf 2</span>
+      <span class="text-slate-500">Supplier: Bluebird Enterprise</span>
+    </div>
+    <div class="mt-0.5 bg-rose-50/80 border border-rose-100 p-1 rounded text-[10px] text-rose-800 flex items-start gap-1">
+      <span class="w-1.5 h-1.5 rounded-full bg-rose-600 shrink-0 mt-1"></span>
+      <span><strong>Action:</strong> Move to quarantine / write-off.</span>
+    </div>
+  </div>
+  <div class="text-center pt-0.5">
+    <button class="text-[9px] font-bold text-slate-400 hover:text-slate-600 inline-flex items-center gap-0.5" type="button">
+      Hide Details
+      <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path></svg>
+    </button>
+  </div>
+</article>
+
+<!-- Batch Card 2: Expiring Soon 12d -->
+<article class="bg-white border border-slate-200 rounded-lg p-2 shadow-xs flex flex-col gap-1" data-purpose="batch-card-expiring-12d">
+  <div class="flex items-start justify-between gap-1.5">
+    <div class="flex-1">
+      <h3 class="text-xs font-bold text-slate-900 leading-tight">DOT &amp; KEY 10% VITAMIN C GLOW SERUM 10ML @200</h3>
+      <div class="flex flex-wrap items-center gap-1 mt-0.5 text-[9px] text-slate-500">
+        <span class="bg-slate-100 text-slate-700 font-semibold px-1 rounded">DOT &amp; KEY</span>
+        <span class="text-slate-300">•</span>
+        <span>SKU-MI-003</span>
+        <span class="text-slate-300">•</span>
+        <span class="font-mono text-slate-600">DK-VC-902</span>
+      </div>
+    </div>
+    <span class="bg-amber-100 text-amber-800 font-extrabold px-1.5 py-0.5 rounded text-[9px] shrink-0 uppercase tracking-tight">12D REMAINING</span>
+  </div>
+  <div class="bg-slate-50 rounded px-2 py-0.5 border border-slate-100 flex items-center justify-between text-[10px]">
+    <div class="flex items-center gap-1.5">
+      <span class="text-slate-500">MFG: 01 Dec 2024</span>
+      <span class="text-slate-300">|</span>
+      <span class="text-slate-900 font-semibold">EXP: 08 Dec 2026</span>
+    </div>
+    <span class="font-bold text-amber-600">Expiring Soon</span>
+  </div>
+  <div class="flex items-center justify-between px-2 py-1 bg-slate-50 border border-slate-200/80 rounded text-[11px]">
+    <div class="flex items-center gap-1">
+      <span class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Stock:</span>
+      <span class="font-bold text-slate-900 text-xs">9 PCS</span>
+    </div>
+    <div class="flex items-center gap-1">
+      <span class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">At-Risk:</span>
+      <span class="font-bold text-amber-600 text-xs">₹1,285.74</span>
+    </div>
+  </div>
+  <div class="text-center pt-0.5 border-t border-slate-100">
+    <button class="text-[9px] font-bold text-slate-500 hover:text-slate-700 inline-flex items-center gap-0.5" type="button">
+      View Details
+      <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path></svg>
+    </button>
+  </div>
+</article>
+
+<!-- Batch Card 3: Expiring Soon 24d -->
+<article class="bg-white border border-slate-200 rounded-lg p-2 shadow-xs flex flex-col gap-1" data-purpose="batch-card-expiring-24d">
+  <div class="flex items-start justify-between gap-1.5">
+    <div class="flex-1">
+      <h3 class="text-xs font-bold text-slate-900 leading-tight">DOT &amp; KEY 10% VITAMIN C GLOW SERUM 30ML @200</h3>
+      <div class="flex flex-wrap items-center gap-1 mt-0.5 text-[9px] text-slate-500">
+        <span class="bg-slate-100 text-slate-700 font-semibold px-1 rounded">DOT &amp; KEY</span>
+        <span class="text-slate-300">•</span>
+        <span>SKU-MI-001</span>
+        <span class="text-slate-300">•</span>
+        <span class="font-mono text-slate-600">DK-VC-301</span>
+      </div>
+    </div>
+    <span class="bg-amber-100 text-amber-800 font-extrabold px-1.5 py-0.5 rounded text-[9px] shrink-0 uppercase tracking-tight">24D REMAINING</span>
+  </div>
+  <div class="bg-slate-50 rounded px-2 py-0.5 border border-slate-100 flex items-center justify-between text-[10px]">
+    <div class="flex items-center gap-1.5">
+      <span class="text-slate-500">MFG: 10 Jan 2025</span>
+      <span class="text-slate-300">|</span>
+      <span class="text-slate-900 font-semibold">EXP: 20 Dec 2026</span>
+    </div>
+    <span class="font-bold text-amber-600">Expiring Soon</span>
+  </div>
+  <div class="flex items-center justify-between px-2 py-1 bg-slate-50 border border-slate-200/80 rounded text-[11px]">
+    <div class="flex items-center gap-1">
+      <span class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Stock:</span>
+      <span class="font-bold text-slate-900 text-xs">1 PCS</span>
+    </div>
+    <div class="flex items-center gap-1">
+      <span class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">At-Risk:</span>
+      <span class="font-bold text-amber-600 text-xs">₹150.00</span>
+    </div>
+  </div>
+  <div class="text-center pt-0.5 border-t border-slate-100">
+    <button class="text-[9px] font-bold text-slate-500 hover:text-slate-700 inline-flex items-center gap-0.5" type="button">
+      View Details
+      <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path></svg>
+    </button>
+  </div>
+</article>
+
+<!-- Batch Card 4: Valid 145d -->
+<article class="bg-white border border-slate-200 rounded-lg p-2 shadow-xs flex flex-col gap-1" data-purpose="batch-card-valid-145d">
+  <div class="flex items-start justify-between gap-1.5">
+    <div class="flex-1">
+      <h3 class="text-xs font-bold text-slate-900 leading-tight">LOUIS GREEN TEA TONER 200ML @150</h3>
+      <div class="flex flex-wrap items-center gap-1 mt-0.5 text-[9px] text-slate-500">
+        <span class="bg-slate-100 text-slate-700 font-semibold px-1 rounded">LOUIS</span>
+        <span class="text-slate-300">•</span>
+        <span>SKU-LH-007</span>
+        <span class="text-slate-300">•</span>
+        <span class="font-mono text-slate-600">LH-GT-114</span>
+      </div>
+    </div>
+    <span class="bg-emerald-100 text-emerald-800 font-extrabold px-1.5 py-0.5 rounded text-[9px] shrink-0 uppercase tracking-tight">145D (VALID)</span>
+  </div>
+  <div class="bg-slate-50 rounded px-2 py-0.5 border border-slate-100 flex items-center justify-between text-[10px]">
+    <div class="flex items-center gap-1.5">
+      <span class="text-slate-500">MFG: 15 Mar 2025</span>
+      <span class="text-slate-300">|</span>
+      <span class="text-slate-900 font-semibold">EXP: 20 Apr 2027</span>
+    </div>
+    <span class="font-bold text-emerald-600">Normal</span>
+  </div>
+  <div class="flex items-center justify-between px-2 py-1 bg-slate-50 border border-slate-200/80 rounded text-[11px]">
+    <div class="flex items-center gap-1">
+      <span class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Stock:</span>
+      <span class="font-bold text-slate-900 text-xs">3 PCS</span>
+    </div>
+    <div class="flex items-center gap-1">
+      <span class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Value:</span>
+      <span class="font-bold text-emerald-700 text-xs">₹285.00</span>
+    </div>
+  </div>
+  <div class="text-center pt-0.5 border-t border-slate-100">
+    <button class="text-[9px] font-bold text-slate-500 hover:text-slate-700 inline-flex items-center gap-0.5" type="button">
+      View Details
+      <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path></svg>
+    </button>
+  </div>
+</article>
+
+<!-- Batch Card 5: Valid 210d -->
+<article class="bg-white border border-slate-200 rounded-lg p-2 shadow-xs flex flex-col gap-1" data-purpose="batch-card-valid-210d">
+  <div class="flex items-start justify-between gap-1.5">
+    <div class="flex-1">
+      <h3 class="text-xs font-bold text-slate-900 leading-tight">DOT &amp; KEY BARRIER REPAIR HYDRATING GEL 60G</h3>
+      <div class="flex flex-wrap items-center gap-1 mt-0.5 text-[9px] text-slate-500">
+        <span class="bg-slate-100 text-slate-700 font-semibold px-1 rounded">DOT &amp; KEY</span>
+        <span class="text-slate-300">•</span>
+        <span>SKU-DK-002</span>
+        <span class="text-slate-300">•</span>
+        <span class="font-mono text-slate-600">DK-BR-055</span>
+      </div>
+    </div>
+    <span class="bg-emerald-100 text-emerald-800 font-extrabold px-1.5 py-0.5 rounded text-[9px] shrink-0 uppercase tracking-tight">210D (VALID)</span>
+  </div>
+  <div class="bg-slate-50 rounded px-2 py-0.5 border border-slate-100 flex items-center justify-between text-[10px]">
+    <div class="flex items-center gap-1.5">
+      <span class="text-slate-500">MFG: 01 Jun 2025</span>
+      <span class="text-slate-300">|</span>
+      <span class="text-slate-900 font-semibold">EXP: 25 Jun 2027</span>
+    </div>
+    <span class="font-bold text-emerald-600">Normal</span>
+  </div>
+  <div class="flex items-center justify-between px-2 py-1 bg-slate-50 border border-slate-200/80 rounded text-[11px]">
+    <div class="flex items-center gap-1">
+      <span class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Stock:</span>
+      <span class="font-bold text-slate-900 text-xs">5 PCS</span>
+    </div>
+    <div class="flex items-center gap-1">
+      <span class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Value:</span>
+      <span class="font-bold text-emerald-700 text-xs">₹750.00</span>
+    </div>
+  </div>
+  <div class="text-center pt-0.5 border-t border-slate-100">
+    <button class="text-[9px] font-bold text-slate-500 hover:text-slate-700 inline-flex items-center gap-0.5" type="button">
+      View Details
+      <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path></svg>
+    </button>
+  </div>
+</article>
+
+<!-- Batch Card 6: Valid 320d -->
+<article class="bg-white border border-slate-200 rounded-lg p-2 shadow-xs flex flex-col gap-1" data-purpose="batch-card-valid-320d">
+  <div class="flex items-start justify-between gap-1.5">
+    <div class="flex-1">
+      <h3 class="text-xs font-bold text-slate-900 leading-tight">PLUM GREEN TEA OIL-FREE MOISTURIZER 50ML</h3>
+      <div class="flex flex-wrap items-center gap-1 mt-0.5 text-[9px] text-slate-500">
+        <span class="bg-slate-100 text-slate-700 font-semibold px-1 rounded">PLUM</span>
+        <span class="text-slate-300">•</span>
+        <span>SKU-PL-012</span>
+        <span class="text-slate-300">•</span>
+        <span class="font-mono text-slate-600">PL-MO-808</span>
+      </div>
+    </div>
+    <span class="bg-emerald-100 text-emerald-800 font-extrabold px-1.5 py-0.5 rounded text-[9px] shrink-0 uppercase tracking-tight">320D (VALID)</span>
+  </div>
+  <div class="bg-slate-50 rounded px-2 py-0.5 border border-slate-100 flex items-center justify-between text-[10px]">
+    <div class="flex items-center gap-1.5">
+      <span class="text-slate-500">MFG: 10 Aug 2025</span>
+      <span class="text-slate-300">|</span>
+      <span class="text-slate-900 font-semibold">EXP: 12 Oct 2027</span>
+    </div>
+    <span class="font-bold text-emerald-600">Normal</span>
+  </div>
+  <div class="flex items-center justify-between px-2 py-1 bg-slate-50 border border-slate-200/80 rounded text-[11px]">
+    <div class="flex items-center gap-1">
+      <span class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Stock:</span>
+      <span class="font-bold text-slate-900 text-xs">4 PCS</span>
+    </div>
+    <div class="flex items-center gap-1">
+      <span class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Value:</span>
+      <span class="font-bold text-emerald-700 text-xs">₹480.00</span>
+    </div>
+  </div>
+  <div class="text-center pt-0.5 border-t border-slate-100">
+    <button class="text-[9px] font-bold text-slate-500 hover:text-slate-700 inline-flex items-center gap-0.5" type="button">
+      View Details
+      <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path></svg>
+    </button>
+  </div>
+</article></section><section class="bg-white border border-slate-200 rounded-xl p-2.5 shadow-xs flex flex-col gap-1.5" data-purpose="report-summary-card"><div class="flex items-center justify-between border-b border-slate-100 pb-1"><div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-teal-600 inline-block"></span><h4 class="text-[10px] font-bold text-slate-900 uppercase">BATCH EXPIRY SUMMARY</h4></div><span class="text-[9px] text-slate-500 font-medium">6 Batches | 30-Day Alert Policy</span></div><div class="flex flex-col gap-0.5 text-xs"><div class="flex justify-between items-center py-0.5 text-slate-600"><span>Total Batches Tracked:</span><span class="font-semibold text-slate-900">6 Batches</span></div><div class="flex justify-between items-center py-0.5 text-slate-600"><span>Total Expired Batches:</span><span class="font-bold text-rose-600">1 Batch</span></div><div class="flex justify-between items-center py-0.5 text-slate-600"><span>Total Expiring Soon (≤30 Days):</span><span class="font-bold text-amber-600">2 Batches</span></div><div class="flex justify-between items-center py-0.5 text-slate-600"><span>Total Valid Batches:</span><span class="font-bold text-emerald-600">3 Batches</span></div><div class="flex justify-between items-center py-0.5 text-slate-600"><span>Total Current Stock on Batches:</span><span class="font-semibold text-slate-900">24 PCS</span></div><div class="flex justify-between items-center py-0.5 text-slate-600 pt-1 border-t border-slate-100"><span>Total At-Risk Stock Value:</span><span class="font-bold text-purple-700">₹1,625.74</span></div></div><div class="bg-slate-50 rounded-lg px-2 py-1.5 border border-slate-200/80 flex items-center justify-between"><div><span class="text-[9px] font-bold text-slate-700 uppercase tracking-tight block leading-none">TOTAL AT-RISK LOSS POTENTIAL</span><span class="text-sm font-black text-rose-600">₹1,625.74</span></div><span class="bg-rose-100 text-rose-700 font-bold px-1.5 py-0.5 rounded text-[9px] inline-flex items-center gap-1 shadow-xs"><span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>Urgent Action</span></div></section></div>
+<!-- BEGIN: BottomStickyBar -->
+<!-- Sticky/Fixed-style Footer for Report Scope & Ledger CTA -->
+<footer class="mt-auto px-3 py-2 bg-white border-t border-slate-200 flex items-center justify-between text-xs" data-purpose="screen-footer">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span class="text-[11px] text-slate-600">Calculated on 30-Day Expiry Window</span>
+</div>
+<a class="text-[11px] font-bold text-teal-700 hover:text-teal-800 flex items-center gap-0.5" href="#detailed-ledger">
+        Detailed Batch Ledger
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</a>
+</footer>
+<!-- END: BottomStickyBar -->
+</main>
+<!-- END: MobileContainer -->
+
+
+</body></html>

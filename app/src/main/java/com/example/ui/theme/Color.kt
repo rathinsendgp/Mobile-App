@@ -1,0 +1,76 @@
+package com.example.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+val Primary = Color(0xFF1E40AF)
+val OnPrimary = Color(0xFFFFFFFF)
+val PrimaryContainer = Color(0xFF1D4ED8)
+val OnPrimaryContainer = Color(0xFFDBEAFE)
+
+val Secondary = Color(0xFF2563EB)
+val OnSecondary = Color(0xFFFFFFFF)
+val SecondaryContainer = Color(0xFF3B82F6)
+val OnSecondaryContainer = Color(0xFFFFFFFF)
+
+val Tertiary = Color(0xFF047857)
+val OnTertiary = Color(0xFFFFFFFF)
+val TertiaryContainer = Color(0xFF059669)
+val OnTertiaryContainer = Color(0xFFD1FAE5)
+
+val Surface = Color(0xFFF8FAFC)
+val Background = Color(0xFFF8FAFC)
+val OnSurface = Color(0xFF0F172A)
+val OnSurfaceVariant = Color(0xFF334155)
+val SurfaceVariant = Color(0xFFDBEAFE)
+val SurfaceContainerLowest = Color(0xFFFFFFFF)
+val SurfaceContainerLow = Color(0xFFF8FAFC)
+val SurfaceContainer = Color(0xFFF1F5F9)
+val SurfaceContainerHigh = Color(0xFFE2E8F0)
+val Outline = Color(0xFF475569)
+val OutlineVariant = Color(0xFFE2E8F0)
+
+val Error = Color(0xFFE11D48)
+val OnError = Color(0xFFFFFFFF)
+val ErrorContainer = Color(0xFFFFF1F2)
+val OnErrorContainer = Color(0xFF9F1239)
+
+// Semantic Accounting Accents matching BuildX GST Clean Light Design System
+val ReceivableBg = Color(0xFFECFDF5)
+val ReceivableBadgeBg = Color(0xFFA7F3D0)
+val ReceivableCornerTint = Color(0x99D1FAE5)
+val ReceivableText = Color(0xFF065F46)
+val ReceivableSubText = Color(0xFF059669)
+val ReceivableDot = Color(0xFF10B981)
+val EmeraldBorderStrong = Color(0xFF6EE7B7)
+
+val PayableBg = Color(0xFFFFF1F2)
+val PayableBadgeBg = Color(0xFFFECDD3)
+val PayableCornerTint = Color(0x99FEE2E2)
+val PayableText = Color(0xFF9F1239)
+val PayableSubText = Color(0xFFE11D48)
+val PayableAccentRed = Color(0xFFDC2626)
+
+val SkyBadgeBg = Color(0xFFEFF6FF)
+val SkyBadgeBorder = Color(0xFFBFDBFE)
+val SkyBorderStrong = Color(0xFF93C5FD)
+val SkyBadgeText = Color(0xFF1E40AF)
+val SkyAccent = Color(0xFF2563EB)
+
+val AmberSoftBg = Color(0xFFFFFBEB)
+val AmberBorder = Color(0xFFFDE68A)
+val AmberBadgeBg = Color(0xFFFEF3C7)
+val AmberText = Color(0xFF92400E)
+val AmberIcon = Color(0xFFD97706)
+
+val BlueSoftBg = Color(0xFFEFF6FF)
+val BlueSoftBorder = Color(0xFFBFDBFE)
+val BlueTileBg = Color(0xFFDBEAFE)
+val TealTileBg = Color(0xFFD1FAE5)
+val IndigoTileBg = Color(0xFFE0E7FF)
+val PurpleTileBg = Color(0xFFF3E8FF)
+val PurpleTileTint = Color(0xFF7E22CE)
+val SlateBorder = Color(0xFFE2E8F0)
+val SlateBg = Color(0xFFF8FAFC)
+val SlateMuted = Color(0xFF475569)
+val SlateLight = Color(0xFF64748B)
+val CardStroke = Color(0xFFE2E8F0)

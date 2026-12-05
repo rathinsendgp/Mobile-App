@@ -1,0 +1,2147 @@
+package com.example.ui.screens.settings
+
+import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AccountTree
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.Business
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.GridOn
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Percent
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Warehouse
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.data.FirmSettingsEntity
+import com.example.ui.theme.InterFontFamily
+import com.example.viewmodel.CompanyProfile
+import kotlinx.coroutines.delay
+import org.json.JSONArray
+import org.json.JSONObject
+
+const val PREF_KEY_GENERAL_TAXES = "general_taxes_settings"
+private const val PREF_KEY_MASTER_TAX_RATES = "master_tax_rates"
+
+// Exact Palette from Uploaded HTML Design
+private val Brand50 = Color(0xFFF0F5FA)
+private val Brand100 = Color(0xFFE1ECF5)
+private val Brand200 = Color(0xFFC3D9EB)
+private val Brand500 = Color(0xFF1E5A8A)
+private val Brand700 = Color(0xFF153B63)
+private val Brand800 = Color(0xFF0F2B48)
+
+private val Slate50 = Color(0xFFF8FAFC)
+private val Slate100 = Color(0xFFF1F5F9)
+private val Slate200 = Color(0xFFE2E8F0)
+private val Slate300 = Color(0xFFCBD5E1)
+private val Slate400 = Color(0xFF94A3B8)
+private val Slate500 = Color(0xFF64748B)
+private val Slate600 = Color(0xFF475569)
+private val Slate700 = Color(0xFF334155)
+private val Slate800 = Color(0xFF1E293B)
+private val Slate900 = Color(0xFF0F172A)
+
+private val Emerald50 = Color(0xFFECFDF5)
+private val Emerald100 = Color(0xFFD1FAE5)
+private val Emerald200 = Color(0xFFA7F3D0)
+private val Emerald400 = Color(0xFF34D399)
+private val Emerald500 = Color(0xFF10B981)
+private val Emerald600 = Color(0xFF059669)
+private val Emerald700 = Color(0xFF047857)
+private val Emerald800 = Color(0xFF065F46)
+
+private val Amber50 = Color(0xFFFFFBEB)
+private val Amber100 = Color(0xFFFEF3C7)
+private val Amber200 = Color(0xFFFDE68A)
+private val Amber300 = Color(0xFFFCD34D)
+private val Amber500 = Color(0xFFF59E0B)
+private val Amber600 = Color(0xFFD97706)
+private val Amber700 = Color(0xFFB45309)
+private val Amber800 = Color(0xFF92400E)
+private val Amber900 = Color(0xFF78350F)
+
+private val Blue50 = Color(0xFFEFF6FF)
+private val Blue200 = Color(0xFFBFDBFE)
+private val Blue600 = Color(0xFF2563EB)
+private val Blue700 = Color(0xFF1D4ED8)
+
+private val Indigo50 = Color(0xFFEEF2FF)
+private val Indigo700 = Color(0xFF4338CA)
+
+private val Teal50 = Color(0xFFF0FDFA)
+private val Teal100 = Color(0xFFCCFBF1)
+private val Teal700 = Color(0xFF0F766E)
+private val Teal800 = Color(0xFF115E59)
+
+private val Rose500 = Color(0xFFF43F5E)
+private val Rose600 = Color(0xFFE11D48)
+
+// Master Tax Rate structured model (parity with Windows taxGstSettingsService)
+data class MasterTaxRate(
+    val id: String,
+    val rate: Double,
+    val name: String,
+    val cgst: Double,
+    val sgst: Double,
+    val igst: Double,
+    val isActive: Boolean,
+    val isStandard: Boolean = false,
+    val description: String = ""
+)
+
+private val DEFAULT_MASTER_TAX_RATES = listOf(
+    MasterTaxRate("rate-0", 0.0, "0% (Exempted / Nil)", 0.0, 0.0, 0.0, true, true, "Exempted / Nil rated essential supplies"),
+    MasterTaxRate("rate-0-25", 0.25, "0.25% (Precious Stones)", 0.125, 0.125, 0.25, true, false, "Precious stones & rough diamonds"),
+    MasterTaxRate("rate-5", 5.0, "5% (GST Lower Rate)", 2.5, 2.5, 5.0, true, true, "Essential items, packaged food, textiles"),
+    MasterTaxRate("rate-12", 12.0, "12% (GST Standard-1)", 6.0, 6.0, 12.0, true, true, "Processed food, medical equipment, hardware"),
+    MasterTaxRate("rate-18", 18.0, "18% (Standard GST Rate)", 9.0, 9.0, 18.0, true, true, "Most manufactured goods & commercial services (Default)"),
+    MasterTaxRate("rate-28", 28.0, "28% (Luxury & Demerit Goods)", 14.0, 14.0, 28.0, true, true, "Automobiles, air conditioners, aerated drinks"),
+    MasterTaxRate("rate-0-1", 0.1, "0.1% (Export / Merchant)", 0.0, 0.0, 0.1, true, false, "Reduced rate for inter-state export supply"),
+    MasterTaxRate("rate-1", 1.0, "1% (Afford. / Composition)", 0.5, 0.5, 1.0, true, false, "Special rate for specific notified goods")
+)
+
+fun loadMasterTaxRates(context: Context, firmKey: String): List<MasterTaxRate> {
+    val saved = SettingsPrefsStore.loadJson(context, PREF_KEY_MASTER_TAX_RATES, firmKey)
+    val raw = saved.optString("rates", "")
+    if (raw.isNullOrBlank()) return DEFAULT_MASTER_TAX_RATES
+    return try {
+        val arr = JSONArray(raw)
+        (0 until arr.length()).mapNotNull { i ->
+            val obj = arr.getJSONObject(i)
+            MasterTaxRate(
+                id = obj.optString("id", ""),
+                rate = obj.optDouble("rate", 0.0),
+                name = obj.optString("name", ""),
+                cgst = obj.optDouble("cgst", 0.0),
+                sgst = obj.optDouble("sgst", 0.0),
+                igst = obj.optDouble("igst", 0.0),
+                isActive = obj.optBoolean("isActive", true),
+                isStandard = obj.optBoolean("isStandard", false),
+                description = obj.optString("description", "")
+            )
+        }
+    } catch (_: Exception) {
+        DEFAULT_MASTER_TAX_RATES
+    }
+}
+
+fun saveMasterTaxRates(context: Context, firmKey: String, rates: List<MasterTaxRate>) {
+    val arr = JSONArray()
+    rates.forEach { r ->
+        arr.put(
+            JSONObject().apply {
+                put("id", r.id)
+                put("rate", r.rate)
+                put("name", r.name)
+                put("cgst", r.cgst)
+                put("sgst", r.sgst)
+                put("igst", r.igst)
+                put("isActive", r.isActive)
+                put("isStandard", r.isStandard)
+                put("description", r.description)
+            }
+        )
+    }
+    val payload = JSONObject().put("rates", arr.toString())
+    SettingsPrefsStore.saveJson(context, PREF_KEY_MASTER_TAX_RATES, payload, firmKey)
+}
+
+@Composable
+fun SettingsGeneralTaxesScreen(
+    activeCompany: CompanyProfile,
+    companies: List<CompanyProfile>,
+    firmSettings: FirmSettingsEntity = FirmSettingsEntity("local_0"),
+    onUpdateFirmSettings: ((FirmSettingsEntity) -> Unit)? = null,
+    onBack: () -> Unit,
+    onSwitchCompany: (Int) -> Unit,
+    onOpenAddFirmProfile: () -> Unit,
+    onOpenBusinessProfile: () -> Unit,
+    onOpenUsersScreen: () -> Unit,
+    onExportBackupJson: (() -> Unit)? = null,
+    onDeleteCompany: ((Int) -> Unit)? = null,
+    onShowFeedback: (String) -> Unit
+) {
+    BackHandler { onBack() }
+
+    val context = LocalContext.current
+    val saved = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        SettingsPrefsStore.loadJson(context, PREF_KEY_GENERAL_TAXES, firmSettings.firmKey)
+    }
+
+    // 1. Multi-Firm
+    var multiFirmEnabled by remember { mutableStateOf(saved.optBoolean("multiFirmEnabled", true)) }
+    var firmPillMenuExpanded by remember { mutableStateOf(false) }
+
+    // 2. Backup & History
+    var autoBackupEnabled by remember { mutableStateOf(saved.optBoolean("autoBackupEnabled", true)) }
+    var backupPath by remember { mutableStateOf(saved.optString("backupPath", "C:\\BUILDxGST\\Backups\\Automated\\")) }
+    var lastBackupLabel by remember { mutableStateOf(saved.optString("lastBackupLabel", "Verified • Auto-Sync")) }
+    var auditTrailEnabled by remember { mutableStateOf(saved.optBoolean("auditTrailEnabled", true)) }
+
+    // 3. Application Settings
+    var decimalPlaces by remember {
+        mutableStateOf(
+            saved.optString("decimalPlaces", "2").let { raw ->
+                when {
+                    raw.startsWith("3") -> "3"
+                    raw.startsWith("4") -> "4"
+                    else -> "2"
+                }
+            }
+        )
+    }
+    var partyGstinMandatory by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.partyGstinMandatory) }
+    var stopSaleNegativeStock by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.stopSaleOnNegativeStock) }
+    var blockNewItems by remember { mutableStateOf(saved.optBoolean("blockNewItems", false)) }
+    var blockNewParties by remember { mutableStateOf(saved.optBoolean("blockNewParties", false)) }
+    var filterByUser by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.userFilterEnabled) }
+
+    // 4. More Transactions
+    var enableEstimates by remember { mutableStateOf(saved.optBoolean("enableEstimates", true)) }
+    var enableProforma by remember { mutableStateOf(saved.optBoolean("enableProforma", true)) }
+    var enableDeliveryChallan by remember { mutableStateOf(saved.optBoolean("enableDeliveryChallan", true)) }
+    var challanGoodsReturn by remember { mutableStateOf(saved.optBoolean("convertChallanToInvoice", true)) }
+    var printAmountOnChallan by remember { mutableStateOf(saved.optBoolean("challanInSaleRegister", false)) }
+    var enableSaleOrder by remember { mutableStateOf(saved.optBoolean("enableSaleOrder", false)) }
+    var enablePurchaseOrder by remember { mutableStateOf(saved.optBoolean("enablePurchaseOrder", true)) }
+
+    // Section 2: Taxes & GST Settings
+    var targetFirmDropdownExpanded by remember { mutableStateOf(false) }
+    var enableGstBilling by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.enableGstBilling) }
+    var hsnEnforcement by remember { mutableStateOf(saved.optBoolean("showHsnColumn", true)) }
+    var autoInterIntraState by remember { mutableStateOf(saved.optBoolean("itemWiseTaxRate", true)) }
+    var enableRcm by remember { mutableStateOf(saved.optBoolean("enableRcm", false)) }
+    var enableCess by remember { mutableStateOf(saved.optBoolean("enableCess", false)) }
+    var compositionScheme by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.compositionScheme) }
+    var defaultTaxSlab by remember { mutableStateOf(saved.optString("defaultTaxSlab", "18%")) }
+
+    // Master Tax Rates
+    var masterTaxRates by remember(firmSettings.firmKey) {
+        mutableStateOf(loadMasterTaxRates(context, firmSettings.firmKey))
+    }
+
+    // Dirty flag & Toast & Dialogs
+    var hasUnsavedChanges by remember { mutableStateOf(false) }
+    var showSavedToast by remember { mutableStateOf(false) }
+    var showAuditRegisterDialog by remember { mutableStateOf(false) }
+    var showResetConfirmDialog by remember { mutableStateOf(false) }
+    var showEditMasterRatesDialog by remember { mutableStateOf(false) }
+    var editNewSlabName by remember { mutableStateOf("") }
+    var editNewSlabRate by remember { mutableStateOf("") }
+
+    LaunchedEffect(showSavedToast) {
+        if (showSavedToast) {
+            delay(2800)
+            showSavedToast = false
+        }
+    }
+
+    fun persistAll() {
+        val payload = JSONObject().apply {
+            put("multiFirmEnabled", multiFirmEnabled)
+            put("autoBackupEnabled", autoBackupEnabled)
+            put("backupPath", backupPath)
+            put("lastBackupLabel", lastBackupLabel)
+            put("auditTrailEnabled", auditTrailEnabled)
+            put("decimalPlaces", decimalPlaces)
+            put("partyGstinMandatory", partyGstinMandatory)
+            put("stopSaleNegativeStock", stopSaleNegativeStock)
+            put("blockNewItems", blockNewItems)
+            put("blockNewParties", blockNewParties)
+            put("filterByUser", filterByUser)
+            put("enableEstimates", enableEstimates)
+            put("enableProforma", enableProforma)
+            put("enableDeliveryChallan", enableDeliveryChallan)
+            put("challanInSaleRegister", printAmountOnChallan)
+            put("convertChallanToInvoice", challanGoodsReturn)
+            put("enableSaleOrder", enableSaleOrder)
+            put("enablePurchaseOrder", enablePurchaseOrder)
+            put("targetGstFirm", activeCompany.name)
+            put("enableGstBilling", enableGstBilling)
+            put("showHsnColumn", hsnEnforcement)
+            put("itemWiseTaxRate", autoInterIntraState)
+            put("enableRcm", enableRcm)
+            put("enableCess", enableCess)
+            put("compositionScheme", compositionScheme)
+            put("defaultTaxSlab", defaultTaxSlab)
+            put("masterTaxRates", masterTaxRates.map { it.id }.toString())
+        }
+        SettingsPrefsStore.saveJson(context, PREF_KEY_GENERAL_TAXES, payload, firmSettings.firmKey)
+        saveMasterTaxRates(context, firmSettings.firmKey, masterTaxRates)
+        onUpdateFirmSettings?.invoke(
+            firmSettings.copy(
+                enableGstBilling = enableGstBilling,
+                compositionScheme = compositionScheme,
+                stopSaleOnNegativeStock = stopSaleNegativeStock,
+                partyGstinMandatory = partyGstinMandatory,
+                userFilterEnabled = filterByUser,
+                extraSettingsJson = SettingsPrefsStore.mergeExtraSettingJson(
+                    firmSettings.extraSettingsJson,
+                    "taxSettings",
+                    payload
+                )
+            )
+        )
+        hasUnsavedChanges = false
+        showSavedToast = true
+        onShowFeedback("Settings & GST configurations updated successfully!")
+    }
+
+    Box(modifier = Modifier.fillMaxSize().background(Slate50)) {
+        Scaffold(
+            containerColor = Slate50,
+            topBar = {
+                // Exact Sticky White Android Top App Bar
+                Surface(
+                    color = Color.White,
+                    shadowElevation = 2.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.statusBarsPadding()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                IconButton(
+                                    onClick = onBack,
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                        contentDescription = "Go Back",
+                                        tint = Slate700,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Spacer(Modifier.width(4.dp))
+                                Column {
+                                    Text(
+                                        text = "General & Taxes",
+                                        fontFamily = InterFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        color = Slate900,
+                                        lineHeight = 16.sp
+                                    )
+                                    Text(
+                                        text = "Firm configuration, GST rules & app preferences",
+                                        fontFamily = InterFontFamily,
+                                        fontWeight = FontWeight.Normal,
+                                        fontSize = 10.sp,
+                                        color = Slate500,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+
+                            // Active Firm Pill Dropdown
+                            Box {
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = Slate50,
+                                    border = BorderStroke(1.dp, Slate200),
+                                    modifier = Modifier.clickable { firmPillMenuExpanded = true }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(6.dp)
+                                                .clip(CircleShape)
+                                                .background(Emerald500)
+                                        )
+                                        Text(
+                                            text = activeCompany.name.uppercase(),
+                                            fontFamily = InterFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 9.sp,
+                                            color = Slate800,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.widthIn(max = 82.dp)
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                                            contentDescription = "Switch Firm",
+                                            tint = Slate400,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                    }
+                                }
+                                DropdownMenu(
+                                    expanded = firmPillMenuExpanded,
+                                    onDismissRequest = { firmPillMenuExpanded = false }
+                                ) {
+                                    companies.forEachIndexed { idx, firm ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    text = firm.name,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = if (firm.name == activeCompany.name) FontWeight.Bold else FontWeight.Normal
+                                                )
+                                            },
+                                            onClick = {
+                                                firmPillMenuExpanded = false
+                                                onSwitchCompany(idx)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        HorizontalDivider(color = Slate200, thickness = 1.dp)
+                    }
+                }
+            },
+            bottomBar = {
+                // Exact Sticky Bottom Android Save Action Bar
+                Surface(
+                    color = Color.White,
+                    shadowElevation = 8.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column {
+                        HorizontalDivider(color = Slate200, thickness = 1.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(9.dp)
+                                        .clip(CircleShape)
+                                        .background(if (hasUnsavedChanges) Amber500 else Emerald500)
+                                )
+                                Column {
+                                    Text(
+                                        text = if (hasUnsavedChanges) "Unsaved changes" else "All changes synced",
+                                        fontFamily = InterFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        color = Slate900,
+                                        lineHeight = 14.sp
+                                    )
+                                    Text(
+                                        text = "Auto-sync with cloud ledger",
+                                        fontFamily = InterFontFamily,
+                                        fontSize = 9.sp,
+                                        color = Slate500
+                                    )
+                                }
+                            }
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        hasUnsavedChanges = false
+                                        onBack()
+                                    },
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, Slate200),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                    modifier = Modifier.height(34.dp)
+                                ) {
+                                    Text(
+                                        text = "Cancel",
+                                        fontFamily = InterFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 11.5.sp,
+                                        color = Slate600
+                                    )
+                                }
+                                Button(
+                                    onClick = { persistAll() },
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Brand700),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    modifier = Modifier.height(34.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        text = "Save Changes",
+                                        fontFamily = InterFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.5.sp,
+                                        color = Color.White
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        ) { innerPadding ->
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // ==================== 1. MULTI-FIRM MANAGEMENT ====================
+                item(key = "section_firm") {
+                    GtSectionCard {
+                        GtCardHeader(
+                            icon = Icons.Rounded.Business,
+                            iconBg = Brand50,
+                            iconTint = Brand700,
+                            title = "MULTI-FIRM MANAGEMENT",
+                            subtitle = "Operate multiple business profiles & GSTINs",
+                            trailing = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = "Enabled",
+                                        fontFamily = InterFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 10.sp,
+                                        color = Slate600
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    GtCompactSwitch(
+                                        checked = multiFirmEnabled,
+                                        onCheckedChange = {
+                                            multiFirmEnabled = it
+                                            hasUnsavedChanges = true
+                                        }
+                                    )
+                                }
+                            }
+                        )
+                        Column(
+                            modifier = Modifier
+                                .padding(10.dp)
+                                .alpha(if (multiFirmEnabled) 1f else 0.5f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val displayFirms = companies.ifEmpty { listOf(activeCompany) }
+                            displayFirms.forEachIndexed { idx, firm ->
+                                val isActive = firm.name == activeCompany.name
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (isActive) Brand50.copy(alpha = 0.45f) else Color.White,
+                                    border = BorderStroke(if (isActive) 1.6.dp else 1.dp, if (isActive) Brand700.copy(alpha = 0.8f) else Slate200),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(10.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.Top
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.Top,
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                RadioButton(
+                                                    selected = isActive,
+                                                    onClick = { if (!isActive) onSwitchCompany(idx) },
+                                                    colors = RadioButtonDefaults.colors(selectedColor = Brand700, unselectedColor = Slate300),
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                                Spacer(Modifier.width(8.dp))
+                                                Column {
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = firm.name.uppercase(),
+                                                            fontFamily = InterFontFamily,
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontSize = 12.sp,
+                                                            color = if (isActive) Slate900 else Slate800,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            modifier = Modifier.weight(1f, fill = false)
+                                                        )
+                                                        GtMicroBadge(
+                                                            text = if (isActive) "ACTIVE" else "SECONDARY",
+                                                            bg = if (isActive) Brand700 else Slate100,
+                                                            fg = if (isActive) Color.White else Slate600
+                                                        )
+                                                        if (isActive) {
+                                                            GtMicroBadge(
+                                                                text = if (compositionScheme) "Composition" else "Regular GST",
+                                                                bg = Emerald100,
+                                                                fg = Emerald800
+                                                            )
+                                                        }
+                                                    }
+                                                    Spacer(Modifier.height(2.dp))
+                                                    Text(
+                                                        text = "GSTIN: ${firm.gstin.ifBlank { "URP / Unregistered" }}",
+                                                        fontFamily = FontFamily.Monospace,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 10.sp,
+                                                        color = Slate700
+                                                    )
+                                                    Text(
+                                                        text = "${firm.state.ifBlank { "West Bengal" }} • Books Closing: 31 Mar 2027",
+                                                        fontFamily = InterFontFamily,
+                                                        fontSize = 9.sp,
+                                                        color = Slate500
+                                                    )
+                                                }
+                                            }
+                                            Spacer(Modifier.width(6.dp))
+                                            if (isActive) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(6.dp),
+                                                    color = Color.White,
+                                                    border = BorderStroke(1.dp, Brand200),
+                                                    modifier = Modifier.clickable { onOpenBusinessProfile() }
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                                    ) {
+                                                        Icon(Icons.Rounded.Person, null, tint = Brand700, modifier = Modifier.size(11.dp))
+                                                        Text("Profile", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Brand700)
+                                                    }
+                                                }
+                                            } else {
+                                                Surface(
+                                                    shape = RoundedCornerShape(6.dp),
+                                                    color = Slate100,
+                                                    border = BorderStroke(1.dp, Slate200),
+                                                    modifier = Modifier.clickable { onSwitchCompany(idx) }
+                                                ) {
+                                                    Text(
+                                                        text = "Switch",
+                                                        fontSize = 10.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Slate700,
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        Spacer(Modifier.height(8.dp))
+                                        HorizontalDivider(color = Slate200.copy(alpha = 0.7f))
+                                        Spacer(Modifier.height(6.dp))
+
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                if (isActive) {
+                                                    Icon(Icons.Rounded.CheckCircle, null, tint = Emerald600, modifier = Modifier.size(12.dp))
+                                                    Text("Cloud Synced (Active)", fontSize = 9.sp, fontWeight = FontWeight.Medium, color = Emerald700)
+                                                } else {
+                                                    Text("Offline Ledger Ready", fontSize = 9.sp, color = Slate400)
+                                                }
+                                            }
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                if (isActive) {
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        modifier = Modifier.clickable { onShowFeedback("Firm ledger synced with Host") }
+                                                    ) {
+                                                        Icon(Icons.Rounded.Refresh, null, tint = Brand700, modifier = Modifier.size(11.dp))
+                                                        Spacer(Modifier.width(2.dp))
+                                                        Text("Sync", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Brand700)
+                                                    }
+                                                    Text("|", fontSize = 10.sp, color = Slate300)
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        modifier = Modifier.clickable { onOpenBusinessProfile() }
+                                                    ) {
+                                                        Icon(Icons.Rounded.Edit, null, tint = Slate600, modifier = Modifier.size(11.dp))
+                                                        Spacer(Modifier.width(2.dp))
+                                                        Text("Edit", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Slate600)
+                                                    }
+                                                } else {
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        modifier = Modifier.clickable {
+                                                            onSwitchCompany(idx)
+                                                            onOpenBusinessProfile()
+                                                        }
+                                                    ) {
+                                                        Icon(Icons.Rounded.Edit, null, tint = Slate600, modifier = Modifier.size(11.dp))
+                                                        Spacer(Modifier.width(2.dp))
+                                                        Text("Edit", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Slate600)
+                                                    }
+                                                    if (onDeleteCompany != null && companies.size > 1) {
+                                                        Text("|", fontSize = 10.sp, color = Slate300)
+                                                        Row(
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            modifier = Modifier.clickable { onDeleteCompany(idx) }
+                                                        ) {
+                                                            Icon(Icons.Rounded.DeleteOutline, null, tint = Rose600, modifier = Modifier.size(11.dp))
+                                                            Spacer(Modifier.width(2.dp))
+                                                            Text("Delete", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Rose600)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Add New Firm + Add Another Firm 2-col row
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = Brand50.copy(alpha = 0.6f),
+                                    border = BorderStroke(1.dp, Brand500),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { onOpenAddFirmProfile() }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 8.dp),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Rounded.AddCircleOutline, null, tint = Brand700, modifier = Modifier.size(14.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Add New Firm", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = Brand700)
+                                    }
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = Slate50,
+                                    border = BorderStroke(1.dp, Slate200),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { onOpenAddFirmProfile() }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 8.dp),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Rounded.Layers, null, tint = Slate500, modifier = Modifier.size(14.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Add Another Firm", fontSize = 11.5.sp, fontWeight = FontWeight.Medium, color = Slate700)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ==================== 2. BACKUP & HISTORY ====================
+                item(key = "section_backup") {
+                    GtSectionCard {
+                        GtCardHeader(
+                            icon = Icons.Rounded.Backup,
+                            iconBg = Emerald50,
+                            iconTint = Emerald700,
+                            title = "BACKUP & HISTORY",
+                            subtitle = "Automated PC snapshots & security logs",
+                            trailing = {
+                                GtCompactSwitch(
+                                    checked = autoBackupEnabled,
+                                    onCheckedChange = {
+                                        autoBackupEnabled = it
+                                        hasUnsavedChanges = true
+                                    }
+                                )
+                            }
+                        )
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = Slate50,
+                                border = BorderStroke(1.dp, Slate200),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("Last PC Backup:", fontSize = 10.sp, color = Slate500)
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Icon(Icons.Rounded.Schedule, null, tint = Slate400, modifier = Modifier.size(11.dp))
+                                            Text(lastBackupLabel, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 10.sp, color = Slate800)
+                                        }
+                                    }
+                                    Text("PC BACKUP LOCATION", fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = Slate500, letterSpacing = 0.5.sp)
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = Color.White,
+                                        border = BorderStroke(1.dp, Slate200),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                                Icon(Icons.Rounded.Folder, null, tint = Amber500, modifier = Modifier.size(14.dp))
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(
+                                                    text = backupPath,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    fontSize = 9.5.sp,
+                                                    color = Slate700,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            Surface(
+                                                shape = RoundedCornerShape(4.dp),
+                                                color = Brand50,
+                                                border = BorderStroke(1.dp, Brand200),
+                                                modifier = Modifier.clickable {
+                                                    backupPath = "Documents/BUILDxGST/Backups/"
+                                                    hasUnsavedChanges = true
+                                                    onShowFeedback("Backup directory updated")
+                                                }
+                                            ) {
+                                                Text(
+                                                    text = "Choose",
+                                                    fontSize = 9.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Brand700,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // 3-Column Action Tiles
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                GtActionTile(
+                                    icon = Icons.Rounded.Description,
+                                    iconTint = Brand700,
+                                    title = "Backup JSON",
+                                    subtitle = "Single Export",
+                                    subtitleColor = Slate400,
+                                    onClick = {
+                                        if (onExportBackupJson != null) {
+                                            onExportBackupJson()
+                                            lastBackupLabel = "Just now • JSON"
+                                        } else {
+                                            onShowFeedback("Backup JSON exported to Downloads")
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                GtActionTile(
+                                    icon = Icons.Rounded.Cloud,
+                                    iconTint = Blue600,
+                                    title = "Connect Drive",
+                                    subtitle = "Google Drive",
+                                    subtitleColor = Emerald600,
+                                    onClick = { onShowFeedback("Configure Google Drive via Cloud Sync") },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                GtActionTile(
+                                    icon = Icons.Rounded.Restore,
+                                    iconTint = Amber600,
+                                    title = "Restore",
+                                    subtitle = "From File",
+                                    subtitleColor = Slate400,
+                                    onClick = { onShowFeedback("Use Backup JSON file to restore snapshot") },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+
+                            HorizontalDivider(color = Slate100)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.clickable {
+                                        auditTrailEnabled = !auditTrailEnabled
+                                        hasUnsavedChanges = true
+                                    }
+                                ) {
+                                    Checkbox(
+                                        checked = auditTrailEnabled,
+                                        onCheckedChange = {
+                                            auditTrailEnabled = it
+                                            hasUnsavedChanges = true
+                                        },
+                                        colors = CheckboxDefaults.colors(checkedColor = Brand700),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Audit Trail Active", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = Slate800)
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.clickable { showAuditRegisterDialog = true }
+                                    ) {
+                                        Text("View Register", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Brand700)
+                                        Spacer(Modifier.width(2.dp))
+                                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = Brand700, modifier = Modifier.size(11.dp))
+                                    }
+                                    Text("|", fontSize = 10.sp, color = Slate300)
+                                    Text(
+                                        text = "Reset Settings",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Rose600,
+                                        modifier = Modifier.clickable { showResetConfirmDialog = true }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ==================== 3. APPLICATION SETTINGS ====================
+                item(key = "section_app") {
+                    GtSectionCard {
+                        GtCardHeader(
+                            icon = Icons.Rounded.Tune,
+                            iconBg = Indigo50,
+                            iconTint = Indigo700,
+                            title = "APPLICATION SETTINGS",
+                            subtitle = "Transaction controls & user restrictions"
+                        )
+                        Column {
+                            // Amount Decimal Places (2 / 3 / 4 segmented)
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text("Amount Decimal Places", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Slate900)
+                                    Text("Specify decimal precision for rates and line totals", fontSize = 10.sp, color = Slate500)
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = Slate100,
+                                    border = BorderStroke(1.dp, Slate200)
+                                ) {
+                                    Row(modifier = Modifier.padding(2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        listOf("2", "3", "4").forEach { dec ->
+                                            val sel = decimalPlaces == dec
+                                            Surface(
+                                                shape = RoundedCornerShape(6.dp),
+                                                color = if (sel) Color.White else Color.Transparent,
+                                                shadowElevation = if (sel) 1.dp else 0.dp,
+                                                modifier = Modifier.clickable {
+                                                    decimalPlaces = dec
+                                                    hasUnsavedChanges = true
+                                                }
+                                            ) {
+                                                Text(
+                                                    text = dec,
+                                                    fontSize = 10.5.sp,
+                                                    fontWeight = if (sel) FontWeight.Bold else FontWeight.SemiBold,
+                                                    color = if (sel) Brand700 else Slate600,
+                                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            HorizontalDivider(color = Slate100)
+                            GtToggleRow(
+                                title = "Party GSTIN Field",
+                                badgeText = "Mandatory",
+                                badgeBg = Blue50,
+                                badgeFg = Blue700,
+                                badgeBorder = Blue200,
+                                subtitle = "Show & enforce GSTIN input on customer/vendor master",
+                                checked = partyGstinMandatory,
+                                onCheckedChange = {
+                                    partyGstinMandatory = it
+                                    hasUnsavedChanges = true
+                                }
+                            )
+                            HorizontalDivider(color = Slate100)
+                            GtToggleRow(
+                                title = "Stop Sale on Negative Stock",
+                                badgeText = "Strict",
+                                badgeBg = Amber50,
+                                badgeFg = Amber800,
+                                badgeBorder = Amber200,
+                                subtitle = "Prevent billing if physical item inventory is zero or negative",
+                                checked = stopSaleNegativeStock,
+                                onCheckedChange = {
+                                    stopSaleNegativeStock = it
+                                    hasUnsavedChanges = true
+                                }
+                            )
+                            HorizontalDivider(color = Slate100)
+                            GtToggleRow(
+                                title = "Block New Items from Txn Form",
+                                subtitle = "Disallow staff from on-the-fly item creation during billing",
+                                checked = blockNewItems,
+                                onCheckedChange = {
+                                    blockNewItems = it
+                                    hasUnsavedChanges = true
+                                }
+                            )
+                            HorizontalDivider(color = Slate100)
+                            GtToggleRow(
+                                title = "Block New Parties from Txn Form",
+                                subtitle = "Restrict party addition strictly to Masters Directory",
+                                checked = blockNewParties,
+                                onCheckedChange = {
+                                    blockNewParties = it
+                                    hasUnsavedChanges = true
+                                }
+                            )
+                            HorizontalDivider(color = Slate100)
+                            // Users & Staff Management Block
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Slate50.copy(alpha = 0.7f))
+                                    .padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("Users & Staff Management", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Slate900)
+                                        Text("Configure roles, permissions & branch operators", fontSize = 10.sp, color = Slate500)
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = Color.White,
+                                        border = BorderStroke(1.dp, Slate200),
+                                        modifier = Modifier.clickable { onOpenUsersScreen() }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text("USERS Page", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Brand700)
+                                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Brand700, modifier = Modifier.size(13.dp))
+                                        }
+                                    }
+                                }
+                                HorizontalDivider(color = Slate200.copy(alpha = 0.7f))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                        Text("Enable \"Filter by User\" Option", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Slate900)
+                                        Text("Filter transaction lists and reports by specific staff/user", fontSize = 10.sp, color = Slate500)
+                                    }
+                                    GtCompactSwitch(
+                                        checked = filterByUser,
+                                        onCheckedChange = {
+                                            filterByUser = it
+                                            hasUnsavedChanges = true
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ==================== 4. MORE TRANSACTIONS WORKFLOWS ====================
+                item(key = "section_workflows") {
+                    GtSectionCard {
+                        GtCardHeader(
+                            icon = Icons.Rounded.AccountTree,
+                            iconBg = Teal50,
+                            iconTint = Teal700,
+                            title = "MORE TRANSACTIONS",
+                            titleBadge = "Sidebar Linked",
+                            titleBadgeBg = Teal100,
+                            titleBadgeFg = Teal800,
+                            subtitle = "Enable specialized sale & purchase order pipelines"
+                        )
+                        // Amber Info Banner
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Amber50)
+                                .padding(10.dp),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(Icons.Rounded.Info, null, tint = Amber700, modifier = Modifier.size(14.dp).padding(top = 1.dp))
+                            Text(
+                                text = "Core Transactions Rule: Sale Invoices, Purchases, Credit Notes, and Debit Notes are permanent system workflows and cannot be disabled.",
+                                fontSize = 10.sp,
+                                color = Amber900,
+                                lineHeight = 14.sp
+                            )
+                        }
+                        HorizontalDivider(color = Amber200.copy(alpha = 0.7f))
+
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text("SALE — MORE TRANSACTIONS", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Slate500, letterSpacing = 0.5.sp)
+                            GtWorkflowRow("Estimates / Quotation", enableEstimates) {
+                                enableEstimates = it; hasUnsavedChanges = true
+                            }
+                            GtWorkflowRow("Proforma Invoice", enableProforma) {
+                                enableProforma = it; hasUnsavedChanges = true
+                            }
+                            // Delivery Challan with sub-options
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = Color.White,
+                                border = BorderStroke(1.dp, Slate200),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Checkbox(
+                                                checked = enableDeliveryChallan,
+                                                onCheckedChange = { enableDeliveryChallan = it; hasUnsavedChanges = true },
+                                                colors = CheckboxDefaults.colors(checkedColor = Brand700),
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                            Spacer(Modifier.width(8.dp))
+                                            Text("Delivery Challan", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Slate800)
+                                        }
+                                        GtMicroBadge(
+                                            text = if (enableDeliveryChallan) "Show" else "Hidden",
+                                            bg = if (enableDeliveryChallan) Emerald50 else Slate100,
+                                            fg = if (enableDeliveryChallan) Emerald700 else Rose500
+                                        )
+                                    }
+                                    HorizontalDivider(color = Slate100)
+                                    Column(modifier = Modifier.padding(start = 22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.clickable { challanGoodsReturn = !challanGoodsReturn; hasUnsavedChanges = true }
+                                        ) {
+                                            Checkbox(
+                                                checked = challanGoodsReturn,
+                                                onCheckedChange = { challanGoodsReturn = it; hasUnsavedChanges = true },
+                                                colors = CheckboxDefaults.colors(checkedColor = Brand700),
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Goods return on Delivery Challan", fontSize = 10.5.sp, fontWeight = FontWeight.Medium, color = Slate600)
+                                        }
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.clickable { printAmountOnChallan = !printAmountOnChallan; hasUnsavedChanges = true }
+                                        ) {
+                                            Checkbox(
+                                                checked = printAmountOnChallan,
+                                                onCheckedChange = { printAmountOnChallan = it; hasUnsavedChanges = true },
+                                                colors = CheckboxDefaults.colors(checkedColor = Brand700),
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Print amount in Delivery Challan", fontSize = 10.5.sp, fontWeight = FontWeight.Medium, color = Slate600)
+                                        }
+                                    }
+                                }
+                            }
+                            GtWorkflowRow("Sale Order", enableSaleOrder) {
+                                enableSaleOrder = it; hasUnsavedChanges = true
+                            }
+
+                            Spacer(Modifier.height(2.dp))
+                            Text("PURCHASE — MORE TRANSACTIONS", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Slate500, letterSpacing = 0.5.sp)
+                            GtWorkflowRow("Purchase Order", enablePurchaseOrder) {
+                                enablePurchaseOrder = it; hasUnsavedChanges = true
+                            }
+                        }
+                    }
+                }
+
+                // ==================== 5. STOCK TRANSFER BETWEEN GODOWNS ====================
+                item(key = "section_godowns") {
+                    GtSectionCard {
+                        GtCardHeader(
+                            icon = Icons.Rounded.Warehouse,
+                            iconBg = Amber50,
+                            iconTint = Amber700,
+                            title = "STOCK TRANSFER BETWEEN GODOWNS",
+                            titleBadge = "Enterprise • COMING SOON",
+                            titleBadgeBg = Amber100,
+                            titleBadgeFg = Amber900,
+                            subtitle = "Multi-warehouse branch inventory transfers",
+                            trailing = {
+                                GtCompactSwitch(checked = false, enabled = false, onCheckedChange = {})
+                            }
+                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Slate50.copy(alpha = 0.5f))
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+                                Icon(Icons.Rounded.Info, null, tint = Slate400, modifier = Modifier.size(14.dp).padding(top = 1.dp))
+                                Text(
+                                    text = "Warehouse Architecture: Transfer stock between different godowns, sites, and retail branches without generating standard GST sales/purchase invoices. Includes dispatch note, in-transit batch validation, and receiving confirmation.",
+                                    fontSize = 10.sp,
+                                    color = Slate600,
+                                    lineHeight = 14.sp
+                                )
+                            }
+                            HorizontalDivider(color = Slate200.copy(alpha = 0.6f))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Godown management & Stock transfer", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Slate500)
+                                Text("v4.2 Roadmap", fontFamily = FontFamily.Monospace, fontSize = 9.sp, color = Slate400)
+                            }
+                        }
+                    }
+                }
+
+                // ==================== SECTION 2 BANNER: TAXES & GST SETTINGS ====================
+                item(key = "section_taxes_banner") {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Brand700,
+                        shadowElevation = 2.dp,
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(Color.White.copy(alpha = 0.12f))
+                                        .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(8.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Rounded.Percent, null, tint = Color.White, modifier = Modifier.size(15.dp))
+                                }
+                                Column {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Surface(shape = RoundedCornerShape(4.dp), color = Color.White.copy(alpha = 0.14f)) {
+                                            Text("SECTION 2", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = Brand200, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
+                                        }
+                                        Text("TAXES & GST SETTINGS", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                    }
+                                    Text("HSN codes, Place of Supply, Reverse Charge & Master Tariffs", fontSize = 9.sp, color = Brand100)
+                                }
+                            }
+                            Surface(shape = RoundedCornerShape(6.dp), color = Emerald400) {
+                                Text(
+                                    text = "CBIC Compliant",
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Slate900,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // ==================== 8A. TARGET GST BILLING FIRM ====================
+                item(key = "section_target_firm") {
+                    GtSectionCard {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Slate50)
+                                .padding(10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text("TARGET GST BILLING FIRM", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Slate900)
+                                Text("Select firm entity to apply the GST & tax rules below", fontSize = 10.sp, color = Slate500)
+                            }
+                            GtMicroBadge("Active Firm", Emerald50, Emerald700)
+                        }
+                        HorizontalDivider(color = Slate100)
+                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Billing Firm Entity", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Slate700)
+                            Box {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = Color.White,
+                                    border = BorderStroke(1.dp, Slate300),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { targetFirmDropdownExpanded = true }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "${activeCompany.name.uppercase()} (${activeCompany.gstin.ifBlank { "URP" }}) - ${activeCompany.state.ifBlank { "West Bengal" }}",
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Slate900,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Slate500, modifier = Modifier.size(16.dp))
+                                    }
+                                }
+                                DropdownMenu(
+                                    expanded = targetFirmDropdownExpanded,
+                                    onDismissRequest = { targetFirmDropdownExpanded = false }
+                                ) {
+                                    companies.forEachIndexed { idx, firm ->
+                                        DropdownMenuItem(
+                                            text = { Text("${firm.name} (${firm.gstin.ifBlank { "URP" }})", fontSize = 12.sp) },
+                                            onClick = {
+                                                targetFirmDropdownExpanded = false
+                                                onSwitchCompany(idx)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("State Jurisdiction: ${activeCompany.state.ifBlank { "West Bengal" }}", fontSize = 9.5.sp, fontWeight = FontWeight.Medium, color = Slate600)
+                                Text("Filing: Monthly GSTR-1 & 3B", fontSize = 9.5.sp, fontWeight = FontWeight.Medium, color = Slate600)
+                            }
+                        }
+                    }
+                }
+
+                // ==================== 8B. INVOICE TAX LINE & HSN CODES ====================
+                item(key = "section_hsn") {
+                    GtSectionCard {
+                        GtCardHeader(
+                            icon = Icons.Rounded.Description,
+                            iconBg = Brand50,
+                            iconTint = Brand700,
+                            title = "INVOICE TAX LINE & HSN CODES",
+                            trailing = {
+                                GtMicroBadge("3 Active Rules", Brand50, Brand700)
+                            }
+                        )
+                        Column {
+                            GtToggleRow(
+                                title = "Enable GST on Invoices & Orders",
+                                badgeText = "Core",
+                                badgeBg = Emerald50,
+                                badgeFg = Emerald700,
+                                badgeBorder = Emerald200,
+                                subtitle = "Calculate CGST, SGST, IGST tax columns automatically on sale/purchase",
+                                checked = enableGstBilling,
+                                onCheckedChange = { enableGstBilling = it; hasUnsavedChanges = true }
+                            )
+                            HorizontalDivider(color = Slate100)
+                            GtToggleRow(
+                                title = "HSN/SAC 6 & 8-digit Enforcement",
+                                badgeText = "Mandate",
+                                badgeBg = Amber50,
+                                badgeFg = Amber800,
+                                badgeBorder = Amber200,
+                                subtitle = "Mandate valid HSN codes for businesses with turnover > ₹5 Crores",
+                                checked = hsnEnforcement,
+                                onCheckedChange = { hsnEnforcement = it; hasUnsavedChanges = true }
+                            )
+                            HorizontalDivider(color = Slate100)
+                            GtToggleRow(
+                                title = "Inter/Intra State Determination",
+                                subtitle = "Auto split IGST vs (CGST + SGST) based on Party Place of Supply",
+                                checked = autoInterIntraState,
+                                onCheckedChange = { autoInterIntraState = it; hasUnsavedChanges = true }
+                            )
+                        }
+                    }
+                }
+
+                // ==================== 8C. SPECIAL TAX REGIMES & SURCHARGES ====================
+                item(key = "section_special_tax") {
+                    GtSectionCard {
+                        GtCardHeader(
+                            icon = Icons.Rounded.Shield,
+                            iconBg = Slate100,
+                            iconTint = Slate700,
+                            title = "SPECIAL TAX REGIMES & SURCHARGES",
+                            trailing = { GtMicroBadge("Optional", Slate100, Slate600) }
+                        )
+                        Column {
+                            GtToggleRow(
+                                title = "Reverse Charge Mechanism (RCM)",
+                                subtitle = "Enable RCM liability on purchases from unregistered vendors",
+                                checked = enableRcm,
+                                onCheckedChange = { enableRcm = it; hasUnsavedChanges = true }
+                            )
+                            HorizontalDivider(color = Slate100)
+                            GtToggleRow(
+                                title = "Additional Cess / Compensation Cess",
+                                subtitle = "Automobile, tobacco, aerated drinks & ad-valorem cess lines",
+                                checked = enableCess,
+                                onCheckedChange = { enableCess = it; hasUnsavedChanges = true }
+                            )
+                            HorizontalDivider(color = Slate100)
+                            GtToggleRow(
+                                title = "Composition Scheme Mode",
+                                subtitle = "Disable tax collection from buyers; issue Bill of Supply",
+                                checked = compositionScheme,
+                                onCheckedChange = { compositionScheme = it; hasUnsavedChanges = true }
+                            )
+                        }
+                    }
+                }
+
+                // ==================== 8D. WITHHOLDING TAXES (TDS & TCS) ====================
+                item(key = "section_tds_tcs") {
+                    GtSectionCard {
+                        GtCardHeader(
+                            icon = Icons.Rounded.Gavel,
+                            iconBg = Brand50,
+                            iconTint = Brand700,
+                            title = "WITHHOLDING TAXES (TDS & TCS)",
+                            trailing = { GtMicroBadge("Upcoming", Amber50, Amber900) }
+                        )
+                        Column(modifier = Modifier.background(Slate50.copy(alpha = 0.5f))) {
+                            GtToggleRow(
+                                title = "TCS under GST (Section 52)",
+                                badgeText = "Scheduled Next",
+                                badgeBg = Slate200,
+                                badgeFg = Slate700,
+                                badgeBorder = Slate200,
+                                subtitle = "Tax Collection at Source for E-commerce & marketplace sales",
+                                checked = false,
+                                enabled = false,
+                                onCheckedChange = {}
+                            )
+                            HorizontalDivider(color = Slate100)
+                            GtToggleRow(
+                                title = "TDS Deduction Rules (Section 51)",
+                                badgeText = "Scheduled Next",
+                                badgeBg = Slate200,
+                                badgeFg = Slate700,
+                                badgeBorder = Slate200,
+                                subtitle = "Deduction on contracts exceeding ₹2.5 Lakhs by PSUs/Govt",
+                                checked = false,
+                                enabled = false,
+                                onCheckedChange = {}
+                            )
+                            HorizontalDivider(color = Slate100)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Slate50)
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Planned statutory release: Q3 2026", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Slate500)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.clickable { onShowFeedback("TDS/TCS compliance module is scheduled for Q3 2026") }
+                                ) {
+                                    Text("Roadmap", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Brand700)
+                                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Brand700, modifier = Modifier.size(12.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ==================== 8E. MASTER TAX RATE TABLES ====================
+                item(key = "section_master_rates") {
+                    GtSectionCard {
+                        GtCardHeader(
+                            icon = Icons.Rounded.GridOn,
+                            iconBg = Brand50,
+                            iconTint = Brand700,
+                            title = "MASTER TAX RATE TABLES",
+                            subtitle = "Active tariff brackets for catalog items",
+                            trailing = {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = Brand50,
+                                    border = BorderStroke(1.dp, Brand200),
+                                    modifier = Modifier.clickable { showEditMasterRatesDialog = true }
+                                ) {
+                                    Text(
+                                        text = "Configure",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Brand700,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        )
+                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Active GST Tariff Brackets:", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Slate600)
+                                Text("OFF / MANUAL: ALLOWED", fontFamily = FontFamily.Monospace, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = Slate500)
+                            }
+
+                            // 4x2 Master Tax Rate Grid
+                            val slabCards = listOf(
+                                Triple("0%", "Exempt", false),
+                                Triple("0.25%", "Precious", false),
+                                Triple("5%", "Active", true),
+                                Triple("12%", "Active", true),
+                                Triple("18%", "Active", true),
+                                Triple("28%", "Active", true),
+                                Triple("0.1%", "Export", false),
+                                Triple("1%", "Afford.", false)
+                            )
+                            slabCards.chunked(4).forEach { rowItems ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    rowItems.forEach { (rateLabel, tagLabel, highlighted) ->
+                                        val isDefault = defaultTaxSlab == rateLabel
+                                        val isBoldCard = highlighted || isDefault
+                                        Box(modifier = Modifier.weight(1f)) {
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = if (isBoldCard) Brand50.copy(alpha = 0.5f) else Color.White,
+                                                border = BorderStroke(if (isBoldCard) 1.5.dp else 1.dp, if (isBoldCard) Brand700 else Slate200),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        defaultTaxSlab = rateLabel
+                                                        hasUnsavedChanges = true
+                                                    }
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+                                                    horizontalAlignment = Alignment.CenterHorizontally
+                                                ) {
+                                                    Text(
+                                                        text = rateLabel,
+                                                        fontSize = 12.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = if (isBoldCard) Brand700 else Slate900
+                                                    )
+                                                    Text(
+                                                        text = tagLabel.uppercase(),
+                                                        fontSize = 8.sp,
+                                                        fontWeight = if (isBoldCard) FontWeight.Bold else FontWeight.SemiBold,
+                                                        color = when {
+                                                            rateLabel == "0%" -> Emerald700
+                                                            isBoldCard -> Brand800
+                                                            else -> Slate500
+                                                        }
+                                                    )
+                                                }
+                                            }
+                                            if (isDefault) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(3.dp),
+                                                    color = Brand700,
+                                                    modifier = Modifier
+                                                        .align(Alignment.TopEnd)
+                                                        .padding(end = 3.dp)
+                                                ) {
+                                                    Text(
+                                                        text = "DEFAULT",
+                                                        fontSize = 6.5.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Color.White,
+                                                        modifier = Modifier.padding(horizontal = 3.dp, vertical = 1.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = Slate50,
+                                border = BorderStroke(1.dp, Slate200),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Icon(Icons.Rounded.Check, null, tint = Emerald600, modifier = Modifier.size(13.dp))
+                                        Text("Multi-Firm Configured", fontSize = 10.sp, color = Slate600)
+                                    }
+                                    Text(
+                                        text = "Edit Master Rates >",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Brand700,
+                                        modifier = Modifier.clickable { showEditMasterRatesDialog = true }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Top Dark Save Toast Overlay (matching HTML #save-toast)
+        AnimatedVisibility(
+            visible = showSavedToast,
+            enter = slideInVertically { -it } + fadeIn(),
+            exit = slideOutVertically { -it } + fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 12.dp, start = 16.dp, end = 16.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Slate900,
+                shadowElevation = 8.dp
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Rounded.CheckCircle, null, tint = Emerald400, modifier = Modifier.size(16.dp))
+                    Text(
+                        text = "Settings & GST configurations updated successfully!",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White
+                    )
+                }
+            }
+        }
+    }
+
+    // Dialog 1: Audit Register
+    if (showAuditRegisterDialog) {
+        AlertDialog(
+            onDismissRequest = { showAuditRegisterDialog = false },
+            containerColor = Color.White,
+            title = { Text("Audit Trail Register", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Firm: ${activeCompany.name}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Slate800)
+                    Text("Audit Trail Status: ${if (auditTrailEnabled) "ACTIVE" else "PAUSED"}", fontSize = 11.5.sp, color = Slate600)
+                    Text("All voucher creations, edits, deletions, and tax setting changes are logged in Room & synced with Host SQLite.", fontSize = 11.sp, color = Slate500)
+                }
+            },
+            confirmButton = {
+                Button(onClick = { showAuditRegisterDialog = false }, colors = ButtonDefaults.buttonColors(containerColor = Brand700)) {
+                    Text("Close")
+                }
+            }
+        )
+    }
+
+    // Dialog 2: Reset Settings Confirmation
+    if (showResetConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetConfirmDialog = false },
+            containerColor = Color.White,
+            title = { Text("Reset General & Tax Settings?", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            text = { Text("This restores default decimal precision (2), GST billing (ON), and transaction workflow toggles for this firm.", fontSize = 12.sp, color = Slate600) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        decimalPlaces = "2"
+                        partyGstinMandatory = true
+                        stopSaleNegativeStock = true
+                        blockNewItems = false
+                        blockNewParties = false
+                        filterByUser = true
+                        enableEstimates = true
+                        enableProforma = true
+                        enableDeliveryChallan = true
+                        challanGoodsReturn = true
+                        printAmountOnChallan = false
+                        enableSaleOrder = false
+                        enablePurchaseOrder = true
+                        enableGstBilling = true
+                        hsnEnforcement = true
+                        autoInterIntraState = true
+                        enableRcm = false
+                        enableCess = false
+                        compositionScheme = false
+                        defaultTaxSlab = "18%"
+                        masterTaxRates = DEFAULT_MASTER_TAX_RATES
+                        showResetConfirmDialog = false
+                        persistAll()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Rose600)
+                ) { Text("Reset Defaults") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetConfirmDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    // Dialog 3: Configure Master Tax Rates
+    if (showEditMasterRatesDialog) {
+        AlertDialog(
+            onDismissRequest = { showEditMasterRatesDialog = false },
+            containerColor = Color.White,
+            title = { Text("Configure Master Tax Rates", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    masterTaxRates.forEachIndexed { idx, rate ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(rate.name, fontSize = 11.5.sp, color = Slate800, modifier = Modifier.weight(1f))
+                            Checkbox(
+                                checked = rate.isActive,
+                                onCheckedChange = { checked ->
+                                    masterTaxRates = masterTaxRates.toMutableList().also { list ->
+                                        list[idx] = rate.copy(isActive = checked)
+                                    }
+                                    hasUnsavedChanges = true
+                                },
+                                colors = CheckboxDefaults.colors(checkedColor = Brand700),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = Slate200)
+                    OutlinedTextField(
+                        value = editNewSlabName,
+                        onValueChange = { editNewSlabName = it },
+                        label = { Text("Custom Slab Label", fontSize = 11.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = editNewSlabRate,
+                        onValueChange = { editNewSlabRate = it },
+                        label = { Text("GST % (e.g. 3)", fontSize = 11.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val parsed = editNewSlabRate.trim().toDoubleOrNull()
+                        if (parsed != null && parsed >= 0.0 && editNewSlabName.isNotBlank()) {
+                            masterTaxRates = masterTaxRates + MasterTaxRate(
+                                id = "rate-custom-${System.currentTimeMillis()}",
+                                rate = parsed,
+                                name = editNewSlabName.trim(),
+                                cgst = parsed / 2.0,
+                                sgst = parsed / 2.0,
+                                igst = parsed,
+                                isActive = true
+                            )
+                            editNewSlabName = ""
+                            editNewSlabRate = ""
+                            hasUnsavedChanges = true
+                        }
+                        showEditMasterRatesDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Brand700)
+                ) { Text("Done") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun GtSectionCard(content: @Composable () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, Slate200),
+        shadowElevation = 0.5.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column { content() }
+    }
+}
+
+@Composable
+private fun GtCardHeader(
+    icon: ImageVector,
+    iconBg: Color,
+    iconTint: Color,
+    title: String,
+    subtitle: String? = null,
+    titleBadge: String? = null,
+    titleBadgeBg: Color = Teal100,
+    titleBadgeFg: Color = Teal800,
+    trailing: (@Composable () -> Unit)? = null
+) {
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Brush.horizontalGradient(listOf(Slate50, Color.White)))
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(iconBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, null, tint = iconTint, modifier = Modifier.size(14.dp))
+                }
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(
+                            text = title,
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.5.sp,
+                            letterSpacing = 0.3.sp,
+                            color = Slate900
+                        )
+                        if (titleBadge != null) {
+                            GtMicroBadge(titleBadge, titleBadgeBg, titleBadgeFg)
+                        }
+                    }
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            fontFamily = InterFontFamily,
+                            fontSize = 10.sp,
+                            color = Slate500
+                        )
+                    }
+                }
+            }
+            if (trailing != null) {
+                Spacer(Modifier.width(6.dp))
+                trailing()
+            }
+        }
+        HorizontalDivider(color = Slate100)
+    }
+}
+
+@Composable
+private fun GtMicroBadge(
+    text: String,
+    bg: Color,
+    fg: Color,
+    border: Color? = null
+) {
+    Surface(
+        shape = RoundedCornerShape(4.dp),
+        color = bg,
+        border = border?.let { BorderStroke(0.8.dp, it) }
+    ) {
+        Text(
+            text = text,
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 8.sp,
+            color = fg,
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
+        )
+    }
+}
+
+@Composable
+private fun GtCompactSwitch(
+    checked: Boolean,
+    enabled: Boolean = true,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        enabled = enabled,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = Color.White,
+            checkedTrackColor = Brand700,
+            uncheckedThumbColor = Color.White,
+            uncheckedTrackColor = Slate300,
+            uncheckedBorderColor = Color.Transparent,
+            disabledCheckedTrackColor = Slate200,
+            disabledUncheckedTrackColor = Slate200,
+            disabledUncheckedThumbColor = Slate400
+        ),
+        modifier = Modifier
+            .scale(0.76f)
+            .height(24.dp)
+    )
+}
+
+@Composable
+private fun GtToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    badgeText: String? = null,
+    badgeBg: Color = Blue50,
+    badgeFg: Color = Blue700,
+    badgeBorder: Color? = null,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Slate900)
+                if (badgeText != null) {
+                    GtMicroBadge(badgeText, badgeBg, badgeFg, badgeBorder)
+                }
+            }
+            Spacer(Modifier.height(2.dp))
+            Text(subtitle, fontSize = 10.sp, color = Slate500, lineHeight = 13.sp)
+        }
+        GtCompactSwitch(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange)
+    }
+}
+
+@Composable
+private fun GtActionTile(
+    icon: ImageVector,
+    iconTint: Color,
+    title: String,
+    subtitle: String,
+    subtitleColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, Slate200),
+        modifier = modifier.clickable(onClick = onClick)
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(icon, null, tint = iconTint, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.height(3.dp))
+            Text(title, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = Slate800, textAlign = TextAlign.Center, maxLines = 1)
+            Text(subtitle, fontSize = 8.sp, fontWeight = FontWeight.Medium, color = subtitleColor, textAlign = TextAlign.Center, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun GtWorkflowRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = Slate50,
+        border = BorderStroke(1.dp, Slate200),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(
+                    checked = checked,
+                    onCheckedChange = onCheckedChange,
+                    colors = CheckboxDefaults.colors(checkedColor = Brand700),
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Slate800)
+            }
+            if (checked) {
+                Text("Visible in Menu", fontSize = 9.sp, fontWeight = FontWeight.Medium, color = Slate500)
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Icon(Icons.Rounded.VisibilityOff, null, tint = Rose500, modifier = Modifier.size(11.dp))
+                    Text("Hidden", fontSize = 9.sp, fontWeight = FontWeight.Medium, color = Rose500)
+                }
+            }
+        }
+    }
+}

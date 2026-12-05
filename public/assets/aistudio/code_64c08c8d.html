@@ -1,0 +1,817 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
+<title>BUILDxGST - General &amp; Taxes Settings</title>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Material Symbols & Roboto for Android feel -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0f5fa',
+              100: '#e1ecf5',
+              200: '#c3d9eb',
+              500: '#1e5a8a',
+              700: '#153b63',
+              800: '#0f2b48',
+              900: '#0a1d31',
+            },
+            gst: {
+              green: '#10b981',
+              emerald: '#059669',
+              amber: '#f59e0b',
+              blue: '#2563eb',
+              slate: '#64748b'
+            }
+          },
+          fontFamily: {
+            sans: ['Roboto', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    /* Android System & Viewport constraints */
+    :root {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      user-select: none;
+      font-family: 'Roboto', sans-serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+    }
+    /* Hide scrollbar for tabs */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Material/Android ripple touch effect */
+    .android-touch {
+      position: relative;
+      overflow: hidden;
+    }
+    .android-touch:active {
+      background-color: rgba(21, 59, 99, 0.08);
+    }
+    /* Material switch styling */
+    .material-switch:checked ~ .switch-dot {
+      transform: translateX(18px);
+      background-color: #ffffff;
+    }
+    .material-switch:checked ~ .switch-bg {
+      background-color: #153b63;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 antialiased flex justify-center selection:bg-brand-500 selection:text-white">
+<!-- Mobile Frame Container strictly sized for native portrait mobile (~393px width) -->
+<div class="w-full max-w-[393px] min-h-screen bg-slate-50 flex flex-col shadow-2xl relative border-x border-slate-200/80">
+<!-- Android Status Bar Simulation -->
+
+<!-- Android Mobile Top App Bar -->
+<header class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
+<div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2">
+<button aria-label="Go Back" class="p-1.5 -ml-1 text-slate-700 hover:text-brand-700 active:bg-slate-100 rounded-full transition-colors android-touch" onclick="window.history.back()">
+<svg class="w-5 h-5" fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="20" xmlns="http://www.w3.org/2000/svg"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>
+</button>
+<div>
+<div class="flex items-center gap-1.5">
+<h1 class="text-sm font-bold text-slate-900 tracking-tight leading-none">General &amp; Taxes</h1>
+
+</div>
+<p class="text-[10px] text-slate-500 font-normal leading-tight mt-0.5">Firm configuration, GST rules &amp; app preferences</p>
+</div>
+</div>
+<!-- Firm pill -->
+<div class="flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-1 rounded-full shadow-2xs shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+<span class="text-[9px] font-bold text-slate-800 leading-tight truncate max-w-[80px]">BLUEBIRD ENT.</span>
+<svg class="w-3 h-3 text-slate-400" fill="none" height="12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24" width="12" xmlns="http://www.w3.org/2000/svg"><path d="m6 9 6 6 6-6"></path></svg>
+</div>
+</div>
+<!-- Quick section chips -->
+
+</header>
+<!-- Main Scrollable Native Mobile Body -->
+<main class="flex-1 px-3 pt-3 pb-24 space-y-2.5 overflow-y-auto">
+<!-- ==================== 1. MULTI FIRM MANAGEMENT ==================== -->
+<section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden" id="section-firm">
+<div class="p-2.5 bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-md bg-brand-50 text-brand-700 flex items-center justify-center font-bold">
+<svg fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"></path><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"></path><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"></path><path d="M10 6h4"></path><path d="M10 10h4"></path><path d="M10 14h4"></path><path d="M10 18h4"></path></svg>
+</div>
+<div>
+<h2 class="text-xs font-bold text-slate-900 tracking-wide uppercase">Multi-Firm Management</h2>
+<p class="text-[10px] text-slate-500">Operate multiple business profiles &amp; GSTINs</p>
+</div>
+</div>
+<!-- Toggle -->
+<div class="flex items-center gap-1.5">
+<span class="text-[10px] font-medium text-slate-600">Enabled</span>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only material-switch" onchange="toggleMultiFirmState(this)" type="checkbox">
+<div class="w-9 h-5 bg-slate-300 rounded-full transition-colors switch-bg"></div>
+<div class="dot absolute left-[2px] top-[2px] bg-white w-4 h-4 rounded-full transition-transform switch-dot shadow-xs"></div>
+</label>
+</div>
+</div>
+<div class="p-2.5 space-y-2">
+<div class="space-y-2" id="firm-card-container">
+<!-- Active Firm Card -->
+<div class="border-2 border-brand-700/80 bg-brand-50/20 rounded-lg p-2.5 relative transition-all shadow-2xs">
+<div class="flex items-start justify-between">
+<div class="flex items-start gap-2">
+<input checked="" class="mt-0.5 text-brand-700 focus:ring-brand-700 h-3.5 w-3.5 border-slate-300" name="selected_firm" type="radio">
+<div>
+<div class="flex items-center gap-1.5 flex-wrap">
+<h3 class="text-xs font-bold text-slate-900">BLUEBIRD ENTERPRISE</h3>
+<span class="px-1.5 py-0.2 rounded text-[8px] font-bold bg-brand-700 text-white tracking-wider">ACTIVE</span>
+<span class="px-1.5 py-0.2 rounded text-[8px] font-semibold bg-emerald-100 text-emerald-800">Regular GST</span>
+</div>
+<p class="text-[10px] text-slate-600 mt-0.5 font-mono">GSTIN: <span class="font-bold text-slate-800">27AABCB1234D1ZP</span></p>
+<p class="text-[9px] text-slate-500 mt-0.5">Maharashtra (27) • Books Closing: 31 Mar 2026</p>
+</div>
+</div>
+<button class="px-1.5 py-0.5 text-[10px] font-medium text-brand-700 bg-white border border-brand-200 rounded shadow-2xs flex items-center gap-1 active:bg-brand-50">
+<svg fill="none" height="10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="10" xmlns="http://www.w3.org/2000/svg"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>Profile
+                </button>
+</div>
+<div class="mt-2 pt-1.5 border-t border-slate-200/70 flex items-center justify-between text-[10px]">
+<span class="text-[9px] text-emerald-700 font-medium flex items-center gap-1">
+<svg class="text-emerald-600" fill="none" height="11" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24" width="11" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg> Cloud Synced (Just now)
+                </span>
+<div class="flex items-center gap-2">
+<button class="text-brand-700 font-semibold flex items-center gap-0.5 hover:underline">
+<svg fill="none" height="10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="10" xmlns="http://www.w3.org/2000/svg"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg> Sync
+                  </button>
+<span class="text-slate-300">|</span>
+<button class="text-slate-600 font-medium flex items-center gap-0.5 hover:underline">
+<svg fill="none" height="10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="10" xmlns="http://www.w3.org/2000/svg"><path d="M12 20h9"></path><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"></path></svg> Edit
+                  </button>
+</div>
+</div>
+</div>
+<!-- Secondary Firm Card -->
+<div class="border border-slate-200 hover:border-slate-300 bg-white rounded-lg p-2.5 relative transition-all">
+<div class="flex items-start justify-between">
+<div class="flex items-start gap-2">
+<input class="mt-0.5 text-brand-700 focus:ring-brand-700 h-3.5 w-3.5 border-slate-300" name="selected_firm" type="radio">
+<div>
+<div class="flex items-center gap-1.5 flex-wrap">
+<h3 class="text-xs font-bold text-slate-800">SHREE KRISHNA TRADERS</h3>
+<span class="px-1.5 py-0.2 rounded text-[8px] font-medium bg-slate-100 text-slate-600">SECONDARY</span>
+</div>
+<p class="text-[10px] text-slate-600 mt-0.5 font-mono">GSTIN: <span class="font-medium text-slate-800">24AAFFS9876Q1Z2</span></p>
+<p class="text-[9px] text-slate-500 mt-0.5">Gujarat (24) • Composition Scheme</p>
+</div>
+</div>
+<button class="px-2 py-0.5 text-[10px] font-bold text-slate-700 bg-slate-100 hover:bg-brand-50 hover:text-brand-700 border border-slate-200 rounded transition-colors">Switch</button>
+</div>
+<div class="mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between text-[10px]">
+<span class="text-[9px] text-slate-400">Offline Ledger Ready</span>
+<div class="flex items-center gap-2">
+<button class="text-slate-600 font-medium flex items-center gap-0.5 hover:underline">
+<svg fill="none" height="10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="10" xmlns="http://www.w3.org/2000/svg"><path d="M12 20h9"></path><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"></path></svg> Edit
+                  </button>
+<span class="text-slate-300">|</span>
+<button class="text-rose-600 font-medium flex items-center gap-0.5 hover:underline">
+<svg fill="none" height="10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="10" xmlns="http://www.w3.org/2000/svg"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg> Delete
+                  </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Add Buttons -->
+<div class="grid grid-cols-2 gap-2 pt-0.5">
+<button class="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg border border-dashed border-brand-500 text-brand-700 bg-brand-50/50 hover:bg-brand-50 font-semibold text-xs active:scale-[0.98] transition-all">
+<svg fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path><path d="M12 8v8"></path></svg>Add New Firm
+            </button>
+<button class="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg border border-slate-200 text-slate-700 bg-slate-50 hover:bg-slate-100 font-medium text-xs active:scale-[0.98] transition-all">
+<svg class="text-slate-500" fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></svg>Add Another Firm
+            </button>
+</div>
+</div>
+</section>
+<!-- ==================== 2. BACKUP & HISTORY ==================== -->
+<section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden" id="section-backup">
+<div class="p-2.5 bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-md bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
+<svg fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M12 2v8"></path><path d="m16 6-4 4-4-4"></path><rect height="8" rx="2" width="20" x="2" y="14"></rect><path d="M6 18h.01"></path><path d="M10 18h.01"></path></svg>
+</div>
+<div>
+<h2 class="text-xs font-bold text-slate-900 tracking-wide uppercase">Backup &amp; History</h2>
+<p class="text-[10px] text-slate-500">Automated PC snapshots &amp; security logs</p>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only material-switch" type="checkbox">
+<div class="w-9 h-5 bg-slate-300 rounded-full transition-colors switch-bg"></div>
+<div class="dot absolute left-[2px] top-[2px] bg-white w-4 h-4 rounded-full transition-transform switch-dot shadow-xs"></div>
+</label>
+</div>
+<div class="p-2.5 space-y-2.5">
+<div class="bg-slate-50 border border-slate-200 rounded-lg p-2 space-y-1.5">
+<div class="flex items-center justify-between">
+<span class="text-[10px] text-slate-500">Last PC Backup:</span>
+<span class="text-[10px] font-bold text-slate-800 flex items-center gap-1 font-mono">
+<svg class="text-slate-400" fill="none" height="11" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="11" xmlns="http://www.w3.org/2000/svg"><path d="M12 6v6l4 2"></path><circle cx="12" cy="12" r="10"></circle></svg> 14 Oct 2026, 06:45 PM
+              </span>
+</div>
+<div>
+<span class="text-[9px] text-slate-500 uppercase tracking-wider font-semibold">PC Backup Location</span>
+<div class="mt-0.5 flex items-center justify-between gap-1.5 bg-white border border-slate-200 rounded p-1 px-1.5">
+<div class="flex items-center gap-1.5 overflow-hidden">
+<svg class="text-amber-500 shrink-0" fill="none" height="13" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="13" xmlns="http://www.w3.org/2000/svg"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg>
+<span class="text-[9.5px] font-mono text-slate-700 truncate">C:\BUILDxGST\Backups\Automated\</span>
+</div>
+<button class="shrink-0 text-[9px] font-bold text-brand-700 hover:text-brand-800 bg-brand-50 px-1.5 py-0.5 rounded border border-brand-200">Choose</button>
+</div>
+</div>
+</div>
+<div class="grid grid-cols-3 gap-1.5">
+<button class="flex flex-col items-center justify-center p-2 rounded-lg border border-slate-200 hover:border-brand-500 bg-white text-center shadow-2xs active:bg-slate-50">
+<svg class="text-brand-700 mb-0.5" fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="15" xmlns="http://www.w3.org/2000/svg"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1"></path><path d="M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1"></path></svg>
+<span class="text-[9px] font-bold text-slate-800">Backup JSON</span>
+<span class="text-[8px] text-slate-400">Single Export</span>
+</button>
+<button class="flex flex-col items-center justify-center p-2 rounded-lg border border-slate-200 hover:border-brand-500 bg-white text-center shadow-2xs active:bg-slate-50">
+<svg class="text-gst-blue mb-0.5" fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="15" xmlns="http://www.w3.org/2000/svg"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path></svg>
+<span class="text-[9px] font-bold text-slate-800">Connect Drive</span>
+<span class="text-[8px] text-emerald-600 font-medium">Google Drive</span>
+</button>
+<button class="flex flex-col items-center justify-center p-2 rounded-lg border border-slate-200 hover:border-brand-500 bg-white text-center shadow-2xs active:bg-slate-50">
+<svg class="text-amber-600 mb-0.5" fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="15" xmlns="http://www.w3.org/2000/svg"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+<span class="text-[9px] font-bold text-slate-800">Restore</span>
+<span class="text-[8px] text-slate-400">From File</span>
+</button>
+</div>
+<div class="pt-1.5 border-t border-slate-100 flex items-center justify-between">
+<label class="flex items-center gap-1.5 cursor-pointer">
+<input checked="" class="rounded text-brand-700 focus:ring-brand-700 h-3.5 w-3.5 border-slate-300" type="checkbox">
+<span class="text-[10px] font-semibold text-slate-800">Audit Trail Active</span>
+</label>
+<div class="flex items-center gap-2">
+<button class="text-[10px] font-semibold text-brand-700 hover:underline flex items-center gap-0.5">
+                View Register <svg fill="none" height="10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="10" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+</button>
+<span class="text-slate-300">|</span>
+<button class="text-[10px] font-medium text-rose-600 hover:underline">Reset Settings</button>
+</div>
+</div>
+</div>
+</section>
+<!-- ==================== 3. APPLICATION SETTINGS ==================== -->
+<section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden" id="section-app">
+<div class="p-2.5 bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 flex items-center gap-2">
+<div class="w-6 h-6 rounded-md bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold">
+<svg fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg"><line x1="21" x2="14" y1="4" y2="4"></line><line x1="10" x2="3" y1="4" y2="4"></line><line x1="21" x2="12" y1="12" y2="12"></line><line x1="8" x2="3" y1="12" y2="12"></line><line x1="21" x2="16" y1="20" y2="20"></line><line x1="12" x2="3" y1="20" y2="20"></line><line x1="14" x2="14" y1="2" y2="6"></line><line x1="8" x2="8" y1="10" y2="14"></line><line x1="16" x2="16" y1="18" y2="22"></line></svg>
+</div>
+<div>
+<h2 class="text-xs font-bold text-slate-900 tracking-wide uppercase">Application Settings</h2>
+<p class="text-[10px] text-slate-500">Transaction controls &amp; user restrictions</p>
+</div>
+</div>
+<div class="divide-y divide-slate-100">
+<!-- Decimal Places -->
+<div class="p-2.5 flex items-center justify-between gap-2">
+<div class="flex-1 pr-1">
+<h3 class="text-xs font-bold text-slate-900">Amount Decimal Places</h3>
+<p class="text-[10px] text-slate-500 leading-tight mt-0.5">Specify decimal precision for rates and line totals</p>
+</div>
+<div class="flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+<button class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-white text-brand-700 shadow-2xs">2</button>
+<button class="px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:text-slate-900">3</button>
+<button class="px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:text-slate-900">4</button>
+</div>
+</div>
+<!-- Party GSTIN Mandatory -->
+<div class="p-2.5 flex items-center justify-between gap-2">
+<div class="flex-1 pr-1">
+<div class="flex items-center gap-1.5">
+<h3 class="text-xs font-bold text-slate-900">Party GSTIN Field</h3>
+<span class="px-1.5 py-0.1 rounded text-[8px] font-bold bg-blue-50 text-blue-700 border border-blue-200">Mandatory</span>
+</div>
+<p class="text-[10px] text-slate-500 leading-tight mt-0.5">Show &amp; enforce GSTIN input on customer/vendor master</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer shrink-0">
+<input checked="" class="sr-only material-switch" type="checkbox">
+<div class="w-9 h-5 bg-slate-300 rounded-full transition-colors switch-bg"></div>
+<div class="dot absolute left-[2px] top-[2px] bg-white w-4 h-4 rounded-full transition-transform switch-dot shadow-xs"></div>
+</label>
+</div>
+<!-- Stop Sale on Negative Stock -->
+<div class="p-2.5 flex items-center justify-between gap-2">
+<div class="flex-1 pr-1">
+<div class="flex items-center gap-1.5">
+<h3 class="text-xs font-bold text-slate-900">Stop Sale on Negative Stock</h3>
+<span class="px-1.5 py-0.1 rounded text-[8px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Strict</span>
+</div>
+<p class="text-[10px] text-slate-500 leading-tight mt-0.5">Prevent billing if physical item inventory is zero or negative</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer shrink-0">
+<input checked="" class="sr-only material-switch" type="checkbox">
+<div class="w-9 h-5 bg-slate-300 rounded-full transition-colors switch-bg"></div>
+<div class="dot absolute left-[2px] top-[2px] bg-white w-4 h-4 rounded-full transition-transform switch-dot shadow-xs"></div>
+</label>
+</div>
+<!-- Block New Items -->
+<div class="p-2.5 flex items-center justify-between gap-2">
+<div class="flex-1 pr-1">
+<h3 class="text-xs font-bold text-slate-900">Block New Items from Txn Form</h3>
+<p class="text-[10px] text-slate-500 leading-tight mt-0.5">Disallow staff from on-the-fly item creation during billing</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer shrink-0">
+<input class="sr-only material-switch" type="checkbox">
+<div class="w-9 h-5 bg-slate-300 rounded-full transition-colors switch-bg"></div>
+<div class="dot absolute left-[2px] top-[2px] bg-white w-4 h-4 rounded-full transition-transform switch-dot shadow-xs"></div>
+</label>
+</div>
+<!-- Block New Parties -->
+<div class="p-2.5 flex items-center justify-between gap-2">
+<div class="flex-1 pr-1">
+<h3 class="text-xs font-bold text-slate-900">Block New Parties from Txn Form</h3>
+<p class="text-[10px] text-slate-500 leading-tight mt-0.5">Restrict party addition strictly to Masters Directory</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer shrink-0">
+<input class="sr-only material-switch" type="checkbox">
+<div class="w-9 h-5 bg-slate-300 rounded-full transition-colors switch-bg"></div>
+<div class="dot absolute left-[2px] top-[2px] bg-white w-4 h-4 rounded-full transition-transform switch-dot shadow-xs"></div>
+</label>
+</div>
+<!-- Users & Staff Row -->
+<div class="p-2.5 bg-slate-50/60 space-y-2">
+<div class="flex items-center justify-between">
+<div>
+<h3 class="text-xs font-bold text-slate-900">Users &amp; Staff Management</h3>
+<p class="text-[10px] text-slate-500">Configure roles, permissions &amp; branch operators</p>
+</div>
+<button class="px-2 py-0.5 text-[10px] font-bold text-brand-700 bg-white border border-slate-200 rounded shadow-2xs flex items-center gap-1 active:bg-slate-100">
+                USERS Page <svg fill="none" height="12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="12" xmlns="http://www.w3.org/2000/svg"><path d="m9 18 6-6-6-6"></path></svg>
+</button>
+</div>
+<div class="pt-2 border-t border-slate-200/70 flex items-center justify-between gap-2">
+<div class="flex-1 pr-1">
+<h4 class="text-xs font-bold text-slate-900">Enable "Filter by User" Option</h4>
+<p class="text-[10px] text-slate-500 leading-tight mt-0.5">Filter transaction lists and reports by specific staff/user</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer shrink-0">
+<input checked="" class="sr-only material-switch" type="checkbox">
+<div class="w-9 h-5 bg-slate-300 rounded-full transition-colors switch-bg"></div>
+<div class="dot absolute left-[2px] top-[2px] bg-white w-4 h-4 rounded-full transition-transform switch-dot shadow-xs"></div>
+</label>
+</div>
+</div>
+</div>
+</section>
+<!-- ==================== 4. MORE TRANSACTIONS WORKFLOWS ==================== -->
+<section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden" id="section-workflows">
+<div class="p-2.5 bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-md bg-teal-50 text-teal-700 flex items-center justify-center font-bold">
+<svg fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M13 6h3a2 2 0 0 1 2 2v7"></path><line x1="6" x2="6" y1="9" y2="21"></line></svg>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<h2 class="text-xs font-bold text-slate-900 tracking-wide uppercase">More Transactions</h2>
+<span class="px-1.5 py-0.1 rounded text-[8px] font-bold bg-teal-100 text-teal-800">Sidebar Linked</span>
+</div>
+<p class="text-[10px] text-slate-500">Enable specialized sale &amp; purchase order pipelines</p>
+</div>
+</div>
+</div>
+<div class="p-2.5 bg-amber-50/70 border-b border-amber-200/60 flex items-start gap-1.5">
+<svg class="text-amber-700 shrink-0 mt-0.5" fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+<div class="text-[10px] text-amber-900 leading-snug">
+<span class="font-bold">Core Transactions Rule:</span> Sale Invoices, Purchases, Credit Notes, and Debit Notes are permanent system workflows and cannot be disabled.
+          </div>
+</div>
+<div class="p-2.5 space-y-2.5">
+<div>
+<span class="text-[9px] font-bold uppercase tracking-wider text-slate-500">Sale — More Transactions</span>
+<div class="mt-1.5 space-y-1.5">
+<div class="flex items-center justify-between p-1.5 px-2 rounded-lg bg-slate-50 border border-slate-200">
+<div class="flex items-center gap-2">
+<input checked="" class="rounded text-brand-700 focus:ring-brand-700 h-3.5 w-3.5 border-slate-300" type="checkbox">
+<span class="text-xs font-bold text-slate-800">Estimates / Quotation</span>
+</div>
+<span class="text-[9px] text-slate-500 font-medium">Visible in Menu</span>
+</div>
+<div class="flex items-center justify-between p-1.5 px-2 rounded-lg bg-slate-50 border border-slate-200">
+<div class="flex items-center gap-2">
+<input checked="" class="rounded text-brand-700 focus:ring-brand-700 h-3.5 w-3.5 border-slate-300" type="checkbox">
+<span class="text-xs font-bold text-slate-800">Proforma Invoice</span>
+</div>
+<span class="text-[9px] text-slate-500 font-medium">Visible in Menu</span>
+</div>
+<!-- Delivery Challan with sub-options -->
+<div class="p-2 rounded-lg bg-white border border-slate-200 shadow-2xs space-y-1.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<input checked="" class="rounded text-brand-700 focus:ring-brand-700 h-3.5 w-3.5 border-slate-300" type="checkbox">
+<span class="text-xs font-bold text-slate-800">Delivery Challan</span>
+</div>
+<span class="px-1.5 py-0.2 rounded text-[9px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Show</span>
+</div>
+<div class="border-t border-slate-100 pt-1.5 pl-5 space-y-1.5">
+<label class="flex items-center gap-1.5 cursor-pointer">
+<input checked="" class="rounded text-brand-700 focus:ring-brand-700 h-3.5 w-3.5 border-slate-300" type="checkbox">
+<span class="text-[10px] text-slate-600 font-medium">Goods return on Delivery Challan</span>
+</label>
+<label class="flex items-center gap-1.5 cursor-pointer">
+<input class="rounded text-brand-700 focus:ring-brand-700 h-3.5 w-3.5 border-slate-300" type="checkbox">
+<span class="text-[10px] text-slate-600 font-medium">Print amount in Delivery Challan</span>
+</label>
+</div>
+</div>
+<div class="flex items-center justify-between p-1.5 px-2 rounded-lg bg-slate-50 border border-slate-200">
+<div class="flex items-center gap-2">
+<input class="rounded text-brand-700 focus:ring-brand-700 h-3.5 w-3.5 border-slate-300" type="checkbox">
+<span class="text-xs font-bold text-slate-800">Sale Order</span>
+</div>
+<span class="text-[9px] text-rose-500 font-medium flex items-center gap-0.5">
+<svg fill="none" height="11" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="11" xmlns="http://www.w3.org/2000/svg"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"></path><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"></path><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"></path><path d="m2 2 20 20"></path></svg> Hidden
+                </span>
+</div>
+</div>
+</div>
+<div>
+<span class="text-[9px] font-bold uppercase tracking-wider text-slate-500">Purchase — More Transactions</span>
+<div class="mt-1.5 space-y-1.5">
+<div class="flex items-center justify-between p-1.5 px-2 rounded-lg bg-slate-50 border border-slate-200">
+<div class="flex items-center gap-2">
+<input checked="" class="rounded text-brand-700 focus:ring-brand-700 h-3.5 w-3.5 border-slate-300" type="checkbox">
+<span class="text-xs font-bold text-slate-800">Purchase Order</span>
+</div>
+<span class="text-[9px] text-slate-500 font-medium">Visible in Menu</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- ==================== 5. STOCK TRANSFER BETWEEN GODOWNS ==================== -->
+<section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+<div class="p-2.5 bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded-md bg-amber-50 text-amber-700 flex items-center justify-center font-bold">
+<svg fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11"></path><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z"></path><path d="M6 13h12"></path><path d="M6 17h12"></path></svg>
+</div>
+<div>
+<div class="flex items-center gap-1 flex-wrap">
+<h2 class="text-xs font-bold text-slate-900 tracking-wide uppercase">Stock Transfer Between Godowns</h2>
+<span class="px-1.5 py-0.1 rounded text-[8px] font-bold bg-amber-100 text-amber-900 border border-amber-300">Enterprise • COMING SOON</span>
+</div>
+<p class="text-[10px] text-slate-500">Multi-warehouse branch inventory transfers</p>
+</div>
+</div>
+<label class="relative inline-flex items-center opacity-50 cursor-not-allowed shrink-0">
+<input class="sr-only" disabled="" type="checkbox">
+<div class="w-9 h-5 bg-slate-200 rounded-full"></div>
+<div class="dot absolute left-[2px] top-[2px] bg-slate-400 w-4 h-4 rounded-full"></div>
+</label>
+</div>
+<div class="p-2.5 space-y-2 bg-slate-50/40">
+<div class="flex items-start gap-1.5 text-[10px] text-slate-600 leading-relaxed">
+<svg class="text-slate-400 shrink-0 mt-0.5" fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+<p><span class="font-bold text-slate-800">Warehouse Architecture:</span> Transfer stock between different godowns, sites, and retail branches without generating standard GST sales/purchase invoices. Includes dispatch note, in-transit batch validation, and receiving confirmation.</p>
+</div>
+<div class="pt-1.5 border-t border-slate-200/60 flex items-center justify-between text-[10px]">
+<span class="text-slate-500 font-medium">Godown management &amp; Stock transfer</span>
+<span class="text-slate-400 font-mono text-[9px]">v4.2 Roadmap</span>
+</div>
+</div>
+</section>
+<!-- ==================== SECTION 2: TAXES & GST SETTINGS ==================== -->
+<div class="pt-1" id="section-taxes">
+<div class="bg-brand-700 text-white p-2.5 rounded-xl shadow-xs flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center font-bold text-white border border-white/20">
+<svg fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="15" xmlns="http://www.w3.org/2000/svg"><line x1="19" x2="5" y1="5" y2="19"></line><circle cx="6.5" cy="6.5" r="2.5"></circle><circle cx="17.5" cy="17.5" r="2.5"></circle></svg>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<span class="text-[9px] font-bold uppercase tracking-wider text-brand-200 bg-white/10 px-1 py-0.1 rounded">SECTION 2</span>
+<h2 class="text-xs font-bold tracking-tight">TAXES &amp; GST SETTINGS</h2>
+</div>
+<p class="text-[9px] text-brand-100 font-light mt-0.5">HSN codes, Place of Supply, Reverse Charge &amp; Master Tariffs</p>
+</div>
+</div>
+<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-400 text-slate-900 shrink-0">CBIC Compliant</span>
+</div>
+</div>
+<!-- 8A. Target GST Billing Firm -->
+<section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+<div class="p-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+<div>
+<h3 class="text-xs font-bold text-slate-900 uppercase tracking-wide">Target GST Billing Firm</h3>
+<p class="text-[10px] text-slate-500">Select firm entity to apply the GST &amp; tax rules below</p>
+</div>
+<span class="text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded-full">Active Firm</span>
+</div>
+<div class="p-2.5 space-y-1.5">
+<label class="text-[10px] font-bold text-slate-700">Billing Firm Entity</label>
+<div class="relative">
+<select class="w-full bg-white border border-slate-300 rounded-lg py-1.5 px-2.5 text-xs font-bold text-slate-900 pr-7 shadow-2xs focus:border-brand-700 focus:outline-none appearance-none">
+<option selected="">BLUEBIRD ENTERPRISE (27AABCB1234D1ZP) - Maharashtra</option>
+<option>SHREE KRISHNA TRADERS (24AAFFS9876Q1Z2) - Gujarat</option>
+</select>
+<div class="absolute right-2.5 top-2.5 pointer-events-none text-slate-500">
+<svg fill="none" height="13" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24" width="13" xmlns="http://www.w3.org/2000/svg"><path d="m6 9 6 6 6-6"></path></svg>
+</div>
+</div>
+<div class="flex items-center justify-between text-[9px] text-slate-500 pt-0.5">
+<span>State Jurisdiction: <b class="text-slate-800">Maharashtra (Code 27)</b></span>
+<span>Filing: <b class="text-slate-800">Monthly GSTR-1 &amp; 3B</b></span>
+</div>
+</div>
+</section>
+<!-- 8B. Invoice Tax Line Computation & HSN Codes -->
+<section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+<div class="p-2.5 bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<svg class="text-brand-700" fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="m3 15 2 2 4-4"></path></svg>
+<h3 class="text-xs font-bold text-slate-900 uppercase tracking-wide">Invoice Tax Line &amp; HSN Codes</h3>
+</div>
+<span class="px-1.5 py-0.2 rounded text-[8px] font-bold bg-brand-50 text-brand-700 border border-brand-200">3 Active Rules</span>
+</div>
+<div class="divide-y divide-slate-100">
+<div class="p-2.5 flex items-center justify-between gap-2">
+<div class="flex-1 pr-1">
+<div class="flex items-center gap-1.5">
+<h4 class="text-xs font-bold text-slate-900">Enable GST on Invoices &amp; Orders</h4>
+<span class="px-1.5 py-0.1 rounded text-[8px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Core</span>
+</div>
+<p class="text-[10px] text-slate-500 leading-tight mt-0.5">Calculate CGST, SGST, IGST tax columns automatically on sale/purchase</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer shrink-0">
+<input checked="" class="sr-only material-switch" type="checkbox">
+<div class="w-9 h-5 bg-slate-300 rounded-full transition-colors switch-bg"></div>
+<div class="dot absolute left-[2px] top-[2px] bg-white w-4 h-4 rounded-full transition-transform switch-dot shadow-xs"></div>
+</label>
+</div>
+<div class="p-2.5 flex items-center justify-between gap-2">
+<div class="flex-1 pr-1">
+<div class="flex items-center gap-1.5">
+<h4 class="text-xs font-bold text-slate-900">HSN/SAC 6 &amp; 8-digit Enforcement</h4>
+<span class="px-1.5 py-0.1 rounded text-[8px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Mandate</span>
+</div>
+<p class="text-[10px] text-slate-500 leading-tight mt-0.5">Mandate valid HSN codes for businesses with turnover &gt; ₹5 Crores</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer shrink-0">
+<input checked="" class="sr-only material-switch" type="checkbox">
+<div class="w-9 h-5 bg-slate-300 rounded-full transition-colors switch-bg"></div>
+<div class="dot absolute left-[2px] top-[2px] bg-white w-4 h-4 rounded-full transition-transform switch-dot shadow-xs"></div>
+</label>
+</div>
+<div class="p-2.5 flex items-center justify-between gap-2">
+<div class="flex-1 pr-1">
+<h4 class="text-xs font-bold text-slate-900">Inter/Intra State Determination</h4>
+<p class="text-[10px] text-slate-500 leading-tight mt-0.5">Auto split IGST vs (CGST + SGST) based on Party Place of Supply</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer shrink-0">
+<input checked="" class="sr-only material-switch" type="checkbox">
+<div class="w-9 h-5 bg-slate-300 rounded-full transition-colors switch-bg"></div>
+<div class="dot absolute left-[2px] top-[2px] bg-white w-4 h-4 rounded-full transition-transform switch-dot shadow-xs"></div>
+</label>
+</div>
+</div>
+</section>
+<!-- 8C. Special Tax Regimes & Surcharges -->
+<section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+<div class="p-2.5 bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<svg class="text-slate-700" fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg>
+<h3 class="text-xs font-bold text-slate-900 uppercase tracking-wide">Special Tax Regimes &amp; Surcharges</h3>
+</div>
+<span class="px-1.5 py-0.2 rounded text-[8px] font-bold bg-slate-100 text-slate-600">Optional</span>
+</div>
+<div class="divide-y divide-slate-100">
+<div class="p-2.5 flex items-center justify-between gap-2">
+<div class="flex-1 pr-1">
+<h4 class="text-xs font-bold text-slate-900">Reverse Charge Mechanism (RCM)</h4>
+<p class="text-[10px] text-slate-500 leading-tight mt-0.5">Enable RCM liability on purchases from unregistered vendors</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer shrink-0">
+<input class="sr-only material-switch" type="checkbox">
+<div class="w-9 h-5 bg-slate-300 rounded-full transition-colors switch-bg"></div>
+<div class="dot absolute left-[2px] top-[2px] bg-white w-4 h-4 rounded-full transition-transform switch-dot shadow-xs"></div>
+</label>
+</div>
+<div class="p-2.5 flex items-center justify-between gap-2">
+<div class="flex-1 pr-1">
+<h4 class="text-xs font-bold text-slate-900">Additional Cess / Compensation Cess</h4>
+<p class="text-[10px] text-slate-500 leading-tight mt-0.5">Automobile, tobacco, aerated drinks &amp; ad-valorem cess lines</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer shrink-0">
+<input class="sr-only material-switch" type="checkbox">
+<div class="w-9 h-5 bg-slate-300 rounded-full transition-colors switch-bg"></div>
+<div class="dot absolute left-[2px] top-[2px] bg-white w-4 h-4 rounded-full transition-transform switch-dot shadow-xs"></div>
+</label>
+</div>
+<div class="p-2.5 flex items-center justify-between gap-2">
+<div class="flex-1 pr-1">
+<h4 class="text-xs font-bold text-slate-900">Composition Scheme Mode</h4>
+<p class="text-[10px] text-slate-500 leading-tight mt-0.5">Disable tax collection from buyers; issue Bill of Supply</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer shrink-0">
+<input class="sr-only material-switch" type="checkbox">
+<div class="w-9 h-5 bg-slate-300 rounded-full transition-colors switch-bg"></div>
+<div class="dot absolute left-[2px] top-[2px] bg-white w-4 h-4 rounded-full transition-transform switch-dot shadow-xs"></div>
+</label>
+</div>
+</div>
+</section>
+<!-- 8D. Withholding Taxes (TDS & TCS) -->
+<section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+<div class="p-2.5 bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<svg class="text-brand-700" fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path><path d="M7 21h10"></path><path d="M12 3v18"></path><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"></path></svg>
+<h3 class="text-xs font-bold text-slate-900 uppercase tracking-wide">Withholding Taxes (TDS &amp; TCS)</h3>
+</div>
+<span class="px-1.5 py-0.2 rounded text-[8px] font-bold bg-amber-50 text-amber-900 border border-amber-200">Upcoming</span>
+</div>
+<div class="divide-y divide-slate-100">
+<div class="p-2.5 flex items-center justify-between gap-2 bg-slate-50/50">
+<div class="flex-1 pr-1">
+<div class="flex items-center gap-1.5 flex-wrap">
+<h4 class="text-xs font-bold text-slate-900">TCS under GST (Section 52)</h4>
+<span class="px-1.5 py-0.1 rounded text-[8px] font-semibold bg-slate-200 text-slate-700">Scheduled Next</span>
+</div>
+<p class="text-[10px] text-slate-500 leading-tight mt-0.5">Tax Collection at Source for E-commerce &amp; marketplace sales</p>
+</div>
+<label class="relative inline-flex items-center opacity-50 cursor-not-allowed shrink-0">
+<input class="sr-only" disabled="" type="checkbox">
+<div class="w-9 h-5 bg-slate-200 rounded-full"></div>
+<div class="dot absolute left-[2px] top-[2px] bg-slate-400 w-4 h-4 rounded-full"></div>
+</label>
+</div>
+<div class="p-2.5 flex items-center justify-between gap-2 bg-slate-50/50">
+<div class="flex-1 pr-1">
+<div class="flex items-center gap-1.5 flex-wrap">
+<h4 class="text-xs font-bold text-slate-900">TDS Deduction Rules (Section 51)</h4>
+<span class="px-1.5 py-0.1 rounded text-[8px] font-semibold bg-slate-200 text-slate-700">Scheduled Next</span>
+</div>
+<p class="text-[10px] text-slate-500 leading-tight mt-0.5">Deduction on contracts exceeding ₹2.5 Lakhs by PSUs/Govt</p>
+</div>
+<label class="relative inline-flex items-center opacity-50 cursor-not-allowed shrink-0">
+<input class="sr-only" disabled="" type="checkbox">
+<div class="w-9 h-5 bg-slate-200 rounded-full"></div>
+<div class="dot absolute left-[2px] top-[2px] bg-slate-400 w-4 h-4 rounded-full"></div>
+</label>
+</div>
+</div>
+<div class="p-2 px-2.5 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between text-[10px]">
+<span class="text-slate-500 font-medium">Planned statutory release: Q3 2026</span>
+<button class="text-brand-700 font-semibold flex items-center gap-0.5 hover:underline">
+            Roadmap <svg fill="none" height="10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="10" xmlns="http://www.w3.org/2000/svg"><path d="m9 18 6-6-6-6"></path></svg>
+</button>
+</div>
+</section>
+<!-- 8E. Master Tax Rate Tables & Schedules -->
+<section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+<div class="p-2.5 bg-gradient-to-r from-slate-50 to-white border-b border-slate-100 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<svg class="text-brand-700" fill="none" height="14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg"><path d="M12 3v18"></path><rect height="18" rx="2" width="18" x="3" y="3"></rect><path d="M3 9h18"></path><path d="M3 15h18"></path></svg>
+<div>
+<h3 class="text-xs font-bold text-slate-900 uppercase tracking-wide">Master Tax Rate Tables</h3>
+<p class="text-[9px] text-slate-500">Active tariff brackets for catalog items</p>
+</div>
+</div>
+<button class="px-2 py-0.5 text-[10px] font-bold text-brand-700 bg-brand-50 border border-brand-200 rounded active:bg-brand-100 transition-colors">Configure</button>
+</div>
+<div class="p-2.5 space-y-2">
+<div class="flex items-center justify-between text-[10px] pb-0.5">
+<span class="text-slate-600 font-medium">Active GST Tariff Brackets:</span>
+<span class="text-[8.5px] font-bold text-slate-500 font-mono">OFF / MANUAL: ALLOWED</span>
+</div>
+<!-- Master Tax Rate Grid (0%, 0.25%, 5%, 12%, 18%, 28%, 0.1%, 1%) -->
+<div class="grid grid-cols-4 gap-1.5">
+<div class="p-1.5 rounded-lg border border-slate-200 bg-white flex flex-col items-center justify-center text-center">
+<span class="text-xs font-bold text-slate-900">0%</span>
+<span class="text-[8px] font-semibold text-emerald-700 uppercase mt-0.5">Exempt</span>
+</div>
+<div class="p-1.5 rounded-lg border border-slate-200 bg-white flex flex-col items-center justify-center text-center">
+<span class="text-xs font-bold text-slate-900">0.25%</span>
+<span class="text-[8px] font-medium text-slate-500 uppercase mt-0.5">Precious</span>
+</div>
+<div class="p-1.5 rounded-lg border-2 border-brand-700 bg-brand-50/40 flex flex-col items-center justify-center text-center relative shadow-2xs">
+<span class="text-xs font-bold text-brand-700">5%</span>
+<span class="text-[8px] font-bold text-brand-800 uppercase mt-0.5">Active</span>
+</div>
+<div class="p-1.5 rounded-lg border-2 border-brand-700 bg-brand-50/40 flex flex-col items-center justify-center text-center relative shadow-2xs">
+<span class="text-xs font-bold text-brand-700">12%</span>
+<span class="text-[8px] font-bold text-brand-800 uppercase mt-0.5">Active</span>
+</div>
+<div class="p-1.5 rounded-lg border-2 border-brand-700 bg-brand-50/50 flex flex-col items-center justify-center text-center relative shadow-2xs">
+<div class="absolute -top-1.5 right-1 px-1 py-0.1 bg-brand-700 text-white rounded text-[7px] font-bold">DEFAULT</div>
+<span class="text-xs font-bold text-brand-700">18%</span>
+<span class="text-[8px] font-bold text-brand-800 uppercase mt-0.5">Active</span>
+</div>
+<div class="p-1.5 rounded-lg border-2 border-brand-700 bg-brand-50/40 flex flex-col items-center justify-center text-center relative shadow-2xs">
+<span class="text-xs font-bold text-brand-700">28%</span>
+<span class="text-[8px] font-bold text-brand-800 uppercase mt-0.5">Active</span>
+</div>
+<div class="p-1.5 rounded-lg border border-slate-200 bg-white flex flex-col items-center justify-center text-center">
+<span class="text-xs font-bold text-slate-900">0.1%</span>
+<span class="text-[8px] font-medium text-slate-500 uppercase mt-0.5">Export</span>
+</div>
+<div class="p-1.5 rounded-lg border border-slate-200 bg-white flex flex-col items-center justify-center text-center">
+<span class="text-xs font-bold text-slate-900">1%</span>
+<span class="text-[8px] font-medium text-slate-500 uppercase mt-0.5">Afford.</span>
+</div>
+</div>
+<div class="p-2 bg-slate-50 rounded-lg border border-slate-200/80 text-[10px] text-slate-600 flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<svg class="text-emerald-600" fill="none" height="13" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="13" xmlns="http://www.w3.org/2000/svg"><path d="M20 6 9 17l-5-5"></path></svg>
+<span>Multi-Firm Configured</span>
+</div>
+<button class="text-brand-700 font-semibold hover:underline">Edit Master Rates &gt;</button>
+</div>
+</div>
+</section>
+</main>
+<!-- Sticky Bottom Android Save Action Bar -->
+<footer class="sticky bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
+<div class="px-3.5 py-2 flex items-center justify-between gap-2">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+<div>
+<p class="text-xs font-bold text-slate-900 leading-tight">Unsaved changes</p>
+<p class="text-[9px] text-slate-500">Auto-sync with cloud ledger</p>
+</div>
+</div>
+<div class="flex items-center gap-1.5">
+<button class="px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 active:bg-slate-100 rounded-lg border border-slate-200 transition-colors android-touch" onclick="resetDefaultsToast()" type="button">
+            Cancel
+          </button>
+<button class="px-3.5 py-1.5 text-xs font-bold text-white bg-brand-700 hover:bg-brand-800 active:bg-brand-900 rounded-lg shadow-sm flex items-center gap-1 transition-all active:scale-[0.98] android-touch" id="btn-save-changes" onclick="triggerSaveNotification()" type="button">
+<svg fill="none" height="13" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="13" xmlns="http://www.w3.org/2000/svg"><path d="M20 6 9 17l-5-5"></path></svg>
+            Save Changes
+          </button>
+</div>
+</div>
+<!-- Android Navigation Bar Indicator (Home Pill) -->
+<div class="w-full pb-1 pt-0.5 flex justify-center bg-white">
+<div class="w-32 h-1 bg-slate-300 rounded-full"></div>
+</div>
+</footer>
+<!-- Save Toast Notification Overlay -->
+<div class="fixed top-8 left-1/2 -translate-x-1/2 z-50 max-w-[90%] bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2.5 text-xs font-medium transition-all transform -translate-y-20 opacity-0 pointer-events-none" id="save-toast">
+<svg class="text-emerald-400 shrink-0" fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="16" xmlns="http://www.w3.org/2000/svg"><path d="M21.801 10A10 10 0 1 1 17 3.335"></path><path d="m9 11 3 3L22 4"></path></svg>
+<span>Settings &amp; GST configurations updated successfully!</span>
+</div>
+</div>
+<script>
+    // Initialize Lucide Icons
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+
+    // Toast logic
+    function triggerSaveNotification() {
+      const toast = document.getElementById('save-toast');
+      toast.classList.remove('-translate-y-20', 'opacity-0', 'pointer-events-none');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      setTimeout(() => {
+        toast.classList.add('-translate-y-20', 'opacity-0', 'pointer-events-none');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 3000);
+    }
+
+    function resetDefaultsToast() {
+      alert("Changes discarded. Default firm settings restored.");
+    }
+
+    function toggleMultiFirmState(el) {
+      const container = document.getElementById('firm-card-container');
+      if (container) {
+        if (!el.checked) {
+          container.style.opacity = '0.5';
+        } else {
+          container.style.opacity = '1';
+        }
+      }
+    }
+  </script>
+
+
+
+
+</body></html>

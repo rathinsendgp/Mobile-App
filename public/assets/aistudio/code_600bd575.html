@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Stock Detail - BUILDxGST</title>
+<!-- Tailwind CSS v3 with forms and container queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Configuration -->
+<script data-purpose="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              teal: '#14b8a6',
+              mint: '#10b981',
+              dark: '#0f172a',
+              border: '#e2e8f0',
+              accentMint: '#e6f8f3',
+              badgeGreen: '#e6f7ef',
+              badgeRed: '#fef2f2',
+              badgeAmber: '#fffbeb',
+            }
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Segoe UI"', 'Roboto', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+<!-- Custom Mobile Resets & Micro Adjustments -->
+<style data-purpose="custom-styling">
+    body {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      background-color: #f8fafc;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      display: none;
+    }
+    .custom-scroll {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .tap-highlight-transparent {
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 flex justify-center text-slate-800 min-h-screen">
+<!-- Mobile Viewport Container (iOS 390px spec) -->
+<div class="w-full max-w-[390px] bg-white min-h-screen shadow-2xl flex flex-col border-x border-slate-200" data-purpose="mobile-viewport">
+<!-- BEGIN: HeaderSection -->
+<header class="pt-3 pb-3 px-4 bg-white border-b border-slate-100 sticky top-0 z-30 flex items-center gap-3">
+<!-- Back Arrow Navigation Button -->
+<button aria-label="Go Back" class="p-1 -ml-1 text-slate-700 hover:text-slate-900 rounded-lg active:bg-slate-100 transition-colors" type="button">
+<svg class="w-6 h-6 stroke-[2]" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<!-- Page Titles -->
+<div class="flex-1">
+<h1 class="text-[17px] font-bold text-slate-900 tracking-tight leading-tight">Stock Detail</h1>
+<p class="text-[10px] font-semibold tracking-wider text-slate-500 uppercase mt-0.5">
+          Inventory Report <span class="mx-1">•</span> 6 Movement Records
+        </p>
+</div>
+</header>
+<!-- END: HeaderSection -->
+<!-- Scrollable Body Content -->
+<main class="flex-1 px-3.5 py-3 space-y-3.5 custom-scroll pb-6">
+<!-- BEGIN: ActionButtons -->
+<!-- Top Export Actions Matching Pill Design -->
+<div class="grid grid-cols-4 gap-1.5" data-purpose="export-actions">
+<!-- PDF Button -->
+<button class="flex items-center justify-center gap-1 py-1.5 px-2 bg-white border border-slate-200 rounded-xl shadow-xs active:bg-slate-50 transition-colors" type="button">
+<span class="text-[9px] font-extrabold text-red-600 bg-red-50 border border-red-200 rounded px-1 py-0.5 leading-none">PDF</span>
+<span class="text-[11px] font-medium text-slate-700">PDF</span>
+</button>
+<!-- Excel Button -->
+<button class="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-white border border-slate-200 rounded-xl shadow-xs active:bg-slate-50 transition-colors" type="button">
+<span class="text-emerald-600 font-bold text-xs leading-none">＋</span>
+<span class="text-[11px] font-medium text-slate-700">Excel</span>
+</button>
+<!-- Share Button -->
+<button class="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-white border border-slate-200 rounded-xl shadow-xs active:bg-slate-50 transition-colors" type="button">
+<svg class="w-3.5 h-3.5 text-emerald-600 fill-current" viewbox="0 0 24 24">
+<path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0012.04 2z"></path>
+</svg>
+<span class="text-[11px] font-medium text-slate-700">Share</span>
+</button>
+<!-- Print Button -->
+<button class="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-white border border-slate-200 rounded-xl shadow-xs active:bg-slate-50 transition-colors" type="button">
+<svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M6.72 13.829c-.24-1.033.4-2.079 1.433-2.319l8.472-1.972a1.875 1.875 0 012.28 1.403l.36 1.547m-12.545 1.34l-1.343.312a2.25 2.25 0 00-1.688 2.593l1.107 4.76c.21 1.05 1.156 1.802 2.228 1.757l13.35-.558c1.071-.045 1.951-.884 2.058-1.95l.487-4.836a2.25 2.25 0 00-1.782-2.456l-1.36-.312m-14.45.441l1.503 6.46" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[11px] font-medium text-slate-700">Print</span>
+</button>
+</div>
+<!-- END: ActionButtons -->
+<!-- BEGIN: HeroMetricCard -->
+<!-- Net Movement Value Hero Highlight Card -->
+<div class="relative bg-emerald-50/40 border border-emerald-400/80 rounded-2xl p-3.5 shadow-sm overflow-hidden" data-purpose="hero-metric">
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-[10px] font-bold tracking-wider text-emerald-800 uppercase">
+            Net Movement Value (Inventory)
+          </span>
+<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-emerald-100/90 text-emerald-800">
+            Realized Balance
+          </span>
+</div>
+<div class="flex items-center justify-between">
+<div class="text-[26px] font-extrabold text-slate-900 tracking-tight leading-none">
+            ₹4,850.00
+          </div>
+<!-- Trend Icon Container -->
+<div class="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-700">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24">
+<path d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+</div>
+<p class="text-[10.5px] text-slate-500 mt-2 font-normal">
+          Aggregate valuation of stock movements &amp; inward receipts
+        </p>
+</div>
+<!-- END: HeroMetricCard -->
+<!-- BEGIN: Summary2x2Grid -->
+<!-- 2-Column Summary Cards -->
+<div class="grid grid-cols-2 gap-2.5" data-purpose="metrics-grid">
+<!-- Card 1: Total Movements -->
+<div class="bg-white border border-slate-200 rounded-xl p-2.5 shadow-xs flex flex-col justify-between">
+<div>
+<span class="text-[9.5px] font-bold tracking-wider text-slate-500 uppercase">Total Movements</span>
+<div class="text-[17px] font-bold text-slate-900 mt-1">6 Records</div>
+</div>
+<p class="text-[10px] text-slate-400 mt-1.5 truncate">Recorded stock entries</p>
+</div>
+<!-- Card 2: Total Inward Qty -->
+<div class="bg-white border border-amber-200/90 rounded-xl p-2.5 shadow-xs flex flex-col justify-between">
+<div class="flex items-start justify-between">
+<span class="text-[9.5px] font-bold tracking-wider text-amber-700 uppercase">Total Inward Qty</span>
+<span class="text-[9px] font-extrabold px-1 rounded bg-amber-100 text-amber-800">IN</span>
+</div>
+<div class="text-[17px] font-bold text-emerald-600 mt-1">18 PCS</div>
+<p class="text-[10px] text-slate-500 mt-1.5 truncate">Purchases &amp; receipts</p>
+</div>
+<!-- Card 3: Total Outward Qty -->
+<div class="bg-white border border-slate-200 rounded-xl p-2.5 shadow-xs flex flex-col justify-between">
+<span class="text-[9.5px] font-bold tracking-wider text-slate-500 uppercase">Total Outward Qty</span>
+<div class="text-[17px] font-bold text-rose-500 mt-1">14 PCS</div>
+<p class="text-[10px] text-slate-400 mt-1.5 truncate">Sales, issues &amp; deliveries</p>
+</div>
+<!-- Card 4: Net Balance Qty -->
+<div class="bg-white border border-emerald-300 rounded-xl p-2.5 shadow-xs flex flex-col justify-between">
+<div class="flex items-start justify-between">
+<span class="text-[9.5px] font-bold tracking-wider text-emerald-800 uppercase">Net Balance Qty</span>
+<span class="text-[9px] font-extrabold px-1 py-0.2 rounded bg-emerald-100 text-emerald-700">+4 PCS</span>
+</div>
+<div class="text-[17px] font-bold text-emerald-700 mt-1">+4 PCS</div>
+<p class="text-[10px] text-slate-500 mt-1.5 truncate">Net running closing stock</p>
+</div>
+</div>
+<!-- END: Summary2x2Grid -->
+<!-- BEGIN: FiltersAndSearch -->
+<div class="space-y-2 pt-1" data-purpose="filter-bar">
+<!-- Horizontal Scrollable Pills -->
+<div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 custom-scroll">
+<!-- Active Filter Pill -->
+<button class="whitespace-nowrap px-3.5 py-1 rounded-full text-xs font-medium border border-teal-500 bg-white text-teal-700 shadow-2xs" type="button">
+            All Categories
+          </button>
+<button class="whitespace-nowrap px-3.5 py-1 rounded-full text-xs font-normal border border-slate-200 bg-white text-slate-600 hover:border-slate-300" type="button">
+            All Items
+          </button>
+<button class="whitespace-nowrap flex items-center gap-1 px-3 py-1 rounded-full text-xs font-normal border border-slate-200 bg-white text-slate-600 hover:border-slate-300" type="button">
+<span>This Month</span>
+<svg class="w-3 h-3 text-slate-400 stroke-[2.5]" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+</div>
+<!-- Search Bar Input Box -->
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+<svg class="w-4 h-4 text-slate-400 stroke-[2]" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<input class="w-full text-xs rounded-full border border-slate-200 bg-white pl-9 pr-4 py-2 text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition-colors shadow-2xs" placeholder="Search Party, Item, or Voucher..." type="text"/>
+</div>
+</div>
+<!-- END: FiltersAndSearch -->
+<!-- BEGIN: StockMovementList -->
+<section class="space-y-2.5 pt-1" data-purpose="movement-records">
+<!-- Section Header Bar -->
+<div class="flex items-center justify-between px-0.5">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+<h2 class="text-xs font-bold uppercase tracking-wider text-slate-800">Stock Movements (6)</h2>
+</div>
+<span class="text-[10px] text-slate-500 font-medium">Chronological Order</span>
+</div>
+<!-- Movement Card 1: Purchase Bill -->
+<article class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2.5" data-purpose="stock-card">
+<!-- Top Row: Voucher & Badge -->
+<div class="flex items-center justify-between text-[10px]">
+<div class="flex items-center gap-1.5">
+<span class="px-1.5 py-0.5 bg-slate-900 text-white rounded font-bold font-mono tracking-tight">PB-0001</span>
+<span class="text-slate-500 font-medium">21 Nov 2026</span>
+</div>
+<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
+              Purchase Bill
+            </span>
+</div>
+<!-- Item Details -->
+<div>
+<div class="text-[10px] text-slate-500 uppercase font-semibold">HINDUSTAN UNILEVER (DOT &amp; KEY)</div>
+<h3 class="text-xs font-extrabold text-slate-900 uppercase leading-snug mt-0.5">
+              DOT &amp; KEY 10% VITAMIN C GLOW SERUM 10ML @200
+            </h3>
+</div>
+<!-- 4-Column Metrics Container -->
+<div class="grid grid-cols-4 bg-slate-50 rounded-lg p-2 text-center divide-x divide-slate-200/80 border border-slate-100">
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">INWARD</span>
+<span class="block text-[11px] font-bold text-emerald-600 mt-0.5">+10 PCS</span>
+</div>
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">OUTWARD</span>
+<span class="block text-[11px] font-medium text-slate-400 mt-0.5">—</span>
+</div>
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">BALANCE</span>
+<span class="block text-[11px] font-bold text-slate-800 mt-0.5">10 PCS</span>
+</div>
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">RATE</span>
+<span class="block text-[11px] font-bold text-slate-700 mt-0.5">₹142.86</span>
+</div>
+</div>
+<!-- Card Bottom Summary Line -->
+<div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+<div>
+<span class="text-slate-500 text-[11px]">Movement Value: </span>
+<span class="font-extrabold text-emerald-600">₹1,428.60</span>
+</div>
+<span class="px-2 py-0.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-full font-bold text-[9.5px]">
+              Inward Supply
+            </span>
+</div>
+</article>
+<!-- Movement Card 2: Tax Invoice (Sale) -->
+<article class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2.5" data-purpose="stock-card">
+<!-- Top Row: Voucher & Badge -->
+<div class="flex items-center justify-between text-[10px]">
+<div class="flex items-center gap-1.5">
+<span class="px-1.5 py-0.5 bg-slate-900 text-white rounded font-bold font-mono tracking-tight">INV-0001</span>
+<span class="text-slate-500 font-medium">21 Nov 2026</span>
+</div>
+<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-bold border border-rose-200">
+              Tax Invoice (Sale)
+            </span>
+</div>
+<!-- Item Details -->
+<div>
+<div class="text-[10px] text-slate-500 uppercase font-semibold">MAHI ENTERPRISES (DOT &amp; KEY)</div>
+<h3 class="text-xs font-extrabold text-slate-900 uppercase leading-snug mt-0.5">
+              DOT &amp; KEY 10% VITAMIN C GLOW SERUM 10ML @200
+            </h3>
+</div>
+<!-- 4-Column Metrics Container -->
+<div class="grid grid-cols-4 bg-slate-50 rounded-lg p-2 text-center divide-x divide-slate-200/80 border border-slate-100">
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">INWARD</span>
+<span class="block text-[11px] font-medium text-slate-400 mt-0.5">—</span>
+</div>
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">OUTWARD</span>
+<span class="block text-[11px] font-bold text-rose-600 mt-0.5">-1 PCS</span>
+</div>
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">BALANCE</span>
+<span class="block text-[11px] font-bold text-slate-800 mt-0.5">9 PCS</span>
+</div>
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">RATE</span>
+<span class="block text-[11px] font-bold text-slate-700 mt-0.5">₹190.48</span>
+</div>
+</div>
+<!-- Card Bottom Summary Line -->
+<div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+<div>
+<span class="text-slate-500 text-[11px]">Movement Value: </span>
+<span class="font-extrabold text-emerald-600">₹190.48</span>
+</div>
+<span class="px-2 py-0.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-full font-bold text-[9.5px]">
+              Outward Sale
+            </span>
+</div>
+</article>
+<!-- Movement Card 3: Purchase Bill -->
+<article class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2.5" data-purpose="stock-card">
+<!-- Top Row: Voucher & Badge -->
+<div class="flex items-center justify-between text-[10px]">
+<div class="flex items-center gap-1.5">
+<span class="px-1.5 py-0.5 bg-slate-900 text-white rounded font-bold font-mono tracking-tight">PB-0002</span>
+<span class="text-slate-500 font-medium">22 Nov 2026</span>
+</div>
+<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
+              Purchase Bill
+            </span>
+</div>
+<!-- Item Details -->
+<div>
+<div class="text-[10px] text-slate-500 uppercase font-semibold">HINDUSTAN UNILEVER (DOT &amp; KEY)</div>
+<h3 class="text-xs font-extrabold text-slate-900 uppercase leading-snug mt-0.5">
+              DOT &amp; KEY 10% VITAMIN C GLOW SERUM 30ML @200
+            </h3>
+</div>
+<!-- 4-Column Metrics Container -->
+<div class="grid grid-cols-4 bg-slate-50 rounded-lg p-2 text-center divide-x divide-slate-200/80 border border-slate-100">
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">INWARD</span>
+<span class="block text-[11px] font-bold text-emerald-600 mt-0.5">+5 PCS</span>
+</div>
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">OUTWARD</span>
+<span class="block text-[11px] font-medium text-slate-400 mt-0.5">—</span>
+</div>
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">BALANCE</span>
+<span class="block text-[11px] font-bold text-slate-800 mt-0.5">5 PCS</span>
+</div>
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">RATE</span>
+<span class="block text-[11px] font-bold text-slate-700 mt-0.5">₹150.00</span>
+</div>
+</div>
+<!-- Card Bottom Summary Line -->
+<div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+<div>
+<span class="text-slate-500 text-[11px]">Movement Value: </span>
+<span class="font-extrabold text-emerald-600">₹750.00</span>
+</div>
+<span class="px-2 py-0.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-full font-bold text-[9.5px]">
+              Inward Supply
+            </span>
+</div>
+</article>
+<!-- Movement Card 4: Tax Invoice (Sale) -->
+<article class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2.5" data-purpose="stock-card">
+<!-- Top Row: Voucher & Badge -->
+<div class="flex items-center justify-between text-[10px]">
+<div class="flex items-center gap-1.5">
+<span class="px-1.5 py-0.5 bg-slate-900 text-white rounded font-bold font-mono tracking-tight">INV-0002</span>
+<span class="text-slate-500 font-medium">23 Nov 2026</span>
+</div>
+<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-bold border border-rose-200">
+              Tax Invoice (Sale)
+            </span>
+</div>
+<!-- Item Details -->
+<div>
+<div class="text-[10px] text-slate-500 uppercase font-semibold">CITY TRADERS</div>
+<h3 class="text-xs font-extrabold text-slate-900 uppercase leading-snug mt-0.5">
+              DOT &amp; KEY 10% VITAMIN C GLOW SERUM 30ML @200
+            </h3>
+</div>
+<!-- 4-Column Metrics Container -->
+<div class="grid grid-cols-4 bg-slate-50 rounded-lg p-2 text-center divide-x divide-slate-200/80 border border-slate-100">
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">INWARD</span>
+<span class="block text-[11px] font-medium text-slate-400 mt-0.5">—</span>
+</div>
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">OUTWARD</span>
+<span class="block text-[11px] font-bold text-rose-600 mt-0.5">-1 PCS</span>
+</div>
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">BALANCE</span>
+<span class="block text-[11px] font-bold text-slate-800 mt-0.5">4 PCS</span>
+</div>
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">RATE</span>
+<span class="block text-[11px] font-bold text-slate-700 mt-0.5">₹178.57</span>
+</div>
+</div>
+<!-- Card Bottom Summary Line -->
+<div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+<div>
+<span class="text-slate-500 text-[11px]">Movement Value: </span>
+<span class="font-extrabold text-emerald-600">₹178.57</span>
+</div>
+<span class="px-2 py-0.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-full font-bold text-[9.5px]">
+              Outward Sale
+            </span>
+</div>
+</article>
+<!-- Movement Card 5: Stock Adjustment -->
+<article class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2.5" data-purpose="stock-card">
+<!-- Top Row: Voucher & Badge -->
+<div class="flex items-center justify-between text-[10px]">
+<div class="flex items-center gap-1.5">
+<span class="px-1.5 py-0.5 bg-slate-900 text-white rounded font-bold font-mono tracking-tight">ADJ-0001</span>
+<span class="text-slate-500 font-medium">24 Nov 2026</span>
+</div>
+<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-bold border border-amber-200">
+              Stock Adjustment
+            </span>
+</div>
+<!-- Item Details -->
+<div>
+<div class="text-[10px] text-slate-500 uppercase font-semibold">INTERNAL AUDIT / WAREHOUSE</div>
+<h3 class="text-xs font-extrabold text-slate-900 uppercase leading-snug mt-0.5">
+              LOUIS GREEN TEA TONER 200ML @150
+            </h3>
+</div>
+<!-- 4-Column Metrics Container -->
+<div class="grid grid-cols-4 bg-slate-50 rounded-lg p-2 text-center divide-x divide-slate-200/80 border border-slate-100">
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">INWARD</span>
+<span class="block text-[11px] font-bold text-emerald-600 mt-0.5">+3 PCS</span>
+</div>
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">OUTWARD</span>
+<span class="block text-[11px] font-medium text-slate-400 mt-0.5">—</span>
+</div>
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">BALANCE</span>
+<span class="block text-[11px] font-bold text-slate-800 mt-0.5">3 PCS</span>
+</div>
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">RATE</span>
+<span class="block text-[11px] font-bold text-slate-700 mt-0.5">₹95.00</span>
+</div>
+</div>
+<!-- Card Bottom Summary Line -->
+<div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+<div>
+<span class="text-slate-500 text-[11px]">Movement Value: </span>
+<span class="font-extrabold text-emerald-600">₹285.00</span>
+</div>
+<span class="px-2 py-0.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-full font-bold text-[9.5px]">
+              Stock Inward
+            </span>
+</div>
+</article>
+<!-- Movement Card 6: Tax Invoice (Sale) -->
+<article class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2.5" data-purpose="stock-card">
+<!-- Top Row: Voucher & Badge -->
+<div class="flex items-center justify-between text-[10px]">
+<div class="flex items-center gap-1.5">
+<span class="px-1.5 py-0.5 bg-slate-900 text-white rounded font-bold font-mono tracking-tight">INV-0003</span>
+<span class="text-slate-500 font-medium">25 Nov 2026</span>
+</div>
+<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-bold border border-rose-200">
+              Tax Invoice (Sale)
+            </span>
+</div>
+<!-- Item Details -->
+<div>
+<div class="text-[10px] text-slate-500 uppercase font-semibold">BLUEBIRD RETAIL</div>
+<h3 class="text-xs font-extrabold text-slate-900 uppercase leading-snug mt-0.5">
+              PLUM 10% RICE WATER SERUM 10ML @100
+            </h3>
+</div>
+<!-- 4-Column Metrics Container -->
+<div class="grid grid-cols-4 bg-slate-50 rounded-lg p-2 text-center divide-x divide-slate-200/80 border border-slate-100">
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">INWARD</span>
+<span class="block text-[11px] font-medium text-slate-400 mt-0.5">—</span>
+</div>
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">OUTWARD</span>
+<span class="block text-[11px] font-bold text-rose-600 mt-0.5">-2 PCS</span>
+</div>
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">BALANCE</span>
+<span class="block text-[11px] font-bold text-slate-800 mt-0.5">1 PCS</span>
+</div>
+<div>
+<span class="block text-[8.5px] uppercase font-bold text-slate-400">RATE</span>
+<span class="block text-[11px] font-bold text-slate-700 mt-0.5">₹95.00</span>
+</div>
+</div>
+<!-- Card Bottom Summary Line -->
+<div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+<div>
+<span class="text-slate-500 text-[11px]">Movement Value: </span>
+<span class="font-extrabold text-emerald-600">₹190.00</span>
+</div>
+<span class="px-2 py-0.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-full font-bold text-[9.5px]">
+              Outward Sale
+            </span>
+</div>
+</article>
+</section>
+<!-- END: StockMovementList -->
+<!-- BEGIN: ReportTotalSummary -->
+<!-- Bottom Total Summary Card matching Reference -->
+<section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3" data-purpose="report-total-summary">
+<!-- Summary Header -->
+<div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-sm bg-teal-600"></span>
+<span class="text-xs font-bold text-slate-900 tracking-wider uppercase">Report Total Summary</span>
+</div>
+<span class="text-[11px] font-medium text-slate-500">6 Records | Complete Ledger</span>
+</div>
+<!-- Ledger Breakdown Rows -->
+<div class="space-y-2 text-xs font-medium pt-0.5">
+<div class="flex items-center justify-between">
+<span class="text-slate-500">Total Movements:</span>
+<span class="text-slate-900 font-semibold">6 Entries</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-slate-500">Total Inward Quantity:</span>
+<span class="text-emerald-600 font-bold">+18 PCS</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-slate-500">Total Outward Quantity:</span>
+<span class="text-rose-500 font-bold">-4 PCS</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-slate-500">Net Balance In Stock:</span>
+<span class="text-slate-900 font-bold">14 PCS</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-slate-500">Total Inward Value:</span>
+<span class="text-slate-900 font-semibold">₹2,463.60</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-slate-500">Total Outward Value:</span>
+<span class="text-slate-900 font-semibold">₹559.05</span>
+</div>
+</div>
+<!-- Total Bottom Highlight -->
+<div class="pt-3 border-t border-slate-100 flex items-end justify-between">
+<div>
+<span class="block text-[10px] font-bold text-teal-800 tracking-wider uppercase">Net Movement Value</span>
+<span class="text-[9.5px] text-slate-400">Closing Stock Balance</span>
+</div>
+<div class="text-right">
+<div class="text-xl font-extrabold text-emerald-700 tracking-tight leading-tight">
+              ₹1,904.55
+            </div>
+<span class="inline-block mt-0.5 px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full font-bold text-[9px]">
+              FIFO Valuation
+            </span>
+</div>
+</div>
+</section>
+<!-- END: ReportTotalSummary -->
+</main>
+<!-- BEGIN: FooterNote -->
+<!-- Bottom Sticky Status & Link Bar -->
+<footer class="mt-auto px-4 py-3 bg-white border-t border-slate-100 flex items-center justify-between text-[11px]" data-purpose="footer-info">
+<div class="flex items-center gap-1.5 text-slate-600 font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+<span>Calculated on FIFO Cost Basis</span>
+</div>
+<a class="inline-flex items-center gap-1 font-bold text-teal-700 hover:text-teal-800 transition-colors" href="#detailed-ledger">
+<span>Detailed Breakdown</span>
+<svg class="w-3.5 h-3.5 stroke-[2.5]" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M8.25 4.5l7.5 7.5-7.5 7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</a>
+</footer>
+<!-- END: FooterNote -->
+</div>
+</body></html>

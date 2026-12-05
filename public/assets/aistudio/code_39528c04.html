@@ -1,0 +1,316 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=390, user-scalable=no, initial-scale=1.0" name="viewport">
+<title>GSTR-3B Summary Return - BUILDxGST Mobile</title>
+<!-- Tailwind CSS v3 with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brandNavy: '#0b1d3a',
+            pageBg: '#f8faff',
+            softBorder: '#e2e8f0',
+            taxBlue: '#1e40af',
+            itcGreen: '#047857',
+            cashIndigo: '#0f172a'
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+<!-- Custom Mobile Viewport Styling -->
+<style data-purpose="mobile-constraints">
+    body {
+      width: 100%;
+      max-width: 390px;
+      margin: 0 auto;
+      background-color: #f8faff;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      font-size: 13px;
+    }
+    /* Hide scrollbars for streamlined iOS native horizontal pill lists */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style data-purpose="badge-typography">
+    .badge-micro {
+      font-size: 10px;
+      line-height: 12px;
+      letter-spacing: 0.02em;
+    }
+    .text-financial {
+      font-feature-settings: "tnum";
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#f8faff] text-slate-800 flex flex-col pb-6 antialiased select-none">
+<!-- BEGIN: TopBar -->
+<header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-3.5 pt-3 pb-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]" data-purpose="mobile-header"><div class="flex items-center justify-between gap-2">
+  <div class="flex items-center gap-2.5">
+    <button aria-label="Go Back" class="w-8 h-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-600 hover:text-slate-900 shadow-sm active:scale-95 transition-transform" type="button">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path d="M15 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></path>
+      </svg>
+    </button>
+    <div>
+      <div class="flex items-center gap-2">
+        <h1 class="text-base font-bold tracking-tight text-slate-900 leading-tight">GSTR3B – Summary Return</h1>
+        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 uppercase tracking-wide">STATUTORY RETURN</span>
+      </div>
+      <p class="text-[11px] font-medium text-slate-500 mt-0.5">BLUEBIRD ENTERPRISE • 19CLRPS1304M2ZE</p>
+    </div>
+  </div>
+</div></header>
+<!-- END: TopBar -->
+<main class="px-3.5 pt-3 space-y-3.5 flex-1">
+<!-- BEGIN: CommonControls -->
+<section class="space-y-2" data-purpose="period-and-search-controls">
+<!-- FY Selector & Period -->
+<div class="grid grid-cols-2 gap-2">
+<div class="relative">
+<label class="sr-only" for="select-fy">Fiscal Year</label>
+<select class="w-full text-xs font-medium text-slate-800 bg-white border border-slate-300 rounded-lg py-1.5 pl-2.5 pr-7 focus:ring-1 focus:ring-blue-600 focus:border-blue-600 appearance-none shadow-sm" id="select-fy">
+<option selected="">FY 2026-27</option>
+<option>FY 2025-26</option>
+</select>
+<div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-500">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</div>
+</div>
+<div class="relative">
+<label class="sr-only" for="select-period">Period Selection</label>
+<select class="w-full text-xs font-medium text-slate-800 bg-white border border-slate-300 rounded-lg py-1.5 pl-2.5 pr-7 focus:ring-1 focus:ring-blue-600 focus:border-blue-600 appearance-none shadow-sm" id="select-period">
+<option selected="">Full Financial Year</option>
+<option>Quarter 1 (Apr-Jun)</option>
+<option>Quarter 2 (Jul-Sep)</option>
+<option>Quarter 3 (Oct-Dec)</option>
+<option>Quarter 4 (Jan-Mar)</option>
+</select>
+<div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-500">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</div>
+</div>
+</div>
+<!-- Date Range Pill Box -->
+<div class="flex items-center justify-between bg-white border border-slate-200/90 rounded-lg px-2.5 py-1.5 text-xs text-slate-600 shadow-sm">
+<div class="flex items-center gap-1.5">
+<svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="text-[11px] font-medium text-slate-700">01/04/2026 to 31/03/2027</span>
+</div>
+<span class="text-[10px] uppercase font-semibold text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">Annual</span>
+</div>
+<!-- Section Search Field -->
+<div class="relative">
+<label class="sr-only" for="search-input">Search section or supplies</label>
+<div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<input class="w-full bg-white border border-slate-300 text-xs rounded-lg pl-8 pr-3 py-1.5 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-600 focus:border-blue-600 shadow-sm" id="search-input" placeholder="Search section or supplies..." type="text">
+</div>
+</section>
+<!-- END: CommonControls -->
+<!-- BEGIN: QuickExportBar -->
+<section class="bg-white border border-slate-200/80 rounded-lg p-2 shadow-sm" data-purpose="quick-actions-export">
+<div class="text-[10px] font-semibold tracking-wider text-slate-400 uppercase mb-1.5 px-0.5">Quick Export</div>
+<div class="flex items-center justify-between gap-1 overflow-x-auto no-scrollbar">
+<!-- PDF Download -->
+<button class="flex-1 flex flex-col items-center justify-center p-1.5 rounded-md hover:bg-slate-50 active:bg-slate-100 transition-colors border border-slate-100" type="button">
+<svg class="w-4 h-4 text-red-500 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+<span class="text-[10px] font-medium text-slate-600">PDF</span>
+</button>
+<!-- WhatsApp -->
+<button class="flex-1 flex flex-col items-center justify-center p-1.5 rounded-md hover:bg-slate-50 active:bg-slate-100 transition-colors border border-slate-100" type="button">
+<svg class="w-4 h-4 text-emerald-600 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+<span class="text-[10px] font-medium text-slate-600">WhatsApp</span>
+</button>
+<!-- Print Report -->
+<button class="flex-1 flex flex-col items-center justify-center p-1.5 rounded-md hover:bg-slate-50 active:bg-slate-100 transition-colors border border-slate-100" type="button">
+<svg class="w-4 h-4 text-slate-600 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+<span class="text-[10px] font-medium text-slate-600">Print</span>
+</button>
+<!-- Export to Excel -->
+<button class="flex-1 flex flex-col items-center justify-center p-1.5 rounded-md hover:bg-slate-50 active:bg-slate-100 transition-colors border border-slate-100" type="button">
+<svg class="w-4 h-4 text-emerald-700 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+<span class="text-[10px] font-medium text-slate-600">Excel</span>
+</button>
+<!-- Export to JSON -->
+<button class="flex-1 flex flex-col items-center justify-center p-1.5 rounded-md hover:bg-slate-50 active:bg-slate-100 transition-colors border border-slate-100" type="button">
+<svg class="w-4 h-4 text-amber-600 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+<span class="text-[10px] font-medium text-slate-600">JSON</span>
+</button>
+</div>
+</section>
+<!-- END: QuickExportBar -->
+<!-- BEGIN: SummaryReturnMetrics -->
+<!-- EXACTLY 3 SUMMARY CARDS -->
+<section class="space-y-2.5" data-purpose="three-summary-cards">
+<!-- Card 1: Outward Tax -->
+<article class="bg-white border border-slate-200/90 rounded-xl p-3 shadow-sm relative overflow-hidden" data-purpose="card-outward-tax">
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-[11px] font-bold text-slate-700 uppercase tracking-tight">TOTAL OUTWARD TAX (TABLE 3.1)</span>
+<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 uppercase tracking-wider">OUTPUT TAX</span>
+</div>
+<div class="flex items-baseline gap-1 my-1">
+<span class="text-2xl font-extrabold text-slate-900 text-financial">₹29.04</span>
+</div>
+<p class="text-[11px] text-slate-500 font-normal">Gross tax liability on supplies</p>
+</article>
+<!-- Card 2: Eligible ITC -->
+<article class="bg-white border border-slate-200/90 rounded-xl p-3 shadow-sm relative overflow-hidden" data-purpose="card-eligible-itc">
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-[11px] font-bold text-slate-700 uppercase tracking-tight">ELIGIBLE ITC (TABLE 4)</span>
+<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase tracking-wider">CREDIT</span>
+</div>
+<div class="flex items-baseline gap-1 my-1">
+<span class="text-2xl font-extrabold text-emerald-700 text-financial">₹7.14</span>
+</div>
+<p class="text-[11px] text-slate-500 font-normal">Net ITC available for set-off</p>
+</article>
+<!-- Card 3: Net Cash Payable -->
+<article class="bg-white border border-slate-200/90 rounded-xl p-3 shadow-sm relative overflow-hidden" data-purpose="card-cash-payable">
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-[11px] font-bold text-slate-700 uppercase tracking-tight">NET TAX PAYABLE IN CASH (TABLE 6.1)</span>
+<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-blue-200 uppercase tracking-wider">CASH CHALLAN</span>
+</div>
+<div class="flex items-baseline gap-1 my-1">
+<span class="text-2xl font-extrabold text-slate-900 text-financial">₹21.90</span>
+</div>
+<p class="text-[11px] text-slate-500 font-normal">Final cash payable after ITC utilization</p>
+</article>
+</section>
+<!-- END: SummaryReturnMetrics -->
+<!-- BEGIN: StatutoryNotice -->
+<aside class="bg-blue-50/70 border border-blue-200/80 rounded-lg p-2.5 flex items-start gap-2 shadow-xs" data-purpose="cbic-notice">
+<svg class="w-4 h-4 text-blue-700 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<circle cx="12" cy="12" r="10" stroke-width="2"></circle>
+<path d="M12 8v4m0 4h.01" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+</svg>
+<div class="text-[11px] leading-relaxed text-slate-700">
+<strong class="font-bold text-blue-950">Official CBIC GSTR–3B Format:</strong> This summary return is calculated from verified Sales Invoices (Table 3.1) and Books Purchase Inward Register (Table 4). Net Tax Liability is determined after applying statutory GST ITC set-off rules.
+      </div>
+</aside>
+<!-- END: StatutoryNotice -->
+<!-- BEGIN: NavigationTabs -->
+<!-- EXACTLY 5 TABS AS SPECIFIED -->
+
+<!-- END: NavigationTabs -->
+<!-- BEGIN: DirectorySectionCards -->
+<section class="space-y-2.5 pt-1" data-purpose="directory-cards-container">
+<!-- Directory Item 1: Table 3.1 -->
+<article class="bg-white border border-slate-200/90 rounded-xl p-3 shadow-xs active:bg-slate-50 transition-colors">
+<div class="flex items-start justify-between">
+<div>
+<span class="text-[10px] font-bold text-blue-700 uppercase bg-blue-50 px-1.5 py-0.5 rounded">Table 3.1</span>
+<h2 class="text-xs font-bold text-slate-900 mt-1 leading-snug">Outward Supplies &amp; Reverse Charge</h2>
+</div>
+</div>
+<div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+<div class="text-slate-500 text-[11px]">
+            Base: <span class="font-semibold text-slate-800 text-financial">₹330.96</span> • Tax: <span class="font-semibold text-slate-800 text-financial">₹29.04</span>
+</div>
+<button class="text-blue-700 font-semibold text-xs inline-flex items-center gap-0.5 hover:underline" type="button">
+            Open Table 3.1 <span aria-hidden="true">→</span>
+</button>
+</div>
+</article>
+<!-- Directory Item 2: Table 3.2 -->
+<article class="bg-white border border-slate-200/90 rounded-xl p-3 shadow-xs active:bg-slate-50 transition-colors">
+<div class="flex items-start justify-between">
+<div>
+<span class="text-[10px] font-bold text-slate-600 uppercase bg-slate-100 px-1.5 py-0.5 rounded">Table 3.2</span>
+<h2 class="text-xs font-bold text-slate-900 mt-1 leading-snug">Inter-State Supplies to Unregistered / B2C</h2>
+</div>
+</div>
+<div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+<div class="text-slate-500 text-[11px]">
+            Nil Records • <span class="font-semibold text-slate-800 text-financial">₹0.00</span>
+</div>
+<button class="text-blue-700 font-semibold text-xs inline-flex items-center gap-0.5 hover:underline" type="button">
+            Open Table 3.2 <span aria-hidden="true">→</span>
+</button>
+</div>
+</article>
+<!-- Directory Item 3: Table 4 -->
+<article class="bg-white border border-slate-200/90 rounded-xl p-3 shadow-xs active:bg-slate-50 transition-colors">
+<div class="flex items-start justify-between">
+<div>
+<span class="text-[10px] font-bold text-emerald-700 uppercase bg-emerald-50 px-1.5 py-0.5 rounded">Table 4</span>
+<h2 class="text-xs font-bold text-slate-900 mt-1 leading-snug">Eligible Input Tax Credit (ITC)</h2>
+</div>
+</div>
+<div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+<div class="text-slate-500 text-[11px]">
+            ITC Available: <span class="font-semibold text-emerald-700 text-financial">₹7.14</span> • Net: <span class="font-semibold text-emerald-700 text-financial">₹7.14</span>
+</div>
+<button class="text-blue-700 font-semibold text-xs inline-flex items-center gap-0.5 hover:underline" type="button">
+            Open Table 4 <span aria-hidden="true">→</span>
+</button>
+</div>
+</article>
+<!-- Directory Item 4: Table 6.1 -->
+<article class="bg-white border border-slate-200/90 rounded-xl p-3 shadow-xs active:bg-slate-50 transition-colors">
+<div class="flex items-start justify-between">
+<div>
+<span class="text-[10px] font-bold text-indigo-700 uppercase bg-indigo-50 px-1.5 py-0.5 rounded">Table 6.1</span>
+<h2 class="text-xs font-bold text-slate-900 mt-1 leading-snug">Payment of Tax &amp; ITC Offset Ledger</h2>
+</div>
+</div>
+<div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+<div class="text-slate-500 text-[11px]">
+            Net Cash: <span class="font-bold text-slate-900 text-financial">₹21.90</span>
+</div>
+<button class="text-blue-700 font-semibold text-xs inline-flex items-center gap-0.5 hover:underline" type="button">
+            Open Table 6.1 <span aria-hidden="true">→</span>
+</button>
+</div>
+</article>
+</section>
+<!-- END: DirectorySectionCards -->
+</main>
+<!-- BEGIN: BottomAuditAndActions -->
+<footer class="mt-4 px-3.5 space-y-2.5" data-purpose="audit-validation-and-actions">
+<!-- Audit Validation Seal -->
+<div class="bg-emerald-50/90 border border-emerald-200/90 rounded-lg py-2 px-3 flex items-center justify-center gap-1.5 text-center">
+<svg class="w-4 h-4 text-emerald-700 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+<path clip-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" fill-rule="evenodd"></path>
+</svg>
+<span class="text-[11px] font-semibold text-emerald-900 tracking-tight">
+        CBIC Form GSTR-3B Validated • Ready to File Return
+      </span>
+</div>
+<!-- Primary Mobile Action Buttons -->
+<div class="grid grid-cols-2 gap-2">
+<!-- Secondary Action: Create Challan -->
+<button class="w-full py-2.5 px-3 bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-bold rounded-lg shadow-sm active:scale-[0.99] transition-transform text-center" type="button">
+        Create Challan
+      </button>
+<!-- Primary Action: File to Portal -->
+<button class="w-full py-2.5 px-3 bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold rounded-lg shadow-sm active:scale-[0.99] transition-transform text-center flex items-center justify-center gap-1.5" type="button">
+  <span>File to Portal</span>
+  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path d="M14 5l7 7m0 0l-7 7m7-7H3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></path>
+  </svg>
+</button>
+</div>
+</footer>
+<!-- END: BottomAuditAndActions -->
+
+
+</body></html>

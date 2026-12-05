@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "tertiary-fixed": "#89f5e7", "outline": "#757684", "background": "#f8f9ff", "inverse-surface": "#213145", "surface-container-highest": "#d3e4fe", "surface-container-lowest": "#ffffff", "primary-fixed": "#dde1ff", "secondary": "#0051d5", "on-tertiary-fixed-variant": "#005049", "on-error-container": "#93000a", "surface": "#f8f9ff", "on-primary": "#ffffff", "on-background": "#0b1c30", "surface-bright": "#f8f9ff", "on-secondary-fixed": "#00174b", "error": "#ba1a1a", "primary": "#00288e", "secondary-fixed-dim": "#b4c5ff", "on-secondary": "#ffffff", "on-primary-fixed": "#001453", "surface-container": "#e5eeff", "on-secondary-fixed-variant": "#003ea8", "outline-variant": "#c4c5d5", "on-primary-container": "#a8b8ff", "on-surface": "#0b1c30", "on-tertiary": "#ffffff", "tertiary": "#003c36", "on-tertiary-container": "#5fcdbf", "surface-variant": "#d3e4fe", "surface-container-high": "#dce9ff", "secondary-fixed": "#dbe1ff", "primary-fixed-dim": "#b8c4ff", "inverse-on-surface": "#eaf1ff", "surface-tint": "#3755c3", "primary-container": "#1e40af", "on-tertiary-fixed": "#00201d", "surface-container-low": "#eff4ff", "secondary-container": "#316bf3", "on-error": "#ffffff", "tertiary-fixed-dim": "#6bd8cb", "on-surface-variant": "#444653", "on-primary-fixed-variant": "#173bab", "tertiary-container": "#00554e", "error-container": "#ffdad6", "inverse-primary": "#b8c4ff", "surface-dim": "#cbdbf5", "on-secondary-container": "#fefcff" }, borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, spacing: { "space-xs": "0.25rem", "margin": "1rem", "space-md": "1rem", "space-sm": "0.5rem", "space-lg": "1.25rem", "space-xl": "1.75rem", "gutter": "1rem" }, fontFamily: { "label-sm": ["Inter"], "body-md": ["Inter"], "headline-md": ["Inter"], "body-sm": ["Inter"], "metric-lg": ["Inter"], "headline-sm": ["Inter"], "body-lg": ["Inter"], "display-lg": ["Inter"], "label-lg": ["Inter"], "label-md": ["Inter"], "headline-lg": ["Inter"], "metric-xl": ["Inter"] }, fontSize: { "label-sm": ["11px", { lineHeight: "14px", letterSpacing: "0.03em", fontWeight: "500" }], "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }], "headline-md": ["20px", { lineHeight: "28px", letterSpacing: "-0.01em", fontWeight: "600" }], "body-sm": ["12px", { lineHeight: "16px", fontWeight: "400" }], "metric-lg": ["22px", { lineHeight: "28px", letterSpacing: "-0.01em", fontWeight: "700" }], "headline-sm": ["18px", { lineHeight: "24px", letterSpacing: "-0.005em", fontWeight: "600" }], "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }], "display-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }], "label-lg": ["14px", { lineHeight: "20px", letterSpacing: "0.01em", fontWeight: "600" }], "label-md": ["12px", { lineHeight: "16px", letterSpacing: "0.02em", fontWeight: "600" }], "headline-lg": ["24px", { lineHeight: "32px", letterSpacing: "-0.015em", fontWeight: "600" }], "metric-xl": ["28px", { lineHeight: "36px", letterSpacing: "-0.02em", fontWeight: "700" }] } } } };</script><style>@layer base{html,body{width:100%;margin:0;padding:0;}body{overscroll-behavior-y:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}}::-webkit-scrollbar{display:none;}</style></head><body class="bg-surface font-body-md text-on-surface antialiased min-h-screen flex flex-col"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-margin flex items-center justify-between"><div class="flex items-center gap-space-sm"><button aria-label="Back or Close" class="w-11 h-11 flex items-center justify-center -ml-2 rounded-xl text-on-surface hover:bg-surface-container-high transition-colors" onclick="history.back()" type="button"><span class="material-symbols-outlined text-[24px]">close</span></button><div class="flex flex-col"><h1 class="font-headline-sm text-headline-sm text-on-surface tracking-tight leading-none">Add New Staff Account</h1><span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mt-1">BLUEBIRD ENTERPRISE • FY 26-27</span></div></div><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex-1 w-full bg-surface pt-16"><div class="flex flex-col w-full text-on-surface select-none pb-28">
+<!-- Stepper Indicator Header -->
+<div class="w-full bg-surface-container-lowest shadow-sm px-margin pt-3 pb-3.5 mb-3 flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-on-primary font-label-sm text-[10px] font-bold" id="step-badge-indicator">1</span>
+<span class="font-headline-sm text-label-lg text-primary tracking-tight font-bold" id="step-title-display">Step 1: Identity &amp; Credentials</span>
+</div>
+<div class="flex items-center gap-1 bg-surface-container-high px-2 py-0.5 rounded-full">
+<span class="font-label-sm text-[10px] uppercase font-semibold text-secondary" id="step-count-pill">Phase 1 of 3</span>
+<span class="font-label-sm text-[10px] text-on-surface-variant font-bold" id="step-percent-pill">• 33%</span>
+</div>
+</div>
+<!-- 3-Segment Progress Bar -->
+<div class="grid grid-cols-3 gap-1.5 h-1.5 w-full">
+<div class="h-full rounded-full bg-primary transition-all duration-300" id="bar-seg-1"></div>
+<div class="h-full rounded-full bg-surface-container-high transition-all duration-300" id="bar-seg-2"></div>
+<div class="h-full rounded-full bg-surface-container-high transition-all duration-300" id="bar-seg-3"></div>
+</div>
+<!-- Step Navigation Pills -->
+<div class="flex items-center justify-between pt-0.5">
+<button class="flex items-center gap-1 text-primary font-label-sm text-[11px] font-semibold transition-colors" id="step-tab-1" onclick="goToStep(1)" type="button">
+<span class="material-symbols-outlined text-[14px]">badge</span>
+<span>Identity</span>
+</button>
+<div class="h-0.5 w-3 bg-surface-container-high rounded-full"></div>
+<button class="flex items-center gap-1 text-outline font-label-sm text-[11px] font-semibold transition-colors" id="step-tab-2" onclick="goToStep(2)" type="button">
+<span class="material-symbols-outlined text-[14px]">shield_person</span>
+<span>Role &amp; Scope</span>
+</button>
+<div class="h-0.5 w-3 bg-surface-container-high rounded-full"></div>
+<button class="flex items-center gap-1 text-outline font-label-sm text-[11px] font-semibold transition-colors" id="step-tab-3" onclick="goToStep(3)" type="button">
+<span class="material-symbols-outlined text-[14px]">tune</span>
+<span>Permissions (96)</span>
+</button>
+</div>
+</div>
+<!-- Wizard Forms Container -->
+<div class="px-margin flex flex-col gap-4">
+<!-- ==================== STEP 1: IDENTITY & LOGIN ==================== -->
+<div class="flex flex-col gap-3.5" id="step-1-content">
+<!-- User Profile Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">person_outline</span>
+</div>
+<div>
+<p class="font-headline-sm text-body-md text-on-surface font-semibold leading-tight">Operator Identity</p>
+<p class="font-body-sm text-label-sm text-on-surface-variant">Primary authentication credentials</p>
+</div>
+</div>
+<span class="font-label-sm text-[10px] bg-surface-container-high text-primary font-semibold px-2 py-0.5 rounded-full uppercase">Required</span>
+</div>
+<!-- Full Name -->
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-[11px] font-semibold text-on-surface flex items-center justify-between">
+<span>Full Legal Name <span class="text-error">*</span></span>
+<span class="font-label-sm text-[10px] text-on-surface-variant font-normal">As per PAN / Aadhaar</span>
+</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-outline text-[18px]">account_circle</span>
+<input class="w-full h-11 pl-9 pr-3 rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 transition-all font-medium" id="staff-name-input" placeholder="e.g. Tanmoy Banerjee" type="text" value="Tanmoy Banerjee"/>
+</div>
+</div>
+<!-- Email Address -->
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<label class="font-label-sm text-[11px] font-semibold text-on-surface">
+              Official Email ID <span class="text-error">*</span>
+</label>
+<span class="font-label-sm text-[10px] bg-tertiary-fixed text-on-tertiary-fixed-variant font-bold px-1.5 py-0.5 rounded flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[11px]">verified</span>
+              Domain: @bluebird.in
+            </span>
+</div>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-outline text-[18px]">alternate_email</span>
+<input class="w-full h-11 pl-9 pr-3 rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 transition-all font-medium" id="staff-email-input" placeholder="e.g. tanmoy.b@bluebird.in" type="email" value="tanmoy.b@bluebird.in"/>
+</div>
+</div>
+<!-- Mobile Phone / WhatsApp -->
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-[11px] font-semibold text-on-surface flex items-center justify-between">
+<span>Mobile / WhatsApp Number</span>
+<span class="font-label-sm text-[10px] text-on-surface-variant font-normal">For OTP &amp; 2FA</span>
+</label>
+<div class="flex items-center gap-2">
+<div class="h-11 px-2.5 bg-surface-container-low rounded-lg flex items-center gap-1 text-on-surface font-label-md text-body-md font-semibold">
+<span class="text-[14px]">🇮🇳</span>
+<span>+91</span>
+</div>
+<div class="relative flex-1 flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-outline text-[18px]">phone_iphone</span>
+<input class="w-full h-11 pl-9 pr-3 rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 transition-all font-medium" id="staff-phone-input" maxlength="12" placeholder="98765 43210" type="tel" value="98302 44109"/>
+</div>
+</div>
+</div>
+</div>
+<!-- Device Restriction & Terminal Locking -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-3">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">security</span>
+</div>
+<div>
+<p class="font-headline-sm text-body-md text-on-surface font-semibold leading-tight">Device &amp; Security Isolation</p>
+<p class="font-body-sm text-label-sm text-on-surface-variant">Hardware boundary configuration</p>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-[11px] font-semibold text-on-surface">Terminal Restriction Level</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-outline text-[18px]">devices</span>
+<select class="w-full h-11 pl-9 pr-8 rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md font-medium appearance-none focus:outline-none focus:ring-2 focus:ring-primary/20">
+<option value="any">Any Registered Staff Device</option>
+<option selected="" value="pos">Designated POS Terminal Only (Kolkata #01)</option>
+<option value="fido">Biometric / FIDO2 Hard-Token Required</option>
+<option value="ip">Restricted to Specific Office Static IP</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 pointer-events-none text-outline text-[18px]">expand_more</span>
+</div>
+</div>
+<!-- Account State Toggle -->
+<div class="pt-1 flex items-center justify-between bg-surface-container-low p-2.5 rounded-lg">
+<div class="flex flex-col">
+<span class="font-label-md text-label-sm font-semibold text-on-surface">Login Account Status</span>
+<span class="font-label-sm text-[10px] text-tertiary font-bold flex items-center gap-1 mt-0.5">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+              Active Profile (Ready for Immediate Invite)
+            </span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-10 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+<div class="bg-primary/5 rounded-lg p-2.5 flex items-start gap-2">
+<span class="material-symbols-outlined text-primary text-[16px] mt-0.5">info</span>
+<p class="font-body-sm text-[11px] text-primary/90 leading-tight">
+            User will receive an encrypted activation invitation link on their registered email valid for <strong>48 hours</strong> with self-serve biometric onboarding.
+          </p>
+</div>
+</div>
+</div>
+<!-- ==================== STEP 2: ROLE & SCOPE ==================== -->
+<div class="hidden flex flex-col gap-3.5" id="step-2-content">
+<!-- Role Presets Title -->
+<div class="flex items-center justify-between">
+<div>
+<h2 class="font-headline-sm text-body-md text-on-surface font-semibold">Select Staff Role Preset</h2>
+<p class="font-body-sm text-label-sm text-on-surface-variant">Applies instant baseline permission templates</p>
+</div>
+<span class="font-label-sm text-[10px] bg-surface-container px-2 py-0.5 rounded-full text-primary font-bold">6 PRESETS</span>
+</div>
+<!-- Preset Grid -->
+<div class="flex flex-col gap-2" id="role-presets-container">
+<!-- Preset 1: Admin -->
+<label class="role-card relative flex items-start gap-3 p-3 bg-surface-container-lowest rounded-xl shadow-sm cursor-pointer transition-all hover:bg-surface-container-low" onclick="selectRole('admin', 96, 'Root Full Access', this)">
+<input class="mt-1 text-primary focus:ring-0" name="role-choice" type="radio" value="admin"/>
+<div class="flex-1 flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-label-lg text-body-md font-bold text-on-surface">System Administrator</span>
+<span class="font-label-sm text-[9px] bg-primary text-on-primary font-bold px-1.5 py-0.2 rounded uppercase">Root Admin</span>
+</div>
+<p class="font-body-sm text-[11px] text-on-surface-variant mt-0.5 leading-snug">Full unrestricted control across all ledger books, GST filings, and system parameters.</p>
+<div class="flex items-center gap-2 mt-1.5">
+<span class="font-label-sm text-[10px] font-semibold text-primary">96 / 96 Modules</span>
+<span class="text-outline-variant">•</span>
+<span class="font-label-sm text-[10px] text-error font-medium">Unrestricted Master</span>
+</div>
+</div>
+</label>
+<!-- Preset 2: Store Manager -->
+<label class="role-card relative flex items-start gap-3 p-3 bg-surface-container-lowest rounded-xl shadow-sm cursor-pointer transition-all hover:bg-surface-container-low" onclick="selectRole('manager', 64, 'Branch Operations Scope', this)">
+<input class="mt-1 text-primary focus:ring-0" name="role-choice" type="radio" value="manager"/>
+<div class="flex-1 flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-label-lg text-body-md font-bold text-on-surface">Branch / Store Manager</span>
+<span class="font-label-sm text-[9px] bg-secondary-container text-on-secondary-container font-bold px-1.5 py-0.2 rounded uppercase">Manager</span>
+</div>
+<p class="font-body-sm text-[11px] text-on-surface-variant mt-0.5 leading-snug">Multi-branch operations, staff supervision, purchase approvals, and inventory adjustments.</p>
+<div class="flex items-center gap-2 mt-1.5">
+<span class="font-label-sm text-[10px] font-semibold text-primary">64 / 96 Modules</span>
+<span class="text-outline-variant">•</span>
+<span class="font-label-sm text-[10px] text-on-surface-variant font-medium">Operational Control</span>
+</div>
+</div>
+</label>
+<!-- Preset 3: Cashier Operator (Default selected) -->
+<label class="role-card active-role relative flex items-start gap-3 p-3 bg-surface-container rounded-xl shadow-sm cursor-pointer transition-all" onclick="selectRole('billing', 28, 'Front-Desk Billing Scope', this)">
+<input checked="" class="mt-1 text-primary focus:ring-0" name="role-choice" type="radio" value="billing"/>
+<div class="flex-1 flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-label-lg text-body-md font-bold text-primary">Billing &amp; Cashier Operator</span>
+<span class="font-label-sm text-[9px] bg-primary text-on-primary font-bold px-1.5 py-0.2 rounded uppercase">Billing</span>
+</div>
+<p class="font-body-sm text-[11px] text-on-surface leading-snug mt-0.5">Quick B2B/B2C POS invoicing, cash payment receipts, thermal prints, and day-end summaries.</p>
+<div class="flex items-center gap-2 mt-1.5">
+<span class="font-label-sm text-[10px] font-semibold text-primary">28 / 96 Modules</span>
+<span class="text-outline-variant">•</span>
+<span class="font-label-sm text-[10px] text-tertiary font-medium">Recommended for Front-Desk</span>
+</div>
+</div>
+</label>
+<!-- Preset 4: Sales Agent -->
+<label class="role-card relative flex items-start gap-3 p-3 bg-surface-container-lowest rounded-xl shadow-sm cursor-pointer transition-all hover:bg-surface-container-low" onclick="selectRole('sales', 18, 'Outward Sales Field Scope', this)">
+<input class="mt-1 text-primary focus:ring-0" name="role-choice" type="radio" value="sales"/>
+<div class="flex-1 flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-label-lg text-body-md font-bold text-on-surface">Sales Agent / Field Executive</span>
+<span class="font-label-sm text-[9px] bg-surface-container-high text-on-surface-variant font-bold px-1.5 py-0.2 rounded uppercase">Sales</span>
+</div>
+<p class="font-body-sm text-[11px] text-on-surface-variant mt-0.5 leading-snug">Estimates, sales quotations, lead CRM, customer ledger sharing, and field order creation.</p>
+<div class="flex items-center gap-2 mt-1.5">
+<span class="font-label-sm text-[10px] font-semibold text-primary">18 / 96 Modules</span>
+<span class="text-outline-variant">•</span>
+<span class="font-label-sm text-[10px] text-on-surface-variant font-medium">Mobile Sales Scope</span>
+</div>
+</div>
+</label>
+<!-- Preset 5: Storekeeper -->
+<label class="role-card relative flex items-start gap-3 p-3 bg-surface-container-lowest rounded-xl shadow-sm cursor-pointer transition-all hover:bg-surface-container-low" onclick="selectRole('inventory', 22, 'Stock &amp; Warehousing Scope', this)">
+<input class="mt-1 text-primary focus:ring-0" name="role-choice" type="radio" value="inventory"/>
+<div class="flex-1 flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-label-lg text-body-md font-bold text-on-surface">Purchase &amp; Inventory Keeper</span>
+<span class="font-label-sm text-[9px] bg-tertiary-fixed text-on-tertiary-fixed-variant font-bold px-1.5 py-0.2 rounded uppercase">Inventory</span>
+</div>
+<p class="font-body-sm text-[11px] text-on-surface-variant mt-0.5 leading-snug">GRN goods inward, stock transfers, barcode tag printing, and physical count reconciliations.</p>
+<div class="flex items-center gap-2 mt-1.5">
+<span class="font-label-sm text-[10px] font-semibold text-primary">22 / 96 Modules</span>
+<span class="text-outline-variant">•</span>
+<span class="font-label-sm text-[10px] text-on-surface-variant font-medium">Store &amp; Godown Access</span>
+</div>
+</div>
+</label>
+<!-- Preset 6: Custom Role -->
+<label class="role-card relative flex items-start gap-3 p-3 bg-surface-container-lowest rounded-xl shadow-sm cursor-pointer transition-all hover:bg-surface-container-low" onclick="selectRole('custom', 34, 'Custom User-Defined Scope', this)">
+<input class="mt-1 text-primary focus:ring-0" name="role-choice" type="radio" value="custom"/>
+<div class="flex-1 flex flex-col">
+<div class="flex items-center justify-between">
+<span class="font-label-lg text-body-md font-bold text-on-surface">Custom Tailored Role</span>
+<span class="font-label-sm text-[9px] bg-outline-variant text-on-surface-variant font-bold px-1.5 py-0.2 rounded uppercase">Custom</span>
+</div>
+<p class="font-body-sm text-[11px] text-on-surface-variant mt-0.5 leading-snug">Start from scratch or tailor exact micro-privileges directly in the Step 3 permission editor.</p>
+<div class="flex items-center gap-2 mt-1.5">
+<span class="font-label-sm text-[10px] font-semibold text-primary">Granular Manual Mode</span>
+<span class="text-outline-variant">•</span>
+<span class="font-label-sm text-[10px] text-secondary font-medium">Full Flex</span>
+</div>
+</div>
+</label>
+</div>
+<!-- Multi-Firm Branch Isolation -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">corporate_fare</span>
+</div>
+<div>
+<p class="font-headline-sm text-body-md text-on-surface font-semibold leading-tight">Multi-Firm Branch Isolation</p>
+<p class="font-body-sm text-label-sm text-on-surface-variant">Limit data queries to authorized branches</p>
+</div>
+</div>
+<span class="font-label-sm text-[10px] text-primary font-bold bg-primary/10 px-2 py-0.5 rounded-full">3 of 4 Authorized</span>
+</div>
+<div class="flex flex-col gap-2 pt-1">
+<!-- Firm 1: Head Office (Locked) -->
+<div class="p-2.5 rounded-lg bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<input checked="" class="rounded text-primary focus:ring-0 opacity-80 cursor-not-allowed" disabled="" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-body-sm font-semibold text-on-surface">BLUEBIRD ENTERPRISE (Head Office)</span>
+<span class="font-label-sm text-[10px] text-on-surface-variant">GSTIN: 19CLPPS1304M2ZE • Primary Firm</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-surface-container-high text-on-surface-variant px-1.5 py-0.5 rounded font-bold uppercase">Locked</span>
+</div>
+<!-- Firm 2: Siliguri -->
+<label class="p-2.5 rounded-lg bg-surface-container-low flex items-center justify-between cursor-pointer hover:bg-surface-container">
+<div class="flex items-center gap-2.5">
+<input checked="" class="rounded text-primary focus:ring-0" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-body-sm font-semibold text-on-surface">BLUEBIRD SILIGURI LOGISTICS HUB</span>
+<span class="font-label-sm text-[10px] text-on-surface-variant">GSTIN: 19ABCCU9603R1ZM • Branch Depot</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-tertiary-fixed text-on-tertiary-fixed-variant px-1.5 py-0.5 rounded font-bold uppercase">Active</span>
+</label>
+<!-- Firm 3: Durgapur -->
+<label class="p-2.5 rounded-lg bg-surface-container-low flex items-center justify-between cursor-pointer hover:bg-surface-container">
+<div class="flex items-center gap-2.5">
+<input checked="" class="rounded text-primary focus:ring-0" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-body-sm font-semibold text-on-surface">BLUEBIRD DURGAPUR WHOLESALE</span>
+<span class="font-label-sm text-[10px] text-on-surface-variant">GSTIN: 19AADCB4412P1ZN • Retail Outlet</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-tertiary-fixed text-on-tertiary-fixed-variant px-1.5 py-0.5 rounded font-bold uppercase">Active</span>
+</label>
+<!-- Firm 4: Kolkata Retail (Unchecked) -->
+<label class="p-2.5 rounded-lg bg-surface-container-low flex items-center justify-between cursor-pointer hover:bg-surface-container">
+<div class="flex items-center gap-2.5">
+<input class="rounded text-primary focus:ring-0" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-body-sm font-semibold text-on-surface">BLUEBIRD KOLKATA RETAIL DEPOT</span>
+<span class="font-label-sm text-[10px] text-on-surface-variant">GSTIN: 19XYZAB9876C1Z3 • Central Depot</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-surface-container-high text-outline px-1.5 py-0.5 rounded font-bold uppercase">Restricted</span>
+</label>
+</div>
+</div>
+<!-- Privilege Scope Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-[11px] font-semibold text-on-surface">Calculated Effective Clearance</span>
+<span class="font-label-md text-body-sm text-primary font-bold" id="privilege-count-text">34 / 96 Permissions Granted</span>
+</div>
+<div class="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full transition-all duration-300" id="privilege-bar" style="width: 35.4%;"></div>
+</div>
+<div class="flex items-center justify-between text-[11px] text-on-surface-variant">
+<span id="scope-description-text">Standard Commercial Scope</span>
+<span class="font-semibold text-tertiary">Zero-Trust Multi-Branch Isolation</span>
+</div>
+</div>
+<!-- Section 35(1) Audit Warning -->
+<div class="bg-surface-container rounded-xl p-3 flex items-start gap-2.5">
+<span class="material-symbols-outlined text-secondary text-[20px] mt-0.5">policy</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-[11px] font-bold text-on-surface">Sec 35(1) CGST Compliance Mandate</span>
+<p class="font-body-sm text-[11px] text-on-surface-variant leading-tight mt-0.5">
+            Every billing modification, credit note void, and GST filing action triggered by this user will be cryptographically signed with immutable timestamped audit logs.
+          </p>
+</div>
+</div>
+</div>
+<!-- ==================== STEP 3: GRANULAR PERMISSIONS (96) ==================== -->
+<div class="hidden flex flex-col gap-3" id="step-3-content">
+<!-- Global Search & Bulk Actions Bar -->
+<div class="bg-surface-container-lowest rounded-xl p-3 shadow-sm flex flex-col gap-2.5">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-outline text-[18px]">search</span>
+<input class="w-full h-10 pl-9 pr-3 rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-sm placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/20" id="permission-search-input" onkeyup="filterPermissions()" placeholder="Search across all 96 permissions or codes..." type="text"/>
+</div>
+<div class="flex items-center justify-between pt-0.5">
+<div class="flex items-center gap-1.5">
+<span class="font-label-sm text-[11px] font-bold text-on-surface" id="selected-perm-counter">34 Selected</span>
+<span class="font-label-sm text-[10px] text-on-surface-variant">(35.4% Coverage)</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="font-label-sm text-[11px] text-primary font-bold px-2 py-1 rounded bg-primary/10 active:scale-95 transition-all" onclick="bulkToggleAll(true)" type="button">Grant All (96)</button>
+<button class="font-label-sm text-[11px] text-outline font-semibold px-2 py-1 rounded bg-surface-container active:scale-95 transition-all" onclick="bulkToggleAll(false)" type="button">Clear All (0)</button>
+</div>
+</div>
+</div>
+<!-- Accordion 1: Sales & Invoicing (19) -->
+<div class="accordion-item bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden" data-category="sales">
+<div class="p-3 bg-surface-container-low flex items-center justify-between cursor-pointer" onclick="toggleAccordion('acc-sales')">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded bg-primary text-on-primary flex items-center justify-center font-label-sm text-[11px] font-bold">1</div>
+<div>
+<p class="font-label-md text-body-sm font-bold text-on-surface">Sales &amp; Invoicing Module</p>
+<p class="font-label-sm text-[10px] text-on-surface-variant">Tax invoices, POS billing &amp; challans</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-container text-primary" id="sales-badge-count">9/19 Selected</span>
+<span class="material-symbols-outlined text-outline text-[18px] transition-transform duration-200" id="icon-acc-sales">expand_more</span>
+</div>
+</div>
+<div class="p-3 flex flex-col gap-2" id="acc-sales">
+<div class="flex items-center justify-end gap-2 pb-1 border-b border-surface-container">
+<button class="text-[10px] font-bold text-primary" onclick="toggleGroup('sales', true)" type="button">Select All</button>
+<span class="text-outline-variant">•</span>
+<button class="text-[10px] font-semibold text-outline" onclick="toggleGroup('sales', false)" type="button">None</button>
+</div>
+<!-- 19 Items -->
+<div class="permission-row flex items-start justify-between py-1.5" data-search="create tax invoice sales bill b2b b2c">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Create Tax Invoice &amp; Retail Bill</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Generate standard GST compliant tax invoices &amp; cash receipts</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="edit invoice 24h revision">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Edit Invoices within 24h of Creation</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Allow line-item modifications before daily freeze</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded uppercase">Sensitive</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="void cancel invoice e-way bill">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Void / Cancel Approved Sales Invoice</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Revokes invoice number and generates IRN cancellation API</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded uppercase">Danger</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="manual trade discount override">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Apply Manual Trade Discount (up to 15%)</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Counter discount entry on invoice line items</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="override minimum floor price">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Override Minimum Floor Price (Below Cost)</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Bypass minimum margin enforcement block</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded uppercase">Approval</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="issue credit note sales return">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Issue Credit Note (Sales Return)</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Create GST credit notes against past taxable invoices</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="view sales margin cogs live">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">View Real-Time Sales Profit Margin</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Shows gross markup margin during cashier checkout</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded uppercase">Sensitive</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="approve high-value invoice limit">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Approve Invoices Exceeding ₹1,00,000</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Sign off high threshold transactions without escalation</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded uppercase">Approval</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="generate e-way bill nic portal">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Generate &amp; Push E-Way Bills (Part A &amp; B)</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Direct API submission to NIC E-Way Bill Portal</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="bulk invoice excel json export">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Bulk Export Invoices to Excel &amp; CSV</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Mass download of entire financial sales registers</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded uppercase">Sensitive</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="view customer statement party ledger">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">View Party Outstanding Balances</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Check credit health &amp; overdue receivables</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="manage customer price lists tier rates">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Manage Custom Customer Price Lists</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Configure wholesale tier rates for selective buyers</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="access recurring automated invoices">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Access Recurring Subscription Bills</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Schedule auto-dispatched retainers</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="download pdf tax slips invoices">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Download Tax Invoices as Signed PDFs</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Export digitally signed invoices for external clients</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="print thermal receipt pos bluetooth">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Print Thermal Cashier Receipts (2/3 Inch)</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Trigger direct ESC/POS hardware printers</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="send whatsapp upi payment link">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Send WhatsApp Dynamic UPI Payment Links</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Auto-dispatch payment requests with BharatQR</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="manage delivery challans transport outward">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Issue Delivery Challan (Outward Jobwork)</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Dispatches goods not intended for immediate sale</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="export full sales ledger book">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Export Detailed Sales Sub-Ledger</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Comprehensive transaction audit journal</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded uppercase">Sensitive</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="reverse invoice approval manager lock">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="sales" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Reverse Post-Filing Invoices</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Reopen invoices already reported in provisional GST</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded uppercase">Danger</span>
+</div>
+</div>
+</div>
+<!-- Accordion 2: Purchase & Expense (12) -->
+<div class="accordion-item bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden" data-category="purchase">
+<div class="p-3 bg-surface-container-low flex items-center justify-between cursor-pointer" onclick="toggleAccordion('acc-purch')">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded bg-primary text-on-primary flex items-center justify-center font-label-sm text-[11px] font-bold">2</div>
+<div>
+<p class="font-label-md text-body-sm font-bold text-on-surface">Purchase &amp; Expense Module</p>
+<p class="font-label-sm text-[10px] text-on-surface-variant">Vendor bills, Debit notes &amp; ITC vouchers</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-container text-primary" id="purch-badge-count">5/12 Selected</span>
+<span class="material-symbols-outlined text-outline text-[18px] transition-transform duration-200" id="icon-acc-purch">expand_more</span>
+</div>
+</div>
+<div class="hidden p-3 flex flex-col gap-2" id="acc-purch">
+<div class="flex items-center justify-end gap-2 pb-1 border-b border-surface-container">
+<button class="text-[10px] font-bold text-primary" onclick="toggleGroup('purch', true)" type="button">Select All</button>
+<span class="text-outline-variant">•</span>
+<button class="text-[10px] font-semibold text-outline" onclick="toggleGroup('purch', false)" type="button">None</button>
+</div>
+<!-- 12 Items -->
+<div class="permission-row flex items-start justify-between py-1.5" data-search="record purchase bill inwards">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="purch" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Record Inward Purchase Bill</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Log supplier tax bills &amp; update accounts payable</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="edit purchase voucher entry">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="purch" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Edit Unlocked Purchase Vouchers</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Correct quantities, HSN codes or tax slabs</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="debit note creation supplier purchase return">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="purch" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Issue Supplier Debit Note</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Log returns to suppliers for input credit reversal</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="vendor payment-out bank payout">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="purch" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Disburse Vendor Payment-Out (up to ₹25,000)</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Record cash / bank transfers to registered vendors</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="expense booking office petty cash">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="purch" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Book Operational Expenses (Petty Cash)</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Fuel, logistics, printing and office supplies</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="vendor credit limits terms">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="purch" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Modify Vendor Credit Days &amp; Limits</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Reconfigure payment grace cycles</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="bulk purchase bill import excel">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="purch" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Bulk Inward Purchase Import</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Import multi-vendor invoices via CSV/Excel</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="approve high-value purchase order po">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="purch" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Authorize Purchase Orders &gt; ₹50,000</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Required sign-off before vendor dispatch</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded uppercase">Approval</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="view cogs purchase price landed cost">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="purch" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">View Inward Landed Costs &amp; COGS</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Confidential procurement cost structures</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded uppercase">Sensitive</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="vendor statement ledger audit">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="purch" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Audit Full Vendor Statement History</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Full debit/credit chronology of supplier accounts</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="outward remittance forex purchase import">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="purch" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Cross-Border Forex Remittance Booking</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Overseas import BOE &amp; customs duty entry</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded uppercase">Danger</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="gstr-2b itc automatic matching reconciliation">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="purch" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Auto-Match GSTR-2B Input Tax Credit</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Reconcile ERP bills against official GST portal 2B data</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded uppercase">Sensitive</span>
+</div>
+</div>
+</div>
+<!-- Accordion 3: Inventory & Item Master (13) -->
+<div class="accordion-item bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden" data-category="inventory">
+<div class="p-3 bg-surface-container-low flex items-center justify-between cursor-pointer" onclick="toggleAccordion('acc-inv')">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded bg-primary text-on-primary flex items-center justify-center font-label-sm text-[11px] font-bold">3</div>
+<div>
+<p class="font-label-md text-body-sm font-bold text-on-surface">Inventory &amp; Item Master</p>
+<p class="font-label-sm text-[10px] text-on-surface-variant">Stock counts, barcodes, HSN &amp; transfers</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-container text-primary" id="inv-badge-count">6/13 Selected</span>
+<span class="material-symbols-outlined text-outline text-[18px] transition-transform duration-200" id="icon-acc-inv">expand_more</span>
+</div>
+</div>
+<div class="hidden p-3 flex flex-col gap-2" id="acc-inv">
+<div class="flex items-center justify-end gap-2 pb-1 border-b border-surface-container">
+<button class="text-[10px] font-bold text-primary" onclick="toggleGroup('inv', true)" type="button">Select All</button>
+<span class="text-outline-variant">•</span>
+<button class="text-[10px] font-semibold text-outline" onclick="toggleGroup('inv', false)" type="button">None</button>
+</div>
+<!-- 13 Items -->
+<div class="permission-row flex items-start justify-between py-1.5" data-search="add new sku item master barcode">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="inv" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Create New SKU / Product Card</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Define new inventory article, units and descriptions</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="modify selling price mrp wholesale">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="inv" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Modify Selling MRP &amp; Wholesale Pricing</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Update default catalog prices across cash registers</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded uppercase">Sensitive</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="physical stock adjustment write-off">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="inv" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Physical Stock Audit &amp; Count Adjustments</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Write-off breakage or post surplus physical counts</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded uppercase">Approval</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="serial imei tracking number">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="inv" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Serial &amp; IMEI Number Management</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Scan &amp; track individual warranty serial codes</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="barcode printing label generator">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="inv" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Barcode / QR Sticker Label Printing</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Generate adhesive price &amp; EAN-13 tags</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="hsn sac code tax reclassification">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="inv" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">HSN / SAC Tax Slab Reclassification</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Switch item GST rates (e.g. 18% to 12%)</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded uppercase">Danger</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="low stock threshold alert config">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="inv" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Configure Reorder &amp; Low Stock Alerts</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Set min/max threshold triggers per godown</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="batch expiry date override fmcg">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="inv" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Batch Expiry Date Overrides</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Force sell near-expiry or expired inventory</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded uppercase">Danger</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="stock transfer between hubs branches">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="inv" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Initiate Inter-Branch Stock Transfer</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Dispatch transfer notes to sister branch warehouses</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="negative inventory override billing">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="inv" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Allow Negative Inventory Checkout</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Bill items when physical count shows zero</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded uppercase">Approval</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="warehouse godown bin mapping location">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="inv" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Warehouse Rack &amp; Godown Mapping</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Organize bin shelves for rapid picking</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="deactivate delete item master sku">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="inv" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Archive / Deactivate SKU Item</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Hide obsolete products from billing terminals</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="bulk excel item import catalog">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="inv" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Bulk Excel Catalog Import</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Batch upload thousands of products via spreadsheet</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Accordion 4: Parties & CRM Directory (12) -->
+<div class="accordion-item bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden" data-category="crm">
+<div class="p-3 bg-surface-container-low flex items-center justify-between cursor-pointer" onclick="toggleAccordion('acc-crm')">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded bg-primary text-on-primary flex items-center justify-center font-label-sm text-[11px] font-bold">4</div>
+<div>
+<p class="font-label-md text-body-sm font-bold text-on-surface">Parties &amp; CRM Directory</p>
+<p class="font-label-sm text-[10px] text-on-surface-variant">Customer/vendor profiles, ledgers &amp; limits</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-container text-primary" id="crm-badge-count">5/12 Selected</span>
+<span class="material-symbols-outlined text-outline text-[18px] transition-transform duration-200" id="icon-acc-crm">expand_more</span>
+</div>
+</div>
+<div class="hidden p-3 flex flex-col gap-2" id="acc-crm">
+<div class="flex items-center justify-end gap-2 pb-1 border-b border-surface-container">
+<button class="text-[10px] font-bold text-primary" onclick="toggleGroup('crm', true)" type="button">Select All</button>
+<span class="text-outline-variant">•</span>
+<button class="text-[10px] font-semibold text-outline" onclick="toggleGroup('crm', false)" type="button">None</button>
+</div>
+<!-- 12 Items -->
+<div class="permission-row flex items-start justify-between py-1.5" data-search="add new customer vendor client">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="crm" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Add New Customer or Vendor Profile</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Register parties with legal name &amp; GSTIN validation</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="edit party contact phone email address">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="crm" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Edit Party Contact &amp; Dispatch Address</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Update billing addresses and phone numbers</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="modify credit limit days terms risk">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="crm" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Modify Party Credit Limits &amp; Overdue Terms</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Adjust maximum receivable exposures</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded uppercase">Approval</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="access full party ledger balance statement">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="crm" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">View Complete Party Financial Ledger</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Inspect historic debit/credit and bill reconciliations</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="deactivate archive party customer vendor">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="crm" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Deactivate / Blacklist Counterparty</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Block party from raising new sales or purchases</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded uppercase">Danger</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="export customer directory contact list phone">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="crm" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Export CRM Customer Directory</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Download customer contact database to Excel</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded uppercase">Sensitive</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="credit hold enforce stop supply">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="crm" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Enforce Credit Hold on Overdue Accounts</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Prevent dispatches until pending dues are resolved</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="consignee shipping address override">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="crm" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Override Consignee Destination Address</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Ship to third-party delivery job sites</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="manage customer loyalty tiers gold silver">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="crm" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Manage Customer Loyalty &amp; Trade Tiers</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Assign Bronze, Silver, Gold wholesale badges</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="merge duplicate party accounts reconcile">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="crm" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Merge Duplicate Party Accounts</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Consolidate multiple ledgers into one master ID</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded uppercase">Danger</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="share ledger statement whatsapp pdf link">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="crm" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Share Statement via WhatsApp / Email</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Direct 1-click dispatch of balance reminder PDFs</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="import parties spreadsheet bulk csv">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="crm" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Import Parties via Spreadsheet (CSV)</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Batch upload external phonebooks &amp; vendor lists</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Accordion 5: GST & Taxation Reports (13) -->
+<div class="accordion-item bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden" data-category="gst">
+<div class="p-3 bg-surface-container-low flex items-center justify-between cursor-pointer" onclick="toggleAccordion('acc-gst')">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded bg-primary text-on-primary flex items-center justify-center font-label-sm text-[11px] font-bold">5</div>
+<div>
+<p class="font-label-md text-body-sm font-bold text-on-surface">GST &amp; Taxation Reports</p>
+<p class="font-label-sm text-[10px] text-on-surface-variant">GSTR-1, 3B, ITC reconciliation &amp; audit</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-container text-primary" id="gst-badge-count">2/13 Selected</span>
+<span class="material-symbols-outlined text-outline text-[18px] transition-transform duration-200" id="icon-acc-gst">expand_more</span>
+</div>
+</div>
+<div class="hidden p-3 flex flex-col gap-2" id="acc-gst">
+<div class="flex items-center justify-end gap-2 pb-1 border-b border-surface-container">
+<button class="text-[10px] font-bold text-primary" onclick="toggleGroup('gst', true)" type="button">Select All</button>
+<span class="text-outline-variant">•</span>
+<button class="text-[10px] font-semibold text-outline" onclick="toggleGroup('gst', false)" type="button">None</button>
+</div>
+<!-- 13 Items -->
+<div class="permission-row flex items-start justify-between py-1.5" data-search="view gstr-1 outward taxable return summary">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="gst" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">View GSTR-1 Outward Return Summary</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Review monthly B2B, B2C, and nil-rated summaries</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="download gstr-3b monthly computation return">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="gst" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Download GSTR-3B Computation Sheet</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">View net payable tax balance after ITC offset</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="reconcile gstr-2b itc matching portal">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="gst" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Live 2B ITC Discrepancy Reconciliation</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Identify non-filing vendors and mismatched amounts</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded uppercase">Sensitive</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="export json return nic gstn direct filing">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="gst" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Export Offline JSON for GSTN Portal</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Generate government-ready filing schema packages</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded uppercase">Danger</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="view tax liability ledger electronic cash balance">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="gst" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">View Electronic Cash &amp; Credit Ledgers</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Official portal balance breakdown (IGST/CGST/SGST)</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="edit tax slabs configure rates">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="gst" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Edit Global Tax Rates &amp; Cess Definitions</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Configure 0%, 5%, 12%, 18%, 28% and compensation cess</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded uppercase">Danger</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="audit trail register sec 35 compliance">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="gst" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Access Regulatory Statutory Audit Trail</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Complete Section 35(1) immutable verification trail</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded uppercase">Approval</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="generate hsn summary report chapter wise">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="gst" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Generate HSN Chapter-Wise Summary</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Total quantity and taxable valuation per HSN digit</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="sac service tax accounting code audit">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="gst" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">SAC Service Tax Audit Reports</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Service accounting codes and freight audit lists</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="reverse charge mechanism rcm register">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="gst" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Reverse Charge (RCM) Liability Register</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Audit self-invoicing for unregistered GTA and legal fees</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="gst rate variance audit cross check">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="gst" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">GST Rate Variance Internal Audit</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Flag transactions with potential tariff miscalculations</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="e-invoice irn qr code generation einvoice">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="gst" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">E-Invoice IRP QR Code Generation</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Live API calls to generate government signed B2B QR</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded uppercase">Sensitive</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="freeze historical fy tax filings close books">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="gst" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Lock &amp; Freeze Past Tax Periods</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Seal filed quarters against any retrospective changes</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded uppercase">Danger</span>
+</div>
+</div>
+</div>
+<!-- Accordion 6: Settings & Firm Profile (13) -->
+<div class="accordion-item bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden" data-category="settings">
+<div class="p-3 bg-surface-container-low flex items-center justify-between cursor-pointer" onclick="toggleAccordion('acc-set')">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded bg-primary text-on-primary flex items-center justify-center font-label-sm text-[11px] font-bold">6</div>
+<div>
+<p class="font-label-md text-body-sm font-bold text-on-surface">Settings &amp; Firm Profile</p>
+<p class="font-label-sm text-[10px] text-on-surface-variant">Firm GSTIN, numbering, bank &amp; backup</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-container text-primary" id="set-badge-count">3/13 Selected</span>
+<span class="material-symbols-outlined text-outline text-[18px] transition-transform duration-200" id="icon-acc-set">expand_more</span>
+</div>
+</div>
+<div class="hidden p-3 flex flex-col gap-2" id="acc-set">
+<div class="flex items-center justify-end gap-2 pb-1 border-b border-surface-container">
+<button class="text-[10px] font-bold text-primary" onclick="toggleGroup('set', true)" type="button">Select All</button>
+<span class="text-outline-variant">•</span>
+<button class="text-[10px] font-semibold text-outline" onclick="toggleGroup('set', false)" type="button">None</button>
+</div>
+<!-- 13 Items -->
+<div class="permission-row flex items-start justify-between py-1.5" data-search="modify firm gstin legal business details">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="set" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Modify Firm GSTIN &amp; Registered Address</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Update primary corporate master details</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded uppercase">Danger</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="manage multi-branch routing godown hubs">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="set" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Manage Multi-Branch Routing Hubs</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Add or decommission regional company branches</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="invoice prefix numbering sequence series">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="set" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Invoice Prefix &amp; Numbering Sequencing</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Configure fiscal year prefix formulas (e.g. BB/26-27/001)</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded uppercase">Sensitive</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="configure payment gateway pos razorpay pine">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="set" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Configure Payment Gateways &amp; Card EDC</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Link merchant credentials and settling bank accounts</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded uppercase">Sensitive</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="manage upi qr accounts vpa bank details">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="set" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Switch Active BharatQR / UPI Beneficiary</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Select authorized firm VPA for cashier terminal display</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="backup and restore ledger database encrypted">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="set" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Create &amp; Restore Encrypted System Backups</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Dump and re-seed financial database snapshots</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded uppercase">Danger</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="system security policies 2fa enforcement">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="set" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Enforce Enterprise 2FA &amp; Password Policy</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Set mandatory rotation cycles and authenticator policies</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="session timeout idle control mobile">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="set" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Set Session Idle Timeout Thresholds</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Auto-logout counters after 15/30 minutes inactivity</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="printer paper template thermal layout custom">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="set" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Customize Bill Layout &amp; Print Templates</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Modify invoice header logos, footers and terms</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="close financial year fy rollover books">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="set" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Execute Financial Year-End Rollover</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Transfer opening balances and close fiscal ledger</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded uppercase">Danger</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="currency decimal rounding paise precision">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="set" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Currency &amp; Decimal Rounding Rules</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Switch nearest Rupee vs 2-decimal paise rounding</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="notification sms gateway whatsapp alerts">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="set" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Configure SMS &amp; WhatsApp API Providers</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Manage DL-T templates and SMS balance credits</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="api webhook management third party erp">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="set" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Manage External REST APIs &amp; Webhooks</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Generate developer API secret tokens</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded uppercase">Approval</span>
+</div>
+</div>
+</div>
+<!-- Accordion 7: Approvals & Fiscal Overrides (8) -->
+<div class="accordion-item bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden" data-category="approvals">
+<div class="p-3 bg-surface-container-low flex items-center justify-between cursor-pointer" onclick="toggleAccordion('acc-appr')">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded bg-primary text-on-primary flex items-center justify-center font-label-sm text-[11px] font-bold">7</div>
+<div>
+<p class="font-label-md text-body-sm font-bold text-on-surface">Approvals &amp; Fiscal Overrides</p>
+<p class="font-label-sm text-[10px] text-on-surface-variant">Backdating, credit bypass &amp; write-offs</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-container text-primary" id="appr-badge-count">2/8 Selected</span>
+<span class="material-symbols-outlined text-outline text-[18px] transition-transform duration-200" id="icon-acc-appr">expand_more</span>
+</div>
+</div>
+<div class="hidden p-3 flex flex-col gap-2" id="acc-appr">
+<div class="flex items-center justify-end gap-2 pb-1 border-b border-surface-container">
+<button class="text-[10px] font-bold text-primary" onclick="toggleGroup('appr', true)" type="button">Select All</button>
+<span class="text-outline-variant">•</span>
+<button class="text-[10px] font-semibold text-outline" onclick="toggleGroup('appr', false)" type="button">None</button>
+</div>
+<!-- 8 Items -->
+<div class="permission-row flex items-start justify-between py-1.5" data-search="approve credit note 50k high value">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="appr" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Approve Credit Note Exceeding ₹50,000</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Authorizes major sales reversals directly</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded uppercase">Approval</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="backdated voucher entry 7 days past date">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="appr" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Backdated Voucher Entry (&gt; 7 Days Past)</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Post transactions to earlier closed calendar weeks</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded uppercase">Danger</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="bypass credit limit warning billing force">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="appr" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Bypass Customer Credit Limit Warnings</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Authorize sale even if buyer is strictly on credit hold</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded uppercase">Sensitive</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="stock discrepancy write-off godown">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="appr" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Authorize Damaged Stock Write-Off</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Approve total removal of broken or lost SKUs</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded uppercase">Approval</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="override locked gstr period retrospective">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="appr" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Unlock Locked Historical GST Filing Period</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Administrative bypass of statutory locked months</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded uppercase">Danger</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="authorize cash disbursement 10k section 40a3">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="appr" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Authorize Cash Payment &gt; ₹10,000</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Exceeds Sec 40A(3) Income Tax cash ceiling</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded uppercase">Sensitive</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="force reopen closed financial year">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="appr" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Force Reopen Audited Financial Year</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Rollback official final books of account</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded uppercase">Danger</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="waive interest penalty on overdue bills">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="appr" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Waive Overdue Commercial Interest Charges</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Cancel auto-accrued late interest penalties</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Accordion 8: Audit Trail & Staff Security (6) -->
+<div class="accordion-item bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden" data-category="audit">
+<div class="p-3 bg-surface-container-low flex items-center justify-between cursor-pointer" onclick="toggleAccordion('acc-audit')">
+<div class="flex items-center gap-2">
+<div class="w-6 h-6 rounded bg-primary text-on-primary flex items-center justify-center font-label-sm text-[11px] font-bold">8</div>
+<div>
+<p class="font-label-md text-body-sm font-bold text-on-surface">Audit Trail &amp; Staff Security</p>
+<p class="font-label-sm text-[10px] text-on-surface-variant">TLS logs, sessions, password reset &amp; RBAC</p>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-[10px] font-bold px-2 py-0.5 rounded-full bg-surface-container text-primary" id="audit-badge-count">1/6 Selected</span>
+<span class="material-symbols-outlined text-outline text-[18px] transition-transform duration-200" id="icon-acc-audit">expand_more</span>
+</div>
+</div>
+<div class="hidden p-3 flex flex-col gap-2" id="acc-audit">
+<div class="flex items-center justify-end gap-2 pb-1 border-b border-surface-container">
+<button class="text-[10px] font-bold text-primary" onclick="toggleGroup('audit', true)" type="button">Select All</button>
+<span class="text-outline-variant">•</span>
+<button class="text-[10px] font-semibold text-outline" onclick="toggleGroup('audit', false)" type="button">None</button>
+</div>
+<!-- 6 Items -->
+<div class="permission-row flex items-start justify-between py-1.5" data-search="view immutable tls audit logs sec 35">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="audit" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">View Immutable TLS Timestamped Logs</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Tamper-evident log of all operator keystrokes</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded uppercase">Approval</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="reset staff password and 2fa tokens">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="audit" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Reset Staff Passwords &amp; Revoke 2FA</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Recover locked-out employee accounts</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded uppercase">Sensitive</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="terminate active user sessions remote logout">
+<div class="flex items-start gap-2.5">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-0" data-grp="audit" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Terminate Active Operator Sessions</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Remote logout of compromised devices</span>
+</div>
+</div>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="export activity history security export">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="audit" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Export Security Log Archives</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Download regulatory compliance zip bundles</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded uppercase">Sensitive</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="manage granular rbac roles staff">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="audit" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Configure Custom RBAC Role Matrices</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Create and duplicate authorization presets</span>
+</div>
+</div>
+<span class="font-label-sm text-[9px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.5 rounded uppercase">Danger</span>
+</div>
+<div class="permission-row flex items-start justify-between py-1.5" data-search="inspect ip and geolocation security logs">
+<div class="flex items-start gap-2.5">
+<input class="mt-0.5 rounded text-primary focus:ring-0" data-grp="audit" onchange="updateLiveCount()" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-label-md text-[12.5px] font-semibold text-on-surface">Inspect IP &amp; Geofence Login Logs</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Track geographic coordinates of mobile app logins</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Sticky Bottom Action Dock -->
+<div class="fixed bottom-0 left-0 right-0 z-40 bg-surface-container-lowest/95 backdrop-blur-md shadow-[0_-4px_16px_rgba(0,0,0,0.06)] px-margin py-3 pb-safe">
+<div class="flex items-center gap-2.5 max-w-lg mx-auto">
+<!-- Back / Prev Button -->
+<button class="hidden h-12 px-3.5 rounded-xl bg-surface-container-high text-on-surface font-label-lg flex items-center justify-center gap-1 active:scale-95 transition-all" id="prev-step-btn" onclick="stepBack()" type="button">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Back</span>
+</button>
+<!-- Reset Form Button (Step 1 only) -->
+<button class="h-12 w-12 rounded-xl bg-surface-container-low text-outline flex items-center justify-center active:scale-95 transition-all" id="reset-form-btn" onclick="resetForm()" title="Reset Inputs" type="button">
+<span class="material-symbols-outlined text-[20px]">restart_alt</span>
+</button>
+<!-- Main Action CTA -->
+<button class="flex-1 h-12 rounded-xl bg-primary text-on-primary font-label-lg flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition-all" id="next-step-btn" onclick="stepForward()" type="button">
+<span id="next-btn-text">Proceed to Role &amp; Scope</span>
+<span class="material-symbols-outlined text-[20px]" id="next-btn-icon">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Interactive Client-side Script -->
+<script>
+  let currentStep = 1;
+  const totalPermissions = 96;
+
+  function goToStep(step) {
+    currentStep = step;
+    
+    // Hide all step views
+    document.getElementById('step-1-content').classList.add('hidden');
+    document.getElementById('step-2-content').classList.add('hidden');
+    document.getElementById('step-3-content').classList.add('hidden');
+
+    // Show active step
+    document.getElementById(`step-${step}-content`).classList.remove('hidden');
+
+    // Update Progress Bars
+    const bar1 = document.getElementById('bar-seg-1');
+    const bar2 = document.getElementById('bar-seg-2');
+    const bar3 = document.getElementById('bar-seg-3');
+
+    bar1.className = step >= 1 ? 'h-full rounded-full bg-primary transition-all duration-300' : 'h-full rounded-full bg-surface-container-high transition-all duration-300';
+    bar2.className = step >= 2 ? 'h-full rounded-full bg-primary transition-all duration-300' : 'h-full rounded-full bg-surface-container-high transition-all duration-300';
+    bar3.className = step >= 3 ? 'h-full rounded-full bg-primary transition-all duration-300' : 'h-full rounded-full bg-surface-container-high transition-all duration-300';
+
+    // Update Tabs
+    const tab1 = document.getElementById('step-tab-1');
+    const tab2 = document.getElementById('step-tab-2');
+    const tab3 = document.getElementById('step-tab-3');
+
+    tab1.className = step === 1 ? 'flex items-center gap-1 text-primary font-label-sm text-[11px] font-semibold' : 'flex items-center gap-1 text-outline font-label-sm text-[11px] font-semibold';
+    tab2.className = step === 2 ? 'flex items-center gap-1 text-primary font-label-sm text-[11px] font-semibold' : 'flex items-center gap-1 text-outline font-label-sm text-[11px] font-semibold';
+    tab3.className = step === 3 ? 'flex items-center gap-1 text-primary font-label-sm text-[11px] font-semibold' : 'flex items-center gap-1 text-outline font-label-sm text-[11px] font-semibold';
+
+    // Update Headings and Badges
+    const badge = document.getElementById('step-badge-indicator');
+    const title = document.getElementById('step-title-display');
+    const countPill = document.getElementById('step-count-pill');
+    const pctPill = document.getElementById('step-percent-pill');
+
+    badge.textContent = step;
+    countPill.textContent = `Phase ${step} of 3`;
+
+    if (step === 1) {
+      title.textContent = 'Step 1: Identity & Credentials';
+      pctPill.textContent = '• 33%';
+      document.getElementById('prev-step-btn').classList.add('hidden');
+      document.getElementById('reset-form-btn').classList.remove('hidden');
+      document.getElementById('next-btn-text').textContent = 'Proceed to Role & Scope';
+      document.getElementById('next-btn-icon').textContent = 'arrow_forward';
+    } else if (step === 2) {
+      title.textContent = 'Step 2: Role & Multi-Firm Scope';
+      pctPill.textContent = '• 66%';
+      document.getElementById('prev-step-btn').classList.remove('hidden');
+      document.getElementById('reset-form-btn').classList.add('hidden');
+      document.getElementById('next-btn-text').textContent = 'Review Granular Permissions';
+      document.getElementById('next-btn-icon').textContent = 'arrow_forward';
+    } else if (step === 3) {
+      title.textContent = 'Step 3: 96 Granular Modules';
+      pctPill.textContent = '• 100%';
+      document.getElementById('prev-step-btn').classList.remove('hidden');
+      document.getElementById('reset-form-btn').classList.add('hidden');
+      document.getElementById('next-btn-text').textContent = 'Save Profile & Create User';
+      document.getElementById('next-btn-icon').textContent = 'verified_user';
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function stepForward() {
+    if (currentStep < 3) {
+      goToStep(currentStep + 1);
+    } else {
+      // Final submit confirmation
+      const name = document.getElementById('staff-name-input').value;
+      const count = document.querySelectorAll('#step-3-content input[type="checkbox"]:checked').length;
+      alert(`Success! Staff account for "${name}" registered with ${count} active permissions across selected branches.`);
+    }
+  }
+
+  function stepBack() {
+    if (currentStep > 1) {
+      goToStep(currentStep - 1);
+    }
+  }
+
+  function toggleAccordion(id) {
+    const el = document.getElementById(id);
+    const icon = document.getElementById('icon-' + id);
+    if (el.classList.contains('hidden')) {
+      el.classList.remove('hidden');
+      if (icon) icon.style.transform = 'rotate(180deg)';
+    } else {
+      el.classList.add('hidden');
+      if (icon) icon.style.transform = 'rotate(0deg)';
+    }
+  }
+
+  function selectRole(roleKey, count, desc, element) {
+    // Highlight Card
+    document.querySelectorAll('.role-card').forEach(c => {
+      c.classList.remove('bg-surface-container');
+      c.classList.add('bg-surface-container-lowest');
+      const text = c.querySelector('.font-bold');
+      if (text) text.classList.remove('text-primary');
+    });
+
+    element.classList.remove('bg-surface-container-lowest');
+    element.classList.add('bg-surface-container');
+    const boldTitle = element.querySelector('.font-bold');
+    if (boldTitle) boldTitle.classList.add('text-primary');
+
+    // Update Summary
+    document.getElementById('privilege-count-text').textContent = `${count} / ${totalPermissions} Permissions Granted`;
+    const pct = ((count / totalPermissions) * 100).toFixed(1);
+    document.getElementById('privilege-bar').style.width = pct + '%';
+    document.getElementById('scope-description-text').textContent = desc;
+
+    // Apply presets to checkboxes in step 3
+    if (roleKey === 'admin') {
+      bulkToggleAll(true);
+    } else if (roleKey === 'billing') {
+      bulkToggleAll(false);
+      toggleGroup('sales', true);
+      toggleGroup('inv', false);
+      toggleGroup('crm', false);
+      toggleGroup('purch', false);
+      toggleGroup('gst', false);
+      toggleGroup('set', false);
+      toggleGroup('appr', false);
+      toggleGroup('audit', false);
+      // specific picks
+      const sampleCheckboxes = document.querySelectorAll('#step-3-content input[type="checkbox"]');
+      for (let i = 0; i < 28; i++) {
+        if (sampleCheckboxes[i]) sampleCheckboxes[i].checked = true;
+      }
+      updateLiveCount();
+    } else if (roleKey === 'manager') {
+      bulkToggleAll(false);
+      const sampleCheckboxes = document.querySelectorAll('#step-3-content input[type="checkbox"]');
+      for (let i = 0; i < 64; i++) {
+        if (sampleCheckboxes[i]) sampleCheckboxes[i].checked = true;
+      }
+      updateLiveCount();
+    } else if (roleKey === 'custom') {
+      // do not overwrite manual picks
+    }
+  }
+
+  function toggleGroup(grpKey, state) {
+    const list = document.querySelectorAll(`input[data-grp="${grpKey}"]`);
+    list.forEach(chk => chk.checked = state);
+    updateLiveCount();
+  }
+
+  function bulkToggleAll(state) {
+    const all = document.querySelectorAll('#step-3-content input[type="checkbox"]');
+    all.forEach(chk => chk.checked = state);
+    updateLiveCount();
+  }
+
+  function updateLiveCount() {
+    const checked = document.querySelectorAll('#step-3-content input[type="checkbox"]:checked').length;
+    const counterBadge = document.getElementById('selected-perm-counter');
+    if (counterBadge) {
+      counterBadge.textContent = `${checked} Selected`;
+    }
+
+    const pct = ((checked / totalPermissions) * 100).toFixed(1);
+    const bar = document.getElementById('privilege-bar');
+    if (bar) bar.style.width = `${pct}%`;
+
+    const privText = document.getElementById('privilege-count-text');
+    if (privText) privText.textContent = `${checked} / ${totalPermissions} Permissions Granted`;
+
+    // update group badges
+    updateGrpBadge('sales', 'sales-badge-count', 19);
+    updateGrpBadge('purch', 'purch-badge-count', 12);
+    updateGrpBadge('inv', 'inv-badge-count', 13);
+    updateGrpBadge('crm', 'crm-badge-count', 12);
+    updateGrpBadge('gst', 'gst-badge-count', 13);
+    updateGrpBadge('set', 'set-badge-count', 13);
+    updateGrpBadge('appr', 'appr-badge-count', 8);
+    updateGrpBadge('audit', 'audit-badge-count', 6);
+  }
+
+  function updateGrpBadge(grp, badgeId, max) {
+    const badge = document.getElementById(badgeId);
+    if (!badge) return;
+    const cnt = document.querySelectorAll(`input[data-grp="${grp}"]:checked`).length;
+    badge.textContent = `${cnt}/${max} Selected`;
+  }
+
+  function filterPermissions() {
+    const q = document.getElementById('permission-search-input').value.toLowerCase().trim();
+    const rows = document.querySelectorAll('.permission-row');
+
+    rows.forEach(r => {
+      const searchData = (r.getAttribute('data-search') || '') + ' ' + r.textContent.toLowerCase();
+      if (!q || searchData.includes(q)) {
+        r.classList.remove('hidden');
+      } else {
+        r.classList.add('hidden');
+      }
+    });
+
+    // If searching, auto-expand accordions that contain matches
+    if (q.length > 1) {
+      document.querySelectorAll('.accordion-item').forEach(acc => {
+        const body = acc.querySelector('div[id^="acc-"]');
+        if (body) {
+          body.classList.remove('hidden');
+        }
+      });
+    }
+  }
+
+  function resetForm() {
+    if (confirm('Reset operator identity inputs to initial placeholders?')) {
+      document.getElementById('staff-name-input').value = '';
+      document.getElementById('staff-email-input').value = '';
+      document.getElementById('staff-phone-input').value = '';
+    }
+  }
+
+  // Initial count sync
+  window.addEventListener('DOMContentLoaded', () => {
+    updateLiveCount();
+  });
+</script></main></body></html>

@@ -1,0 +1,384 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
+<title>BuildX GST - Purchase Report</title>
+<!-- Tailwind CSS CDN with forms and container queries plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#1e40af',
+            brand: {
+              navy: '#0b1d3a',
+              navyLight: '#183153',
+              blue: '#0284c7',
+              mint: '#10b981',
+              rose: '#e11d48',
+              slateBg: '#f8fafc',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+<!-- BEGIN: CustomStyles -->
+<style data-purpose="typography">
+    /* Enforcing the strict 12px-13px typography scale throughout the app matching Sales Report */
+    body, button, input, select, textarea, table, span, p, h1, h2, h3 {
+      font-size: 12.5px;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+      -webkit-font-smoothing: antialiased;
+    }
+    .text-metric {
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .text-label {
+      font-size: 12px;
+      font-weight: 400;
+    }
+  </style>
+<style data-purpose="layout-utilities">
+    /* Hide scrollbars for clean tactile mobile UI feel */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Safe area padding support for modern mobile devices */
+    .safe-top {
+      padding-top: max(12px, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+  </style>
+<!-- END: CustomStyles -->
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-sky-100 flex justify-center min-h-screen">
+<!-- Mobile Viewport Wrapper -->
+<div class="w-full max-w-md bg-[#f8faff] min-h-screen flex flex-col relative shadow-2xl border-x border-slate-200" data-purpose="mobile-viewport-container">
+<!-- BEGIN: MainHeader -->
+<header class="bg-white border-b border-slate-200 sticky top-0 z-30 px-3.5 safe-top pb-2.5" data-purpose="app-header"><div class="pt-1 mb-2.5 space-y-2">
+<!-- Row 1: Back, Title + Enterprise Info -->
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-center gap-2">
+<button aria-label="Go back" class="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 active:bg-slate-100 active:scale-95 transition shrink-0" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M15 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+</svg>
+</button>
+<div>
+<h1 class="font-bold text-slate-900 text-[13px] tracking-tight">Purchase Report</h1>
+<div class="mt-0.5">
+<span class="inline-flex items-center px-1.5 py-0.2 rounded text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 uppercase tracking-wider">
+            TRANSACTION REPORT
+          </span>
+</div>
+</div>
+</div>
+<div class="text-right shrink-0">
+<p class="font-bold text-slate-800 text-[12px] tracking-tight">BLUEBIRD ENTERPRISE</p>
+<p class="text-[11px] font-normal text-slate-500">FY 2026-27</p>
+</div>
+</div>
+<!-- Row 2: Period indicator pill on left + 4 Compact Export Actions on right -->
+<div class="flex items-center justify-between gap-2 pt-0.5 border-t border-slate-100/80">
+<div class="flex items-center gap-1.5 bg-slate-100/90 border border-slate-200/80 rounded-lg px-2 py-1 text-slate-600 text-[11px] font-normal truncate">
+<svg class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="text-slate-500">Period:</span>
+<span class="font-bold text-slate-800">This Month</span>
+</div>
+<!-- 4 Export Quick Action Buttons -->
+<div class="flex items-center gap-1 shrink-0" data-purpose="header-quick-export-actions">
+<button aria-label="PDF Download" class="w-7 h-7 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-rose-600 active:bg-rose-50 active:scale-95 transition shadow-xs" title="PDF Download" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+<button aria-label="WhatsApp" class="w-7 h-7 flex items-center justify-center rounded-lg bg-emerald-600 border border-emerald-700 text-white active:bg-emerald-700 active:scale-95 transition shadow-xs" title="WhatsApp" type="button">
+<svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+<path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"></path>
+</svg>
+</button>
+<button aria-label="Print Report" class="w-7 h-7 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 active:bg-slate-100 active:scale-95 transition shadow-xs" title="Print Report" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+<button aria-label="Export to Excel" class="w-7 h-7 flex items-center justify-center rounded-lg bg-slate-900 border border-slate-900 text-emerald-400 active:bg-slate-800 active:scale-95 transition shadow-xs" title="Export to Excel" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+</div>
+</div></header>
+<!-- END: MainHeader -->
+<!-- Scrollable Main Content Canvas -->
+<main class="flex-1 px-3.5 pt-3 pb-24 overflow-y-auto space-y-3.5" data-purpose="report-main-content"><!-- 1. FiltersToolbarSection (Compact Layout) -->
+<section class="bg-white border border-slate-200 rounded-xl p-2 shadow-xs" data-purpose="filters-and-actions">
+<div class="flex items-center justify-between gap-1.5">
+<div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200/80 rounded-lg px-2 py-1 text-slate-700 text-[11px] font-normal flex-1 truncate">
+<svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="font-semibold text-slate-800">This Month</span>
+<span class="text-slate-400">•</span>
+<span class="truncate text-slate-600">Nov 01 - Nov 30</span>
+</div>
+<button class="flex items-center gap-1 h-7 px-2.5 bg-sky-50 border border-sky-200 rounded-lg text-primary text-[11px] font-semibold active:bg-sky-100 shrink-0 transition-all shadow-xs" id="open-filters-btn" onclick="document.getElementById('filter-drawer').classList.remove('hidden')" type="button">
+<svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Filters</span>
+<span class="px-1.5 py-0.2 rounded-full bg-primary text-white text-[11px] font-bold">3</span>
+</button>
+</div>
+</section>
+<!-- 2. Grand Total Summary Card (4-column Compact Layout matching Bill Wise Profit) -->
+<article class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs space-y-2 mb-2" data-purpose="grand-total-summary">
+<div class="flex items-center justify-between pb-2 border-b border-slate-100">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span class="text-[12px] font-bold uppercase tracking-wider text-slate-800">Grand Total Summary</span>
+</div>
+<span class="text-[12px] font-normal text-slate-500">2 Suppliers Billed</span>
+</div>
+<div class="grid grid-cols-4 gap-2 pt-1">
+<div>
+<p class="text-[12px] font-normal text-slate-500 truncate">Total Purchase</p>
+<p class="text-[13px] font-bold text-slate-900 mt-0.5">₹500.00</p>
+</div>
+<div>
+<p class="text-[12px] font-normal text-slate-500 truncate">Debit Note</p>
+<p class="text-[13px] font-bold text-rose-600 mt-0.5">₹0.00</p>
+</div>
+<div>
+<p class="text-[12px] font-normal text-emerald-600 truncate">Total Paid</p>
+<p class="text-[13px] font-bold text-emerald-600 mt-0.5">₹350.00</p>
+</div>
+<div>
+<p class="text-[12px] font-normal text-amber-700 truncate">Total Due</p>
+<p class="text-[13px] font-bold text-amber-700 mt-0.5">₹150.00</p>
+</div>
+</div>
+</article>
+<!-- 3. TransactionFeedSection (Detailed Purchase Register with Mobile Cards) -->
+<section class="space-y-3" data-purpose="transaction-ledger-feed">
+<!-- Section Header with Count -->
+<div class="flex items-center justify-between px-0.5">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Detailed Purchase Register</h2>
+</div>
+<span class="text-[11px] font-normal text-slate-500">2 Purchase Bills Found</span>
+</div>
+<!-- Purchase Card 1: HINDUSTAN UNILEVER (DOT & KEY) -->
+<article class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2.5 transition active:bg-slate-50/60" data-purpose="purchase-ledger-card">
+<!-- Card Header: Bill No + Status & Payment Type -->
+<div class="flex items-center justify-between pb-2 border-b border-slate-100">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="font-bold text-slate-900 text-[13px]">PB-0001</span>
+<span class="inline-flex items-center px-1.5 py-0.2 rounded text-[11px] font-bold bg-rose-50 text-rose-600 border border-rose-100 uppercase">
+          UNPAID
+        </span>
+<span class="inline-flex items-center px-1.5 py-0.2 rounded text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+          Credit
+        </span>
+</div>
+<span class="text-[12px] font-normal text-slate-500 shrink-0">2026-11-21</span>
+</div>
+<!-- Supplier Identity -->
+<div>
+<p class="text-[11px] font-normal text-slate-400 uppercase tracking-wider">Supplier Name</p>
+<p class="text-[13px] font-bold text-slate-800 tracking-tight">HINDUSTAN UNILEVER (DOT &amp; KEY)</p>
+<p class="text-[11px] text-slate-400 font-normal mt-0.5">GSTIN: 27AABCH1234F1Z8</p>
+</div>
+<!-- Metrics Matrix (4 Compact Quadrants) -->
+<div class="grid grid-cols-4 gap-1.5 bg-slate-50/80 rounded-lg p-2 border border-slate-150">
+<div>
+<p class="text-[11px] font-normal text-slate-500 truncate">Purchase Amt</p>
+<p class="text-[13px] font-bold text-slate-900 mt-0.5">₹150.00</p>
+</div>
+<div>
+<p class="text-[11px] font-normal text-slate-500 truncate">Debit Note</p>
+<p class="text-[13px] font-bold text-slate-400 mt-0.5">₹0.00</p>
+</div>
+<div>
+<p class="text-[11px] font-normal text-slate-400 truncate">Paid Amt</p>
+<p class="text-[13px] font-bold text-slate-500 mt-0.5">₹0.00</p>
+</div>
+<div>
+<p class="text-[11px] font-medium text-amber-700 truncate">Balance Due</p>
+<p class="text-[13px] font-bold text-amber-700 mt-0.5">₹150.00</p>
+</div>
+</div>
+</article>
+<!-- Purchase Card 2: SHREE PACKAGING SUPPLIERS -->
+<article class="bg-white border border-slate-200 rounded-xl p-3 shadow-xs space-y-2.5 transition active:bg-slate-50/60" data-purpose="purchase-ledger-card">
+<!-- Card Header: Bill No + Status & Payment Type -->
+<div class="flex items-center justify-between pb-2 border-b border-slate-100">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="font-bold text-slate-900 text-[13px]">PB-0002</span>
+<span class="inline-flex items-center px-1.5 py-0.2 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100 uppercase">
+          PAID
+        </span>
+<span class="inline-flex items-center px-1.5 py-0.2 rounded text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+          Credit
+        </span>
+</div>
+<span class="text-[12px] font-normal text-slate-500 shrink-0">2026-11-23</span>
+</div>
+<!-- Supplier Identity -->
+<div>
+<p class="text-[11px] font-normal text-slate-400 uppercase tracking-wider">Supplier Name</p>
+<p class="text-[13px] font-bold text-slate-800 tracking-tight">SHREE PACKAGING SUPPLIERS</p>
+<p class="text-[11px] text-slate-400 font-normal mt-0.5">GSTIN: 27AABCS5678K1Z2</p>
+</div>
+<!-- Metrics Matrix (4 Compact Quadrants) -->
+<div class="grid grid-cols-4 gap-1.5 bg-slate-50/80 rounded-lg p-2 border border-slate-150">
+<div>
+<p class="text-[11px] font-normal text-slate-500 truncate">Purchase Amt</p>
+<p class="text-[13px] font-bold text-slate-900 mt-0.5">₹350.00</p>
+</div>
+<div>
+<p class="text-[11px] font-normal text-slate-500 truncate">Debit Note</p>
+<p class="text-[13px] font-bold text-slate-400 mt-0.5">₹0.00</p>
+</div>
+<div>
+<p class="text-[11px] font-medium text-emerald-600 truncate">Paid Amt</p>
+<p class="text-[13px] font-bold text-emerald-600 mt-0.5">₹350.00</p>
+</div>
+<div>
+<p class="text-[11px] font-normal text-slate-500 truncate">Balance Due</p>
+<p class="text-[13px] font-bold text-slate-500 mt-0.5">₹0.00</p>
+</div>
+</div>
+</article>
+</section>
+<!-- 4. End of Ledger Status -->
+<div class="pt-2 pb-6 text-center">
+<p class="text-[11px] font-medium text-slate-400 tracking-wide uppercase">Showing 1 to 2 of 2 records • 100% Loaded</p>
+</div></main>
+<!-- Filter Drawer Modal (Bottom Sheet - IDENTICAL BEHAVIOR & STRUCTURE) -->
+<div class="hidden fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 backdrop-blur-xs transition-opacity" id="filter-drawer"><div class="bg-white w-full max-w-md rounded-t-2xl shadow-2xl border-t border-slate-200 flex flex-col max-h-[85vh] overflow-hidden animate-in fade-in slide-in-from-bottom-6 duration-200">
+<!-- Drawer Header -->
+<div class="p-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<h3 class="font-bold text-slate-900 text-[13px] tracking-tight">Filter Purchases</h3>
+<span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">3 Active</span>
+</div>
+<button aria-label="Close filters" class="w-7 h-7 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 active:bg-slate-100 active:scale-95 transition" onclick="document.getElementById('filter-drawer').classList.add('hidden')" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+<!-- Drawer Body Controls -->
+<div class="p-3.5 overflow-y-auto space-y-3">
+<!-- Search Party / Bill Number -->
+<div class="space-y-1">
+<label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Search Party / Bill No</label>
+<input class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 text-[12px] font-normal focus:border-primary focus:ring-0 placeholder:text-slate-400" placeholder="Search by bill number or party name..." type="text">
+</div>
+<!-- Date Range -->
+<div class="space-y-1">
+<label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Date Range</label>
+<div class="flex items-center justify-between border border-slate-200 rounded-lg p-2 bg-slate-50/50">
+<div class="flex items-center gap-2">
+<svg class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="font-semibold text-slate-800 text-[12px]">This Month</span>
+</div>
+<span class="text-[11px] text-slate-500">Nov 01 - Nov 30</span>
+</div>
+</div>
+<!-- User / Purchase Manager & Party Group -->
+<div class="grid grid-cols-2 gap-2.5">
+<div class="space-y-1">
+<label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">User / Purchase Manager</label>
+<select class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 text-[12px] font-normal focus:border-primary focus:ring-0">
+<option selected="">All Users</option>
+<option>Admin (Owner)</option>
+<option>Rohit (Procurement)</option>
+<option>Aman (Inventory)</option>
+</select>
+</div>
+<div class="space-y-1">
+<label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Party Group</label>
+<select class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 text-[12px] font-normal focus:border-primary focus:ring-0">
+<option selected="">All Party Groups</option>
+<option>Wholesale</option>
+<option>Distributors</option>
+<option>Vendors</option>
+</select>
+</div>
+</div>
+<!-- Select Party / Supplier -->
+<div class="space-y-1">
+<label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Select Party / Supplier</label>
+<select class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 text-[12px] font-normal focus:border-primary focus:ring-0">
+<option>All Suppliers</option>
+<option selected="">HINDUSTAN UNILEVER (DOT &amp; KEY)</option>
+<option>SHREE PACKAGING SUPPLIERS</option>
+<option>ITC DISTRIBUTORS LTD</option>
+</select>
+</div>
+<!-- Purchase Type & Payment Type -->
+<div class="grid grid-cols-2 gap-2.5">
+<div class="space-y-1">
+<label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Purchase Type</label>
+<select class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 text-[12px] font-normal focus:border-primary focus:ring-0">
+<option selected="">All Types</option>
+<option>Cash</option>
+<option>Credit</option>
+</select>
+</div>
+<div class="space-y-1">
+<label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Payment Type</label>
+<select class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 text-[12px] font-normal focus:border-primary focus:ring-0">
+<option selected="">All Modes</option>
+<option>Bank / UPI</option>
+<option>Cash</option>
+<option>Cheque</option>
+</select>
+</div>
+</div>
+<!-- Payment Status -->
+<div class="space-y-1">
+<label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Payment Status</label>
+<select class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 text-[12px] font-normal focus:border-primary focus:ring-0">
+<option selected="">All Status</option>
+<option>Paid</option>
+<option>Unpaid</option>
+<option>Partially Paid</option>
+</select>
+</div>
+</div>
+<!-- Drawer Footer -->
+<div class="p-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2.5">
+<button class="flex-1 h-8 flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 text-[12px] font-semibold active:bg-slate-100 transition" onclick="document.getElementById('filter-drawer').classList.add('hidden')" type="button">
+      Reset Filters
+    </button>
+<button class="flex-1 h-8 flex items-center justify-center rounded-lg bg-primary text-white text-[12px] font-semibold active:opacity-90 shadow-xs transition" onclick="document.getElementById('filter-drawer').classList.add('hidden')" type="button">
+      Apply Filters
+    </button>
+</div>
+</div></div>
+</div>
+
+
+</body></html>

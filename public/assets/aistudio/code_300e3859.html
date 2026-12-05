@@ -1,0 +1,564 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+<title>BUILDxGST – Transaction Messages Settings</title>
+<!-- Tailwind CSS CDN with Forms & Container Queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<style data-purpose="custom-styling">
+    /* Custom scrollbar for horizontal quick filter chips */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Toggle switch transitions */
+    .toggle-checkbox:checked {
+      right: 0;
+      border-color: #0f172a;
+    }
+    .toggle-checkbox:checked + .toggle-label {
+      background-color: #0f172a;
+    }
+    /* Chat preview pattern background */
+    .chat-bg {
+      background-color: #f1f5f9;
+      background-image: radial-gradient(#cbd5e1 0.75px, transparent 0.75px);
+      background-size: 12px 12px;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased font-sans flex justify-center min-h-screen">
+<!-- Mobile Screen Frame Container (393px typical iPhone width standard) -->
+<div class="w-full max-w-[420px] bg-slate-50 min-h-screen flex flex-col border-x border-slate-200 relative pb-28 shadow-2xl">
+<!-- BEGIN: MobileStatusBar -->
+
+<!-- END: MobileStatusBar -->
+<!-- BEGIN: MainHeader -->
+<section class="bg-white border-b border-slate-200 px-4 py-3 sticky top-0 z-30 shadow-xs" data-purpose="page-title-bar">
+<div class="flex items-center justify-between">
+<div class="flex items-center space-x-3">
+<button aria-label="Go Back" class="text-slate-600 hover:text-slate-900 focus:outline-none p-1 rounded hover:bg-slate-100" type="button">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+<div>
+<h1 class="text-base font-bold text-slate-900 leading-tight">Transaction Messages</h1>
+<p class="text-[11px] text-slate-500 truncate max-w-[200px]">WhatsApp &amp; SMS dispatches &amp; rules</p>
+</div>
+</div>
+<!-- Active Firm Tag / Selector -->
+<button class="flex items-center space-x-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 px-2.5 py-1 rounded-full text-[11px] font-semibold hover:bg-emerald-100 transition" type="button">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+<span class="tracking-tight">BLUEBIRD ENT.</span>
+<svg class="w-3 h-3 text-emerald-700" fill="currentColor" viewBox="0 0 20 20"><path clip-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" fill-rule="evenodd"></path></svg>
+</button>
+</div>
+<!-- Quick Section Pills (Horizontal Scroll) -->
+
+</section>
+<!-- END: MainHeader -->
+<!-- Main Scrollable Content Container -->
+<main class="flex-1 p-2.5 space-y-2.5">
+<!-- BEGIN: Section1_EventTriggers -->
+<section class="bg-white border border-slate-200 rounded-xl shadow-sm p-2.5" data-purpose="automated-event-triggers" id="section-triggers">
+<div class="flex items-center justify-between pb-1.5 border-b border-slate-100 mb-1.5"><div class="flex items-center space-x-2"><span class="p-1 bg-blue-50 text-blue-700 rounded-md"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><div><div class="flex items-center space-x-1.5"><h2 class="text-xs font-bold uppercase tracking-wider text-slate-800">Automated Event Triggers</h2><span class="bg-slate-100 text-slate-600 text-[10px] px-1.5 py-0.2 rounded font-mono font-medium" id="triggerCountBadge">8/12 Active</span></div><p class="text-[10px] text-slate-500 leading-none mt-0.5">Vouchers that automatically dispatch instant alerts</p></div></div></div>
+<!-- 12 Financial Transaction Types Checklist -->
+<div class="grid grid-cols-2 text-xs gap-1"><label class="flex items-center space-x-1.5 px-2 py-1 rounded-md border border-slate-200 hover:bg-slate-50 cursor-pointer transition"><input checked="" class="trigger-cb rounded text-slate-900 focus:ring-0 w-3 h-3 border-slate-300" type="checkbox"><span class="font-medium text-slate-700 text-[10px] leading-tight truncate">Sales Invoices</span></label><label class="flex items-center space-x-1.5 px-2 py-1 rounded-md border border-slate-200 hover:bg-slate-50 cursor-pointer transition"><input checked="" class="trigger-cb rounded text-slate-900 focus:ring-0 w-3 h-3 border-slate-300" type="checkbox"><span class="font-medium text-slate-700 text-[10px] leading-tight truncate">Purchase Vouchers</span></label><label class="flex items-center space-x-1.5 px-2 py-1 rounded-md border border-slate-200 hover:bg-slate-50 cursor-pointer transition"><input checked="" class="trigger-cb rounded text-slate-900 focus:ring-0 w-3 h-3 border-slate-300" type="checkbox"><span class="font-medium text-slate-700 text-[10px] leading-tight truncate">Sales Return (CN)</span></label><label class="flex items-center space-x-1.5 px-2 py-1 rounded-md border border-slate-200 hover:bg-slate-50 cursor-pointer transition"><input class="trigger-cb rounded text-slate-900 focus:ring-0 w-3 h-3 border-slate-300" type="checkbox"><span class="font-medium text-slate-700 text-[10px] leading-tight truncate">Purchase Return (DN)</span></label><label class="flex items-center space-x-1.5 px-2 py-1 rounded-md border border-slate-200 hover:bg-slate-50 cursor-pointer transition"><input checked="" class="trigger-cb rounded text-slate-900 focus:ring-0 w-3 h-3 border-slate-300" type="checkbox"><span class="font-medium text-slate-700 text-[10px] leading-tight truncate">Payment In (Receipt)</span></label><label class="flex items-center space-x-1.5 px-2 py-1 rounded-md border border-slate-200 hover:bg-slate-50 cursor-pointer transition"><input class="trigger-cb rounded text-slate-900 focus:ring-0 w-3 h-3 border-slate-300" type="checkbox"><span class="font-medium text-slate-700 text-[10px] leading-tight truncate">Payment Out</span></label><label class="flex items-center space-x-1.5 px-2 py-1 rounded-md border border-slate-200 hover:bg-slate-50 cursor-pointer transition"><input checked="" class="trigger-cb rounded text-slate-900 focus:ring-0 w-3 h-3 border-slate-300" type="checkbox"><span class="font-medium text-slate-700 text-[10px] leading-tight truncate">Sale Orders (SO)</span></label><label class="flex items-center space-x-1.5 px-2 py-1 rounded-md border border-slate-200 hover:bg-slate-50 cursor-pointer transition"><input class="trigger-cb rounded text-slate-900 focus:ring-0 w-3 h-3 border-slate-300" type="checkbox"><span class="font-medium text-slate-700 text-[10px] leading-tight truncate">Purchase Orders</span></label><label class="flex items-center space-x-1.5 px-2 py-1 rounded-md border border-slate-200 hover:bg-slate-50 cursor-pointer transition"><input checked="" class="trigger-cb rounded text-slate-900 focus:ring-0 w-3 h-3 border-slate-300" type="checkbox"><span class="font-medium text-slate-700 text-[10px] leading-tight truncate">Quotations / Est.</span></label><label class="flex items-center space-x-1.5 px-2 py-1 rounded-md border border-slate-200 hover:bg-slate-50 cursor-pointer transition"><input class="trigger-cb rounded text-slate-900 focus:ring-0 w-3 h-3 border-slate-300" type="checkbox"><span class="font-medium text-slate-700 text-[10px] leading-tight truncate">Proforma Invoices</span></label><label class="flex items-center space-x-1.5 px-2 py-1 rounded-md border border-slate-200 hover:bg-slate-50 cursor-pointer transition"><input checked="" class="trigger-cb rounded text-slate-900 focus:ring-0 w-3 h-3 border-slate-300" type="checkbox"><span class="font-medium text-slate-700 text-[10px] leading-tight truncate">Delivery Challans</span></label><label class="flex items-center space-x-1.5 px-2 py-1 rounded-md border border-red-200 bg-red-50/30 hover:bg-red-50 cursor-pointer transition"><input checked="" class="trigger-cb rounded text-red-600 focus:ring-0 w-3 h-3 border-red-300" type="checkbox"><span class="font-medium text-red-700 text-[10px] leading-tight truncate">Cancelled Vouchers</span></label></div>
+</section>
+<!-- END: Section1_EventTriggers -->
+<!-- BEGIN: Section2_TransmissionChannels -->
+<section class="bg-white border border-slate-200 rounded-xl shadow-sm space-y-3 p-2.5" data-purpose="transmission-channels" id="section-channels">
+<div class="flex items-center justify-between pb-2 border-b border-slate-100">
+<div class="flex items-center space-x-2">
+<span class="p-1.5 bg-emerald-50 text-emerald-700 rounded-md">
+<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"></path></svg>
+</span>
+<div>
+<h2 class="text-xs font-bold uppercase tracking-wider text-slate-800">Transmission Channels</h2>
+<p class="text-[11px] text-slate-500">Select active pipeline &amp; fallback redundancy</p>
+</div>
+</div>
+<span class="text-[10px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">High Delivery</span>
+</div>
+<div class="space-y-2.5">
+<!-- Channel 1: WhatsApp Meta Cloud API (Default Active) -->
+<div class="channel-card border-2 border-emerald-600 bg-emerald-50/20 rounded-xl cursor-pointer relative transition p-2.5" data-channel="whatsapp" id="channel-whatsapp">
+<div class="flex items-start justify-between">
+<div class="flex items-start space-x-2.5">
+<div class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 mt-0.5">
+<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2Z"></path></svg>
+</div>
+<div>
+<div class="flex items-center space-x-1.5">
+<h3 class="text-xs font-bold text-slate-900">BLUEBIRD ENTERPRISE (WhatsApp)</h3>
+<span class="bg-emerald-600 text-white text-[9px] px-1.5 py-0.2 rounded font-semibold tracking-wider">OFFICIAL</span>
+</div>
+<p class="text-[11px] text-slate-500">Meta Cloud API · Verified WABA: +91 98200 12345</p>
+<div class="flex items-center space-x-2 mt-1.5 text-[10px] text-slate-600">
+<span class="flex items-center text-emerald-700 font-medium">
+<svg class="w-3 h-3 mr-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                      99.4% Delivered
+                    </span>
+<span>•</span>
+<span class="text-slate-600">Pre-approved Rich Schema</span>
+</div>
+</div>
+</div>
+<div class="channel-indicator w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</div>
+</div>
+</div>
+<!-- Channel 2: Mobile SMS (Telecom DLT) -->
+<div class="channel-card border border-slate-200 bg-white rounded-xl cursor-pointer relative hover:border-slate-300 transition p-2.5" data-channel="sms" id="channel-sms">
+<div class="flex items-start justify-between">
+<div class="flex items-start space-x-2.5">
+<div class="w-7 h-7 rounded-full bg-slate-700 text-white flex items-center justify-center shrink-0 mt-0.5">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</div>
+<div>
+<div class="flex items-center space-x-1.5">
+<h3 class="text-xs font-bold text-slate-800">Telecom SMS Gateway</h3>
+<span class="bg-slate-100 text-slate-600 border border-slate-300 text-[9px] px-1 py-0.2 rounded font-mono">DLT: BIRDGS</span>
+</div>
+<p class="text-[11px] text-slate-500">TRAI Registered Sender Header: VM-BLUEDG</p>
+<p class="text-[10px] text-slate-500 mt-1">Automatic fallback if party has no active WhatsApp</p>
+</div>
+</div>
+<div class="channel-indicator w-5 h-5 rounded-full border border-slate-300 flex items-center justify-center text-xs text-transparent">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- END: Section2_TransmissionChannels -->
+<!-- BEGIN: Section3_DeliveryRules -->
+<section class="bg-white border border-slate-200 rounded-xl shadow-sm p-2.5 space-y-2" data-purpose="delivery-rules-matrix" id="section-rules">
+<div class="flex items-center justify-between pb-1.5 border-b border-slate-100"><div class="flex items-center space-x-2"><span class="p-1 bg-amber-50 text-amber-700 rounded-md"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><div><h2 class="text-xs font-bold uppercase tracking-wider text-slate-800 leading-tight">Delivery Rules &amp; Governance</h2><p class="text-[10px] text-slate-500 leading-none mt-0.5">Recipients routing &amp; management oversight</p></div></div></div>
+<div class="space-y-2 divide-y divide-slate-100 text-xs"><div class="flex items-center justify-between pt-0.5"><div class="pr-3"><span class="font-semibold text-slate-800 text-[11px] block leading-tight">Dispatch to Party / Client Phone</span><span class="text-[10px] text-slate-500 block leading-tight mt-0.5">Extract mobile number directly from customer profile</span></div><label class="relative inline-block w-9 h-5 shrink-0 cursor-pointer"><input checked="" class="sr-only peer" type="checkbox"><div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-slate-900"></div></label></div><div class="flex items-center justify-between pt-1.5"><div class="pr-3"><span class="font-semibold text-slate-800 text-[11px] block leading-tight">Dispatch Management Audit Copy</span><span class="text-[10px] text-slate-500 block leading-tight mt-0.5">Mirror copy sent to owner or accounts supervisor</span></div><label class="relative inline-block w-9 h-5 shrink-0 cursor-pointer"><input checked="" class="sr-only peer" id="toggleInternalAudit" type="checkbox"><div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-slate-900"></div></label></div><div class="flex items-center justify-between pt-1.5"><div class="pr-3"><span class="font-semibold text-slate-800 text-[11px] block leading-tight">Continuous Voucher Status Alerts</span><span class="text-[10px] text-slate-500 block leading-tight mt-0.5">Notify when marked Delivered, Cleared or Cancelled</span></div><label class="relative inline-block w-9 h-5 shrink-0 cursor-pointer"><input checked="" class="sr-only peer" type="checkbox"><div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-slate-900"></div></label></div><div class="flex items-center justify-between pt-1.5"><div class="pr-3"><span class="font-semibold text-slate-800 text-[11px] block leading-tight">Federated Network Auto-Sync</span><span class="text-[10px] text-slate-500 block leading-tight mt-0.5">Auto post purchase ledger if counterparty uses BuildXGST</span></div><label class="relative inline-block w-9 h-5 shrink-0 cursor-pointer"><input checked="" class="sr-only peer" type="checkbox"><div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-slate-900"></div></label></div></div>
+<!-- Audit Number Input Box with Verify Button -->
+<div class="bg-slate-50 p-2 rounded-lg border border-slate-200 mt-1.5"><label class="block text-[10px] font-semibold text-slate-700 mb-1 leading-tight">Supervisor / Internal Audit WhatsApp Number</label><div class="flex space-x-1.5"><div class="flex items-center bg-white border border-slate-300 rounded-lg px-2 text-xs font-medium text-slate-700 shrink-0">🇮🇳 +91</div><input class="flex-1 bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs text-slate-800 font-mono focus:ring-1 focus:ring-slate-900 focus:border-slate-900" id="supervisorPhone" type="tel" value="98765 43210"><button class="bg-slate-900 text-white text-xs font-semibold px-2.5 py-1 rounded-lg hover:bg-slate-800 transition flex items-center justify-center space-x-1 shrink-0" id="btnVerifySupervisor" type="button"><span id="verifyText">Verify</span></button></div><p class="text-[9px] text-slate-500 mt-0.5 leading-none">Audit dispatches consume internal credits at ₹0.12/msg</p></div>
+</section>
+<!-- END: Section3_DeliveryRules -->
+<!-- BEGIN: Section4_PayloadInclusions -->
+<section class="bg-white border border-slate-200 rounded-xl shadow-sm p-2" data-purpose="payload-enrichment" id="section-payload"><div class="flex items-center justify-between pb-1.5 border-b border-slate-100 mb-1.5"><div class="flex items-center space-x-2"><span class="p-1 bg-indigo-50 text-indigo-700 rounded-md"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><div><h2 class="text-xs font-bold uppercase tracking-wider text-slate-800 leading-tight">Dynamic Payload Inclusions</h2><p class="text-[10px] text-slate-500 leading-none mt-0.5">Append high-converting elements to dispatch</p></div></div></div><div class="grid grid-cols-1 gap-1.5 text-xs"><div class="flex items-center justify-between p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50/50"><div class="flex items-center space-x-2 pr-2"><span class="w-6 h-6 rounded bg-slate-100 flex items-center justify-center text-slate-600 text-xs shrink-0">📋</span><div><span class="font-semibold text-slate-800 text-[11px] block leading-tight">Voucher Itemized Summary</span><span class="text-[10px] text-slate-500 block leading-tight mt-0.5">Top 3 items, quantity &amp; unit tax in message body</span></div></div><label class="relative inline-block w-9 h-5 shrink-0 cursor-pointer"><input checked="" class="sr-only peer payload-toggle" data-feature="items" type="checkbox"><div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-slate-900"></div></label></div><div class="flex items-center justify-between p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50/50"><div class="flex items-center space-x-2 pr-2"><span class="w-6 h-6 rounded bg-blue-100 flex items-center justify-center text-blue-600 text-xs shrink-0">🔗</span><div><span class="font-semibold text-slate-800 text-[11px] block leading-tight">Public Digital Invoice Link</span><span class="text-[10px] text-slate-500 block leading-tight mt-0.5">256-bit encrypted PDF download button (No login needed)</span></div></div><label class="relative inline-block w-9 h-5 shrink-0 cursor-pointer"><input checked="" class="sr-only peer payload-toggle" data-feature="link" type="checkbox"><div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-slate-900"></div></label></div><div class="flex items-center justify-between p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50/50"><div class="flex items-center space-x-2 pr-2"><span class="w-6 h-6 rounded bg-emerald-100 flex items-center justify-center text-emerald-600 text-xs shrink-0">⚡</span><div><span class="font-semibold text-slate-800 text-[11px] block leading-tight">Direct UPI Deep-Link &amp; Intent</span><span class="text-[10px] text-slate-500 block leading-tight mt-0.5">1-click payment via GPay, PhonePe, Paytm with locked amount</span></div></div><label class="relative inline-block w-9 h-5 shrink-0 cursor-pointer"><input checked="" class="sr-only peer payload-toggle" data-feature="upi" type="checkbox"><div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-slate-900"></div></label></div><div class="flex items-center justify-between p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50/50"><div class="flex items-center space-x-2 pr-2"><span class="w-6 h-6 rounded bg-purple-100 flex items-center justify-center text-purple-600 text-xs shrink-0">📊</span><div><span class="font-semibold text-slate-800 text-[11px] block leading-tight">Party Ledger Total Outstanding</span><span class="text-[10px] text-slate-500 block leading-tight mt-0.5">Appends overall closing dues balance after transaction</span></div></div><label class="relative inline-block w-9 h-5 shrink-0 cursor-pointer"><input checked="" class="sr-only peer payload-toggle" data-feature="balance" type="checkbox"><div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-slate-900"></div></label></div></div></section>
+<!-- END: Section4_PayloadInclusions -->
+<!-- BEGIN: Section5_TemplateSchema -->
+<section class="bg-white border border-slate-200 rounded-xl shadow-sm space-y-3 p-2.5" data-purpose="template-schema-editor" id="section-templates">
+<div class="flex items-center justify-between pb-2 border-b border-slate-100">
+<div class="flex items-center space-x-2">
+<span class="p-1.5 bg-violet-50 text-violet-700 rounded-md">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</span>
+<div>
+<h2 class="text-xs font-bold uppercase tracking-wider text-slate-800">Template Schema &amp; Drafting</h2>
+<p class="text-[11px] text-slate-500">Pre-approved DLT &amp; WhatsApp formats</p>
+</div>
+</div>
+<span class="text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200 font-mono">DLT Valid</span>
+</div>
+<!-- Event Trigger Schema Dropdown Selector -->
+<div>
+<label class="block text-[11px] font-bold text-slate-700 mb-1" for="templateSchemaSelector">Select Event Trigger Schema:</label>
+<div class="relative">
+<select class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-xs font-semibold text-slate-800 focus:ring-1 focus:ring-slate-900 focus:border-slate-900 pr-8" id="templateSchemaSelector">
+<option selected="" value="tax_invoice">Tax Invoice (Sales Transaction) — #BX-TX-901</option>
+<option value="purchase_txn">Purchase Transaction — #BX-PR-402</option>
+<option value="payment_in">Payment In (Receipt) — #BX-RC-308</option>
+<option value="payment_out">Payment Out — #BX-PO-119</option>
+<option value="credit_note">Credit Note (Return) — #BX-CN-604</option>
+</select>
+</div>
+</div>
+<!-- Template Meta Header Bar -->
+<div class="flex items-center justify-between bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200 text-[10px]">
+<span class="font-mono text-slate-600 font-medium" id="templateIdDisplay">ID: #BX-TX-901</span>
+<span class="text-emerald-700 font-medium flex items-center">
+<svg class="w-3 h-3 mr-1 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path clip-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" fill-rule="evenodd"></path></svg>
+            Regulatory Cloud Approved
+          </span>
+</div>
+<!-- Clickable Dynamic Data Tag Pills -->
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<span class="text-[11px] font-semibold text-slate-700">Dynamic Variable Chips:</span>
+<span class="text-[10px] text-slate-500">Tap to append into template</span>
+</div>
+<div class="flex flex-wrap gap-1.5" id="tagsContainer">
+<button class="tag-pill text-[10px] font-mono bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 px-2 py-0.5 rounded font-medium transition active:scale-95" data-tag="{PartyName}" type="button">+{PartyName}</button>
+<button class="tag-pill text-[10px] font-mono bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 px-2 py-0.5 rounded font-medium transition active:scale-95" data-tag="{InvoiceNo}" type="button">+{InvoiceNo}</button>
+<button class="tag-pill text-[10px] font-mono bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 px-2 py-0.5 rounded font-medium transition active:scale-95" data-tag="{InvoiceDate}" type="button">+{InvoiceDate}</button>
+<button class="tag-pill text-[10px] font-mono bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 px-2 py-0.5 rounded font-medium transition active:scale-95" data-tag="{TotalAmount}" type="button">+{TotalAmount}</button>
+<button class="tag-pill text-[10px] font-mono bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 px-2 py-0.5 rounded font-medium transition active:scale-95" data-tag="{ReceivedAmount}" type="button">+{ReceivedAmount}</button>
+<button class="tag-pill text-[10px] font-mono bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 px-2 py-0.5 rounded font-medium transition active:scale-95" data-tag="{BalanceDue}" type="button">+{BalanceDue}</button>
+<button class="tag-pill text-[10px] font-mono bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 px-2 py-0.5 rounded font-medium transition active:scale-95" data-tag="{LedgerBalance}" type="button">+{LedgerBalance}</button>
+<button class="tag-pill text-[10px] font-mono bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 px-2 py-0.5 rounded font-medium transition active:scale-95" data-tag="{InvoiceLink}" type="button">+{InvoiceLink}</button>
+<button class="tag-pill text-[10px] font-mono bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 px-2 py-0.5 rounded font-medium transition active:scale-95" data-tag="{UPIPayLink}" type="button">+{UPIPayLink}</button>
+</div>
+</div>
+<!-- Editable Message Body Textarea -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<label class="text-[11px] font-bold text-slate-700" for="templateEditor">Message Template Payload:</label>
+<span class="text-[10px] text-slate-500 font-mono" id="charCounter">311 chars (2 SMS Parts)</span>
+</div>
+<textarea class="w-full text-xs font-mono bg-white border border-slate-300 rounded-lg p-2.5 focus:ring-1 focus:ring-slate-900 focus:border-slate-900 leading-relaxed text-slate-800" id="templateEditor" rows="6">Dear {PartyName},
+Thank you for your business! Your Tax Invoice #{InvoiceNo} dated {InvoiceDate} has been generated.
+
+💰 Invoice Total: ₹{TotalAmount}
+✅ Paid: ₹{ReceivedAmount}
+⚠️ Balance Due: ₹{BalanceDue}
+📊 Ledger Outstanding: ₹{LedgerBalance}
+
+View Invoice: {InvoiceLink}
+Pay Instantly via UPI: {UPIPayLink}</textarea>
+</div>
+</section>
+<!-- END: Section5_TemplateSchema -->
+<!-- BEGIN: Section6_RealTimeOmnichannelSimulation -->
+<section class="bg-white border border-slate-200 rounded-xl shadow-sm p-2 space-y-2" data-purpose="omnichannel-simulation-preview" id="section-simulation">
+<div class="flex items-center justify-between pb-2 border-b border-slate-100">
+<div class="flex items-center space-x-2">
+<span class="p-1.5 bg-sky-50 text-sky-700 rounded-md">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</span>
+<div>
+<h2 class="text-xs font-bold uppercase tracking-wider text-slate-800">Live Simulation Preview</h2>
+<p class="text-[11px] text-slate-500">Real-time render of outgoing customer message</p>
+</div>
+</div>
+<span class="text-[10px] bg-sky-100 text-sky-800 font-bold px-2 py-0.5 rounded-full">Interactive</span>
+</div>
+<!-- WhatsApp / SMS Styled Phone Preview Container -->
+<div class="chat-bg rounded-xl border border-slate-300 space-y-2 p-1.5">
+<!-- Chat Timestamp Header -->
+<div class="text-center">
+<span class="bg-white/80 backdrop-blur-xs text-[10px] text-slate-500 px-2 py-0.5 rounded shadow-2xs font-medium">TODAY</span>
+</div>
+<!-- Message Bubble Container -->
+<div class="bg-white rounded-lg shadow-sm border border-slate-200/80 max-w-[92%] relative p-2">
+<!-- Sender Header in WhatsApp Business format -->
+<div class="flex items-center space-x-1.5 border-b border-slate-100 pb-1.5 mb-1.5">
+<div class="w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center text-[9px] font-bold">B</div>
+<span class="text-[11px] font-bold text-slate-900">BLUEBIRD ENTERPRISE</span>
+<svg class="w-3.5 h-3.5 text-emerald-600" fill="currentColor" viewBox="0 0 20 20"><path clip-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" fill-rule="evenodd"></path></svg>
+</div>
+<!-- Dynamic Live Rendered Text -->
+<div class="text-slate-800 whitespace-pre-line font-sans text-[11px] leading-tight" id="simulationLiveBody">Dear <strong>CITY TRADERS</strong>,
+Thank you for your business! Your Tax Invoice #<strong>#INV-2026-089</strong> dated <strong>28-Oct-2026</strong> has been generated.
+
+💰 Invoice Total: ₹₹22,321.69
+✅ Paid: ₹₹10,000.00
+⚠️ Balance Due: ₹₹12,321.69
+📊 Ledger Outstanding: ₹₹34,500.00
+
+View Invoice: https://bx.gst/v/inv-2026-089
+Pay Instantly via UPI: upi://pay?pa=bluebird@okhdfc&amp;am=12,321.69</div>
+<!-- Simulation Interactive Buttons (Rich Card Inclusions) -->
+<div class="pt-2 border-t border-slate-100 space-y-1.5 mt-2" id="simButtonsContainer">
+<a class="flex items-center justify-center space-x-1.5 w-full bg-blue-50 hover:bg-blue-100 text-blue-700 px-2 rounded font-semibold border border-blue-200 transition py-1 text-[11px]" href="#" id="simInvoiceBtn" onclick="event.preventDefault(); alert('Demo: Viewing Digital PDF Tax Invoice');" style="display: flex;">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span>View Signed Digital Tax Invoice</span>
+</a>
+<a class="flex items-center justify-center space-x-1.5 w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 px-2 rounded font-semibold border border-emerald-200 transition py-1 text-[11px]" href="#" id="simUpiBtn" onclick="event.preventDefault(); alert('Demo: Initiating UPI Intent Payment of ₹12,321.69');" style="display: flex;">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span>Pay ₹12,321.69 via Instant UPI QR</span>
+</a>
+</div>
+<!-- Delivery Timestamp & Blue Ticks -->
+<div class="flex items-center justify-end space-x-1 text-[10px] text-slate-400 mt-1">
+<span>10:42 AM</span>
+<span class="text-sky-500 font-bold">✓✓</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between text-[11px] text-slate-500 px-1">
+<span>Simulation Mode: Active Firm Data</span>
+<button class="text-blue-600 font-semibold hover:underline flex items-center" id="btnRefreshPreview" type="button">
+<svg class="w-3 h-3 mr-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            Re-render Sample
+          </button>
+</div>
+</section>
+<!-- END: Section6_RealTimeOmnichannelSimulation -->
+</main>
+<!-- BEGIN: StickyBottomActionBar -->
+<footer class="fixed bottom-0 max-w-[420px] w-full bg-white/95 backdrop-blur-md border-t border-slate-200 p-3 flex items-center justify-between z-40 shadow-lg" data-purpose="sticky-bottom-actions">
+<div class="flex items-center space-x-2">
+<span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
+<div>
+<span class="text-xs font-bold text-slate-800 block leading-none">Unsaved changes</span>
+<span class="text-[10px] text-slate-500">Auto-sync with cloud ledger</span>
+</div>
+</div>
+<div class="flex items-center space-x-2">
+<button class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 active:bg-slate-100 transition" id="btnCancel" type="button">
+          Cancel
+        </button>
+<button class="px-4 py-1.5 rounded-lg bg-slate-900 text-xs font-semibold text-white shadow-sm hover:bg-slate-800 active:bg-slate-950 transition flex items-center space-x-1.5" id="btnSave" type="button">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span>Save Changes</span>
+</button>
+</div>
+</footer>
+<!-- END: StickyBottomActionBar -->
+<!-- Toast Notification (Hidden by default) -->
+<div class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs px-4 py-2 rounded-full shadow-2xl flex items-center space-x-2 opacity-0 pointer-events-none transition-all duration-300" id="toastNotification">
+<svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span id="toastMsg">Transaction Message settings saved successfully!</span>
+</div>
+</div>
+<!-- BEGIN: InteractiveScript -->
+<script data-purpose="app-interactivity">
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1. Transaction Checkboxes counter update
+      const checkboxes = document.querySelectorAll('.trigger-cb');
+      const triggerCountBadge = document.getElementById('triggerCountBadge');
+
+      function updateTriggerBadge() {
+        const checkedCount = document.querySelectorAll('.trigger-cb:checked').length;
+        triggerCountBadge.textContent = `${checkedCount}/12 Active`;
+      }
+      checkboxes.forEach(cb => cb.addEventListener('change', updateTriggerBadge));
+
+      // 2. Transmission Channel Cards Switcher
+      const channelWhatsApp = document.getElementById('channel-whatsapp');
+      const channelSMS = document.getElementById('channel-sms');
+
+      channelWhatsApp.addEventListener('click', () => {
+        setChannel('whatsapp');
+      });
+
+      channelSMS.addEventListener('click', () => {
+        setChannel('sms');
+      });
+
+      function setChannel(selected) {
+        if (selected === 'whatsapp') {
+          channelWhatsApp.className = 'channel-card border-2 border-emerald-600 bg-emerald-50/20 p-3 rounded-xl cursor-pointer relative transition';
+          channelWhatsApp.querySelector('.channel-indicator').className = 'channel-indicator w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs';
+          
+          channelSMS.className = 'channel-card border border-slate-200 bg-white p-3 rounded-xl cursor-pointer relative hover:border-slate-300 transition';
+          channelSMS.querySelector('.channel-indicator').className = 'channel-indicator w-5 h-5 rounded-full border border-slate-300 flex items-center justify-center text-xs text-transparent';
+        } else {
+          channelSMS.className = 'channel-card border-2 border-blue-600 bg-blue-50/20 p-3 rounded-xl cursor-pointer relative transition';
+          channelSMS.querySelector('.channel-indicator').className = 'channel-indicator w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs';
+          
+          channelWhatsApp.className = 'channel-card border border-slate-200 bg-white p-3 rounded-xl cursor-pointer relative hover:border-slate-300 transition';
+          channelWhatsApp.querySelector('.channel-indicator').className = 'channel-indicator w-5 h-5 rounded-full border border-slate-300 flex items-center justify-center text-xs text-transparent';
+        }
+      }
+
+      // 3. Supervisor Phone Verify Action
+      const btnVerifySupervisor = document.getElementById('btnVerifySupervisor');
+      const verifyText = document.getElementById('verifyText');
+      const supervisorPhone = document.getElementById('supervisorPhone');
+
+      btnVerifySupervisor.addEventListener('click', () => {
+        if (btnVerifySupervisor.classList.contains('verified')) {
+          return;
+        }
+        btnVerifySupervisor.disabled = true;
+        verifyText.textContent = 'Verifying...';
+        setTimeout(() => {
+          btnVerifySupervisor.disabled = false;
+          btnVerifySupervisor.classList.add('verified');
+          btnVerifySupervisor.className = 'bg-emerald-600 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg flex items-center justify-center space-x-1 shrink-0';
+          verifyText.innerHTML = 'Verified ✓';
+          showToast('Supervisor phone verified with Meta Cloud Gateway!');
+        }, 600);
+      });
+
+      // 4. Schema Template Switcher Data
+      const schemas = {
+        tax_invoice: {
+          id: '#BX-TX-901',
+          template: `Dear {PartyName},\nThank you for your business! Your Tax Invoice #{InvoiceNo} dated {InvoiceDate} has been generated.\n\n💰 Invoice Total: ₹{TotalAmount}\n✅ Paid: ₹{ReceivedAmount}\n⚠️ Balance Due: ₹{BalanceDue}\n📊 Ledger Outstanding: ₹{LedgerBalance}\n\nView Invoice: {InvoiceLink}\nPay Instantly via UPI: {UPIPayLink}`,
+          mock: {
+            party: 'CITY TRADERS',
+            inv: 'INV-2026-089',
+            date: '28-Oct-2026',
+            total: '22,321.69',
+            paid: '10,000.00',
+            due: '12,321.69',
+            ledger: '34,500.00'
+          }
+        },
+        purchase_txn: {
+          id: '#BX-PR-402',
+          template: `Hello {PartyName},\nPurchase order confirmation #{InvoiceNo} of ₹{TotalAmount} on {InvoiceDate} is recorded into our ledger.\n\nPending Clearing: ₹{BalanceDue}\nTotal Balance: ₹{LedgerBalance}\n\nDigital Receipt: {InvoiceLink}`,
+          mock: {
+            party: 'BHARAT CHEMICALS PVT LTD',
+            inv: 'PO-99120',
+            date: '28-Oct-2026',
+            total: '84,100.00',
+            paid: '84,100.00',
+            due: '0.00',
+            ledger: '0.00'
+          }
+        },
+        payment_in: {
+          id: '#BX-RC-308',
+          template: `Receipt Confirmation: Received ₹{ReceivedAmount} from {PartyName} against Inv #{InvoiceNo}.\n\nRemaining Balance: ₹{BalanceDue}\nOverall Ledger Due: ₹{LedgerBalance}\n\nOfficial Voucher: {InvoiceLink}`,
+          mock: {
+            party: 'MAHALAXMI STORES',
+            inv: 'RCP-4412',
+            date: '28-Oct-2026',
+            total: '15,000.00',
+            paid: '15,000.00',
+            due: '5,400.00',
+            ledger: '5,400.00'
+          }
+        },
+        payment_out: {
+          id: '#BX-PO-119',
+          template: `Payment Remittance Notice: We have dispatched payment of ₹{ReceivedAmount} to {PartyName} for Voucher #{InvoiceNo} on {InvoiceDate}.\n\nUpdated Closing Balance: ₹{LedgerBalance}`,
+          mock: {
+            party: 'APEX LOGISTICS',
+            inv: 'PMT-0043',
+            date: '28-Oct-2026',
+            total: '4,500.00',
+            paid: '4,500.00',
+            due: '0.00',
+            ledger: '1,200.00'
+          }
+        },
+        credit_note: {
+          id: '#BX-CN-604',
+          template: `Credit Note #{InvoiceNo} Issued: ₹{TotalAmount} credited to {PartyName} account on {InvoiceDate}.\n\nAdjusted Ledger Due: ₹{LedgerBalance}\nCredit Voucher: {InvoiceLink}`,
+          mock: {
+            party: 'CITY TRADERS',
+            inv: 'CN-2026-012',
+            date: '28-Oct-2026',
+            total: '1,850.00',
+            paid: '0.00',
+            due: '0.00',
+            ledger: '32,650.00'
+          }
+        }
+      };
+
+      const templateSchemaSelector = document.getElementById('templateSchemaSelector');
+      const templateIdDisplay = document.getElementById('templateIdDisplay');
+      const templateEditor = document.getElementById('templateEditor');
+      const charCounter = document.getElementById('charCounter');
+      const simulationLiveBody = document.getElementById('simulationLiveBody');
+      const simInvoiceBtn = document.getElementById('simInvoiceBtn');
+      const simUpiBtn = document.getElementById('simUpiBtn');
+
+      function updateCharCount() {
+        const len = templateEditor.value.length;
+        const parts = Math.ceil(len / 160) || 1;
+        charCounter.textContent = `${len} chars (${parts} SMS ${parts > 1 ? 'Parts' : 'Part'})`;
+      }
+
+      function renderLivePreview() {
+        const currentKey = templateSchemaSelector.value;
+        const mock = schemas[currentKey].mock;
+        let text = templateEditor.value;
+
+        // Replace tags with bold mock values
+        text = text.replace(/\{PartyName\}/g, `<strong>${mock.party}</strong>`);
+        text = text.replace(/\{InvoiceNo\}/g, `<strong>#${mock.inv}</strong>`);
+        text = text.replace(/\{InvoiceDate\}/g, `<strong>${mock.date}</strong>`);
+        text = text.replace(/\{TotalAmount\}/g, `₹${mock.total}`);
+        text = text.replace(/\{ReceivedAmount\}/g, `₹${mock.paid}`);
+        text = text.replace(/\{BalanceDue\}/g, `₹${mock.due}`);
+        text = text.replace(/\{LedgerBalance\}/g, `₹${mock.ledger}`);
+        text = text.replace(/\{InvoiceLink\}/g, `https://bx.gst/v/${mock.inv.toLowerCase()}`);
+        text = text.replace(/\{UPIPayLink\}/g, `upi://pay?pa=bluebird@okhdfc&am=${mock.due}`);
+
+        simulationLiveBody.innerHTML = text;
+
+        // Toggle visibility of preview buttons according to payload toggles
+        const linkToggle = document.querySelector('.payload-toggle[data-feature="link"]').checked;
+        const upiToggle = document.querySelector('.payload-toggle[data-feature="upi"]').checked;
+
+        simInvoiceBtn.style.display = linkToggle ? 'flex' : 'none';
+        simUpiBtn.style.display = upiToggle ? 'flex' : 'none';
+      }
+
+      templateSchemaSelector.addEventListener('change', (e) => {
+        const selectedKey = e.target.value;
+        const schema = schemas[selectedKey];
+        templateIdDisplay.textContent = `ID: ${schema.id}`;
+        templateEditor.value = schema.template;
+        updateCharCount();
+        renderLivePreview();
+      });
+
+      templateEditor.addEventListener('input', () => {
+        updateCharCount();
+        renderLivePreview();
+      });
+
+      // 5. Dynamic Data Tags Appender
+      const tagButtons = document.querySelectorAll('.tag-pill');
+      tagButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tag = btn.getAttribute('data-tag');
+          const cursorPos = templateEditor.selectionStart;
+          const textBefore = templateEditor.value.substring(0, cursorPos);
+          const textAfter = templateEditor.value.substring(cursorPos);
+          
+          templateEditor.value = textBefore + tag + textAfter;
+          templateEditor.focus();
+          templateEditor.selectionEnd = cursorPos + tag.length;
+          
+          updateCharCount();
+          renderLivePreview();
+        });
+      });
+
+      // 6. Payload Feature Toggles update preview
+      const payloadToggles = document.querySelectorAll('.payload-toggle');
+      payloadToggles.forEach(toggle => {
+        toggle.addEventListener('change', renderLivePreview);
+      });
+
+      // 7. Refresh preview button
+      document.getElementById('btnRefreshPreview').addEventListener('click', () => {
+        renderLivePreview();
+        showToast('Sample simulated data re-rendered');
+      });
+
+      // 8. Sticky Action Bar Buttons
+      const toast = document.getElementById('toastNotification');
+      const toastMsg = document.getElementById('toastMsg');
+
+      function showToast(message) {
+        toastMsg.textContent = message;
+        toast.classList.remove('opacity-0', 'pointer-events-none');
+        toast.classList.add('opacity-100');
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'pointer-events-none');
+          toast.classList.remove('opacity-100');
+        }, 2500);
+      }
+
+      document.getElementById('btnSave').addEventListener('click', () => {
+        showToast('Transaction Message settings saved successfully!');
+      });
+
+      document.getElementById('btnCancel').addEventListener('click', () => {
+        templateSchemaSelector.value = 'tax_invoice';
+        templateEditor.value = schemas.tax_invoice.template;
+        templateIdDisplay.textContent = 'ID: #BX-TX-901';
+        setChannel('whatsapp');
+        updateCharCount();
+        renderLivePreview();
+        showToast('Changes discarded');
+      });
+
+      // Initial Call
+      updateCharCount();
+      renderLivePreview();
+      updateTriggerBadge();
+    });
+  </script>
+<!-- END: InteractiveScript -->
+
+
+</body></html>

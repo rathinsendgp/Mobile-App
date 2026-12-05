@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Assign Barcode - BuildX GST</title>
+<!-- Tailwind CSS v3 with Forms & Container Queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Configuration -->
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              navy: '#0b192c',
+              navyLight: '#152b4a',
+              blue: '#1d4ed8',
+              blueHover: '#1e40af',
+              bgLight: '#f8fafd',
+              cardBg: '#ffffff',
+              borderMuted: '#e2e8f0',
+              textDark: '#0f172a',
+              textMuted: '#64748b'
+            }
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
+            mono: ['"SF Mono"', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+<!-- BEGIN: Custom Typography and Layout Styles -->
+<style data-purpose="typography">
+    /* Uniform small font size (12px to 13px) for strict Neo-Minimalism UI */
+    body {
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .text-ui-label {
+      font-size: 12px;
+      line-height: 1.3;
+      letter-spacing: 0.03em;
+    }
+    .text-ui-base {
+      font-size: 13px;
+      line-height: 1.4;
+    }
+  </style>
+<style data-purpose="tactile-elements">
+    /* Subtle tactile feel and iOS tap enhancements */
+    .tactile-card {
+      box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.05);
+    }
+    .tactile-dialog {
+      box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.2), 0 8px 10px -6px rgba(15, 23, 42, 0.15);
+    }
+    .tactile-btn:active {
+      transform: scale(0.98);
+    }
+  </style>
+<!-- END: Custom Typography and Layout Styles -->
+</head>
+<body class="bg-slate-900/60 min-h-screen flex items-end sm:items-center justify-center p-0 sm:p-4 text-slate-800 antialiased font-sans">
+<!-- BEGIN: Modal Dialog Card Container -->
+<div aria-labelledby="modal-title" class="w-full max-w-[480px] bg-white rounded-t-2xl sm:rounded-2xl overflow-hidden tactile-dialog flex flex-col max-h-[96vh] sm:max-h-none border border-slate-200/80 shadow-2xl transition-all" data-purpose="assign-barcode-modal" role="dialog">
+<!-- BEGIN: Tactile Navy Header -->
+<header class="bg-[#0c1a2d] text-white px-4 py-3.5 flex items-center justify-between border-b border-slate-800">
+<div class="flex items-center space-x-3 overflow-hidden">
+<!-- Barcode icon rounded badge -->
+<div class="w-8 h-8 rounded-lg bg-blue-900/60 border border-blue-500/30 flex items-center justify-center shrink-0">
+<svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M3 4v16M7 4v16M11 4v16M15 4v16M17 4v16M21 4v16" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<!-- Header text content -->
+<div class="truncate">
+<h2 class="text-ui-base font-bold text-white tracking-tight leading-tight" id="modal-title">
+            Assign Barcode
+          </h2>
+<p class="text-ui-label text-slate-300 font-normal truncate mt-0.5" title="Dot &amp; Key 10% Vitamin C Glow Serum 10ml @200">
+            Dot &amp; Key 10% Vitamin C Glow Serum 10ml @200
+          </p>
+</div>
+</div>
+<!-- Close icon button -->
+<button aria-label="Close dialog" class="text-slate-400 hover:text-white p-1.5 rounded-md hover:bg-white/10 active:scale-95 transition-all ml-2 shrink-0" data-purpose="close-modal-button" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+</header>
+<!-- END: Tactile Navy Header -->
+<!-- BEGIN: Scrollable Modal Body -->
+<main class="p-4 sm:p-5 overflow-y-auto space-y-4 bg-white">
+<!-- BEGIN: Barcode Value Input Module -->
+<section data-purpose="barcode-input-container">
+<!-- Input section label -->
+<label class="block text-ui-label font-bold text-slate-700 uppercase tracking-wider mb-1.5" for="barcodeInput">
+          Barcode Value (EAN-13 / CODE-128 / UPC)
+        </label>
+<!-- Input row container -->
+<div class="flex items-center rounded-xl border border-slate-300 bg-white p-1.5 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-100 transition-all tactile-card">
+<input class="flex-1 min-w-0 bg-transparent border-0 px-2.5 py-1.5 text-ui-base font-mono font-bold text-slate-800 placeholder-slate-400 focus:ring-0 focus:outline-none" id="barcodeInput" name="barcode" placeholder="Enter barcode string" type="text" value="8908466899966"/>
+<!-- Auto-Generate button -->
+<button class="tactile-btn inline-flex items-center justify-center space-x-1.5 bg-[#144272] hover:bg-[#0f345a] active:bg-[#0b2744] text-white px-3 py-2 rounded-lg font-bold text-ui-label transition-colors shrink-0 shadow-sm border border-blue-400/20" data-purpose="auto-generate-ean" id="btnAutoGenerate" type="button">
+<!-- Sparkles SVG icon -->
+<svg class="w-3.5 h-3.5 text-sky-300" fill="currentColor" viewbox="0 0 24 24">
+<path d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z"></path>
+</svg>
+<span>Auto-Gen EAN-13</span>
+</button>
+</div>
+<!-- Descriptive Indian EAN prefix helper text -->
+<p class="mt-1.5 text-ui-label font-normal text-slate-500 leading-normal">
+          Auto-Gen creates an Indian compliant 13-digit EAN code (prefix 890) with valid checksum.
+        </p>
+</section>
+<!-- END: Barcode Value Input Module -->
+<!-- BEGIN: Live Barcode Preview Container -->
+<section class="rounded-xl border border-sky-100 bg-[#f7faff] p-3 sm:p-4 text-center" data-purpose="live-barcode-preview">
+<span class="block text-ui-label font-bold text-slate-400 uppercase tracking-wider mb-2.5">
+          Live Barcode Preview
+        </span>
+<!-- Barcode Graphic Card -->
+<div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200/90 shadow-sm flex flex-col items-center justify-center max-w-[340px] mx-auto">
+<!-- Realistic Scalable Vector Barcode Pattern -->
+<svg aria-label="EAN Barcode Pattern" class="w-full max-w-[240px] h-16" fill="none" viewbox="0 0 240 64" xmlns="http://www.w3.org/2000/svg">
+<!-- Guard bars left -->
+<rect fill="#000" height="64" width="3" x="10" y="0"></rect>
+<rect fill="#000" height="64" width="3" x="16" y="0"></rect>
+<!-- Pattern bars -->
+<rect fill="#000" height="56" width="2" x="24" y="0"></rect>
+<rect fill="#000" height="56" width="5" x="30" y="0"></rect>
+<rect fill="#000" height="56" width="3" x="38" y="0"></rect>
+<rect fill="#000" height="56" width="2" x="44" y="0"></rect>
+<rect fill="#000" height="56" width="4" x="50" y="0"></rect>
+<rect fill="#000" height="56" width="2" x="58" y="0"></rect>
+<rect fill="#000" height="56" width="5" x="63" y="0"></rect>
+<rect fill="#000" height="56" width="2" x="71" y="0"></rect>
+<rect fill="#000" height="56" width="4" x="76" y="0"></rect>
+<rect fill="#000" height="56" width="2" x="83" y="0"></rect>
+<rect fill="#000" height="56" width="6" x="88" y="0"></rect>
+<rect fill="#000" height="56" width="2" x="98" y="0"></rect>
+<rect fill="#000" height="56" width="3" x="104" y="0"></rect>
+<rect fill="#000" height="56" width="4" x="110" y="0"></rect>
+<!-- Guard bars center -->
+<rect fill="#000" height="64" width="3" x="117" y="0"></rect>
+<rect fill="#000" height="64" width="3" x="123" y="0"></rect>
+<!-- Pattern bars -->
+<rect fill="#000" height="56" width="4" x="130" y="0"></rect>
+<rect fill="#000" height="56" width="2" x="137" y="0"></rect>
+<rect fill="#000" height="56" width="5" x="142" y="0"></rect>
+<rect fill="#000" height="56" width="3" x="150" y="0"></rect>
+<rect fill="#000" height="56" width="2" x="156" y="0"></rect>
+<rect fill="#000" height="56" width="4" x="162" y="0"></rect>
+<rect fill="#000" height="56" width="3" x="170" y="0"></rect>
+<rect fill="#000" height="56" width="5" x="176" y="0"></rect>
+<rect fill="#000" height="56" width="2" x="184" y="0"></rect>
+<rect fill="#000" height="56" width="3" x="189" y="0"></rect>
+<rect fill="#000" height="56" width="4" x="195" y="0"></rect>
+<rect fill="#000" height="56" width="6" x="202" y="0"></rect>
+<rect fill="#000" height="56" width="3" x="211" y="0"></rect>
+<rect fill="#000" height="56" width="2" x="217" y="0"></rect>
+<!-- Guard bars right -->
+<rect fill="#000" height="64" width="3" x="224" y="0"></rect>
+<rect fill="#000" height="64" width="3" x="230" y="0"></rect>
+</svg>
+<!-- Numeric barcode display below bars -->
+<div class="mt-2 text-ui-base font-mono font-bold tracking-[0.25em] text-slate-800" id="barcodeDisplay">
+            8908466899966
+          </div>
+</div>
+</section>
+<!-- END: Live Barcode Preview Container -->
+<!-- BEGIN: Product Metadata Summary Card -->
+<section class="rounded-xl bg-[#f8fafc] border border-slate-200/90 p-3 space-y-2" data-purpose="product-metadata">
+<div class="flex items-center justify-between">
+<span class="text-ui-label font-normal text-slate-500">SKU:</span>
+<span class="text-ui-label font-bold text-slate-800 font-mono tracking-tight">SKU-MI-003</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-ui-label font-normal text-slate-500">Selling Price:</span>
+<span class="text-ui-label font-bold text-slate-800">₹200.00</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-ui-label font-normal text-slate-500">Stock Qty:</span>
+<span class="text-ui-label font-bold text-slate-800">0 PCS</span>
+</div>
+</section>
+<!-- END: Product Metadata Summary Card -->
+</main>
+<!-- END: Scrollable Modal Body -->
+<!-- BEGIN: Modal Action Dock -->
+<footer class="bg-white px-4 py-3 border-t border-slate-100 flex items-center justify-end space-x-3">
+<!-- Cancel action button -->
+<button class="tactile-btn min-h-[44px] px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 active:bg-slate-100 font-bold text-ui-base shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-200" data-purpose="cancel-action" type="button">
+        Cancel
+      </button>
+<!-- Save Barcode Primary button -->
+<button class="tactile-btn min-h-[44px] px-6 py-2.5 rounded-xl bg-[#0c1a2d] hover:bg-[#152a45] active:bg-[#07101c] text-white font-bold text-ui-base shadow-md transition-all focus:outline-none focus:ring-2 focus:ring-blue-900/40" data-purpose="save-action" type="button">
+        Save Barcode
+      </button>
+</footer>
+<!-- END: Modal Action Dock -->
+</div>
+<!-- END: Modal Dialog Card Container -->
+<!-- BEGIN: Interactive Logic -->
+<script data-purpose="barcode-sync-handlers">
+    document.addEventListener('DOMContentLoaded', () => {
+      const barcodeInput = document.getElementById('barcodeInput');
+      const barcodeDisplay = document.getElementById('barcodeDisplay');
+      const btnAutoGenerate = document.getElementById('btnAutoGenerate');
+
+      // Keep barcode text preview synced with the input field
+      if (barcodeInput && barcodeDisplay) {
+        barcodeInput.addEventListener('input', (e) => {
+          const val = e.target.value.trim();
+          barcodeDisplay.textContent = val.length > 0 ? val : '-------------';
+        });
+      }
+
+      // Generate a mock valid 13-digit EAN-13 code with Indian prefix (890)
+      if (btnAutoGenerate && barcodeInput && barcodeDisplay) {
+        btnAutoGenerate.addEventListener('click', () => {
+          const prefix = '890';
+          // generate random 9 intermediate digits
+          let middle = '';
+          for (let i = 0; i < 9; i++) {
+            middle += Math.floor(Math.random() * 10).toString();
+          }
+          const base12 = prefix + middle;
+          
+          // Compute EAN-13 Checksum digit
+          let sum = 0;
+          for (let i = 0; i < 12; i++) {
+            const digit = parseInt(base12[i], 10);
+            sum += (i % 2 === 0) ? digit : digit * 3;
+          }
+          const checksum = (10 - (sum % 10)) % 10;
+          const generatedEan = base12 + checksum.toString();
+
+          barcodeInput.value = generatedEan;
+          barcodeDisplay.textContent = generatedEan;
+        });
+      }
+    });
+  </script>
+<!-- END: Interactive Logic -->
+</body></html>

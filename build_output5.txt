@@ -1,0 +1,109 @@
+Starting a Gradle Daemon, 2 busy and 1 incompatible and 4 stopped Daemons could not be reused, use --status for details
+Reusing configuration cache.
+> Task :app:preBuild UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:processDebugGoogleServices UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:checkDebugDuplicateClasses UP-TO-DATE
+> Task :app:desugarDebugFileDependencies UP-TO-DATE
+> Task :app:compressDebugAssets UP-TO-DATE
+> Task :app:mergeLibDexDebug UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:mergeDebugJniLibFolders UP-TO-DATE
+> Task :app:mergeExtDexDebug UP-TO-DATE
+> Task :app:validateSigningDebug UP-TO-DATE
+> Task :app:writeDebugAppMetadata UP-TO-DATE
+> Task :app:writeDebugSigningConfigVersions UP-TO-DATE
+> Task :app:mergeDebugNativeLibs UP-TO-DATE
+> Task :app:stripDebugDebugSymbols UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+
+> Task :app:processDebugResources UP-TO-DATE
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+
+> Task :app:kspDebugKotlin
+> Task :app:compileDebugKotlin
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/data/BuildXRepository.kt:250:76 Unnecessary safe call on a non-null receiver of type 'PartyGroupEntity'.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/data/BuildXRepository.kt:463:94 Unnecessary safe call on a non-null receiver of type 'PartyGroupEntity'.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/data/BuildXRepository.kt:597:94 Unnecessary safe call on a non-null receiver of type 'PartyGroupEntity'.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/data/BuildXRepository.kt:4080:76 Unnecessary safe call on a non-null receiver of type 'ContraVoucherEntity'.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/data/BuildXRepository.kt:4160:76 Unnecessary safe call on a non-null receiver of type 'ManualJournalEntity'.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/data/BuildXRepository.kt:4236:76 Unnecessary safe call on a non-null receiver of type 'ExpenseEntity'.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/data/BuildXRepository.kt:4318:76 Unnecessary safe call on a non-null receiver of type 'IncomeEntity'.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/data/BuildXRepository.kt:4401:76 Unnecessary safe call on a non-null receiver of type 'BankAccountEntity'.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/sync/LanSyncManager.kt:2203:24 'when' expression over a subject of type 'Any?' is not exhaustive. Add a 'null' or 'else' branch.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/sync/LanSyncManager.kt:2567:13 'when' expression over a subject of type 'Any?' is not exhaustive. Add a 'null' or 'else' branch.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/components/BuildXBottomBarAndSpeedDial.kt:114:42 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/components/BuildXBottomBarAndSpeedDial.kt:301:54 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/components/BuildXBottomBarAndSpeedDial.kt:356:58 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/components/BuildXDrawer.kt:467:46 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/components/CreateDialogs.kt:270:40 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/AddItemToSaleScreen.kt:350:42 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/AddNewPartyScreen.kt:221:102 Unnecessary safe call on a non-null receiver of type 'PartyEntity'.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/AddNewPartyScreen.kt:221:135 Unnecessary safe call on a non-null receiver of type 'PartyEntity'.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/CloseFinancialYearScreen.kt:316:38 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/CloseFinancialYearScreen.kt:1067:65 'val Icons.Rounded.Rule: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Rule.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/DashboardScreen.kt:608:54 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/ExpensesScreen.kt:180:44 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/LoyaltyAccountDetailScreen.kt:387:85 'val Icons.Rounded.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Chat.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/LoyaltyAccountDetailScreen.kt:971:31 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/PartyDetailsScreen.kt:461:69 'val Icons.Rounded.ManageSearch: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ManageSearch.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/ReportPnLScreen.kt:765:38 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/ReportsHubScreen.kt:161:30 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/SaleInvoiceDetailScreen.kt:1066:57 'val Icons.Rounded.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Chat.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/SaleInvoicesScreen.kt:1415:53 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/StockAdjustmentHistoryScreen.kt:579:53 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/reports/GstRateReportScreen.kt:776:50 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/reports/ItemReportByPartyScreen.kt:798:94 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/reports/ItemReportByPartyScreen.kt:825:66 'val Icons.Rounded.AssignmentReturn: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.AssignmentReturn.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/reports/LowStockSummaryScreen.kt:491:86 'val Icons.Rounded.TrendingDown: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.TrendingDown.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/reports/SacReportScreen.kt:688:54 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/reports/gstr1/Gstr1InvoiceTablesScreens.kt:129:38 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/reports/gstr1/Gstr1InvoiceTablesScreens.kt:586:38 'val Icons.Rounded.AssignmentReturn: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.AssignmentReturn.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/reports/gstr2b/Gstr2bViews.kt:1027:61 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/reports/gstr9/Gstr9OverviewAndTables4_6.kt:1063:40 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/reports/gstr9/Gstr9Tables17_18AndHostScreen.kt:677:32 'val Icons.Rounded.FormatListBulleted: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.FormatListBulleted.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/reports/gstr9/Gstr9Tables17_18AndHostScreen.kt:837:40 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/settings/SettingsGeneralTaxesScreen.kt:125:40 Java type mismatch: inferred type is 'Nothing?', but 'String' was expected.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/settings/SettingsGeneralTaxesScreen.kt:1183:21 'fun Divider(modifier: Modifier = ..., thickness: Dp = ..., color: Color = ...): Unit' is deprecated. Renamed to HorizontalDivider.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/settings/SettingsGeneralTaxesScreen.kt:1276:21 'fun Divider(modifier: Modifier = ..., thickness: Dp = ..., color: Color = ...): Unit' is deprecated. Renamed to HorizontalDivider.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/settings/SettingsHomeScreen.kt:102:30 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/settings/SettingsHomeScreen.kt:116:30 'val Icons.Rounded.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Chat.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/settings/SettingsServiceRemindersScreen.kt:377:46 'val Icons.Rounded.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Chat.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/settings/SettingsServiceRemindersScreen.kt:452:52 'val Icons.Rounded.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Send.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/settings/SettingsTransactionMessagesScreen.kt:499:46 'val Icons.Rounded.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.Chat.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/settings/SettingsTransactionScreen.kt:320:50 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/settings/SettingsTransactionScreen.kt:470:54 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/settings/SettingsTransactionScreen.kt:643:54 'val Icons.Rounded.FactCheck: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.FactCheck.
+w: file:///E:/Windows+Mobile/Mobile%20App/app/src/main/java/com/example/ui/screens/settings/SettingsTransactionScreen.kt:728:54 'val Icons.Rounded.ReceiptLong: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ReceiptLong.
+
+> Task :app:processDebugJavaRes
+> Task :app:compileDebugJavaWithJavac
+> Task :app:mergeDebugJavaResource
+> Task :app:dexBuilderDebug
+> Task :app:mergeProjectDexDebug
+> Task :app:packageDebug
+> Task :app:assembleDebug
+> Task :app:createDebugApkListingFileRedirect
+
+[Incubating] Problems report is available at: file:///E:/Windows+Mobile/Mobile%20App/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 3m 37s
+39 actionable tasks: 9 executed, 30 up-to-date
+Configuration cache entry reused.

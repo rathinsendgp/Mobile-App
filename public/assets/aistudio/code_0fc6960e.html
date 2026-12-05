@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Sale/Purchase Report By Item Category</title>
+<!-- Tailwind CSS v3 with forms and container-queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdf9',
+              100: '#ccfbf1',
+              500: '#0d9488',
+              600: '#0f766e',
+              700: '#115e59',
+            }
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+<style data-purpose="custom-typography">
+    body {
+      -webkit-tap-highlight-color: transparent;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 antialiased min-h-screen flex justify-center py-0 sm:py-6 selection:bg-teal-500 selection:text-white">
+<!-- Mobile Screen Shell (390px Max Width optimized for iOS) -->
+<main class="w-full max-w-[390px] bg-white border-x border-slate-200/80 min-h-screen flex flex-col shadow-sm" data-purpose="mobile-viewport">
+<!-- BEGIN: TopNavigationHeader -->
+<header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md px-4 pt-3.5 pb-2.5 border-b border-slate-100 flex items-center gap-3">
+<!-- Back button -->
+<button aria-label="Go back" class="p-1.5 -ml-1.5 text-slate-700 active:scale-95 active:bg-slate-100 rounded-full transition-transform" type="button">
+<svg class="w-6 h-6 stroke-[2.2]" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<!-- Screen Title & Report Sub-tag -->
+<div class="flex-1 min-w-0">
+<h1 class="text-slate-900 font-bold text-[17px] leading-tight truncate">Sale/Purchase Report By Item Category</h1>
+<p class="text-[10.5px] uppercase tracking-wider text-slate-500 font-semibold mt-0.5">ITEM / STOCK REPORT • 3 ACTIVE CATEGORIES</p>
+</div>
+</header>
+<!-- END: TopNavigationHeader -->
+<!-- BEGIN: ActionExportButtons -->
+<section class="px-3.5 pt-3 pb-2" data-purpose="export-action-bar">
+<div class="grid grid-cols-4 gap-2">
+<!-- PDF Export Button -->
+<button class="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-white border border-slate-200 rounded-xl shadow-xs active:bg-slate-50 text-[12px] font-semibold text-slate-700" type="button">
+<span class="text-[9px] font-black px-1 py-0.2 bg-rose-50 text-rose-600 rounded border border-rose-200 leading-tight">PDF</span>
+<span>PDF</span>
+</button>
+<!-- Excel Export Button -->
+<button class="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-white border border-slate-200 rounded-xl shadow-xs active:bg-slate-50 text-[12px] font-semibold text-slate-700" type="button">
+<svg class="w-3.5 h-3.5 text-emerald-600 fill-current" viewbox="0 0 24 24">
+<path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"></path>
+</svg>
+<span>Excel</span>
+</button>
+<!-- Share Button -->
+<button class="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-white border border-slate-200 rounded-xl shadow-xs active:bg-slate-50 text-[12px] font-semibold text-slate-700" type="button">
+<svg class="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Share</span>
+</button>
+<!-- Print Button -->
+<button class="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-white border border-slate-200 rounded-xl shadow-xs active:bg-slate-50 text-[12px] font-semibold text-slate-700" type="button">
+<svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Print</span>
+</button>
+</div>
+</section>
+<!-- END: ActionExportButtons -->
+<!-- BEGIN: TopFinancialSummarySection -->
+<section class="px-3.5 py-1.5 space-y-2.5" data-purpose="hero-kpi-summary">
+<!-- Primary Net Sales Turnover Hero Card -->
+<div class="relative bg-teal-50/20 border border-teal-300 rounded-2xl p-3.5 shadow-sm overflow-hidden">
+<div class="flex items-start justify-between">
+<div>
+<div class="flex items-center gap-2">
+<span class="text-[11px] font-bold text-teal-800 uppercase tracking-wide">Net Sales Turnover</span>
+<span class="bg-teal-100/90 text-teal-700 text-[10px] font-semibold px-2 py-0.5 rounded-full border border-teal-200/60">Net Realized</span>
+</div>
+<div class="mt-1 flex items-baseline gap-1">
+<span class="text-2xl font-extrabold text-slate-900 tracking-tight">₹330.96</span>
+</div>
+<p class="text-[11px] text-slate-500 font-normal mt-0.5">Total billed customer turnover after adjustments</p>
+</div>
+<!-- Trend upward icon -->
+<div class="w-9 h-9 rounded-xl bg-teal-100/80 flex items-center justify-center text-teal-600 shadow-xs shrink-0">
+<svg class="w-5 h-5 stroke-[2.5]" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+</div>
+</div>
+<!-- Supporting 3-Card Financial Metric Grid -->
+<div class="grid grid-cols-2 gap-2">
+<!-- Sales Returns Card -->
+<div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-xs">
+<div class="text-[11px] font-semibold text-rose-600 uppercase tracking-wider">Sales Returns</div>
+<div class="text-[17px] font-bold text-rose-600 mt-0.5">₹0.00</div>
+<p class="text-[10px] text-slate-400 mt-0.5">Total sales returns</p>
+</div>
+<!-- Net Purchase Volume Card -->
+<div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-xs">
+<div class="text-[11px] font-semibold text-slate-700 uppercase tracking-wider">Net Purchase Volume</div>
+<div class="text-[17px] font-bold text-slate-900 mt-0.5">₹142.86</div>
+<p class="text-[10px] text-slate-400 mt-0.5">Total purchase value</p>
+</div>
+<!-- Purchase Returns Card (Span 2) -->
+<div class="col-span-2 bg-white border border-slate-200 rounded-2xl p-3 shadow-xs flex items-center justify-between">
+<div>
+<div class="text-[11px] font-semibold text-amber-600 uppercase tracking-wider">Purchase Returns</div>
+<div class="text-[17px] font-bold text-amber-700 mt-0.5">₹0.00</div>
+<p class="text-[10px] text-slate-400 mt-0.5">Total purchase returns</p>
+</div>
+<div class="text-right">
+<span class="inline-block bg-amber-50 text-amber-700 text-[10px] font-semibold px-2 py-0.5 rounded-full border border-amber-200/80">
+              0.0% Return Rate
+            </span>
+</div>
+</div>
+</div>
+</section>
+<!-- END: TopFinancialSummarySection -->
+<!-- BEGIN: FilterChipsAndSearch -->
+<section class="px-3.5 pt-2 pb-2 space-y-2.5" data-purpose="filtering-controls">
+<!-- Filter Chips Row -->
+<div class="flex items-center gap-2 overflow-x-auto hide-scrollbar py-0.5">
+<button class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-500/60 shadow-xs whitespace-nowrap active:scale-95 transition-transform" type="button">
+          All Categories (Consolidated)
+        </button>
+<button class="flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-medium bg-white text-slate-700 border border-slate-200 shadow-xs whitespace-nowrap active:scale-95 transition-transform" type="button">
+<span>This Month</span>
+<svg class="w-3.5 h-3.5 text-slate-400 stroke-2" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+</div>
+<!-- Search Input -->
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+<svg class="w-4 h-4 text-slate-400 stroke-[2.2]" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<input class="w-full pl-9 pr-3.5 py-2 bg-white text-xs text-slate-800 rounded-xl border border-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1.5 focus:ring-teal-500 focus:border-teal-500 shadow-xs" placeholder="Search Category Name..." type="search"/>
+</div>
+</section>
+<!-- END: FilterChipsAndSearch -->
+<!-- BEGIN: CategoryRecordsSection -->
+<section class="px-3.5 pt-2 pb-3 space-y-3" data-purpose="category-list">
+<!-- Section Header -->
+<div class="flex items-center justify-between px-0.5">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-teal-600 inline-block"></span>
+<h2 class="text-xs font-bold text-slate-900 uppercase tracking-wide">Category Records (3)</h2>
+</div>
+<span class="text-[11px] font-medium text-slate-500">Ranked by Turnover</span>
+</div>
+<!-- CARD 1: DOT & KEY (EXPANDED INTERACTIVE VIEW) -->
+<article class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden transition-all duration-200" data-purpose="category-card-expanded">
+<!-- Category Card Header -->
+<div class="p-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+<div>
+<h3 class="font-bold text-slate-900 text-sm tracking-tight">DOT &amp; KEY</h3>
+<span class="inline-block mt-0.5 text-[10px] font-semibold px-2 py-0.5 bg-teal-50 text-teal-700 rounded-md border border-teal-200">
+              4 Items • Active
+            </span>
+</div>
+<!-- Margin Pill -->
+<div class="text-right">
+<span class="text-[10px] font-semibold text-slate-500 block">Net Margin</span>
+<span class="inline-block text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+              +56.8%
+            </span>
+</div>
+</div>
+<!-- 4-Column Primary Metrics Grid -->
+<div class="p-3 bg-white">
+<div class="grid grid-cols-4 gap-1.5 bg-slate-50/80 p-2.5 rounded-xl border border-slate-100 text-center">
+<div>
+<div class="text-[9.5px] uppercase font-semibold text-slate-500">Tot Sales</div>
+<div class="text-xs font-bold text-slate-800 mt-0.5">₹330.96</div>
+</div>
+<div>
+<div class="text-[9.5px] uppercase font-semibold text-slate-500">Sales Ret</div>
+<div class="text-xs font-bold text-rose-600 mt-0.5">-₹0.00</div>
+</div>
+<div>
+<div class="text-[9.5px] uppercase font-semibold text-teal-700">Net Sales</div>
+<div class="text-xs font-bold text-teal-700 mt-0.5">₹330.96</div>
+</div>
+<div>
+<div class="text-[9.5px] uppercase font-semibold text-slate-500">Tot Purch</div>
+<div class="text-xs font-bold text-slate-800 mt-0.5">₹142.86</div>
+</div>
+</div>
+<!-- Secondary Summary Metrics -->
+<div class="flex items-center justify-between px-2 pt-2 pb-1 text-[11px] text-slate-600 font-medium">
+<div>Purch Ret: <span class="text-amber-700 font-semibold">-₹0.00</span></div>
+<div>Net Purch: <span class="text-slate-900 font-bold">₹142.86</span></div>
+</div>
+</div>
+<!-- Expanded View Micro Table Header -->
+<div class="bg-teal-50/70 border-t border-b border-teal-100/80 px-3 py-1.5 flex items-center justify-between">
+<span class="text-[11px] font-bold text-teal-900">Associated Items (4 Records)</span>
+<button class="text-[11px] font-semibold text-teal-700 flex items-center gap-1" type="button">
+<span>Expanded View</span>
+<svg class="w-3.5 h-3.5 stroke-2" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M5 15l7-7 7 7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+</div>
+<!-- Sub-items List (Nested Records) -->
+<div class="divide-y divide-slate-100 bg-white text-xs">
+<!-- Item 1 -->
+<div class="p-3 hover:bg-slate-50/50 transition-colors">
+<div class="font-semibold text-slate-900 leading-snug">Dot &amp; Key 10% Vitamin C Glow Serum 10ml @200</div>
+<div class="mt-2 grid grid-cols-2 gap-2 text-[10.5px] bg-slate-50 p-2 rounded-lg border border-slate-150">
+<div>
+<span class="text-slate-400 block">Sales Breakdown</span>
+<span class="text-slate-700 font-medium">Sales: ₹190.48</span> • <span class="text-teal-700 font-semibold">Net: ₹190.48</span>
+</div>
+<div>
+<span class="text-slate-400 block">Purchase Breakdown</span>
+<span class="text-slate-700 font-medium">Purch: ₹142.86</span> • <span class="text-slate-900 font-semibold">Net: ₹142.86</span>
+</div>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="p-3 hover:bg-slate-50/50 transition-colors">
+<div class="font-semibold text-slate-900 leading-snug">Dot &amp; Key 10% Vitamin C Glow Serum 30ml @200</div>
+<div class="mt-2 grid grid-cols-2 gap-2 text-[10.5px] bg-slate-50 p-2 rounded-lg border border-slate-150">
+<div>
+<span class="text-slate-400 block">Sales Breakdown</span>
+<span class="text-slate-700 font-medium">Sales: ₹140.48</span> • <span class="text-teal-700 font-semibold">Net: ₹140.48</span>
+</div>
+<div>
+<span class="text-slate-400 block">Purchase Breakdown</span>
+<span class="text-slate-700 font-medium">Purch: ₹0.00</span> • <span class="text-slate-900 font-semibold">Net: ₹0.00</span>
+</div>
+</div>
+</div>
+<!-- Item 3 -->
+<div class="p-3 hover:bg-slate-50/50 transition-colors">
+<div class="font-medium text-slate-800 leading-snug">Dot &amp; Key 15% Vitamin C Serum 10ml @200</div>
+<div class="mt-1.5 flex items-center justify-between text-[10.5px] text-slate-500">
+<span>Net Sales: <strong class="text-slate-700">₹0.00</strong></span>
+<span>Net Purch: <strong class="text-slate-700">₹0.00</strong></span>
+<span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded font-medium">No Movement</span>
+</div>
+</div>
+<!-- Item 4 -->
+<div class="p-3 hover:bg-slate-50/50 transition-colors">
+<div class="font-medium text-slate-800 leading-snug">Dot &amp; Key 15% Vitamin C Serum 20ml @200</div>
+<div class="mt-1.5 flex items-center justify-between text-[10.5px] text-slate-500">
+<span>Net Sales: <strong class="text-slate-700">₹0.00</strong></span>
+<span>Net Purch: <strong class="text-slate-700">₹0.00</strong></span>
+<span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded font-medium">No Movement</span>
+</div>
+</div>
+</div>
+</article>
+<!-- CARD 2: LOUIS (Compact Card) -->
+<article class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden" data-purpose="category-card-compact-louis">
+<div class="p-3.5 border-b border-slate-100 flex items-center justify-between">
+<div>
+<h3 class="font-bold text-slate-900 text-sm">LOUIS</h3>
+<span class="inline-block mt-0.5 text-[10px] font-semibold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md">
+              4 Items
+            </span>
+</div>
+<span class="text-[11px] font-semibold text-slate-400 bg-slate-50 px-2 py-0.5 rounded-full border border-slate-150">
+            0.0% Margin
+          </span>
+</div>
+<div class="p-3">
+<div class="grid grid-cols-4 gap-1 bg-slate-50 p-2 rounded-xl text-center text-xs">
+<div>
+<div class="text-[9.5px] uppercase font-semibold text-slate-400">Tot Sales</div>
+<div class="font-semibold text-slate-700 mt-0.5">₹0.00</div>
+</div>
+<div>
+<div class="text-[9.5px] uppercase font-semibold text-slate-400">Sales Ret</div>
+<div class="font-semibold text-slate-700 mt-0.5">₹0.00</div>
+</div>
+<div>
+<div class="text-[9.5px] uppercase font-semibold text-slate-400">Net Sales</div>
+<div class="font-semibold text-slate-700 mt-0.5">₹0.00</div>
+</div>
+<div>
+<div class="text-[9.5px] uppercase font-semibold text-slate-400">Tot Purch</div>
+<div class="font-semibold text-slate-700 mt-0.5">₹0.00</div>
+</div>
+</div>
+<div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-500 px-1">
+<span>Purch Ret: ₹0.00 | Net Purch: ₹0.00</span>
+</div>
+<!-- Expand Toggle Button -->
+<button class="w-full mt-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 text-[11px] font-semibold rounded-lg border border-slate-200/80 flex items-center justify-center gap-1 active:scale-98 transition-all" type="button">
+<span>View 4 Associated Items</span>
+<svg class="w-3.5 h-3.5 stroke-2 text-slate-500" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+</div>
+</article>
+<!-- CARD 3: PLUM (Compact Card) -->
+<article class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden" data-purpose="category-card-compact-plum">
+<div class="p-3.5 border-b border-slate-100 flex items-center justify-between">
+<div>
+<h3 class="font-bold text-slate-900 text-sm">PLUM</h3>
+<span class="inline-block mt-0.5 text-[10px] font-semibold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md">
+              4 Items
+            </span>
+</div>
+<span class="text-[11px] font-semibold text-slate-400 bg-slate-50 px-2 py-0.5 rounded-full border border-slate-150">
+            0.0% Margin
+          </span>
+</div>
+<div class="p-3">
+<div class="grid grid-cols-4 gap-1 bg-slate-50 p-2 rounded-xl text-center text-xs">
+<div>
+<div class="text-[9.5px] uppercase font-semibold text-slate-400">Tot Sales</div>
+<div class="font-semibold text-slate-700 mt-0.5">₹0.00</div>
+</div>
+<div>
+<div class="text-[9.5px] uppercase font-semibold text-slate-400">Sales Ret</div>
+<div class="font-semibold text-slate-700 mt-0.5">₹0.00</div>
+</div>
+<div>
+<div class="text-[9.5px] uppercase font-semibold text-slate-400">Net Sales</div>
+<div class="font-semibold text-slate-700 mt-0.5">₹0.00</div>
+</div>
+<div>
+<div class="text-[9.5px] uppercase font-semibold text-slate-400">Tot Purch</div>
+<div class="font-semibold text-slate-700 mt-0.5">₹0.00</div>
+</div>
+</div>
+<div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-500 px-1">
+<span>Purch Ret: ₹0.00 | Net Purch: ₹0.00</span>
+</div>
+<!-- Expand Toggle Button -->
+<button class="w-full mt-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 text-[11px] font-semibold rounded-lg border border-slate-200/80 flex items-center justify-center gap-1 active:scale-98 transition-all" type="button">
+<span>View 4 Associated Items</span>
+<svg class="w-3.5 h-3.5 stroke-2 text-slate-500" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+</div>
+</article>
+</section>
+<!-- END: CategoryRecordsSection -->
+<!-- BEGIN: ReportTotalSummaryCard -->
+<section class="px-3.5 pt-1 pb-4" data-purpose="ledger-grand-totals">
+<div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+<!-- Summary Header -->
+<div class="flex items-center justify-between pb-3 border-b border-slate-100">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-sm bg-teal-600"></span>
+<span class="text-xs font-bold text-slate-900 uppercase tracking-wide">Report Total Summary</span>
+</div>
+<span class="text-[10.5px] font-semibold text-slate-500">3 Categories | Complete Ledger</span>
+</div>
+<!-- Ledger Line Items -->
+<div class="py-2.5 space-y-2 text-xs">
+<div class="flex justify-between items-center text-slate-600">
+<span>Total Categories:</span>
+<span class="font-semibold text-slate-800">3</span>
+</div>
+<div class="flex justify-between items-center text-slate-600">
+<span>Total Items:</span>
+<span class="font-semibold text-slate-800">12</span>
+</div>
+<div class="flex justify-between items-center text-slate-600">
+<span>Total Sales:</span>
+<span class="font-semibold text-slate-800">₹330.96</span>
+</div>
+<div class="flex justify-between items-center text-slate-600">
+<span>Total Sales Returns:</span>
+<span class="font-semibold text-rose-600">- ₹0.00</span>
+</div>
+<div class="flex justify-between items-center text-slate-600">
+<span>Net Sales:</span>
+<span class="font-bold text-emerald-700">₹330.96</span>
+</div>
+<div class="border-t border-dashed border-slate-200 my-1.5 pt-1.5"></div>
+<div class="flex justify-between items-center text-slate-600">
+<span>Total Purchase:</span>
+<span class="font-semibold text-slate-800">₹142.86</span>
+</div>
+<div class="flex justify-between items-center text-slate-600">
+<span>Total Purchase Returns:</span>
+<span class="font-semibold text-amber-700">- ₹0.00</span>
+</div>
+<div class="flex justify-between items-center text-slate-600">
+<span>Net Purchase:</span>
+<span class="font-bold text-slate-900">₹142.86</span>
+</div>
+</div>
+<!-- Highlighted Summary Bottom Card -->
+<div class="mt-3 pt-3 border-t border-slate-100 bg-slate-50/80 -mx-4 -mb-4 p-3.5 rounded-b-2xl flex items-center justify-between">
+<div>
+<div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Net Sales Turnover</div>
+<div class="text-xl font-extrabold text-slate-900 tracking-tight mt-0.5">₹330.96</div>
+<span class="inline-block mt-0.5 text-[9.5px] font-semibold text-teal-800 bg-teal-100/90 px-2 py-0.5 rounded-md border border-teal-200">
+              Realized
+            </span>
+</div>
+<div class="text-right">
+<div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Net Purchase Volume</div>
+<div class="text-lg font-bold text-slate-900 tracking-tight mt-0.5">₹142.86</div>
+<span class="text-[10px] text-slate-500 font-medium">Billed Stock Basis</span>
+</div>
+</div>
+</div>
+</section>
+<!-- END: ReportTotalSummaryCard -->
+<!-- BEGIN: FooterAuditBasis -->
+<footer class="mt-auto px-4 py-3 border-t border-slate-150 bg-white flex items-center justify-between text-[11px]" data-purpose="ledger-audit-footer">
+<div class="flex items-center gap-1.5 text-slate-600">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+<span>Calculated on Consolidated Ledger Basis</span>
+</div>
+<a class="text-teal-700 font-semibold hover:text-teal-800 flex items-center gap-0.5" href="#breakdown">
+<span>Detailed Breakdown</span>
+<svg class="w-3 h-3 stroke-[2.2]" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M8.25 4.5l7.5 7.5-7.5 7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</a>
+</footer>
+<!-- END: FooterAuditBasis -->
+</main>
+</body></html>

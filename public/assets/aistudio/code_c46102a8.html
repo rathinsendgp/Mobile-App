@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>BUILDxGST - Item Wise Discount</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<style data-purpose="typography-and-base">
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-font-smoothing: antialiased;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-slate-100">
+<!-- Mobile App Container (390px iOS Viewport) -->
+<div class="w-full max-w-[390px] bg-white min-h-screen flex flex-col shadow-sm relative">
+<!-- BEGIN: MobileHeader -->
+<header class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-slate-100 px-4 py-3 flex items-center gap-3" data-purpose="mobile-header">
+<button aria-label="Go back" class="p-1.5 -ml-1.5 rounded-full text-slate-700 hover:bg-slate-100 active:bg-slate-200 transition-colors" type="button">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24">
+<path d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<div class="flex flex-col">
+<h1 class="text-[17px] font-bold text-slate-900 leading-tight tracking-tight">Item Wise Discount</h1>
+<p class="text-[10px] font-semibold text-slate-500 tracking-wider uppercase mt-0.5">
+          ITEM / STOCK REPORT • 12 EVALUATED ITEMS
+        </p>
+</div>
+</header>
+<!-- END: MobileHeader -->
+<!-- Main Scrollable Content -->
+<main class="flex-1 px-4 py-3.5 space-y-4 pb-20">
+<!-- BEGIN: ExportActions -->
+<section aria-label="Export options" class="grid grid-cols-4 gap-2" data-purpose="export-actions">
+<!-- PDF Button -->
+<button class="flex items-center justify-center gap-1.5 py-2 px-2 bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:bg-slate-50 active:scale-[0.98] transition-all" type="button">
+<span class="px-1 py-0.5 text-[8px] font-extrabold bg-red-50 text-red-600 border border-red-200 rounded">PDF</span>
+<span class="text-[12px] font-semibold text-slate-700">PDF</span>
+</button>
+<!-- Excel Button -->
+<button class="flex items-center justify-center gap-1.5 py-2 px-2 bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:bg-slate-50 active:scale-[0.98] transition-all" type="button">
+<span class="w-4 h-4 flex items-center justify-center rounded bg-emerald-600 text-white text-[10px] font-bold">+</span>
+<span class="text-[12px] font-semibold text-slate-700">Excel</span>
+</button>
+<!-- Share Button -->
+<button class="flex items-center justify-center gap-1.5 py-2 px-2 bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:bg-slate-50 active:scale-[0.98] transition-all" type="button">
+<svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[12px] font-semibold text-slate-700">Share</span>
+</button>
+<!-- Print Button -->
+<button class="flex items-center justify-center gap-1.5 py-2 px-2 bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:bg-slate-50 active:scale-[0.98] transition-all" type="button">
+<svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[12px] font-semibold text-slate-700">Print</span>
+</button>
+</section>
+<!-- END: ExportActions -->
+<!-- BEGIN: SummarySection -->
+<section aria-label="Discount summary metrics" class="space-y-2.5" data-purpose="summary-section">
+<!-- Hero Card: Net Realized Value -->
+<div class="rounded-2xl border border-emerald-300 bg-emerald-50/60 p-3.5 flex items-center justify-between shadow-[0_1px_3px_rgba(16,185,129,0.08)]">
+<div>
+<p class="text-[10px] font-bold tracking-wider uppercase text-emerald-800">NET REALIZED VALUE</p>
+<div class="flex items-center gap-2 mt-1">
+<span class="text-[22px] font-extrabold text-emerald-950 tracking-tight leading-none">₹360.00</span>
+<span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200/60">Realized</span>
+</div>
+<p class="text-[11px] text-slate-600 mt-1.5">Actual collected revenue</p>
+</div>
+<div class="w-10 h-10 rounded-xl bg-emerald-100/90 flex items-center justify-center text-emerald-700 shrink-0">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24">
+<path d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+</div>
+<!-- 2-Column Grid for Secondary Metric Cards -->
+<div class="grid grid-cols-2 gap-2.5">
+<!-- Card 1: Total Gross Sales -->
+<div class="rounded-xl border border-slate-200 bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+<p class="text-[10px] font-bold tracking-wider uppercase text-slate-500">TOTAL GROSS SALES</p>
+<p class="text-[17px] font-extrabold text-slate-900 mt-1 leading-tight">₹400.00</p>
+<p class="text-[10px] text-slate-500 mt-1">Billed turnover before discount</p>
+</div>
+<!-- Card 2: Total Discount Given -->
+<div class="rounded-xl border border-amber-200 bg-amber-50/20 p-3 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+<div class="flex items-center justify-between gap-1">
+<p class="text-[10px] font-bold tracking-wider uppercase text-amber-800">TOTAL DISCOUNT GIVEN</p>
+</div>
+<p class="text-[17px] font-extrabold text-amber-600 mt-1 leading-tight">₹40.00</p>
+<p class="text-[10px] text-slate-500 mt-1">Customer concessions allowed</p>
+</div>
+<!-- Card 3: Overall Discount % (Full-width in 2-col grid) -->
+<div class="col-span-2 rounded-xl border border-slate-200 bg-white p-3 flex items-center justify-between shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+<div>
+<p class="text-[10px] font-bold tracking-wider uppercase text-slate-500">OVERALL DISCOUNT %</p>
+<p class="text-[10px] text-slate-500 mt-0.5">Effective overall discount margin</p>
+</div>
+<span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[15px] font-extrabold">
+              10.00%
+            </span>
+</div>
+</div>
+</section>
+<!-- END: SummarySection -->
+<!-- BEGIN: FilterSection -->
+<section aria-label="Filter and search items" class="space-y-2.5 pt-1" data-purpose="filter-section">
+<!-- Filter Chips -->
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+<button class="px-3.5 py-1.5 rounded-full text-[12px] font-semibold border border-emerald-500 bg-emerald-50/40 text-emerald-700 whitespace-nowrap" type="button">
+            All Categories
+          </button>
+<button class="px-3.5 py-1.5 rounded-full text-[12px] font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 whitespace-nowrap" type="button">
+            All Items
+          </button>
+<button class="px-3.5 py-1.5 rounded-full text-[12px] font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 flex items-center gap-1 whitespace-nowrap" type="button">
+<span>This Month</span>
+<svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+</div>
+<!-- Search Input -->
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+<svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<input class="w-full pl-10 pr-4 py-2.5 text-[13px] bg-white border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all" placeholder="Search Item Name, SKU, or Category..." type="text"/>
+</div>
+</section>
+<!-- END: FilterSection -->
+<!-- BEGIN: ItemRecords -->
+<section aria-label="Item discount records" class="space-y-3 pt-1" data-purpose="item-records">
+<!-- Section Heading -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<h2 class="text-[11px] font-bold tracking-wider uppercase text-slate-800">ITEM DISCOUNT RECORDS (12)</h2>
+</div>
+<span class="text-[11px] text-slate-500 font-medium">Item Concession Performance</span>
+</div>
+<!-- Item Cards List -->
+<div class="space-y-3" id="item-cards-container">
+<!-- Item 1 (Expanded by Default) -->
+<article class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+<div class="flex items-start justify-between gap-2">
+<div>
+<h3 class="text-[13px] font-bold text-slate-900 leading-snug">
+                  DOT &amp; KEY 10% VITAMIN C GLOW SERUM 10ML @200
+                </h3>
+<div class="flex items-center gap-2 mt-1">
+<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-slate-100 text-slate-600">DOT &amp; KEY</span>
+<span class="text-[11px] text-slate-500 font-medium">SKU: SKU-MI-003</span>
+</div>
+</div>
+</div>
+<!-- 4 Compact Metric Columns -->
+<div class="grid grid-cols-4 gap-1 bg-slate-50/90 border border-slate-100 rounded-xl p-2.5 mt-3 text-center">
+<div class="border-r border-slate-200/70 pr-1">
+<p class="text-[9px] font-semibold text-slate-400 uppercase">GROSS</p>
+<p class="text-[12px] font-bold text-slate-900 mt-0.5">₹200.00</p>
+</div>
+<div class="border-r border-slate-200/70 px-1">
+<p class="text-[9px] font-semibold text-amber-600 uppercase">DISCOUNT</p>
+<p class="text-[12px] font-bold text-amber-600 mt-0.5">₹40.00</p>
+</div>
+<div class="border-r border-slate-200/70 px-1">
+<p class="text-[9px] font-semibold text-emerald-700 uppercase">NET SALES</p>
+<p class="text-[12px] font-bold text-emerald-700 mt-0.5">₹160.00</p>
+</div>
+<div class="pl-1 flex flex-col items-center justify-center">
+<p class="text-[9px] font-semibold text-slate-400 uppercase">AVG DISC.</p>
+<span class="mt-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-700">20.00%</span>
+</div>
+</div>
+<!-- Expanded Details Section -->
+<div class="item-details mt-3 pt-2.5 border-t border-slate-100 space-y-2">
+<div class="flex items-center justify-between text-[11px]">
+<span class="text-slate-500 font-medium">Total Sale Quantity:</span>
+<span class="font-bold text-slate-800">1 PCS</span>
+</div>
+<div class="bg-slate-50 rounded-lg p-2 flex items-center justify-between text-[11px]">
+<span class="text-slate-600 font-medium">Invoice Allocation:</span>
+<span class="font-semibold text-slate-800">INV-0001 • <span class="text-amber-600 font-bold">₹40.00</span></span>
+</div>
+</div>
+<!-- Toggle Button -->
+<button class="w-full mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-center gap-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-800" onclick="toggleDetails(this)" type="button">
+<span>Hide Details</span>
+<svg class="w-3.5 h-3.5 rotate-180 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+</article>
+<!-- Item 2 -->
+<article class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+<div>
+<h3 class="text-[13px] font-bold text-slate-900 leading-snug">
+                DOT &amp; KEY 10% VITAMIN C GLOW SERUM 30ML @200
+              </h3>
+<div class="flex items-center gap-2 mt-1">
+<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-slate-100 text-slate-600">DOT &amp; KEY</span>
+<span class="text-[11px] text-slate-500 font-medium">SKU: SKU-MI-001</span>
+</div>
+</div>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/90 border border-slate-100 rounded-xl p-2.5 mt-3 text-center">
+<div class="border-r border-slate-200/70 pr-1">
+<p class="text-[9px] font-semibold text-slate-400 uppercase">GROSS</p>
+<p class="text-[12px] font-bold text-slate-900 mt-0.5">₹200.00</p>
+</div>
+<div class="border-r border-slate-200/70 px-1">
+<p class="text-[9px] font-semibold text-slate-400 uppercase">DISCOUNT</p>
+<p class="text-[12px] font-bold text-slate-400 mt-0.5">₹0.00</p>
+</div>
+<div class="border-r border-slate-200/70 px-1">
+<p class="text-[9px] font-semibold text-emerald-700 uppercase">NET SALES</p>
+<p class="text-[12px] font-bold text-emerald-700 mt-0.5">₹200.00</p>
+</div>
+<div class="pl-1 flex flex-col items-center justify-center">
+<p class="text-[9px] font-semibold text-slate-400 uppercase">AVG DISC.</p>
+<span class="mt-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-600">0.00%</span>
+</div>
+</div>
+<div class="item-details hidden mt-3 pt-2.5 border-t border-slate-100 space-y-2">
+<div class="flex items-center justify-between text-[11px]">
+<span class="text-slate-500 font-medium">Total Sale Quantity:</span>
+<span class="font-bold text-slate-800">1 PCS</span>
+</div>
+<div class="bg-slate-50 rounded-lg p-2 flex items-center justify-between text-[11px]">
+<span class="text-slate-600 font-medium">Invoice Allocation:</span>
+<span class="font-semibold text-slate-500">No discounts applied</span>
+</div>
+</div>
+<button class="w-full mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700" onclick="toggleDetails(this)" type="button">
+<span>View Details</span>
+<svg class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+</article>
+<!-- Item 3 -->
+<article class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+<div>
+<h3 class="text-[13px] font-bold text-slate-900 leading-snug">DOT &amp; KEY BARRIER REPAIR HYDRATING GEL 60G</h3>
+<div class="flex items-center gap-2 mt-1">
+<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-slate-100 text-slate-600">DOT &amp; KEY</span>
+<span class="text-[11px] text-slate-500 font-medium">SKU: SKU-DK-002</span>
+</div>
+</div>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/90 border border-slate-100 rounded-xl p-2.5 mt-3 text-center">
+<div class="border-r border-slate-200/70 pr-1">
+<p class="text-[9px] font-semibold text-slate-400 uppercase">GROSS</p>
+<p class="text-[12px] font-bold text-slate-900 mt-0.5">₹0.00</p>
+</div>
+<div class="border-r border-slate-200/70 px-1">
+<p class="text-[9px] font-semibold text-slate-400 uppercase">DISCOUNT</p>
+<p class="text-[12px] font-bold text-slate-400 mt-0.5">₹0.00</p>
+</div>
+<div class="border-r border-slate-200/70 px-1">
+<p class="text-[9px] font-semibold text-slate-400 uppercase">NET SALES</p>
+<p class="text-[12px] font-bold text-slate-700 mt-0.5">₹0.00</p>
+</div>
+<div class="pl-1 flex flex-col items-center justify-center">
+<p class="text-[9px] font-semibold text-slate-400 uppercase">AVG DISC.</p>
+<span class="mt-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-500">0.00%</span>
+</div>
+</div>
+<div class="item-details hidden mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-500 text-center">No sales recorded in this period (0 PCS)</div>
+<button class="w-full mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700" onclick="toggleDetails(this)" type="button">
+<span>View Details</span>
+<svg class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</article>
+<!-- Item 4 -->
+<article class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+<div>
+<h3 class="text-[13px] font-bold text-slate-900 leading-snug">DOT &amp; KEY WATERMELON COOLING SUNSCREEN 50G</h3>
+<div class="flex items-center gap-2 mt-1">
+<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-slate-100 text-slate-600">DOT &amp; KEY</span>
+<span class="text-[11px] text-slate-500 font-medium">SKU: SKU-DK-004</span>
+</div>
+</div>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/90 border border-slate-100 rounded-xl p-2.5 mt-3 text-center">
+<div class="border-r border-slate-200/70 pr-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">GROSS</p><p class="text-[12px] font-bold text-slate-900 mt-0.5">₹0.00</p></div>
+<div class="border-r border-slate-200/70 px-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">DISCOUNT</p><p class="text-[12px] font-bold text-slate-400 mt-0.5">₹0.00</p></div>
+<div class="border-r border-slate-200/70 px-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">NET SALES</p><p class="text-[12px] font-bold text-slate-700 mt-0.5">₹0.00</p></div>
+<div class="pl-1 flex flex-col items-center justify-center"><p class="text-[9px] font-semibold text-slate-400 uppercase">AVG DISC.</p><span class="mt-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-500">0.00%</span></div>
+</div>
+<div class="item-details hidden mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-500 text-center">No sales recorded in this period (0 PCS)</div>
+<button class="w-full mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700" onclick="toggleDetails(this)" type="button">
+<span>View Details</span><svg class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</article>
+<!-- Item 5 -->
+<article class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+<div>
+<h3 class="text-[13px] font-bold text-slate-900 leading-snug">LOUIS HERBALS ANTI-AGING NIGHT CREAM 50G</h3>
+<div class="flex items-center gap-2 mt-1">
+<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-slate-100 text-slate-600">LOUIS</span>
+<span class="text-[11px] text-slate-500 font-medium">SKU: SKU-LH-005</span>
+</div>
+</div>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/90 border border-slate-100 rounded-xl p-2.5 mt-3 text-center">
+<div class="border-r border-slate-200/70 pr-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">GROSS</p><p class="text-[12px] font-bold text-slate-900 mt-0.5">₹0.00</p></div>
+<div class="border-r border-slate-200/70 px-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">DISCOUNT</p><p class="text-[12px] font-bold text-slate-400 mt-0.5">₹0.00</p></div>
+<div class="border-r border-slate-200/70 px-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">NET SALES</p><p class="text-[12px] font-bold text-slate-700 mt-0.5">₹0.00</p></div>
+<div class="pl-1 flex flex-col items-center justify-center"><p class="text-[9px] font-semibold text-slate-400 uppercase">AVG DISC.</p><span class="mt-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-500">0.00%</span></div>
+</div>
+<div class="item-details hidden mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-500 text-center">No sales recorded in this period (0 PCS)</div>
+<button class="w-full mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700" onclick="toggleDetails(this)" type="button">
+<span>View Details</span><svg class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</article>
+<!-- Item 6 -->
+<article class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+<div>
+<h3 class="text-[13px] font-bold text-slate-900 leading-snug">LOUIS HERBALS ALOE VERA FACE WASH 100ML</h3>
+<div class="flex items-center gap-2 mt-1">
+<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-slate-100 text-slate-600">LOUIS</span>
+<span class="text-[11px] text-slate-500 font-medium">SKU: SKU-LH-006</span>
+</div>
+</div>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/90 border border-slate-100 rounded-xl p-2.5 mt-3 text-center">
+<div class="border-r border-slate-200/70 pr-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">GROSS</p><p class="text-[12px] font-bold text-slate-900 mt-0.5">₹0.00</p></div>
+<div class="border-r border-slate-200/70 px-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">DISCOUNT</p><p class="text-[12px] font-bold text-slate-400 mt-0.5">₹0.00</p></div>
+<div class="border-r border-slate-200/70 px-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">NET SALES</p><p class="text-[12px] font-bold text-slate-700 mt-0.5">₹0.00</p></div>
+<div class="pl-1 flex flex-col items-center justify-center"><p class="text-[9px] font-semibold text-slate-400 uppercase">AVG DISC.</p><span class="mt-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-500">0.00%</span></div>
+</div>
+<div class="item-details hidden mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-500 text-center">No sales recorded in this period (0 PCS)</div>
+<button class="w-full mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700" onclick="toggleDetails(this)" type="button">
+<span>View Details</span><svg class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</article>
+<!-- Item 7 -->
+<article class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+<div>
+<h3 class="text-[13px] font-bold text-slate-900 leading-snug">LOUIS HERBALS ROSE WATER TONER 120ML</h3>
+<div class="flex items-center gap-2 mt-1">
+<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-slate-100 text-slate-600">LOUIS</span>
+<span class="text-[11px] text-slate-500 font-medium">SKU: SKU-LH-007</span>
+</div>
+</div>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/90 border border-slate-100 rounded-xl p-2.5 mt-3 text-center">
+<div class="border-r border-slate-200/70 pr-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">GROSS</p><p class="text-[12px] font-bold text-slate-900 mt-0.5">₹0.00</p></div>
+<div class="border-r border-slate-200/70 px-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">DISCOUNT</p><p class="text-[12px] font-bold text-slate-400 mt-0.5">₹0.00</p></div>
+<div class="border-r border-slate-200/70 px-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">NET SALES</p><p class="text-[12px] font-bold text-slate-700 mt-0.5">₹0.00</p></div>
+<div class="pl-1 flex flex-col items-center justify-center"><p class="text-[9px] font-semibold text-slate-400 uppercase">AVG DISC.</p><span class="mt-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-500">0.00%</span></div>
+</div>
+<div class="item-details hidden mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-500 text-center">No sales recorded in this period (0 PCS)</div>
+<button class="w-full mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700" onclick="toggleDetails(this)" type="button">
+<span>View Details</span><svg class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</article>
+<!-- Item 8 -->
+<article class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+<div>
+<h3 class="text-[13px] font-bold text-slate-900 leading-snug">LOUIS HERBALS VITAMIN E MOISTURIZER 100G</h3>
+<div class="flex items-center gap-2 mt-1">
+<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-slate-100 text-slate-600">LOUIS</span>
+<span class="text-[11px] text-slate-500 font-medium">SKU: SKU-LH-008</span>
+</div>
+</div>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/90 border border-slate-100 rounded-xl p-2.5 mt-3 text-center">
+<div class="border-r border-slate-200/70 pr-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">GROSS</p><p class="text-[12px] font-bold text-slate-900 mt-0.5">₹0.00</p></div>
+<div class="border-r border-slate-200/70 px-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">DISCOUNT</p><p class="text-[12px] font-bold text-slate-400 mt-0.5">₹0.00</p></div>
+<div class="border-r border-slate-200/70 px-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">NET SALES</p><p class="text-[12px] font-bold text-slate-700 mt-0.5">₹0.00</p></div>
+<div class="pl-1 flex flex-col items-center justify-center"><p class="text-[9px] font-semibold text-slate-400 uppercase">AVG DISC.</p><span class="mt-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-500">0.00%</span></div>
+</div>
+<div class="item-details hidden mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-500 text-center">No sales recorded in this period (0 PCS)</div>
+<button class="w-full mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700" onclick="toggleDetails(this)" type="button">
+<span>View Details</span><svg class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</article>
+<!-- Item 9 -->
+<article class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+<div>
+<h3 class="text-[13px] font-bold text-slate-900 leading-snug">PLUM GREEN TEA PORE CLEANSING FACE WASH 75ML</h3>
+<div class="flex items-center gap-2 mt-1">
+<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-slate-100 text-slate-600">PLUM</span>
+<span class="text-[11px] text-slate-500 font-medium">SKU: SKU-PL-009</span>
+</div>
+</div>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/90 border border-slate-100 rounded-xl p-2.5 mt-3 text-center">
+<div class="border-r border-slate-200/70 pr-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">GROSS</p><p class="text-[12px] font-bold text-slate-900 mt-0.5">₹0.00</p></div>
+<div class="border-r border-slate-200/70 px-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">DISCOUNT</p><p class="text-[12px] font-bold text-slate-400 mt-0.5">₹0.00</p></div>
+<div class="border-r border-slate-200/70 px-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">NET SALES</p><p class="text-[12px] font-bold text-slate-700 mt-0.5">₹0.00</p></div>
+<div class="pl-1 flex flex-col items-center justify-center"><p class="text-[9px] font-semibold text-slate-400 uppercase">AVG DISC.</p><span class="mt-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-500">0.00%</span></div>
+</div>
+<div class="item-details hidden mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-500 text-center">No sales recorded in this period (0 PCS)</div>
+<button class="w-full mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700" onclick="toggleDetails(this)" type="button">
+<span>View Details</span><svg class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</article>
+<!-- Item 10 -->
+<article class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+<div>
+<h3 class="text-[13px] font-bold text-slate-900 leading-snug">PLUM 15% VITAMIN C FACE SERUM WITH MANDARIN 20ML</h3>
+<div class="flex items-center gap-2 mt-1">
+<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-slate-100 text-slate-600">PLUM</span>
+<span class="text-[11px] text-slate-500 font-medium">SKU: SKU-PL-010</span>
+</div>
+</div>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/90 border border-slate-100 rounded-xl p-2.5 mt-3 text-center">
+<div class="border-r border-slate-200/70 pr-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">GROSS</p><p class="text-[12px] font-bold text-slate-900 mt-0.5">₹0.00</p></div>
+<div class="border-r border-slate-200/70 px-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">DISCOUNT</p><p class="text-[12px] font-bold text-slate-400 mt-0.5">₹0.00</p></div>
+<div class="border-r border-slate-200/70 px-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">NET SALES</p><p class="text-[12px] font-bold text-slate-700 mt-0.5">₹0.00</p></div>
+<div class="pl-1 flex flex-col items-center justify-center"><p class="text-[9px] font-semibold text-slate-400 uppercase">AVG DISC.</p><span class="mt-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-500">0.00%</span></div>
+</div>
+<div class="item-details hidden mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-500 text-center">No sales recorded in this period (0 PCS)</div>
+<button class="w-full mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700" onclick="toggleDetails(this)" type="button">
+<span>View Details</span><svg class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</article>
+<!-- Item 11 -->
+<article class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+<div>
+<h3 class="text-[13px] font-bold text-slate-900 leading-snug">PLUM NIACINAMIDE &amp; RICE WATER TONER 150ML</h3>
+<div class="flex items-center gap-2 mt-1">
+<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-slate-100 text-slate-600">PLUM</span>
+<span class="text-[11px] text-slate-500 font-medium">SKU: SKU-PL-011</span>
+</div>
+</div>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/90 border border-slate-100 rounded-xl p-2.5 mt-3 text-center">
+<div class="border-r border-slate-200/70 pr-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">GROSS</p><p class="text-[12px] font-bold text-slate-900 mt-0.5">₹0.00</p></div>
+<div class="border-r border-slate-200/70 px-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">DISCOUNT</p><p class="text-[12px] font-bold text-slate-400 mt-0.5">₹0.00</p></div>
+<div class="border-r border-slate-200/70 px-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">NET SALES</p><p class="text-[12px] font-bold text-slate-700 mt-0.5">₹0.00</p></div>
+<div class="pl-1 flex flex-col items-center justify-center"><p class="text-[9px] font-semibold text-slate-400 uppercase">AVG DISC.</p><span class="mt-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-500">0.00%</span></div>
+</div>
+<div class="item-details hidden mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-500 text-center">No sales recorded in this period (0 PCS)</div>
+<button class="w-full mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700" onclick="toggleDetails(this)" type="button">
+<span>View Details</span><svg class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</article>
+<!-- Item 12 -->
+<article class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+<div>
+<h3 class="text-[13px] font-bold text-slate-900 leading-snug">PLUM GREEN TEA OIL-FREE MOISTURIZER 50ML</h3>
+<div class="flex items-center gap-2 mt-1">
+<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded bg-slate-100 text-slate-600">PLUM</span>
+<span class="text-[11px] text-slate-500 font-medium">SKU: SKU-PL-012</span>
+</div>
+</div>
+<div class="grid grid-cols-4 gap-1 bg-slate-50/90 border border-slate-100 rounded-xl p-2.5 mt-3 text-center">
+<div class="border-r border-slate-200/70 pr-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">GROSS</p><p class="text-[12px] font-bold text-slate-900 mt-0.5">₹0.00</p></div>
+<div class="border-r border-slate-200/70 px-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">DISCOUNT</p><p class="text-[12px] font-bold text-slate-400 mt-0.5">₹0.00</p></div>
+<div class="border-r border-slate-200/70 px-1"><p class="text-[9px] font-semibold text-slate-400 uppercase">NET SALES</p><p class="text-[12px] font-bold text-slate-700 mt-0.5">₹0.00</p></div>
+<div class="pl-1 flex flex-col items-center justify-center"><p class="text-[9px] font-semibold text-slate-400 uppercase">AVG DISC.</p><span class="mt-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-500">0.00%</span></div>
+</div>
+<div class="item-details hidden mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-500 text-center">No sales recorded in this period (0 PCS)</div>
+<button class="w-full mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700" onclick="toggleDetails(this)" type="button">
+<span>View Details</span><svg class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24"><path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+</article>
+</div>
+</section>
+<!-- END: ItemRecords -->
+<!-- BEGIN: ReportTotalSummary -->
+<section aria-label="Report total summary" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.03)]" data-purpose="report-total-summary">
+<div class="flex items-center justify-between pb-3 border-b border-slate-100">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>
+<h2 class="text-[12px] font-bold tracking-wider uppercase text-slate-900">REPORT TOTAL SUMMARY</h2>
+</div>
+</div>
+<div class="space-y-2.5 pt-3 text-[12px]">
+<div class="flex items-center justify-between">
+<span class="text-slate-600">Total Items Evaluated:</span>
+<span class="font-semibold text-slate-900">12</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-slate-600">Total Sale Quantity:</span>
+<span class="font-semibold text-slate-900">2 PCS</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-slate-600">Total Gross Sales:</span>
+<span class="font-semibold text-slate-900">₹400.00</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-slate-600">Total Discounts Given:</span>
+<span class="font-semibold text-amber-600">– ₹40.00</span>
+</div>
+<div class="pt-2.5 mt-2 border-t border-slate-100 flex items-center justify-between">
+<div>
+<p class="text-[12px] font-bold text-emerald-900 uppercase">NET REALIZED VALUE</p>
+<p class="text-[10px] text-slate-500">Overall Discount Percentage</p>
+</div>
+<div class="text-right">
+<p class="text-[18px] font-extrabold text-emerald-700 leading-tight">₹360.00</p>
+<span class="inline-block mt-1 px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200/60">
+                10.00%
+              </span>
+</div>
+</div>
+</div>
+</section>
+<!-- END: ReportTotalSummary -->
+</main>
+<!-- BEGIN: FooterBar -->
+<footer class="fixed bottom-0 w-full max-w-[390px] bg-white/95 backdrop-blur-sm border-t border-slate-200 px-4 py-3 flex items-center justify-between z-20" data-purpose="footer-bar">
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+<span class="text-[11px] font-medium text-slate-600">Calculated on Invoice Concession Basis</span>
+</div>
+<button class="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-0.5" type="button">
+<span>Detailed Breakdown</span>
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24">
+<path d="M8.25 4.5l7.5 7.5-7.5 7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+</footer>
+<!-- END: FooterBar -->
+</div>
+<script data-purpose="card-expand-toggle">
+    function toggleDetails(button) {
+      const card = button.closest('article');
+      const details = card.querySelector('.item-details');
+      const label = button.querySelector('span');
+      const icon = button.querySelector('svg');
+
+      if (details.classList.contains('hidden')) {
+        details.classList.remove('hidden');
+        label.textContent = 'Hide Details';
+        icon.classList.add('rotate-180');
+        button.classList.remove('text-slate-600');
+        button.classList.add('text-emerald-700');
+      } else {
+        details.classList.add('hidden');
+        label.textContent = 'View Details';
+        icon.classList.remove('rotate-180');
+        button.classList.remove('text-emerald-700');
+        button.classList.add('text-slate-600');
+      }
+    }
+  </script>
+</body></html>

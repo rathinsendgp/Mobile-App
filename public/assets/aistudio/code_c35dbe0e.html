@@ -1,0 +1,817 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BUILDxGST - Item Settings Mobile</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            },
+            navy: {
+              800: '#0f172a',
+              900: '#090d16',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Custom Toggle Switch styling */
+    .switch-checkbox:checked + .switch-label {
+      background-color: #2563eb;
+    }
+    .switch-checkbox:checked + .switch-label .switch-thumb {
+      transform: translateX(18px);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col justify-between select-none pb-20">
+
+  <!-- Mobile Top Header Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 py-3">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <button onclick="history.back()" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 active:scale-95 transition-all">
+          <i class="fa-solid fa-arrow-left text-base"></i>
+        </button>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold text-slate-900 leading-tight">Item Settings</h1>
+            <span class="px-1.5 py-0.5 text-[10px] font-semibold tracking-wider bg-blue-50 text-brand-700 border border-blue-200/80 rounded uppercase">Master</span>
+          </div>
+          <p class="text-[11px] text-slate-500 font-medium">Inventory catalog, batch tracking &amp; custom attributes</p>
+        </div>
+      </div>
+      <div class="flex items-center">
+        <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-700 shadow-xs">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-emerald-100 animate-pulse"></span>
+          <span>BLUEBIRD ENT.</span>
+          <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 ml-0.5"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Stat Pill Bar -->
+    <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+      
+      <div class="flex items-center gap-3">
+        
+        
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container (Single-column vertical scroll) -->
+  <main class="flex-1 px-3.5 py-3.5 space-y-3.5 max-w-md mx-auto w-full">
+
+    <!-- ========================================== -->
+    <!-- SECTION 1: ITEM CORE SETTINGS              -->
+    <!-- ========================================== -->
+    <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden">
+      <!-- Section Header -->
+      <div class="p-3 bg-gradient-to-r from-blue-50/70 to-slate-50/50 border-b border-slate-200/80 flex items-center justify-between">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-6 h-6 rounded-lg bg-brand-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">1</div>
+          <div>
+            <h2 class="text-xs font-bold text-slate-900 tracking-tight uppercase">Item Core Settings</h2>
+            <p class="text-[10px] text-slate-500">Operational catalog rules, UOM &amp; precision defaults</p>
+          </div>
+        </div>
+        <span class="px-2 py-0.5 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 rounded-full">Active</span>
+      </div>
+
+      <div class="p-3 space-y-3 divide-y divide-slate-100">
+        
+        <!-- Enable Item Module Toggle -->
+        <div class="flex items-center justify-between pt-1">
+          <div class="pr-2">
+            <span class="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
+              Enable Item Module
+              <span class="text-[9px] font-bold text-brand-700 bg-blue-100/70 px-1.5 py-0.2 rounded">Core</span>
+            </span>
+            <p class="text-[11px] text-slate-500 mt-0.5">Activate stock tracking, catalog lookup &amp; item-level pricing across invoices</p>
+          </div>
+          <div class="relative inline-block w-10 align-middle select-none flex-shrink-0">
+            <input type="checkbox" id="toggle-item-module" class="switch-checkbox sr-only" checked="" onchange="triggerChange()">
+            <label for="toggle-item-module" class="switch-label block overflow-hidden h-5.5 rounded-full bg-slate-200 cursor-pointer p-0.5 transition-colors duration-200 ease-in w-10">
+              <span class="switch-thumb block w-4.5 h-4.5 rounded-full bg-white shadow-sm transform transition-transform duration-200 ease-in"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- What do you sell? Segmented Selector -->
+        <div class="pt-2.5">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-semibold text-slate-900">What do you sell?</label>
+            <span class="text-[10px] text-slate-400">Transaction type filters</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-lg border border-slate-200/70 text-center" id="business-type-selector">
+            <button type="button" onclick="selectSellType(this, 'Products Only')" class="py-1.5 px-2 rounded-md text-xs font-medium text-slate-600 transition-all hover:text-slate-900">Products Only</button>
+            <button type="button" onclick="selectSellType(this, 'Services Only')" class="py-1.5 px-2 rounded-md text-xs font-medium text-slate-600 transition-all hover:text-slate-900">Services Only</button>
+            <button type="button" onclick="selectSellType(this, 'Both')" class="py-1.5 px-2 rounded-md text-xs font-bold text-brand-700 bg-white shadow-xs border border-slate-200/60 transition-all">Both</button>
+          </div>
+        </div>
+
+        <!-- Checkbox Options List -->
+        <div class="pt-2.5 space-y-2.5">
+          <!-- Barcode Scanning Support -->
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input type="checkbox" id="chk-barcode" class="w-4 h-4 mt-0.5 rounded text-brand-600 focus:ring-brand-500 border-slate-300 transition-all" checked="" onchange="triggerChange()">
+            <div>
+              <span class="text-xs font-semibold text-slate-800">Barcode Scanning Support</span>
+              <p class="text-[10px] text-slate-500 leading-tight">Enable USB, Bluetooth &amp; mobile camera scanner input on billing forms</p>
+            </div>
+          </label>
+
+          <!-- Show Low Stock Warning Dialog -->
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input type="checkbox" id="chk-low-stock" class="w-4 h-4 mt-0.5 rounded text-brand-600 focus:ring-brand-500 border-slate-300 transition-all" checked="" onchange="triggerChange()">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-semibold text-slate-800">Show Low Stock Warning Dialog</span>
+                <span class="text-[9px] font-semibold text-amber-700 bg-amber-50 border border-amber-200/60 px-1 rounded">Alert</span>
+              </div>
+              <p class="text-[10px] text-slate-500 leading-tight">Prompt confirmation alert when transaction quantity breaches reorder minimum</p>
+            </div>
+          </label>
+
+          <!-- Party Wise Custom Item Rate -->
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input type="checkbox" id="chk-party-rate" class="w-4 h-4 mt-0.5 rounded text-brand-600 focus:ring-brand-500 border-slate-300 transition-all" checked="" onchange="triggerChange()">
+            <div>
+              <span class="text-xs font-semibold text-slate-800">Party Wise Custom Item Rate</span>
+              <p class="text-[10px] text-slate-500 leading-tight">Auto-populate last agreed special selling price specific to selected counterparty</p>
+            </div>
+          </label>
+
+          <!-- Include Item Description Field -->
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input type="checkbox" id="chk-item-desc" class="w-4 h-4 mt-0.5 rounded text-brand-600 focus:ring-brand-500 border-slate-300 transition-all" checked="" onchange="triggerChange()">
+            <div>
+              <span class="text-xs font-semibold text-slate-800">Include Item Description Field</span>
+              <p class="text-[10px] text-slate-500 leading-tight">Allow multi-line specifications, notes, and technical remarks under invoice line items</p>
+            </div>
+          </label>
+
+          <!-- Item Discount -->
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input type="checkbox" id="chk-item-discount" class="w-4 h-4 mt-0.5 rounded text-brand-600 focus:ring-brand-500 border-slate-300 transition-all" checked="" onchange="triggerChange()">
+            <div>
+              <span class="text-xs font-semibold text-slate-800">Item Discount</span>
+              <p class="text-[10px] text-slate-500 leading-tight">Enable per-item % and flat ₹ trade discount columns in entry table &amp; prints</p>
+            </div>
+          </label>
+
+          <!-- Update Sale Price from Transaction -->
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input type="checkbox" id="chk-update-sale-price" class="w-4 h-4 mt-0.5 rounded text-brand-600 focus:ring-brand-500 border-slate-300 transition-all" onchange="triggerChange()">
+            <div>
+              <span class="text-xs font-semibold text-slate-800">Update Sale Price from Transaction</span>
+              <p class="text-[10px] text-slate-500 leading-tight">Automatically sync and overwrite master selling price when revised during invoice creation</p>
+            </div>
+          </label>
+        </div>
+
+        <!-- Dropdowns Grid (Default UOM & Decimals) -->
+        <div class="pt-3 grid grid-cols-2 gap-2.5">
+          <!-- Default UOM -->
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Default Unit (UOM)</label>
+            <div class="relative">
+              <select id="select-uom" onchange="triggerChange()" class="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                <option value="PCS" selected="">PCS (Pieces)</option>
+                <option value="BOX">BOX (Boxes)</option>
+                <option value="KG">KG (Kilograms)</option>
+                <option value="LTR">LTR (Litres)</option>
+                <option value="MTR">MTR (Meters)</option>
+                <option value="NOS">NOS (Numbers)</option>
+                <option value="BAG">BAG (Bags)</option>
+                <option value="PAC">PAC (Packs)</option>
+              </select>
+              <i class="fa-solid fa-chevron-down absolute right-2.5 top-2.5 text-[9px] text-slate-400 pointer-events-none"></i>
+            </div>
+          </div>
+
+          <!-- Quantity Decimals -->
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Quantity Decimals</label>
+            <div class="relative">
+              <select id="select-decimals" onchange="triggerChange()" class="w-full appearance-none bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                <option value="0">0 (e.g. 10)</option>
+                <option value="2" selected="">2 (e.g. 10.50)</option>
+                <option value="3">3 (e.g. 10.550)</option>
+                <option value="4">4 (e.g. 10.5525)</option>
+              </select>
+              <i class="fa-solid fa-chevron-down absolute right-2.5 top-2.5 text-[9px] text-slate-400 pointer-events-none"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Item Categories Action Strip -->
+        <div class="pt-3 flex items-center justify-between bg-slate-50/70 -mx-3 -mb-3 p-3 border-t border-slate-100">
+          <div>
+            <span class="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-folder-tree text-brand-600 text-xs"></i>
+              Item Categories
+            </span>
+            <p class="text-[10px] text-slate-500">12 Active Groups (Serums, Toners, Creams...)</p>
+          </div>
+          <button type="button" onclick="openCategoriesModal()" class="px-2.5 py-1.5 text-xs font-semibold text-brand-700 bg-white border border-brand-200 rounded-lg hover:bg-brand-50 active:scale-95 transition-all shadow-2xs flex items-center gap-1">
+            <i class="fa-solid fa-sliders text-[10px]"></i>
+            Manage Categories
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ========================================== -->
+    <!-- SECTION 2: TRACKING & BATCH ENGINE         -->
+    <!-- ========================================== -->
+    <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden">
+      <!-- Section Header -->
+      <div class="p-3 bg-gradient-to-r from-amber-50/70 to-slate-50/50 border-b border-slate-200/80 flex items-center justify-between">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-6 h-6 rounded-lg bg-amber-500 text-white flex items-center justify-center font-bold text-xs shadow-xs">2</div>
+          <div>
+            <h2 class="text-xs font-bold text-slate-900 tracking-tight uppercase">Tracking &amp; Batch Engine</h2>
+            <p class="text-[10px] text-slate-500">Pricing master fields, expiry governance &amp; IMEI/serial keys</p>
+          </div>
+        </div>
+        <span class="px-2 py-0.5 text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200/80 rounded-full">Traceability</span>
+      </div>
+
+      <div class="p-3 space-y-3.5">
+        
+        <!-- Pricing Master Fields -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1">
+              <i class="fa-solid fa-tags text-slate-400 text-[10px]"></i>
+              Pricing Master Fields
+            </h3>
+            <span class="text-[10px] text-slate-400">Print &amp; entry labels</span>
+          </div>
+          
+          <div class="space-y-2">
+            <!-- MRP Field -->
+            <div class="flex items-center gap-2 p-2 rounded-lg bg-slate-50/90 border border-slate-200/80">
+              <label class="flex items-center gap-2 cursor-pointer flex-shrink-0">
+                <input type="checkbox" id="chk-mrp" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300 transition-all" checked="" onchange="triggerChange()">
+                <span class="text-xs font-semibold text-slate-800">MRP</span>
+              </label>
+              <div class="flex-1 flex items-center gap-1 bg-white border border-slate-200 rounded-md px-2 py-1">
+                <span class="text-[10px] text-slate-400">Label:</span>
+                <input type="text" id="label-mrp" value="Maximum Retail Price (MRP)" class="w-full text-xs text-slate-800 font-medium focus:outline-none" oninput="triggerChange()">
+              </div>
+            </div>
+
+            <!-- Purchase Price Field -->
+            <div class="flex items-center gap-2 p-2 rounded-lg bg-slate-50/90 border border-slate-200/80">
+              <label class="flex items-center gap-2 cursor-pointer flex-shrink-0">
+                <input type="checkbox" id="chk-purchase-price" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300 transition-all" checked="" onchange="triggerChange()">
+                <span class="text-xs font-semibold text-slate-800">Purchase Price</span>
+              </label>
+              <div class="flex-1 flex items-center gap-1 bg-white border border-slate-200 rounded-md px-2 py-1">
+                <span class="text-[10px] text-slate-400">Label:</span>
+                <input type="text" id="label-purchase-price" value="Purchase Rate / Unit" class="w-full text-xs text-slate-800 font-medium focus:outline-none" oninput="triggerChange()">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Batch & Item Tracking Controls -->
+        <div class="pt-1">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1">
+              <i class="fa-solid fa-boxes-stacked text-slate-400 text-[10px]"></i>
+              Batch &amp; Item Tracking Controls
+            </h3>
+            <span class="text-[10px] text-slate-400">FIFO tracking</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 mb-2.5">
+            <!-- Batch No -->
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50/90 border border-slate-200/70 cursor-pointer hover:bg-slate-50 transition-colors">
+              <input type="checkbox" id="chk-batch-no" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300" checked="" onchange="triggerChange()">
+              <span class="text-xs font-medium text-slate-800">Batch No.</span>
+            </label>
+
+            <!-- Mfg Date -->
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50/90 border border-slate-200/70 cursor-pointer hover:bg-slate-50 transition-colors">
+              <input type="checkbox" id="chk-mfg-date" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300" checked="" onchange="triggerChange()">
+              <span class="text-xs font-medium text-slate-800">Mfg. Date</span>
+            </label>
+
+            <!-- Model No -->
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50/90 border border-slate-200/70 cursor-pointer hover:bg-slate-50 transition-colors">
+              <input type="checkbox" id="chk-model-no" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300" checked="" onchange="triggerChange()">
+              <span class="text-xs font-medium text-slate-800">Model No.</span>
+            </label>
+
+            <!-- Size / Color -->
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50/90 border border-slate-200/70 cursor-pointer hover:bg-slate-50 transition-colors">
+              <input type="checkbox" id="chk-size-color" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300" checked="" onchange="triggerChange()">
+              <span class="text-xs font-medium text-slate-800">Size / Color</span>
+            </label>
+          </div>
+
+          <!-- Expiry Date & Alerts Detailed Box -->
+          <div class="p-2.5 bg-amber-50/40 rounded-lg border border-amber-200/70 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="chk-exp-date" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300" checked="" onchange="triggerChange()">
+                <span class="text-xs font-semibold text-slate-900">Expiry Date (Exp. Date)</span>
+              </label>
+              <!-- Date format selector -->
+              <div class="relative">
+                <select id="select-date-format" onchange="triggerChange()" class="appearance-none bg-white border border-amber-200 text-amber-900 rounded px-2 py-0.5 text-[10px] font-semibold pr-4 focus:outline-none">
+                  <option value="DD/MM/YYYY" selected="">DD/MM/YYYY</option>
+                  <option value="MM/YYYY">MM/YYYY</option>
+                  <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                </select>
+                <i class="fa-solid fa-chevron-down absolute right-1.5 top-1.5 text-[8px] text-amber-600 pointer-events-none"></i>
+              </div>
+            </div>
+
+            <!-- Enable Expiry Alerts Checkbox -->
+            <div class="pl-6 pt-1 border-t border-amber-100/90 space-y-2">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="chk-expiry-alerts" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 border-amber-300" checked="" onchange="triggerChange()">
+                <span class="text-xs font-semibold text-amber-950">Enable Expiry Alerts &amp; Batch Lock</span>
+              </label>
+
+              <!-- Alert Before Expiry Days & Preset Pills -->
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] text-slate-600 flex-shrink-0">Alert Before:</span>
+                <div class="relative w-16">
+                  <input type="number" id="input-expiry-days" value="30" min="1" max="365" class="w-full bg-white border border-slate-200 rounded px-2 py-1 text-xs font-bold text-slate-900 text-center focus:ring-1 focus:ring-amber-500 focus:outline-none" oninput="highlightPreset(this.value); triggerChange()">
+                </div>
+                <span class="text-[11px] text-slate-500">Days</span>
+              </div>
+
+              <!-- Preset Days Pills -->
+              <div class="flex items-center gap-1.5 pt-0.5">
+                <span class="text-[10px] text-slate-400">Presets:</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="setExpiryDays(7)" class="preset-btn px-1.5 py-0.5 text-[10px] font-semibold rounded bg-white border border-amber-200 text-amber-800 hover:bg-amber-100/60 active:scale-95 transition-all">7D</button>
+                  <button type="button" onclick="setExpiryDays(15)" class="preset-btn px-1.5 py-0.5 text-[10px] font-semibold rounded bg-white border border-amber-200 text-amber-800 hover:bg-amber-100/60 active:scale-95 transition-all">15D</button>
+                  <button type="button" onclick="setExpiryDays(30)" class="preset-btn px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-500 border border-amber-500 text-white shadow-2xs active:scale-95 transition-all">30D</button>
+                  <button type="button" onclick="setExpiryDays(60)" class="preset-btn px-1.5 py-0.5 text-[10px] font-semibold rounded bg-white border border-amber-200 text-amber-800 hover:bg-amber-100/60 active:scale-95 transition-all">60D</button>
+                  <button type="button" onclick="setExpiryDays(90)" class="preset-btn px-1.5 py-0.5 text-[10px] font-semibold rounded bg-white border border-amber-200 text-amber-800 hover:bg-amber-100/60 active:scale-95 transition-all">90D</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Serial / IMEI Tracking Strip -->
+        <div class="pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" id="chk-imei" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300" checked="" onchange="triggerChange()">
+              <div>
+                <span class="text-xs font-semibold text-slate-900">Serial / IMEI Tracking</span>
+                <span class="ml-1 px-1.5 py-0.2 text-[9px] font-semibold text-purple-700 bg-purple-50 border border-purple-200 rounded">Electronics / Mobile</span>
+              </div>
+            </label>
+          </div>
+          <div class="pl-6">
+            <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1">
+              <span class="text-[10px] text-slate-400 font-medium">Field Label:</span>
+              <input type="text" id="label-imei" value="IMEI / Serial Number" class="w-full text-xs text-slate-800 font-medium bg-transparent focus:outline-none" oninput="triggerChange()">
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1">Prompt serial number capture for inward purchase &amp; outward warranty billing</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ========================================== -->
+    <!-- SECTION 3: CUSTOM ITEM ATTRIBUTES          -->
+    <!-- ========================================== -->
+    <div class="bg-white rounded-xl border border-slate-200/90 shadow-sm overflow-hidden">
+      <!-- Section Header -->
+      <div class="p-3 bg-gradient-to-r from-indigo-50/70 to-slate-50/50 border-b border-slate-200/80 flex items-center justify-between">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">3</div>
+          <div>
+            <h2 class="text-xs font-bold text-slate-900 tracking-tight uppercase">Custom Item Attributes</h2>
+            <p class="text-[10px] text-slate-500">Industry-specific item tags &amp; invoice print mapping</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/80 rounded-full">3 Configured</span>
+        </div>
+      </div>
+
+      <div class="p-3 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold text-slate-600">Active Attribute Schema:</span>
+          <button type="button" onclick="openAddAttributeModal()" class="text-xs font-semibold text-brand-600 hover:text-brand-800 flex items-center gap-1">
+            <i class="fa-solid fa-plus-circle text-xs"></i>
+            Add Attribute
+          </button>
+        </div>
+
+        <!-- Custom Field 01: Brand / Manufacturer -->
+        <div class="p-2.5 rounded-lg border border-slate-200 bg-white hover:border-slate-300 transition-all shadow-2xs space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-slate-100 text-slate-600">#01</span>
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-blue-50 text-brand-700 border border-blue-200/60">TEXT</span>
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">Active</span>
+            </div>
+            <!-- Active Checkbox -->
+            <label class="flex items-center gap-1.5 text-xs text-slate-700 font-medium cursor-pointer">
+              <input type="checkbox" id="cf1-status" checked="" class="w-3.5 h-3.5 rounded text-brand-600 focus:ring-brand-500 border-slate-300" onchange="triggerChange()">
+              <span>Enabled</span>
+            </label>
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-[10px] font-medium text-slate-400">Field Name (Editable)</label>
+            <input type="text" id="cf1-name" value="Brand / Manufacturer" class="w-full px-2.5 py-1 text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded focus:bg-white focus:border-brand-500 focus:outline-none transition-all" oninput="triggerChange()">
+          </div>
+
+          <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-[11px]">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" id="cf1-print" checked="" class="w-3.5 h-3.5 rounded text-brand-600 focus:ring-brand-500 border-slate-300" onchange="triggerChange()">
+              <span class="text-slate-700 font-medium">Print on Tax Invoice</span>
+            </label>
+            <span class="text-[10px] text-slate-400 font-mono">Pos: Under Item Name</span>
+          </div>
+        </div>
+
+        <!-- Custom Field 02: Shelf / Bin Location -->
+        <div class="p-2.5 rounded-lg border border-slate-200 bg-white hover:border-slate-300 transition-all shadow-2xs space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-slate-100 text-slate-600">#02</span>
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/60">LOCATION</span>
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-slate-100 text-slate-600 border border-slate-200/60">Hidden</span>
+            </div>
+            <!-- Hidden Checkbox -->
+            <label class="flex items-center gap-1.5 text-xs text-slate-700 font-medium cursor-pointer">
+              <input type="checkbox" id="cf2-status" class="w-3.5 h-3.5 rounded text-brand-600 focus:ring-brand-500 border-slate-300" onchange="triggerChange()">
+              <span>Hidden</span>
+            </label>
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-[10px] font-medium text-slate-400">Field Name (Editable)</label>
+            <input type="text" id="cf2-name" value="Shelf / Bin Location" class="w-full px-2.5 py-1 text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded focus:bg-white focus:border-brand-500 focus:outline-none transition-all" oninput="triggerChange()">
+          </div>
+
+          <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-[11px]">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" id="cf2-print" class="w-3.5 h-3.5 rounded text-brand-600 focus:ring-brand-500 border-slate-300" onchange="triggerChange()">
+              <span class="text-slate-700 font-medium">Print on Tax Invoice</span>
+            </label>
+            <span class="text-[10px] text-slate-400 font-mono">Pos: Godown Pick Slip</span>
+          </div>
+        </div>
+
+        <!-- Custom Field 03: Color / Variant -->
+        <div class="p-2.5 rounded-lg border border-slate-200 bg-white hover:border-slate-300 transition-all shadow-2xs space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-slate-100 text-slate-600">#03</span>
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-purple-50 text-purple-700 border border-purple-200/60">TAG</span>
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-slate-100 text-slate-600 border border-slate-200/60">Hidden</span>
+            </div>
+            <!-- Hidden Checkbox -->
+            <label class="flex items-center gap-1.5 text-xs text-slate-700 font-medium cursor-pointer">
+              <input type="checkbox" id="cf3-status" class="w-3.5 h-3.5 rounded text-brand-600 focus:ring-brand-500 border-slate-300" onchange="triggerChange()">
+              <span>Hidden</span>
+            </label>
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-[10px] font-medium text-slate-400">Field Name (Editable)</label>
+            <input type="text" id="cf3-name" value="Color / Variant" class="w-full px-2.5 py-1 text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded focus:bg-white focus:border-brand-500 focus:outline-none transition-all" oninput="triggerChange()">
+          </div>
+
+          <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-[11px]">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" id="cf3-print" class="w-3.5 h-3.5 rounded text-brand-600 focus:ring-brand-500 border-slate-300" onchange="triggerChange()">
+              <span class="text-slate-700 font-medium">Print on Tax Invoice</span>
+            </label>
+            <span class="text-[10px] text-slate-400 font-mono">Pos: Suffix Description</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Info Note -->
+    <div class="px-2 py-1 text-center">
+      <p class="text-[10px] text-slate-400 flex items-center justify-center gap-1">
+        <i class="fa-solid fa-shield-halved text-slate-400 text-[9px]"></i>
+        Changes sync immediately across all POS billing registers &amp; mobile sync nodes.
+      </p>
+    </div>
+
+  </main>
+
+  <!-- ========================================== -->
+  <!-- MODAL 1: MANAGE CATEGORIES INTERFACE       -->
+  <!-- ========================================== -->
+  <div id="categories-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity hidden">
+    <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl max-h-[85vh] flex flex-col shadow-2xl animate-in slide-in-from-bottom duration-200">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Manage Item Categories</h3>
+          <p class="text-[11px] text-slate-500">12 Item Categories Configured for Bluebird Ent.</p>
+        </div>
+        <button onclick="closeCategoriesModal()" class="w-8 h-8 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <div class="p-3 border-b border-slate-100 bg-slate-50">
+        <div class="flex items-center gap-2">
+          <input type="text" id="new-category-input" placeholder="New category name (e.g. Cleansers)" class="flex-1 bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+          <button type="button" onclick="addNewCategory()" class="px-3 py-1.5 bg-brand-600 text-white rounded-lg text-xs font-semibold hover:bg-brand-700 active:scale-95 shadow-xs flex items-center gap-1">
+            <i class="fa-solid fa-plus text-[10px]"></i>
+            Add
+          </button>
+        </div>
+      </div>
+
+      <div class="p-3 overflow-y-auto space-y-1.5 custom-scrollbar flex-1" id="category-list-container">
+        <!-- Default List Items -->
+        <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200/80 hover:border-slate-300">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-brand-500"></span>
+            <span class="text-xs font-medium text-slate-800">Face Serums &amp; Treatments</span>
+            <span class="text-[10px] text-slate-400">(42 items)</span>
+          </div>
+          <button class="text-slate-400 hover:text-rose-600 p-1"><i class="fa-solid fa-trash-can text-xs"></i></button>
+        </div>
+        <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200/80 hover:border-slate-300">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span class="text-xs font-medium text-slate-800">Moisturizers &amp; Creams</span>
+            <span class="text-[10px] text-slate-400">(28 items)</span>
+          </div>
+          <button class="text-slate-400 hover:text-rose-600 p-1"><i class="fa-solid fa-trash-can text-xs"></i></button>
+        </div>
+        <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200/80 hover:border-slate-300">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+            <span class="text-xs font-medium text-slate-800">Sunscreens &amp; Protection</span>
+            <span class="text-[10px] text-slate-400">(19 items)</span>
+          </div>
+          <button class="text-slate-400 hover:text-rose-600 p-1"><i class="fa-solid fa-trash-can text-xs"></i></button>
+        </div>
+        <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200/80 hover:border-slate-300">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span class="text-xs font-medium text-slate-800">Toners &amp; Face Mists</span>
+            <span class="text-[10px] text-slate-400">(14 items)</span>
+          </div>
+          <button class="text-slate-400 hover:text-rose-600 p-1"><i class="fa-solid fa-trash-can text-xs"></i></button>
+        </div>
+      </div>
+
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeCategoriesModal()" class="px-4 py-1.5 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL 2: ADD ATTRIBUTE MODAL               -->
+  <!-- ========================================== -->
+  <div id="attribute-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl max-h-[85vh] flex flex-col shadow-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+        <h3 class="text-sm font-bold text-slate-900">Add Custom Item Attribute</h3>
+        <button onclick="closeAddAttributeModal()" class="w-8 h-8 rounded-full text-slate-400 hover:text-slate-700 flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Attribute Name</label>
+        <input type="text" id="new-attr-name" placeholder="e.g. HSN Code Variant, Origin Country" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-brand-500">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Field Type</label>
+        <select id="new-attr-type" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-brand-500">
+          <option value="TEXT">Text Field</option>
+          <option value="TAG">Tag / Multi-select</option>
+          <option value="NUMBER">Number</option>
+          <option value="DATE">Date</option>
+        </select>
+      </div>
+      <label class="flex items-center gap-2 pt-1 cursor-pointer">
+        <input type="checkbox" id="new-attr-print" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300" checked="">
+        <span class="text-xs text-slate-800 font-medium">Print on Tax Invoice Header or Line</span>
+      </label>
+      <div class="pt-2 flex justify-end gap-2">
+        <button onclick="closeAddAttributeModal()" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
+        <button onclick="saveNewAttribute()" class="px-4 py-1.5 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg shadow-xs">Add Attribute</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Feedback -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2 rounded-full text-xs font-medium shadow-xl flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300">
+    <i class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toast-text">Settings saved successfully</span>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- STICKY BOTTOM SAVE ACTION BAR              -->
+  <!-- ========================================== -->
+  <footer class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-2.5">
+    <div class="max-w-md mx-auto flex items-center justify-between">
+      
+      <!-- Unsaved Changes Status Indicator -->
+      <div class="flex items-center gap-1.5 text-xs font-medium" id="status-indicator-box">
+        <span class="w-2.5 h-2.5 rounded-full bg-slate-300 transition-colors duration-300" id="status-dot"></span>
+        <div>
+          <span class="text-slate-500 text-[11px] block leading-tight font-medium" id="status-title">All changes saved</span>
+          <span class="text-[9px] text-slate-400 block leading-none" id="status-subtitle">Auto-sync active</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="cancelChanges()" class="px-3.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg active:scale-95 transition-all">
+          Cancel
+        </button>
+        <button type="button" onclick="saveChanges()" id="btn-save" class="px-4 py-1.5 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg shadow-xs active:scale-95 transition-all flex items-center gap-1.5">
+          <i class="fa-solid fa-check text-[11px]"></i>
+          <span>Save Changes</span>
+        </button>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- Application Logic & Interactive State Script -->
+  <script>
+    let hasUnsavedChanges = false;
+
+    function triggerChange() {
+      hasUnsavedChanges = true;
+      const dot = document.getElementById('status-dot');
+      const title = document.getElementById('status-title');
+      const subtitle = document.getElementById('status-subtitle');
+      const saveBtn = document.getElementById('btn-save');
+
+      dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-amber-100 animate-pulse";
+      title.className = "text-amber-700 text-[11px] block leading-tight font-bold";
+      title.textContent = "Unsaved changes";
+      subtitle.textContent = "Tap Save to commit";
+      saveBtn.className = "px-4 py-1.5 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 ring-2 ring-brand-300 rounded-lg shadow-sm active:scale-95 transition-all flex items-center gap-1.5";
+    }
+
+    function selectSellType(button, type) {
+      const container = document.getElementById('business-type-selector');
+      const buttons = container.querySelectorAll('button');
+      buttons.forEach(btn => {
+        btn.className = "py-1.5 px-2 rounded-md text-xs font-medium text-slate-600 transition-all hover:text-slate-900";
+      });
+      button.className = "py-1.5 px-2 rounded-md text-xs font-bold text-brand-700 bg-white shadow-xs border border-slate-200/60 transition-all";
+      triggerChange();
+      showToast("Selling mode set to: " + type);
+    }
+
+    function setExpiryDays(days) {
+      const input = document.getElementById('input-expiry-days');
+      input.value = days;
+      highlightPreset(days);
+      triggerChange();
+    }
+
+    function highlightPreset(days) {
+      const buttons = document.querySelectorAll('.preset-btn');
+      buttons.forEach(btn => {
+        if (btn.textContent.trim() === days + 'D') {
+          btn.className = "preset-btn px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-500 border border-amber-500 text-white shadow-2xs active:scale-95 transition-all";
+        } else {
+          btn.className = "preset-btn px-1.5 py-0.5 text-[10px] font-semibold rounded bg-white border border-amber-200 text-amber-800 hover:bg-amber-100/60 active:scale-95 transition-all";
+        }
+      });
+    }
+
+    function openCategoriesModal() {
+      document.getElementById('categories-modal').classList.remove('hidden');
+    }
+
+    function closeCategoriesModal() {
+      document.getElementById('categories-modal').classList.add('hidden');
+    }
+
+    function addNewCategory() {
+      const input = document.getElementById('new-category-input');
+      const val = input.value.trim();
+      if (!val) return;
+      const list = document.getElementById('category-list-container');
+      const div = document.createElement('div');
+      div.className = "flex items-center justify-between p-2 rounded-lg bg-white border border-slate-200/80 hover:border-slate-300";
+      div.innerHTML = `
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-brand-500"></span>
+          <span class="text-xs font-medium text-slate-800">${val}</span>
+          <span class="text-[10px] text-slate-400">(0 items)</span>
+        </div>
+        <button onclick="this.parentElement.remove(); triggerChange();" class="text-slate-400 hover:text-rose-600 p-1"><i class="fa-solid fa-trash-can text-xs"></i></button>
+      `;
+      list.prepend(div);
+      input.value = "";
+      triggerChange();
+      showToast("Category '" + val + "' added");
+    }
+
+    function openAddAttributeModal() {
+      document.getElementById('attribute-modal').classList.remove('hidden');
+    }
+
+    function closeAddAttributeModal() {
+      document.getElementById('attribute-modal').classList.add('hidden');
+    }
+
+    function saveNewAttribute() {
+      const name = document.getElementById('new-attr-name').value.trim();
+      if (!name) return;
+      closeAddAttributeModal();
+      triggerChange();
+      showToast("Custom attribute '" + name + "' registered");
+    }
+
+    function saveChanges() {
+      hasUnsavedChanges = false;
+      const dot = document.getElementById('status-dot');
+      const title = document.getElementById('status-title');
+      const subtitle = document.getElementById('status-subtitle');
+      const saveBtn = document.getElementById('btn-save');
+
+      dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-emerald-100";
+      title.className = "text-emerald-700 text-[11px] block leading-tight font-bold";
+      title.textContent = "All changes saved";
+      subtitle.textContent = "Synced with master ledger";
+      saveBtn.className = "px-4 py-1.5 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg shadow-xs active:scale-95 transition-all flex items-center gap-1.5";
+
+      showToast("Item settings successfully saved & synced!");
+    }
+
+    function cancelChanges() {
+      if (confirm("Discard unsaved item setting modifications?")) {
+        location.reload();
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const text = document.getElementById('toast-text');
+      text.textContent = msg;
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none');
+        toast.classList.remove('opacity-100');
+      }, 2400);
+    }
+  </script>
+
+
+
+</body></html>

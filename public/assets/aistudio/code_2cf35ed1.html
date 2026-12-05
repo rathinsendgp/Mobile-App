@@ -1,0 +1,481 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BUILDxGST - Settings Home</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              navy: '#153B63',
+              navyDark: '#0E2843',
+              navyLight: '#1C4A7A',
+              subtle: '#F4F7FA',
+              border: '#E2E8F0',
+              textPrimary: '#0F172A',
+              textSecondary: '#64748B',
+              pro: '#3B82F6',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    /* Android native smooth scroll */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 font-sans text-slate-800 antialiased min-h-screen flex justify-center items-start">
+
+  <!-- Mobile Viewport Container (Android 393 x 852 px reference) -->
+  <div class="w-full max-w-[420px] min-h-screen bg-white shadow-xl flex flex-col relative overflow-hidden">
+    
+    <!-- Top System Bar Mock (Android Style) -->
+    <div class="w-full px-5 pt-2 pb-1 flex justify-between items-center text-xs font-semibold text-slate-600 bg-white select-none">
+      <span id="live-time">2:07</span>
+      <div class="flex items-center space-x-1.5">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="wifi" class="lucide lucide-wifi w-3.5 h-3.5 stroke-[2]"><path d="M12 20h.01"></path><path d="M2 8.82a15 15 0 0 1 20 0"></path><path d="M5 12.859a10 10 0 0 1 14 0"></path><path d="M8.5 16.429a5 5 0 0 1 7 0"></path></svg>
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="signal" class="lucide lucide-signal w-3.5 h-3.5 stroke-[2]"><path d="M2 20h.01"></path><path d="M7 20v-4"></path><path d="M12 20v-8"></path><path d="M17 20V8"></path><path d="M22 4v16"></path></svg>
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="battery" class="lucide lucide-battery w-4 h-4 stroke-[2]"><path d="M 22 14 L 22 10"></path><rect x="2" y="6" width="16" height="12" rx="2"></rect></svg>
+      </div>
+    </div>
+
+    <!-- Section A: Top Header -->
+    <header class="bg-white border-b border-slate-200 px-4 pt-2.5 pb-3.5 sticky top-0 z-20">
+      <div class="flex items-center space-x-3">
+        <button id="back-btn" aria-label="Go back to navigation" class="w-10 h-10 -ml-1.5 rounded-full flex items-center justify-center text-slate-700 hover:bg-slate-100 active:bg-slate-200 transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-left" class="lucide lucide-arrow-left w-5 h-5 stroke-[2.2]"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>
+        </button>
+        <div class="flex-1 min-w-0">
+          <h1 class="text-[19px] font-bold text-slate-900 tracking-tight leading-tight">Settings</h1>
+          <p class="text-xs text-slate-500 font-normal truncate mt-0.5">Manage your application preferences</p>
+        </div>
+        <div class="flex items-center">
+          <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+            BUILDxGST
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 px-4 py-4 overflow-y-auto no-scrollbar flex flex-col">
+      
+      <!-- Section B: Settings Search -->
+      <div class="relative mb-4">
+        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="search" class="lucide lucide-search w-4 h-4 stroke-[2.2]"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
+        </div>
+        <input type="text" id="search-input" placeholder="Search settings..." class="w-full pl-10 pr-9 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#153B63] focus:border-transparent focus:bg-white transition-all shadow-sm" autocomplete="off">
+        <button id="clear-search-btn" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600" aria-label="Clear search input">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x-circle" class="lucide lucide-x-circle w-4 h-4 fill-slate-200 text-slate-500"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg>
+        </button>
+      </div>
+
+      <!-- Categories Header / Count Indicator -->
+      <div class="flex items-center justify-between px-1 mb-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Settings Categories</span>
+        <span id="category-counter" class="text-xs font-medium text-slate-500">8 Categories</span>
+      </div>
+
+      <!-- Section C: Settings Categories List (All 8 in exact order) -->
+      <div id="categories-container" class="space-y-2 flex-1">
+
+        <!-- 1. General & Taxes (Default selected / Navy blue) -->
+        <div data-category="general &amp; taxes" data-page="general-taxes" class="category-item group relative flex items-center justify-between px-3.5 py-3.5 rounded-xl border transition-all duration-150 cursor-pointer shadow-sm select-none bg-[#153B63] border-[#153B63] text-white active:scale-[0.99]">
+          <div class="flex items-center space-x-3.5 min-w-0">
+            <div class="icon-box w-9 h-9 rounded-lg flex items-center justify-center bg-white/10 text-white shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="sliders" class="lucide lucide-sliders w-5 h-5 stroke-[2.2]"><line x1="4" x2="4" y1="21" y2="14"></line><line x1="4" x2="4" y1="10" y2="3"></line><line x1="12" x2="12" y1="21" y2="12"></line><line x1="12" x2="12" y1="8" y2="3"></line><line x1="20" x2="20" y1="21" y2="16"></line><line x1="20" x2="20" y1="12" y2="3"></line><line x1="2" x2="6" y1="14" y2="14"></line><line x1="10" x2="14" y1="8" y2="8"></line><line x1="18" x2="22" y1="16" y2="16"></line></svg>
+            </div>
+            <div class="truncate">
+              <span class="category-name text-sm font-semibold tracking-tight text-white block">General &amp; Taxes</span>
+              
+            </div>
+          </div>
+          <div class="flex items-center space-x-1 shrink-0 ml-2">
+            <span class="text-[10px] font-medium bg-white/20 text-white px-2 py-0.5 rounded-full mr-1">Active</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-right" class="lucide lucide-chevron-right w-4 h-4 text-white/80 stroke-[2.5]"><path d="m9 18 6-6-6-6"></path></svg>
+          </div>
+        </div>
+
+        <!-- 2. Transaction -->
+        <div data-category="transaction" data-page="transaction" class="category-item group relative flex items-center justify-between px-3.5 py-3.5 rounded-xl border border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50/70 active:bg-slate-100 transition-all duration-150 cursor-pointer shadow-sm select-none active:scale-[0.99]">
+          <div class="flex items-center space-x-3.5 min-w-0">
+            <div class="icon-box w-9 h-9 rounded-lg flex items-center justify-center bg-slate-100 text-slate-700 group-hover:text-[#153B63] group-hover:bg-[#153B63]/10 transition-colors shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="receipt" class="lucide lucide-receipt w-5 h-5 stroke-[2]"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"></path><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path><path d="M12 17.5v-11"></path></svg>
+            </div>
+            <div class="truncate">
+              <span class="category-name text-sm font-semibold tracking-tight text-slate-900 block">Transaction</span>
+              
+            </div>
+          </div>
+          <div class="flex items-center shrink-0 ml-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-right" class="lucide lucide-chevron-right w-4 h-4 text-slate-400 group-hover:text-slate-600 stroke-[2]"><path d="m9 18 6-6-6-6"></path></svg>
+          </div>
+        </div>
+
+        <!-- 3. Print -->
+        <div data-category="print" data-page="print" class="category-item group relative flex items-center justify-between px-3.5 py-3.5 rounded-xl border border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50/70 active:bg-slate-100 transition-all duration-150 cursor-pointer shadow-sm select-none active:scale-[0.99]">
+          <div class="flex items-center space-x-3.5 min-w-0">
+            <div class="icon-box w-9 h-9 rounded-lg flex items-center justify-center bg-slate-100 text-slate-700 group-hover:text-[#153B63] group-hover:bg-[#153B63]/10 transition-colors shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="printer" class="lucide lucide-printer w-5 h-5 stroke-[2]"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"></path><rect x="6" y="14" width="12" height="8" rx="1"></rect></svg>
+            </div>
+            <div class="truncate">
+              <span class="category-name text-sm font-semibold tracking-tight text-slate-900 block">Print</span>
+              
+            </div>
+          </div>
+          <div class="flex items-center shrink-0 ml-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-right" class="lucide lucide-chevron-right w-4 h-4 text-slate-400 group-hover:text-slate-600 stroke-[2]"><path d="m9 18 6-6-6-6"></path></svg>
+          </div>
+        </div>
+
+        <!-- 4. Transaction Messages -->
+        <div data-category="transaction messages" data-page="transaction-messages" class="category-item group relative flex items-center justify-between px-3.5 py-3.5 rounded-xl border border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50/70 active:bg-slate-100 transition-all duration-150 cursor-pointer shadow-sm select-none active:scale-[0.99]">
+          <div class="flex items-center space-x-3.5 min-w-0">
+            <div class="icon-box w-9 h-9 rounded-lg flex items-center justify-center bg-slate-100 text-slate-700 group-hover:text-[#153B63] group-hover:bg-[#153B63]/10 transition-colors shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="message-square" class="lucide lucide-message-square w-5 h-5 stroke-[2]"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            </div>
+            <div class="truncate">
+              <span class="category-name text-sm font-semibold tracking-tight text-slate-900 block">Transaction Messages</span>
+              
+            </div>
+          </div>
+          <div class="flex items-center shrink-0 ml-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-right" class="lucide lucide-chevron-right w-4 h-4 text-slate-400 group-hover:text-slate-600 stroke-[2]"><path d="m9 18 6-6-6-6"></path></svg>
+          </div>
+        </div>
+
+        <!-- 5. Party -->
+        <div data-category="party" data-page="party" class="category-item group relative flex items-center justify-between px-3.5 py-3.5 rounded-xl border border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50/70 active:bg-slate-100 transition-all duration-150 cursor-pointer shadow-sm select-none active:scale-[0.99]">
+          <div class="flex items-center space-x-3.5 min-w-0">
+            <div class="icon-box w-9 h-9 rounded-lg flex items-center justify-center bg-slate-100 text-slate-700 group-hover:text-[#153B63] group-hover:bg-[#153B63]/10 transition-colors shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="users" class="lucide lucide-users w-5 h-5 stroke-[2]"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><path d="M16 3.128a4 4 0 0 1 0 7.744"></path><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><circle cx="9" cy="7" r="4"></circle></svg>
+            </div>
+            <div class="truncate">
+              <span class="category-name text-sm font-semibold tracking-tight text-slate-900 block">Party</span>
+              
+            </div>
+          </div>
+          <div class="flex items-center shrink-0 ml-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-right" class="lucide lucide-chevron-right w-4 h-4 text-slate-400 group-hover:text-slate-600 stroke-[2]"><path d="m9 18 6-6-6-6"></path></svg>
+          </div>
+        </div>
+
+        <!-- 6. Item -->
+        <div data-category="item" data-page="item" class="category-item group relative flex items-center justify-between px-3.5 py-3.5 rounded-xl border border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50/70 active:bg-slate-100 transition-all duration-150 cursor-pointer shadow-sm select-none active:scale-[0.99]">
+          <div class="flex items-center space-x-3.5 min-w-0">
+            <div class="icon-box w-9 h-9 rounded-lg flex items-center justify-center bg-slate-100 text-slate-700 group-hover:text-[#153B63] group-hover:bg-[#153B63]/10 transition-colors shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="package" class="lucide lucide-package w-5 h-5 stroke-[2]"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"></path><path d="M12 22V12"></path><polyline points="3.29 7 12 12 20.71 7"></polyline><path d="m7.5 4.27 9 5.15"></path></svg>
+            </div>
+            <div class="truncate">
+              <span class="category-name text-sm font-semibold tracking-tight text-slate-900 block">Item</span>
+              
+            </div>
+          </div>
+          <div class="flex items-center shrink-0 ml-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-right" class="lucide lucide-chevron-right w-4 h-4 text-slate-400 group-hover:text-slate-600 stroke-[2]"><path d="m9 18 6-6-6-6"></path></svg>
+          </div>
+        </div>
+
+        <!-- 7. Service Reminders (PRO badge) -->
+        <div data-category="service reminders" data-page="service-reminders" data-pro="true" class="category-item group relative flex items-center justify-between px-3.5 py-3.5 rounded-xl border border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50/70 active:bg-slate-100 transition-all duration-150 cursor-pointer shadow-sm select-none active:scale-[0.99]">
+          <div class="flex items-center space-x-3.5 min-w-0">
+            <div class="icon-box w-9 h-9 rounded-lg flex items-center justify-center bg-slate-100 text-slate-700 group-hover:text-[#153B63] group-hover:bg-[#153B63]/10 transition-colors shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="bell" class="lucide lucide-bell w-5 h-5 stroke-[2]"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path></svg>
+            </div>
+            <div class="truncate">
+              <div class="flex items-center space-x-2">
+                <span class="category-name text-sm font-semibold tracking-tight text-slate-900">Service Reminders</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200/80">PRO</span>
+              </div>
+              
+            </div>
+          </div>
+          <div class="flex items-center space-x-1 shrink-0 ml-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="lock" class="lucide lucide-lock w-3.5 h-3.5 text-slate-400 mr-0.5"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-right" class="lucide lucide-chevron-right w-4 h-4 text-slate-400 group-hover:text-slate-600 stroke-[2]"><path d="m9 18 6-6-6-6"></path></svg>
+          </div>
+        </div>
+
+        <!-- 8. Accounting (PRO badge) -->
+        <div data-category="accounting" data-page="accounting" data-pro="true" class="category-item group relative flex items-center justify-between px-3.5 py-3.5 rounded-xl border border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50/70 active:bg-slate-100 transition-all duration-150 cursor-pointer shadow-sm select-none active:scale-[0.99]">
+          <div class="flex items-center space-x-3.5 min-w-0">
+            <div class="icon-box w-9 h-9 rounded-lg flex items-center justify-center bg-slate-100 text-slate-700 group-hover:text-[#153B63] group-hover:bg-[#153B63]/10 transition-colors shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="book-open" class="lucide lucide-book-open w-5 h-5 stroke-[2]"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>
+            </div>
+            <div class="truncate">
+              <div class="flex items-center space-x-2">
+                <span class="category-name text-sm font-semibold tracking-tight text-slate-900">Accounting</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200/80">PRO</span>
+              </div>
+              
+            </div>
+          </div>
+          <div class="flex items-center space-x-1 shrink-0 ml-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="lock" class="lucide lucide-lock w-3.5 h-3.5 text-slate-400 mr-0.5"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-right" class="lucide lucide-chevron-right w-4 h-4 text-slate-400 group-hover:text-slate-600 stroke-[2]"><path d="m9 18 6-6-6-6"></path></svg>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- No Results State -->
+      <div id="no-results" class="hidden py-12 flex flex-col items-center justify-center text-center">
+        <div class="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-2.5">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="search-x" class="lucide lucide-search-x w-6 h-6 stroke-[1.8]"><path d="m13.5 8.5-5 5"></path><path d="m8.5 8.5 5 5"></path><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+        </div>
+        <p class="text-sm font-semibold text-slate-700">No matching categories found</p>
+        <p class="text-xs text-slate-400 mt-1 max-w-[240px]">Try searching for General, Print, Item, or Accounting</p>
+        <button id="reset-filter-btn" class="mt-3.5 px-3 py-1.5 text-xs font-medium text-[#153B63] bg-[#153B63]/10 hover:bg-[#153B63]/20 rounded-lg transition-colors">
+          Clear Search
+        </button>
+      </div>
+
+      <!-- Interactive Action Notification Toast -->
+      <div id="action-toast" class="fixed bottom-16 left-1/2 transform -translate-x-1/2 bg-slate-900/95 backdrop-blur text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 transition-opacity duration-200 pointer-events-none z-50 flex items-center space-x-2 border border-slate-700/50">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="info" class="lucide lucide-info w-3.5 h-3.5 text-blue-400"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+        <span id="toast-text">Opening Settings...</span>
+      </div>
+
+      <!-- Bottom Quick Info Note -->
+      
+
+    </main>
+
+    <!-- Bottom Navigation Bar (Standard BUILDxGST Mobile App Frame) -->
+    <nav class="bg-white border-t border-slate-200 px-3 py-1.5 flex justify-between items-end text-[11px] font-medium sticky bottom-0 z-20 select-none shadow-[0_-2px_10px_rgba(0,0,0,0.03)]">
+      <a href="javascript:void(0)" class="flex flex-col items-center flex-1 py-1 text-blue-600 transition-colors group">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 mb-1 stroke-blue-600"><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M4 22h14a2 2 0 0 0 2-2V7.5L14.5 2H6a2 2 0 0 0-2 2v3"></path><path d="M3 15h6"></path><path d="M3 18h6"></path><path d="M3 12h3"></path><path d="M2 10a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"></path></svg>
+        <span class="text-[11px] font-semibold text-blue-600">Sale</span>
+      </a>
+      <a href="javascript:void(0)" class="flex flex-col items-center flex-1 py-1 text-slate-700 hover:text-slate-900 transition-colors group">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 mb-1 stroke-slate-700"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg>
+        <span class="text-[11px] text-slate-700">Pay-In</span>
+      </a>
+      <div class="flex flex-col items-center justify-center flex-1 relative">
+        <button aria-label="Create Transaction" class="-top-6 absolute w-13 h-13 rounded-full bg-[#2563EB] hover:bg-blue-700 active:scale-95 text-white flex items-center justify-center shadow-[0_8px_20px_rgba(37,99,235,0.45)] transition-all transform">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7 stroke-white"><line x1="12" x2="12" y1="5" y2="19"></line><line x1="5" x2="19" y1="12" y2="12"></line></svg>
+        </button>
+        <div class="h-7"></div>
+      </div>
+      <a href="javascript:void(0)" class="flex flex-col items-center flex-1 py-1 text-slate-700 hover:text-slate-900 transition-colors group">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 mb-1 text-slate-700"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18" stroke="white" stroke-width="1.5"></path><path d="M16 10a4 4 0 0 1-8 0" fill="none" stroke="white" stroke-width="2"></path></svg>
+        <span class="text-[11px] text-slate-700">Purchase</span>
+      </a>
+      <a href="javascript:void(0)" class="flex flex-col items-center flex-1 py-1 text-slate-700 hover:text-slate-900 transition-colors group">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 mb-1 stroke-slate-700"><path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path></svg>
+        <span class="text-[11px] text-slate-700">Pay-Out</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+
+    // Live Device Clock Mock
+    function updateClock() {
+      const now = new Date();
+      let hours = now.getHours();
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const timeStr = `${hours % 12 || 12}:${minutes}`;
+      const el = document.getElementById('live-time');
+      if (el) el.textContent = timeStr;
+    }
+    updateClock();
+    setInterval(updateClock, 30000);
+
+    // Search Filtering Logic
+    const searchInput = document.getElementById('search-input');
+    const clearBtn = document.getElementById('clear-search-btn');
+    const categoryItems = document.querySelectorAll('.category-item');
+    const noResults = document.getElementById('no-results');
+    const categoryCounter = document.getElementById('category-counter');
+    const resetFilterBtn = document.getElementById('reset-filter-btn');
+
+    function filterCategories() {
+      const query = searchInput.value.trim().toLowerCase();
+      let visibleCount = 0;
+
+      if (query.length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+
+      categoryItems.forEach(item => {
+        const catName = item.getAttribute('data-category') || '';
+        const cardText = item.innerText.toLowerCase();
+        
+        if (catName.includes(query) || cardText.includes(query)) {
+          item.style.display = 'flex';
+          visibleCount++;
+        } else {
+          item.style.display = 'none';
+        }
+      });
+
+      if (visibleCount === 0) {
+        noResults.classList.remove('hidden');
+        categoryCounter.textContent = '0 Categories';
+      } else {
+        noResults.classList.add('hidden');
+        categoryCounter.textContent = `${visibleCount} ${visibleCount === 1 ? 'Category' : 'Categories'}`;
+      }
+    }
+
+    searchInput.addEventListener('input', filterCategories);
+
+    clearBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      filterCategories();
+      searchInput.focus();
+    });
+
+    if (resetFilterBtn) {
+      resetFilterBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        filterCategories();
+        searchInput.focus();
+      });
+    }
+
+    // Toast Notification helper
+    const toast = document.getElementById('action-toast');
+    const toastText = document.getElementById('toast-text');
+    let toastTimeout;
+
+    function showToast(message) {
+      clearTimeout(toastTimeout);
+      toastText.textContent = message;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    // Category click / Active-State switching and Navigation Simulation
+    categoryItems.forEach(item => {
+      item.addEventListener('click', () => {
+        const catTitle = item.querySelector('.category-name').textContent.trim();
+        const pageId = item.getAttribute('data-page');
+        const isPro = item.getAttribute('data-pro') === 'true';
+
+        // Update active selection appearance to match #153B63 styling
+        categoryItems.forEach(other => {
+          // Reset other to white standard card
+          other.classList.remove('bg-[#153B63]', 'border-[#153B63]', 'text-white');
+          other.classList.add('bg-white', 'border-slate-200', 'text-slate-800');
+          
+          const iconBox = other.querySelector('.icon-box');
+          if (iconBox) {
+            iconBox.classList.remove('bg-white/10', 'text-white');
+            iconBox.classList.add('bg-slate-100', 'text-slate-700');
+          }
+
+          const catNameEl = other.querySelector('.category-name');
+          if (catNameEl) {
+            catNameEl.classList.remove('text-white');
+            catNameEl.classList.add('text-slate-900');
+          }
+
+          const subtext = other.querySelector('span.leading-tight');
+          if (subtext) {
+            subtext.classList.remove('text-white/70');
+            subtext.classList.add('text-slate-500');
+          }
+
+          const chevron = other.querySelector('.lucide-chevron-right');
+          if (chevron) {
+            chevron.classList.remove('text-white/80', 'stroke-[2.5]');
+            chevron.classList.add('text-slate-400', 'stroke-[2]');
+          }
+
+          const activeBadge = other.querySelector('.bg-white\\/20');
+          if (activeBadge) {
+            activeBadge.remove();
+          }
+        });
+
+        // Set clicked item as active with Navy-Blue #153B63
+        item.classList.remove('bg-white', 'border-slate-200', 'text-slate-800');
+        item.classList.add('bg-[#153B63]', 'border-[#153B63]', 'text-white');
+
+        const activeIconBox = item.querySelector('.icon-box');
+        if (activeIconBox) {
+          activeIconBox.classList.remove('bg-slate-100', 'text-slate-700');
+          activeIconBox.classList.add('bg-white/10', 'text-white');
+        }
+
+        const activeCatName = item.querySelector('.category-name');
+        if (activeCatName) {
+          activeCatName.classList.remove('text-slate-900');
+          activeCatName.classList.add('text-white');
+        }
+
+        const activeSubtext = item.querySelector('span.leading-tight');
+        if (activeSubtext) {
+          activeSubtext.classList.remove('text-slate-500');
+          activeSubtext.classList.add('text-white/70');
+        }
+
+        const activeChevron = item.querySelector('.lucide-chevron-right');
+        if (activeChevron) {
+          activeChevron.classList.remove('text-slate-400', 'stroke-[2]');
+          activeChevron.classList.add('text-white/80', 'stroke-[2.5]');
+        }
+
+        // Add Active badge if not present
+        const rightContainer = item.querySelector('.flex.items-center.shrink-0');
+        if (rightContainer && !item.querySelector('.bg-white\\/20')) {
+          const badge = document.createElement('span');
+          badge.className = 'text-[10px] font-medium bg-white/20 text-white px-2 py-0.5 rounded-full mr-1';
+          badge.textContent = 'Active';
+          rightContainer.insertBefore(badge, rightContainer.firstChild);
+        }
+
+        if (isPro) {
+          showToast(`🔒 ${catTitle} requires BUILDxGST PRO plan`);
+        } else {
+          showToast(`Opening ${catTitle} Settings...`);
+        }
+      });
+    });
+
+    // Back Button simulation
+    document.getElementById('back-btn').addEventListener('click', () => {
+      showToast('Returning to main navigation drawer...');
+    });
+  </script>
+
+
+
+
+</body></html>

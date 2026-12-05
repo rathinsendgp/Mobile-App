@@ -1,0 +1,333 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"><meta content="mobile_stack" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-primary-fixed-variant": "#173bab", "primary-container": "#1e40af", "background": "#f8f9ff", "on-tertiary": "#ffffff", "inverse-on-surface": "#eaf1ff", "secondary-fixed-dim": "#b4c5ff", "surface-container-highest": "#d3e4fe", "primary-fixed-dim": "#b8c4ff", "outline-variant": "#c4c5d5", "surface-bright": "#f8f9ff", "primary-fixed": "#dde1ff", "on-primary": "#ffffff", "on-background": "#0b1c30", "inverse-primary": "#b8c4ff", "surface-variant": "#d3e4fe", "on-primary-fixed": "#001453", "tertiary-container": "#00554e", "on-tertiary-fixed": "#00201d", "inverse-surface": "#213145", "tertiary": "#003c36", "surface-container": "#e5eeff", "secondary-container": "#316bf3", "surface-container-lowest": "#ffffff", "surface": "#f8f9ff", "on-secondary-container": "#fefcff", "on-error-container": "#93000a", "on-surface": "#0b1c30", "on-tertiary-container": "#5fcdbf", "on-secondary-fixed": "#00174b", "tertiary-fixed-dim": "#6bd8cb", "tertiary-fixed": "#89f5e7", "on-tertiary-fixed-variant": "#005049", "surface-container-high": "#dce9ff", "error-container": "#ffdad6", "error": "#ba1a1a", "secondary-fixed": "#dbe1ff", "surface-tint": "#3755c3", "on-surface-variant": "#444653", "primary": "#00288e", "on-secondary-fixed-variant": "#003ea8", "secondary": "#0051d5", "surface-container-low": "#eff4ff", "surface-dim": "#cbdbf5", "on-primary-container": "#a8b8ff", "outline": "#757684", "on-secondary": "#ffffff", "on-error": "#ffffff" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "gutter": "1rem", "space-md": "1rem", "space-xs": "0.25rem", "space-lg": "1.25rem", "space-sm": "0.5rem", "space-xl": "1.75rem", "margin": "1rem" }, "fontFamily": { "headline-lg": ["Inter"], "body-lg": ["Inter"], "label-lg": ["Inter"], "headline-sm": ["Inter"], "headline-md": ["Inter"], "display-lg": ["Inter"], "body-md": ["Inter"], "label-sm": ["Inter"], "metric-lg": ["Inter"], "body-sm": ["Inter"], "metric-xl": ["Inter"], "label-md": ["Inter"] }, "fontSize": { "headline-lg": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600"}], "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}], "label-lg": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600"}], "headline-sm": ["18px", {"lineHeight": "24px", "letterSpacing": "-0.005em", "fontWeight": "600"}], "headline-md": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600"}], "display-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}], "body-md": ["14px", {"lineHeight": "20px", "fontWeight": "400"}], "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500"}], "metric-lg": ["22px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700"}], "body-sm": ["12px", {"lineHeight": "16px", "fontWeight": "400"}], "metric-xl": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700"}], "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600"}] } } } }</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-background font-body-md text-on-surface antialiased flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 bg-primary text-on-primary pt-safe shadow-[0_4px_16px_rgba(0,40,142,0.12)]"><div class="h-16 px-gutter flex items-center justify-between gap-space-sm"><div class="flex items-center min-w-0 gap-space-sm"><button aria-label="Go back" class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-white/10 active:scale-95 transition-all text-on-primary shrink-0" onclick="history.back()" type="button"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button><h1 class="font-headline-sm text-headline-sm text-on-primary truncate tracking-tight">Add Loyalty Transaction</h1></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="flex-1 flex flex-col relative w-full pt-16 bg-background pb-safe"><div class="flex flex-col w-full">
+<!-- Context Bar (Android Sub-Header Action Strip) -->
+<div class="w-full bg-primary px-gutter pb-4 pt-2 shadow-sm text-on-primary">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs text-on-primary-container">
+<span class="material-symbols-outlined text-[16px]">stars</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-white/80">Loyalty Rewards • Account ID #LP-9830</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<button aria-label="Share customer points card" class="w-8 h-8 rounded-full bg-white/10 active:scale-95 transition-transform flex items-center justify-center text-white" type="button">
+<span class="material-symbols-outlined text-[18px]">share</span>
+</button>
+<button aria-label="More account options" class="w-8 h-8 rounded-full bg-white/10 active:scale-95 transition-transform flex items-center justify-center text-white" type="button">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Content Stream -->
+<div class="flex flex-col px-3 py-2 gap-2">
+<!-- Customer Profile Master Card -->
+<div class="w-full bg-surface-container-lowest rounded-xl shadow-sm p-2.5">
+<div class="flex items-start justify-between gap-space-sm mb-1.5">
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-space-xs mb-1">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full font-label-sm text-label-sm bg-tertiary-fixed text-tertiary font-semibold tracking-wide">
+              Active
+            </span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-sm text-label-sm bg-secondary-fixed text-on-secondary-fixed font-semibold tracking-wide">
+<span class="material-symbols-outlined text-[12px]" style="font-variation-settings: &quot;FILL&quot; 1;">military_tech</span>
+              Silver Tier
+            </span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface uppercase tracking-tight break-words">
+            Apollo Healthcare Pharma (Boroline)
+          </h2>
+</div>
+</div>
+<!-- Attributes Micro-Grid -->
+<div class="bg-surface-container-low rounded-lg flex flex-col gap-space-xs p-2 mb-1.5">
+<div class="flex items-center justify-between py-0.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Mobile Contact</span>
+<div class="flex items-center gap-2">
+<span class="font-label-md text-label-md text-on-surface font-semibold">9830022119</span>
+<a aria-label="Call customer" class="w-6 h-6 rounded-full bg-surface-container-highest flex items-center justify-center text-primary active:scale-90 transition-transform" href="tel:9830022119">
+<span class="material-symbols-outlined text-[14px]">call</span>
+</a>
+<a aria-label="Message on WhatsApp" class="w-6 h-6 rounded-full bg-tertiary-fixed flex items-center justify-center text-tertiary active:scale-90 transition-transform" href="https://wa.me/919830022119" rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-[14px]">chat</span>
+</a>
+</div>
+</div>
+<div class="flex items-center justify-between py-0.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Customer Group</span>
+<span class="font-label-md text-label-md text-on-surface font-medium bg-surface-container-highest px-2 py-0.5 rounded">LOUIS</span>
+</div>
+<div class="flex items-center justify-between py-0.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Registered GSTIN</span>
+<span class="font-label-md text-label-md text-on-surface font-mono tracking-tight">19AAACA1122M1ZQ</span>
+</div>
+<div class="flex items-center justify-between py-0.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Last Transaction</span>
+<div class="text-right">
+<p class="font-label-md text-label-md text-on-surface font-medium">2026-11-28</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Inv #INV-26-27-104</p>
+</div>
+</div>
+</div>
+<!-- Quick Auto-Redeem Setting -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<div class="w-7 h-7 rounded-full bg-secondary-fixed flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[16px]">bolt</span>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface">Auto-apply on checkout</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Redeems automatically if bill &gt; ₹500</p>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" id="auto-apply-toggle" type="checkbox">
+<div class="w-10 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-secondary"></div>
+</label>
+</div>
+</div>
+<!-- Points & Redemption Matrix Card -->
+<div class="w-full bg-surface-container-lowest rounded-xl shadow-sm p-2.5">
+<div class="flex items-center justify-between mb-1.5">
+<div class="flex items-center gap-space-xs">
+<div class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[18px]">wallet</span>
+</div>
+<span class="font-label-sm text-label-sm uppercase font-semibold text-on-surface-variant tracking-wider">
+            Available Balance
+          </span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full">
+          1 pt = ₹10.00
+        </span>
+</div>
+<div class="flex items-baseline justify-between mb-space-xs">
+<div class="flex items-baseline gap-1">
+<span class="font-display-lg text-display-lg font-bold text-on-surface">0</span>
+<span class="font-headline-sm text-headline-sm text-on-surface-variant font-medium">pts</span>
+</div>
+<div class="text-right">
+<p class="font-body-sm text-body-sm text-on-surface-variant">Redemption Worth</p>
+<p class="font-metric-lg text-metric-lg font-bold text-secondary">₹0.00</p>
+</div>
+</div>
+<!-- Linear Breakdown Cluster -->
+<div class="grid grid-cols-3 gap-space-xs bg-surface-container-low rounded-lg p-2 mb-1.5 mt-1.5">
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Points Earned</span>
+<div class="flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[14px] text-tertiary">arrow_upward</span>
+<span class="font-label-lg text-label-lg text-on-surface font-bold">0</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant text-[10px]">Accrued</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Redeemed</span>
+<div class="flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[14px] text-error">arrow_downward</span>
+<span class="font-label-lg text-label-lg text-on-surface font-bold">0</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant text-[10px]">Utilized</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Expiring Soon</span>
+<div class="flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[14px] text-outline">schedule</span>
+<span class="font-label-lg text-label-lg text-on-surface font-bold">0 pts</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant text-[10px]">Next 30 Days</span>
+</div>
+</div>
+</div>
+<!-- Tactile Primary Action Buttons (2-col grid) -->
+<div class="grid grid-cols-2 gap-space-sm w-full">
+<button class="bg-primary text-on-primary rounded-xl font-label-lg text-label-lg flex items-center justify-center gap-space-xs shadow-md active:scale-95 transition-all h-10" id="btn-add-points" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>Add Points</span>
+</button>
+<button class="bg-surface-container-lowest text-primary rounded-xl font-label-lg text-label-lg flex items-center justify-center gap-space-xs shadow-sm active:scale-95 transition-all h-10" id="btn-statement" type="button">
+<span class="material-symbols-outlined text-[20px]">description</span>
+<span>Statement</span>
+</button>
+</div>
+<!-- Points Ledger Timeline Feed -->
+<div class="w-full flex flex-col gap-space-sm mt-1">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">
+          Points History &amp; Vouchers
+        </h3>
+<span class="font-body-sm text-body-sm text-on-surface-variant">3 Records</span>
+</div>
+<!-- Ledger Feed Items -->
+<div class="flex flex-col gap-space-xs">
+<!-- Transaction Item 1 -->
+<div class="w-full bg-surface-container-lowest rounded-xl shadow-sm flex items-start justify-between gap-space-sm p-2.5">
+<div class="flex items-start gap-space-sm min-w-0">
+<div class="w-9 h-9 rounded-full bg-tertiary-fixed text-tertiary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-2">
+<p class="font-label-md text-label-md text-on-surface font-semibold">Points Accrual</p>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-tertiary-fixed text-tertiary font-bold">+1 pt</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate mt-0.5">
+                Against Inv #INV-26-27-104
+              </p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 text-[11px]">
+                2026-11-28 • 04:15 PM
+              </p>
+</div>
+</div>
+<div class="text-right shrink-0">
+<span class="font-label-md text-label-md text-on-surface font-semibold block">Bal: 1 pt</span>
+<span class="font-body-sm text-body-sm text-tertiary font-medium text-[11px]">Approved</span>
+</div>
+</div>
+<!-- Transaction Item 2 -->
+<div class="w-full bg-surface-container-lowest rounded-xl shadow-sm flex items-start justify-between gap-space-sm p-2.5">
+<div class="flex items-start gap-space-sm min-w-0">
+<div class="w-9 h-9 rounded-full bg-error-container text-error flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">redeem</span>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-2">
+<p class="font-label-md text-label-md text-on-surface font-semibold">Points Redemption</p>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-error-container text-error font-bold">-1 pt</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate mt-0.5">
+                Inv #INV-26-27-089 (₹10 Discount)
+              </p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 text-[11px]">
+                2026-10-15 • 11:32 AM
+              </p>
+</div>
+</div>
+<div class="text-right shrink-0">
+<span class="font-label-md text-label-md text-on-surface font-semibold block">Bal: 0 pt</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant text-[11px]">Redeemed</span>
+</div>
+</div>
+<!-- Transaction Item 3 -->
+<div class="w-full bg-surface-container-lowest rounded-xl shadow-sm flex items-start justify-between gap-space-sm p-2.5">
+<div class="flex items-start gap-space-sm min-w-0">
+<div class="w-9 h-9 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]">card_giftcard</span>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-2">
+<p class="font-label-md text-label-md text-on-surface font-semibold">Welcome Bonus</p>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-secondary-fixed text-secondary font-bold">+1 pt</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate mt-0.5">
+                Enrollment Campaign 2026
+              </p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 text-[11px]">
+                2026-09-01 • 09:00 AM
+              </p>
+</div>
+</div>
+<div class="text-right shrink-0">
+<span class="font-label-md text-label-md text-on-surface font-semibold block">Bal: 1 pt</span>
+<span class="font-body-sm text-body-sm text-secondary font-medium text-[11px]">System Credit</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Destructive Loyalty Deactivation Section -->
+<div class="w-full pt-space-xs pb-2">
+<button class="w-full bg-error-container text-error rounded-xl font-label-lg text-label-lg flex items-center justify-center gap-space-xs active:scale-95 transition-all h-10" id="btn-deactivate" type="button">
+<span class="material-symbols-outlined text-[20px]">cancel</span>
+<span>Deactivate Loyalty for Customer</span>
+</button>
+<p class="font-body-sm text-body-sm text-on-surface-variant text-center mt-2 px-space-md">
+        Deactivating will lock points accrual and disqualify this account from store checkout discounts.
+      </p>
+</div>
+</div>
+<!-- Interactive Modal: Add Points Dialog (Client Vanilla JS) -->
+<div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden flex items-end sm:items-center justify-center p-0 sm:p-4" id="add-points-modal">
+<div class="w-full max-w-md bg-surface-container-lowest rounded-t-2xl sm:rounded-2xl p-space-lg flex flex-col shadow-2xl animate-in slide-in-from-bottom duration-200">
+<div class="flex items-center justify-between">
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Credit Custom Points</h4>
+<button class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant" id="close-points-modal" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold" for="input-points-val">Points to Credit</label>
+<div class="relative">
+<input class="w-full h-12 px-4 rounded-xl bg-surface-container-low text-on-surface font-headline-sm focus:outline-none focus:ring-2 focus:ring-secondary" id="input-points-val" placeholder="e.g. 5" type="number">
+<span class="absolute right-4 top-3 font-label-md text-label-md text-on-surface-variant">pts</span>
+</div>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold" for="input-reason-val">Reason / Reference</label>
+<input class="w-full h-12 px-4 rounded-xl bg-surface-container-low text-on-surface font-body-md focus:outline-none focus:ring-2 focus:ring-secondary" id="input-reason-val" placeholder="e.g. Goodwill gesture / Festival incentive" type="text">
+</div>
+<div class="grid grid-cols-2 gap-space-sm pt-2">
+<button class="h-11 rounded-xl bg-surface-container text-on-surface font-label-md text-label-md active:scale-95 transition-all" id="cancel-points-modal" type="button">
+          Cancel
+        </button>
+<button class="h-11 rounded-xl bg-primary text-on-primary font-label-md text-label-md active:scale-95 transition-all" id="confirm-points-modal" type="button">
+          Confirm Credit
+        </button>
+</div>
+</div>
+</div>
+</div>
+<script>
+  (function() {
+    const modal = document.getElementById('add-points-modal');
+    const openBtn = document.getElementById('btn-add-points');
+    const closeBtn = document.getElementById('close-points-modal');
+    const cancelBtn = document.getElementById('cancel-points-modal');
+    const confirmBtn = document.getElementById('confirm-points-modal');
+    const deactivateBtn = document.getElementById('btn-deactivate');
+    const statementBtn = document.getElementById('btn-statement');
+
+    function openModal() {
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      if (modal) modal.classList.add('hidden');
+    }
+
+    if (openBtn) openBtn.addEventListener('click', openModal);
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', function() {
+        const val = document.getElementById('input-points-val').value;
+        if (val) {
+          alert('Successfully credited ' + val + ' points to Apollo Healthcare Pharma.');
+          closeModal();
+        } else {
+          alert('Please enter a valid points value.');
+        }
+      });
+    }
+
+    if (deactivateBtn) {
+      deactivateBtn.addEventListener('click', function() {
+        const confirmed = confirm('Are you sure you want to deactivate Loyalty Rewards for APOLLO HEALTHCARE PHARMA?');
+        if (confirmed) {
+          alert('Customer loyalty has been deactivated.');
+        }
+      });
+    }
+
+    if (statementBtn) {
+      statementBtn.addEventListener('click', function() {
+        alert('Generating loyalty statement PDF report...');
+      });
+    }
+  })();
+</script></main>
+
+</body></html>

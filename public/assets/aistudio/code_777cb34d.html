@@ -1,0 +1,224 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+<title>Item Details &amp; Ledger - BuildX GST</title>
+<!-- Tailwind CSS v3 with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Inter Font from Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<script data-purpose="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            primary: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+            },
+            slate: {
+              850: '#151f32',
+            }
+          }
+        }
+      }
+    }
+  </script>
+<style data-purpose="custom-scroll">
+    /* Subtle horizontal scrollbar for audit ledger data view */
+    .ledger-table-scroll::-webkit-scrollbar {
+      height: 4px;
+    }
+    .ledger-table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .ledger-table-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-[#f8f9ff] text-slate-800 font-sans antialiased pb-28 min-h-screen">
+<!-- BEGIN: TopAppBar -->
+<header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3">
+<div class="flex items-center justify-between max-w-md mx-auto">
+<!-- Back Navigation & Title -->
+<div class="flex items-center gap-2.5">
+<button aria-label="Go back to Item Master" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-100 active:scale-95 transition-transform">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<div>
+<h1 class="text-xs font-bold text-slate-900 leading-tight">Item Details</h1>
+
+</div>
+</div>
+<!-- Quick Action Buttons -->
+
+</div>
+</header>
+<!-- END: TopAppBar -->
+<!-- BEGIN: MainContent -->
+<main class="p-3.5 space-y-3 max-w-md mx-auto"><div class="flex items-center justify-end gap-2"><button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50/70 border border-blue-200 rounded-lg hover:bg-blue-100 active:scale-95 transition shadow-xs" type="button"><svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Adjust</span></button><div class="relative inline-block text-left"><button aria-expanded="false" aria-haspopup="true" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 active:scale-95 transition shadow-xs" id="edit-dropdown-button" onclick="const menu = document.getElementById('edit-dropdown-menu'); menu.classList.toggle('hidden');" type="button"><svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Edit</span><svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19.5 8.25l-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></button><div class="hidden absolute right-0 mt-1.5 w-56 rounded-xl bg-white shadow-xl border border-slate-200 z-50 py-1.5 ring-1 ring-black/5 divide-y divide-slate-100" id="edit-dropdown-menu"><div class="px-3 py-1.5"><p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Edit Configuration</p></div><div class="py-1"><a class="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-800 hover:bg-blue-50/70 hover:text-blue-700 transition-colors" href="{{DATA:SCREEN:SCREEN_16}}"><div class="w-6 h-6 rounded-md bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg></div><div class="flex-1"><span class="block font-semibold leading-tight">Edit as Item (Goods)</span><span class="block text-[10px] text-slate-400">Inventory &amp; stock parameters</span></div></a><a class="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-800 hover:bg-indigo-50/70 hover:text-indigo-700 transition-colors" href="{{DATA:SCREEN:SCREEN_14}}"><div class="w-6 h-6 rounded-md bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg></div><div class="flex-1"><span class="block font-semibold leading-tight">Edit as Service (SAC)</span><span class="block text-[10px] text-slate-400">Non-inventory SAC rate structure</span></div></a></div></div></div><button class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-600 bg-rose-50/70 border border-rose-200 rounded-lg hover:bg-rose-100 active:scale-95 transition shadow-xs" type="button"><svg class="w-3.5 h-3.5 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Delete</span></button></div><!-- BEGIN: ProductSummaryCard -->
+<section class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+<div class="flex items-start gap-3">
+<div class="w-9 h-9 shrink-0 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-700 shadow-xs">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+<path d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex flex-wrap items-center gap-1.5 mb-1">
+<h2 class="text-xs font-bold text-slate-900 leading-snug break-words">
+          Plum 10% Rice Water Serum 30ml @100
+        </h2>
+<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          ACTIVE
+        </span>
+<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+          PHYSICAL GOODS
+        </span>
+</div>
+<div class="text-[11px] leading-relaxed text-slate-500 font-normal">
+        SKU: <strong class="font-semibold text-slate-800">SRV-IT-101</strong> <span class="mx-1 text-slate-300">•</span>
+        Category: <strong class="font-semibold text-slate-800">PLUM SKINCARE</strong> <span class="mx-1 text-slate-300">•</span>
+        HSN: <strong class="font-semibold text-slate-800">33049930</strong> <span class="mx-1 text-slate-300">•</span>
+        Unit: <strong class="font-semibold text-slate-800">PCS</strong>
+</div>
+<div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+<div class="flex items-center gap-1 text-[11px] text-slate-500">
+<span>Sale Price:</span>
+<strong class="font-semibold text-slate-800">₹100.00</strong>
+</div>
+<div class="flex items-center gap-1 text-[11px] text-slate-500">
+<span>Purchase Price:</span>
+<strong class="font-semibold text-slate-800">₹50.00</strong>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- END: ProductSummaryCard -->
+<!-- BEGIN: HorizontalMicroMetricsStrip -->
+<section class="grid grid-cols-4 gap-2 text-center" data-purpose="micro-metrics-strip">
+<div class="bg-white rounded-xl p-2.5 border border-slate-200/80 shadow-sm">
+<span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">In-Hand</span>
+<span class="text-xs font-bold text-rose-600 mt-0.5 block">0 <span class="text-[10px] font-normal text-slate-400">PCS</span></span>
+</div>
+<div class="bg-white rounded-xl p-2.5 border border-slate-200/80 shadow-sm">
+<span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Reserved</span>
+<span class="text-xs font-bold text-slate-800 mt-0.5 block">0</span>
+</div>
+<div class="bg-white rounded-xl p-2.5 border border-slate-200/80 shadow-sm">
+<span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">On-Order</span>
+<span class="text-xs font-bold text-blue-600 mt-0.5 block">50 <span class="text-[10px] font-normal text-slate-400">PCS</span></span>
+</div>
+<div class="bg-white rounded-xl p-2.5 border border-slate-200/80 shadow-sm">
+<span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Min Alert</span>
+<span class="text-xs font-bold text-slate-800 mt-0.5 block">10</span>
+</div>
+</section>
+<!-- END: HorizontalMicroMetricsStrip -->
+<!-- BEGIN: ItemTransactionsLedger -->
+<section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden" data-purpose="ledger-audit">
+<div class="p-3 border-b border-slate-100">
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div>
+<h3 class="text-xs font-bold text-slate-900 tracking-wide uppercase">Item Transactions History (3)</h3>
+<p class="text-[11px] text-slate-500 mt-0.5 font-normal">Audit ledger of Sales, Purchases &amp; Adjustments</p>
+</div>
+<span class="text-[10px] font-semibold px-2 py-0.5 bg-blue-50 text-blue-700 rounded-full border border-blue-200">Batch Ledger</span>
+</div>
+<div class="flex items-center gap-1.5 overflow-x-auto pt-0.5 no-scrollbar">
+<button class="px-2.5 py-1 text-xs font-semibold bg-slate-900 text-white rounded-md whitespace-nowrap shadow-xs" type="button">
+          All (3)
+        </button>
+<button class="px-2.5 py-1 text-xs font-medium bg-slate-50 border border-slate-200 text-slate-600 rounded-md whitespace-nowrap hover:bg-slate-100 transition" type="button">
+          Sales (2)
+        </button>
+<button class="px-2.5 py-1 text-xs font-medium bg-slate-50 border border-slate-200 text-slate-600 rounded-md whitespace-nowrap hover:bg-slate-100 transition" type="button">
+          Purchases (1)
+        </button>
+<button class="px-2.5 py-1 text-xs font-medium bg-slate-50 border border-slate-200 text-slate-600 rounded-md whitespace-nowrap hover:bg-slate-100 transition" type="button">
+          Adjustments (0)
+        </button>
+</div>
+</div>
+</div>
+<!-- Mobile-Optimized Tactile Ledger Cards -->
+<div class="p-3 space-y-2.5 bg-slate-50/60">
+<!-- Record 1 -->
+<div class="bg-white p-3 rounded-xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-2">
+<div class="min-w-0 flex-1">
+<div class="flex items-center gap-1.5">
+<span class="font-bold text-slate-900 text-xs">#INV-26-27-089</span>
+<span class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">Sale</span>
+</div>
+<div class="text-xs font-medium text-slate-700 truncate mt-0.5">Beauty Unlimited</div>
+<div class="text-[10px] text-slate-400 mt-0.5">14 Oct 2026 • ₹100.00/unit</div>
+</div>
+<div class="text-right shrink-0">
+<div class="text-xs font-bold text-rose-600">-5 PCS</div>
+<div class="text-[10px] text-slate-500 font-medium mt-0.5">Bal: 0 PCS</div>
+</div>
+</div>
+<!-- Record 2 -->
+<div class="bg-white p-3 rounded-xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-2">
+<div class="min-w-0 flex-1">
+<div class="flex items-center gap-1.5">
+<span class="font-bold text-slate-900 text-xs">#INV-26-27-062</span>
+<span class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">Sale</span>
+</div>
+<div class="text-xs font-medium text-slate-700 truncate mt-0.5">City Traders</div>
+<div class="text-[10px] text-slate-400 mt-0.5">28 Sep 2026 • ₹100.00/unit</div>
+</div>
+<div class="text-right shrink-0">
+<div class="text-xs font-bold text-rose-600">-25 PCS</div>
+<div class="text-[10px] text-slate-500 font-medium mt-0.5">Bal: 5 PCS</div>
+</div>
+</div>
+<!-- Record 3 -->
+<div class="bg-white p-3 rounded-xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-2">
+<div class="min-w-0 flex-1">
+<div class="flex items-center gap-1.5">
+<span class="font-bold text-slate-900 text-xs">#PUR-1049</span>
+<span class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Purchase</span>
+</div>
+<div class="text-xs font-medium text-slate-700 truncate mt-0.5">Plum Organics Pvt Ltd</div>
+<div class="text-[10px] text-slate-400 mt-0.5">15 Sep 2026 • ₹50.00/unit</div>
+</div>
+<div class="text-right shrink-0">
+<div class="text-xs font-bold text-emerald-600">+30 PCS</div>
+<div class="text-[10px] text-slate-500 font-medium mt-0.5">Bal: 30 PCS</div>
+</div>
+</div>
+</div>
+<div class="px-3.5 py-2 border-t border-slate-100 bg-white flex items-center justify-between text-[11px] text-slate-500 font-normal">
+<span>Showing <strong class="font-semibold text-slate-800">3</strong> recorded stock movements</span>
+<span class="text-[10px] text-slate-400">Updated just now</span>
+</div>
+</section>
+<!-- END: ItemTransactionsLedger --></main>
+<!-- END: MainContent -->
+<!-- BEGIN: BottomPersistentActionDock -->
+<nav aria-label="Quick Actions" class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg z-50">
+<div class="max-w-md mx-auto p-2.5 space-y-2">
+<!-- Quick Audit Summary Strip -->
+<!-- Primary Action Buttons -->
+<button class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-blue-600 text-white font-bold text-xs active:bg-blue-700 hover:bg-blue-700 transition shadow-sm shadow-blue-500/20 active:scale-95" type="button"><svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 4.5v15m7.5-7.5h-15" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Add Item</span></button>
+</div>
+</nav>
+<!-- END: BottomPersistentActionDock -->
+
+
+</body></html>

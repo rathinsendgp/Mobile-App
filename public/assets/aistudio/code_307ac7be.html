@@ -1,0 +1,610 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BUILDxGST - Accounting Settings Mobile</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+              950: '#0f172a'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom mobile scrollbar */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    input[type=number]::-webkit-inner-spin-button, 
+    input[type=number]::-webkit-outer-spin-button { 
+      -webkit-appearance: none; 
+      margin: 0; 
+    }
+    /* Switch toggle slider */
+    .switch-checkbox:checked + .switch-label {
+      background-color: #2563eb;
+    }
+    .switch-checkbox:checked + .switch-label .switch-dot {
+      transform: translateX(18px);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 font-sans text-slate-800 antialiased min-h-screen flex justify-center selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- Mobile Viewport Container (Standard Android width 393px-412px, responsive full screen) -->
+  <div class="w-full max-w-md bg-slate-50 min-h-screen flex flex-col shadow-xl border-x border-slate-200 pb-24 relative">
+
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-2.5 flex items-center justify-between shadow-sm">
+      <div class="flex items-center gap-2.5">
+        <button type="button" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 active:bg-slate-200 transition" aria-label="Back">
+          <i class="fa-solid fa-arrow-left text-sm"></i>
+        </button>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm font-bold text-slate-900 leading-tight">Accounting Settings</h1>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-100 text-blue-700 uppercase tracking-wider">POLICY</span>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-none mt-0.5">Central ledger &amp; statutory rules</p>
+        </div>
+      </div>
+
+      <!-- Active Firm Chip -->
+      <div class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full shadow-2xs">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span class="text-[10px] font-semibold text-emerald-800 tracking-tight">BLUEBIRD ENT.</span>
+        <i class="fa-solid fa-chevron-down text-[8px] text-emerald-600"></i>
+      </div>
+    </header>
+
+    <!-- Main Content (Single-Column Vertical Scroll) -->
+    <main class="flex-1 p-3.5 space-y-3.5">
+
+      <!-- 2. Dark Navy Header Card: Central Accounting & Ledger Policy Engine -->
+      <section class="bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white rounded-xl p-3.5 shadow-md border border-slate-800 relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-32 h-32 bg-blue-600/15 rounded-full blur-xl pointer-events-none"></div>
+        <div class="relative z-10">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <div class="w-7 h-7 rounded-lg bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-400">
+                <i class="fa-solid fa-scale-balanced text-xs"></i>
+              </div>
+              <div>
+                <h2 class="text-xs font-bold tracking-tight text-white leading-tight">Central Accounting &amp; Ledger Policy Engine</h2>
+                <div class="flex items-center gap-1.5 mt-0.5">
+                  <span class="text-[10px] text-blue-200 font-medium">BLUEBIRD ENTERPRISE</span>
+                  <span class="text-slate-500">•</span>
+                  <span class="text-[10px] text-slate-400 font-mono">ID: BLU-MH-2026-01</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Reset Defaults Button -->
+            <button id="btnResetDefaults" type="button" class="px-2 py-1 bg-white/10 hover:bg-white/15 active:bg-white/20 text-blue-200 hover:text-white rounded-md text-[10px] font-medium transition flex items-center gap-1 border border-white/10 shrink-0">
+              <i class="fa-solid fa-rotate-left text-[9px]"></i>
+              <span>Reset</span>
+            </button>
+          </div>
+
+          <div class="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[10px] text-slate-300">
+            <span class="flex items-center gap-1">
+              <i class="fa-solid fa-shield-halved text-emerald-400 text-[10px]"></i>
+              Firm-Isolated Policy Active
+            </span>
+            <span class="text-blue-300 font-mono">FY 2026–27</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Financial Year Lock Controls -->
+      <section class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-xs space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-6 h-6 rounded-md bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200/60">
+              <i class="fa-solid fa-lock text-xs"></i>
+            </div>
+            <div>
+              <h3 class="text-xs font-bold text-slate-900 leading-tight">Financial Year Lock Controls</h3>
+              <p class="text-[10px] text-slate-500">Prevent retrospective accounting adjustments</p>
+            </div>
+          </div>
+          <!-- Status Badge -->
+          <span id="lockStatusBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+            <i class="fa-solid fa-lock-open text-[8px]"></i>
+            <span id="lockStatusText">Unlocked</span>
+          </span>
+        </div>
+
+        <div class="bg-slate-50/80 rounded-lg p-2.5 border border-slate-100 space-y-2">
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input id="chkPriorPeriodLock" type="checkbox" class="mt-0.5 w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500 focus:ring-offset-0 cursor-pointer">
+            <div class="flex-1">
+              <div class="text-[11px] font-semibold text-slate-800">Enable Prior Period Lock</div>
+              <p class="text-[10px] text-slate-500 mt-0.5 leading-snug">
+                Blocks posting or editing sales, purchases and payments on or before the lock date.
+              </p>
+            </div>
+          </label>
+
+          <!-- Lock Date Picker (revealed / active when checkbox is checked) -->
+          <div id="lockDateContainer" class="pt-1.5 border-t border-slate-200/70 flex items-center justify-between opacity-50 pointer-events-none transition">
+            <span class="text-[10px] font-medium text-slate-600">Lock On or Before Date:</span>
+            <input id="lockDateInput" type="date" value="2026-03-31" class="text-[11px] font-medium text-slate-800 bg-white border border-slate-300 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500">
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Statutory Cash Ceiling Enforcement (Section 269ST) -->
+      <section class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-xs space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-6 h-6 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200/60">
+              <i class="fa-solid fa-money-bill-transfer text-xs"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <h3 class="text-xs font-bold text-slate-900 leading-tight">Statutory Cash Ceiling</h3>
+                <span class="px-1.5 py-0.2 rounded text-[9px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">Sec 269ST</span>
+              </div>
+              <p class="text-[10px] text-slate-500">Income Tax compliance for single-day receipt limits</p>
+            </div>
+          </div>
+
+          <!-- Enforcement Indicator -->
+          <span id="cashCeilingBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span>Enforced</span>
+          </span>
+        </div>
+
+        <div class="space-y-2">
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input id="chkEnforceCashLimit" type="checkbox" checked="" class="mt-0.5 w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500 focus:ring-offset-0 cursor-pointer">
+            <div class="flex-1">
+              <span class="text-[11px] font-semibold text-slate-800">Enforce Daily Cash Receipt Threshold</span>
+              <p class="text-[10px] text-slate-500 mt-0.5 leading-snug">
+                Restricts cash receipts equal to or exceeding statutory limits per party per transaction date.
+              </p>
+            </div>
+          </label>
+
+          <!-- Numeric Input for Cash Threshold -->
+          <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200/70 flex items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-medium text-slate-700">Threshold Amount</span>
+              <p class="text-[9px] text-slate-400">Statutory cap: ₹2,00,000</p>
+            </div>
+            <div class="relative w-36">
+              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 font-semibold text-xs">₹</span>
+              <input id="inputCashThreshold" type="number" value="100000" min="1000" step="5000" class="w-full pl-6 pr-2.5 py-1 bg-white border border-slate-300 rounded-md text-xs font-bold text-slate-800 text-right focus:outline-none focus:ring-1.5 focus:ring-blue-500 focus:border-blue-500">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. General Ledger & Journal Rules -->
+      <section class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-xs space-y-3">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-200/60">
+            <i class="fa-solid fa-book-journal-whills text-xs"></i>
+          </div>
+          <div>
+            <h3 class="text-xs font-bold text-slate-900 leading-tight">General Ledger &amp; Journal Rules</h3>
+            <p class="text-[10px] text-slate-500">Automatic double-entry posting parameters</p>
+          </div>
+        </div>
+
+        <!-- Strict Double Entry Checkbox -->
+        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/70 space-y-1">
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input id="chkDoubleEntry" type="checkbox" checked="" class="mt-0.5 w-4 h-4 rounded text-blue-600 border-slate-300 focus:ring-blue-500 focus:ring-offset-0 cursor-pointer">
+            <div class="flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-semibold text-slate-800">Strict Double-Entry Journal Auto-Posting</span>
+                <span class="px-1.5 py-0.2 rounded text-[9px] font-medium bg-blue-100 text-blue-700">CORE</span>
+              </div>
+              <p class="text-[10px] text-slate-500 mt-0.5 leading-snug">
+                Automatically posts balanced Debit and Credit journal records simultaneously during Sale, Purchase, Payment &amp; Expense voucher creation.
+              </p>
+            </div>
+          </label>
+        </div>
+
+        <!-- Default Round-Off Ledger Account Dropdown -->
+        <div class="space-y-1">
+          <label class="text-[11px] font-semibold text-slate-700 flex items-center justify-between">
+            <span>Default Round-Off Ledger Account</span>
+            <span class="text-[10px] text-slate-400 font-normal">Auto-mapped</span>
+          </label>
+          <div class="relative">
+            <select id="selectRoundOffAccount" class="w-full appearance-none bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 pr-8 text-[11px] font-medium text-slate-800 focus:outline-none focus:ring-1.5 focus:ring-blue-500 focus:border-blue-500">
+              <option selected="" value="round_off_default">Round Off Account (Indirect Expense / Income)</option>
+              <option value="rounding_adjustments">Rounding &amp; Penny Adjustments A/c</option>
+              <option value="discounts_roundoff">Cash Discount &amp; Round-Off A/c</option>
+            </select>
+            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-500">
+              <i class="fa-solid fa-chevron-down text-[10px]"></i>
+            </div>
+          </div>
+          <p class="text-[9.5px] text-slate-400 px-0.5">Captures fractional rounding variances on final invoice amounts.</p>
+        </div>
+      </section>
+
+      <!-- 6. BUILDxGST Smart Export (Tally Prime Compatible XML + Excel) -->
+      <section class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-xs space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-6 h-6 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-200/60">
+              <i class="fa-solid fa-file-export text-xs"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <h3 class="text-xs font-bold text-slate-900 leading-tight">BUILDxGST Smart Export</h3>
+                <span class="px-1.5 py-0.2 rounded text-[9px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Tally XML</span>
+              </div>
+              <p class="text-[10px] text-slate-500">Statutory accounting software bridge</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Target Schema Dropdown -->
+        <div class="space-y-1">
+          <label class="text-[11px] font-semibold text-slate-700">Target Accounting Schema</label>
+          <div class="relative">
+            <select id="selectExportSchema" class="w-full appearance-none bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 pr-8 text-[11px] font-medium text-slate-800 focus:outline-none focus:ring-1.5 focus:ring-blue-500 focus:border-blue-500"><option selected="" value="tally_prime_xml">Accounting Software XML Export (Tally Prime–compatible XML)</option>
+              <option value="smart_export_json">Smart Export JSON Format (TallyPrime Developer API)</option>
+              <option value="master_data_excel">Master Data Excel Export (Busy / Standard Excel)</option>
+              <option value="financial_voucher_csv">Financial Voucher Export (Generic ERP CSV)</option></select>
+            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-500">
+              <i class="fa-solid fa-chevron-down text-[10px]"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Date Range Selection (From Date / To Date) -->
+        <div class="grid grid-cols-2 gap-2">
+          <div class="space-y-1">
+            <label class="text-[10px] font-semibold text-slate-600">From Date</label>
+            <input id="exportFromDate" type="date" value="2026-04-01" class="w-full text-[11px] font-medium text-slate-800 bg-slate-50 border border-slate-300 rounded-md px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500">
+          </div>
+          <div class="space-y-1">
+            <label class="text-[10px] font-semibold text-slate-600">To Date</label>
+            <input id="exportToDate" type="date" value="2027-03-31" class="w-full text-[11px] font-medium text-slate-800 bg-slate-50 border border-slate-300 rounded-md px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500">
+          </div>
+        </div>
+
+        <!-- Export Scope -->
+        <div class="space-y-1">
+          <label class="text-[10px] font-semibold text-slate-600">Export Scope</label>
+          <div class="relative">
+            <select id="selectExportScope" class="w-full appearance-none bg-white border border-slate-300 rounded-md px-2.5 py-1.5 pr-8 text-[11px] font-medium text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500">
+              <option selected="" value="all_masters_vouchers">All Masters + All Vouchers</option>
+              <option value="masters_only">Masters Only (Ledgers &amp; Stock Items)</option>
+              <option value="vouchers_only">Daybook Vouchers Only</option>
+            </select>
+            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-500">
+              <i class="fa-solid fa-chevron-down text-[10px]"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Export Action Buttons -->
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="btnXmlExport" type="button" class="flex items-center justify-center gap-1.5 bg-blue-700 hover:bg-blue-800 active:bg-blue-900 text-white rounded-lg py-2 px-2.5 text-[11px] font-bold shadow-xs transition">
+            <i class="fa-solid fa-file-code text-xs"></i>
+            <span>Tally XML Export</span>
+          </button>
+          <button id="btnExcelExport" type="button" class="flex items-center justify-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white rounded-lg py-2 px-2.5 text-[11px] font-bold shadow-xs transition">
+            <i class="fa-solid fa-file-excel text-xs"></i>
+            <span>Master Excel</span>
+          </button>
+        </div>
+
+        <!-- Verified Smart Export Integrity Information Card (Green) -->
+        <div class="bg-emerald-50/90 rounded-lg p-2.5 border border-emerald-200/80 space-y-1.5">
+          <div class="flex items-center gap-1.5 text-emerald-800 font-bold text-[11px]">
+            <i class="fa-solid fa-circle-check text-emerald-600 text-xs"></i>
+            <span>Verified Smart Export Integrity</span>
+          </div>
+          <ul class="text-[10px] text-emerald-900/90 space-y-1 pl-4 list-disc marker:text-emerald-500 leading-snug">
+            <li><strong class="font-semibold text-emerald-950">Tally Prime-compatible XML:</strong> Standardized TALLYMESSAGE schema with GUID generation.</li>
+            <li><strong class="font-semibold text-emerald-950">Balanced Debit/Credit:</strong> Strictly verified through native <code class="bg-emerald-100/80 px-1 py-0.2 rounded font-mono text-[9px]">ISDEEMEDPOSITIVE</code> tagging.</li>
+            <li><strong class="font-semibold text-emerald-950">Sundry Debtors / Creditors:</strong> Auto-mapped with opening balances &amp; PAN/GSTIN headers.</li>
+            <li><strong class="font-semibold text-emerald-950">GST Tax Ledgers:</strong> Line-item taxes mapped to Output/Input CGST, SGST, and IGST ledgers.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 7. Inventory Valuation & Asset Depreciation -->
+      <section class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-xs space-y-3">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-md bg-purple-50 text-purple-600 flex items-center justify-center border border-purple-200/60">
+            <i class="fa-solid fa-boxes-stacked text-xs"></i>
+          </div>
+          <div>
+            <h3 class="text-xs font-bold text-slate-900 leading-tight">Inventory Valuation &amp; Depreciation</h3>
+            <p class="text-[10px] text-slate-500">Asset accounting &amp; stock costing rules</p>
+          </div>
+        </div>
+
+        <!-- Inventory Valuation Rule Dropdown -->
+        <div class="space-y-1">
+          <label class="text-[11px] font-semibold text-slate-700 flex items-center justify-between">
+            <span>Inventory Valuation Rule</span>
+            <span class="text-[9px] text-purple-700 font-semibold bg-purple-50 px-1.5 py-0.2 rounded border border-purple-100">FIFO ACTIVE</span>
+          </label>
+          <div class="relative">
+            <select id="selectValuationRule" class="w-full appearance-none bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 pr-8 text-[11px] font-medium text-slate-800 focus:outline-none focus:ring-1.5 focus:ring-blue-500 focus:border-blue-500">
+              <option selected="" value="fifo">FIFO (First In, First Out) – Statutory Standard</option>
+              <option value="weighted_avg">Weighted Average Cost (WAC)</option>
+              <option value="last_purchase">Last Purchase Price Method</option>
+            </select>
+            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-500">
+              <i class="fa-solid fa-chevron-down text-[10px]"></i>
+            </div>
+          </div>
+          <p class="text-[9.5px] text-slate-400 px-0.5">Applies FIFO cost basis to profit calculations and closing stock balance sheets.</p>
+        </div>
+
+        <!-- Standard Asset Depreciation Input (%) -->
+        <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200/70 flex items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-semibold text-slate-800">Standard Asset Depreciation</span>
+            <p class="text-[9.5px] text-slate-500">Straight-line rate per annum (% p.a.)</p>
+          </div>
+          <div class="relative w-28">
+            <input id="inputDepreciationRate" type="number" value="15" min="0" max="100" step="0.5" class="w-full pl-2.5 pr-7 py-1 bg-white border border-slate-300 rounded-md text-xs font-bold text-slate-800 text-right focus:outline-none focus:ring-1.5 focus:ring-blue-500 focus:border-blue-500">
+            <span class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 font-semibold text-xs">%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. Active Firm Policy Information (Compact info card at bottom) -->
+      <section class="bg-slate-100 rounded-xl p-3 border border-slate-200/90 text-slate-600 space-y-1">
+        <div class="flex items-center justify-between text-[11px] font-bold text-slate-800">
+          <div class="flex items-center gap-1.5">
+            <i class="fa-solid fa-circle-info text-blue-600"></i>
+            <span>Active Firm Policy</span>
+          </div>
+          <span class="text-[10px] font-mono text-slate-500 font-normal">BLU-MH-2026-01</span>
+        </div>
+        <p class="text-[10px] text-slate-500 leading-snug">
+          Policy applies exclusively to <strong class="font-semibold text-slate-700">BLUEBIRD ENTERPRISE</strong>. All ledger rules, statutory cash ceilings and export configurations persist durably across restarts and page refreshes.
+        </p>
+      </section>
+
+    </main>
+
+    <!-- 10. Sticky Bottom Action Bar with Unsaved Changes indicator -->
+    <footer class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-2.5 z-40 shadow-lg flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span id="saveStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+        <div class="flex flex-col">
+          <span id="saveStatusText" class="text-[11px] font-bold text-slate-600 leading-none">All changes saved</span>
+          <span class="text-[9px] text-slate-400 leading-tight">Auto-sync active</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnCancel" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-100 active:bg-slate-200 transition">
+          Cancel
+        </button>
+        <button id="btnSaveChanges" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-blue-700 hover:bg-blue-800 active:bg-blue-900 text-white shadow-xs transition flex items-center gap-1.5">
+          <i class="fa-solid fa-check text-[10px]"></i>
+          <span>Save Changes</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- Toast Notification Overlay -->
+    <div id="toastMessage" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-slate-900 text-white text-xs font-semibold rounded-full shadow-lg opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
+      <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
+      <span id="toastText">Settings saved successfully</span>
+    </div>
+
+  </div>
+
+  <!-- Interactive JavaScript Logic -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Elements
+      const chkPriorPeriodLock = document.getElementById('chkPriorPeriodLock');
+      const lockStatusBadge = document.getElementById('lockStatusBadge');
+      const lockStatusText = document.getElementById('lockStatusText');
+      const lockDateContainer = document.getElementById('lockDateContainer');
+      const lockDateInput = document.getElementById('lockDateInput');
+
+      const chkEnforceCashLimit = document.getElementById('chkEnforceCashLimit');
+      const cashCeilingBadge = document.getElementById('cashCeilingBadge');
+      const inputCashThreshold = document.getElementById('inputCashThreshold');
+
+      const chkDoubleEntry = document.getElementById('chkDoubleEntry');
+      const selectRoundOffAccount = document.getElementById('selectRoundOffAccount');
+      const selectExportSchema = document.getElementById('selectExportSchema');
+      const exportFromDate = document.getElementById('exportFromDate');
+      const exportToDate = document.getElementById('exportToDate');
+      const selectExportScope = document.getElementById('selectExportScope');
+      const selectValuationRule = document.getElementById('selectValuationRule');
+      const inputDepreciationRate = document.getElementById('inputDepreciationRate');
+
+      const saveStatusDot = document.getElementById('saveStatusDot');
+      const saveStatusText = document.getElementById('saveStatusText');
+      const btnSaveChanges = document.getElementById('btnSaveChanges');
+      const btnCancel = document.getElementById('btnCancel');
+      const btnResetDefaults = document.getElementById('btnResetDefaults');
+      const btnXmlExport = document.getElementById('btnXmlExport');
+      const btnExcelExport = document.getElementById('btnExcelExport');
+      const toastMessage = document.getElementById('toastMessage');
+      const toastText = document.getElementById('toastText');
+      const toastIcon = document.getElementById('toastIcon');
+
+      let isDirty = false;
+
+      // Initial defaults
+      const defaults = {
+        priorPeriodLock: false,
+        lockDate: '2026-03-31',
+        enforceCashLimit: true,
+        cashThreshold: 100000,
+        doubleEntry: true,
+        roundOffAccount: 'round_off_default',
+        exportSchema: 'tally_prime_xml',
+        fromDate: '2026-04-01',
+        toDate: '2027-03-31',
+        exportScope: 'all_masters_vouchers',
+        valuationRule: 'fifo',
+        depreciationRate: 15
+      };
+
+      function showToast(msg, isSuccess = true) {
+        toastText.textContent = msg;
+        toastIcon.className = isSuccess ? 'fa-solid fa-circle-check text-emerald-400 text-sm' : 'fa-solid fa-circle-exclamation text-amber-400 text-sm';
+        toastMessage.classList.remove('opacity-0', 'pointer-events-none', '-translate-y-2');
+        toastMessage.classList.add('opacity-100', 'translate-y-0');
+        setTimeout(() => {
+          toastMessage.classList.remove('opacity-100', 'translate-y-0');
+          toastMessage.classList.add('opacity-0', 'pointer-events-none', '-translate-y-2');
+        }, 2200);
+      }
+
+      function markDirty() {
+        if (!isDirty) {
+          isDirty = true;
+          saveStatusDot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+          saveStatusText.className = 'text-[11px] font-bold text-amber-600 leading-none';
+          saveStatusText.textContent = 'Unsaved changes';
+        }
+      }
+
+      function markSaved() {
+        isDirty = false;
+        saveStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        saveStatusText.className = 'text-[11px] font-bold text-emerald-700 leading-none';
+        saveStatusText.textContent = 'All changes saved';
+      }
+
+      // Prior Period Lock Toggle
+      chkPriorPeriodLock.addEventListener('change', () => {
+        markDirty();
+        if (chkPriorPeriodLock.checked) {
+          lockStatusBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-300';
+          lockStatusBadge.innerHTML = '<i class="fa-solid fa-lock text-[8px]"></i><span>Locked</span>';
+          lockDateContainer.classList.remove('opacity-50', 'pointer-events-none');
+        } else {
+          lockStatusBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200';
+          lockStatusBadge.innerHTML = '<i class="fa-solid fa-lock-open text-[8px]"></i><span>Unlocked</span>';
+          lockDateContainer.classList.add('opacity-50', 'pointer-events-none');
+        }
+      });
+
+      // Statutory Cash Ceiling Toggle
+      chkEnforceCashLimit.addEventListener('change', () => {
+        markDirty();
+        if (chkEnforceCashLimit.checked) {
+          cashCeilingBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+          cashCeilingBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>Enforced</span>';
+          inputCashThreshold.removeAttribute('disabled');
+        } else {
+          cashCeilingBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200';
+          cashCeilingBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span><span>Disabled</span>';
+          inputCashThreshold.setAttribute('disabled', 'true');
+        }
+      });
+
+      // Mark dirty on any input change
+      [
+        inputCashThreshold,
+        chkDoubleEntry,
+        selectRoundOffAccount,
+        selectExportSchema,
+        exportFromDate,
+        exportToDate,
+        selectExportScope,
+        selectValuationRule,
+        inputDepreciationRate,
+        lockDateInput
+      ].forEach(el => {
+        el.addEventListener('change', markDirty);
+        el.addEventListener('input', markDirty);
+      });
+
+      // Save changes
+      btnSaveChanges.addEventListener('click', () => {
+        markSaved();
+        showToast('Accounting policies saved & synced');
+      });
+
+      // Cancel changes
+      btnCancel.addEventListener('click', () => {
+        if (isDirty) {
+          resetToDefaults();
+          showToast('Changes discarded', false);
+        } else {
+          showToast('No unsaved changes');
+        }
+      });
+
+      // Reset Defaults
+      function resetToDefaults() {
+        chkPriorPeriodLock.checked = defaults.priorPeriodLock;
+        chkPriorPeriodLock.dispatchEvent(new Event('change'));
+        lockDateInput.value = defaults.lockDate;
+
+        chkEnforceCashLimit.checked = defaults.enforceCashLimit;
+        chkEnforceCashLimit.dispatchEvent(new Event('change'));
+        inputCashThreshold.value = defaults.cashThreshold;
+
+        chkDoubleEntry.checked = defaults.doubleEntry;
+        selectRoundOffAccount.value = defaults.roundOffAccount;
+        selectExportSchema.value = defaults.exportSchema;
+        exportFromDate.value = defaults.fromDate;
+        exportToDate.value = defaults.toDate;
+        selectExportScope.value = defaults.exportScope;
+        selectValuationRule.value = defaults.valuationRule;
+        inputDepreciationRate.value = defaults.depreciationRate;
+
+        markSaved();
+      }
+
+      btnResetDefaults.addEventListener('click', () => {
+        if (confirm('Reset Central Accounting & Ledger Policy settings to standard firm defaults?')) {
+          resetToDefaults();
+          showToast('Accounting defaults restored');
+        }
+      });
+
+      // Export Buttons Mock Action
+      btnXmlExport.addEventListener('click', () => {
+        showToast('Generating Tally Prime XML package...');
+      });
+
+      btnExcelExport.addEventListener('click', () => {
+        showToast('Exporting Chart of Accounts to Excel...');
+      });
+    });
+  </script>
+
+
+
+</body></html>

@@ -1,0 +1,499 @@
+<!DOCTYPE html><html class="h-full bg-slate-900" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
+<title>BuildX GST - Add New Party</title>
+<!-- Google Fonts: Inter -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS CDN with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#0f172a',
+            }
+          },
+          boxShadow: {
+            'tactile': '0 2px 0 0 #e2e8f0, 0 4px 12px rgba(15, 23, 42, 0.04)',
+            'tactile-btn': '0 2px 0 0 rgba(0,0,0,0.06)',
+            'tactile-primary': '0 2px 0 0 #1d4ed8, 0 4px 10px rgba(37, 99, 235, 0.25)',
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="h-full antialiased flex justify-center bg-slate-900 select-none">
+<!-- BEGIN: Mobile Device Frame -->
+<div class="w-full max-w-md bg-[#f8faff] min-h-[100dvh] flex flex-col shadow-2xl relative border-x border-slate-800/40 overflow-hidden">
+<!-- BEGIN: Header Section -->
+<header class="sticky top-0 z-30 border-b shadow-sm pt-safe bg-[#f8faff] border-slate-200">
+<!-- Top App Bar -->
+<div class="px-3.5 py-3 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5 min-w-0">
+<button aria-label="Go Back" class="p-1.5 -ml-1 hover:text-white rounded-lg active:bg-slate-800/80 transition-colors text-slate-700" type="button">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M10 19l-7-7m0 0l7-7m-7 7h18" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></path>
+</svg>
+</button>
+<div class="flex items-center gap-2 min-w-0">
+<h1 class="text-xs font-bold tracking-tight uppercase whitespace-nowrap text-slate-900">Add New Party</h1>
+
+</div>
+</div>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-tactile-primary active:translate-y-0.5 transition-all" onclick="handleSave()" type="button">
+<svg class="w-3.5 h-3.5 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Save</span>
+</button>
+</div>
+<!-- Segmented Tactical Tabs -->
+<nav class="bg-[#f8faff] px-3.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar border-t border-slate-200/80">
+<button class="tab-btn px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-all duration-150 bg-blue-600 text-white font-bold shadow-sm" id="btn-tab-basic" onclick="switchTab('tab-basic', this)" type="button">
+          1. Basic Info
+        </button>
+<button class="tab-btn px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-all duration-150 hover:bg-slate-200/80 bg-slate-100 text-slate-600 font-medium" id="btn-tab-opening" onclick="switchTab('tab-opening', this)" type="button">
+          2. Opening Bal
+        </button>
+<button class="tab-btn px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-all duration-150 hover:bg-slate-200/80 bg-slate-100 text-slate-600 font-medium" id="btn-tab-gst" onclick="switchTab('tab-gst', this)" type="button">
+          3. GST &amp; Tax
+        </button>
+<button class="tab-btn px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-all duration-150 hover:bg-slate-200/80 bg-slate-100 text-slate-600 font-medium" id="btn-tab-address" onclick="switchTab('tab-address', this)" type="button">
+          4. Address
+        </button>
+</nav>
+</header>
+<!-- END: Header Section -->
+<!-- BEGIN: Form Body -->
+<main class="flex-1 px-3.5 pt-3 pb-28 space-y-3.5 overflow-y-auto no-scrollbar">
+<!-- ============================================== -->
+<!-- TAB 1: BASIC INFORMATION -->
+<!-- ============================================== -->
+<section class="tab-panel space-y-3.5" id="tab-basic">
+<!-- Card 1.1: Primary Business Identity -->
+<div class="bg-white rounded-xl border border-slate-200/90 shadow-tactile p-3.5 space-y-3">
+<div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-blue-600"></span>
+<h2 class="text-xs font-bold text-slate-900 uppercase tracking-wide">Primary Business Identity</h2>
+</div>
+<span class="text-[10px] font-medium text-rose-500">* Required Fields</span>
+</div>
+<!-- Party / Business Name -->
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">
+              Party / Business Name <span class="text-rose-500 font-bold">*</span>
+</label>
+<input class="w-full text-xs font-medium uppercase border-slate-200 rounded-lg px-3 py-2 text-slate-800 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-colors bg-slate-50/50" placeholder="e.g. Apex Industrial Supplies" required="" type="text" value="APEX LOGISTICS &amp; INFRA">
+</div>
+<!-- Party Group & Customer Tier Grid -->
+<div class="grid grid-cols-2 gap-2.5">
+<div>
+<div class="flex items-center justify-between mb-1">
+<label class="text-xs font-medium text-slate-600 truncate">Party Group</label>
+<button class="text-[10px] font-bold text-blue-600 hover:underline" type="button">⚙ Setup</button>
+</div>
+<select class="w-full text-xs font-medium border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50/50 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600">
+<option selected="">DOT &amp; KEY</option>
+<option>Distributor Central</option>
+<option>Key Direct Accounts</option>
+<option>Retail Vendors</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1 truncate">Customer Tier</label>
+<select class="w-full text-xs font-medium border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50/50 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600">
+<option selected="">Standard Tier</option>
+<option>Tier 1 - Priority</option>
+<option>Tier 2 - Stockist</option>
+<option>Tier 3 - Retail Counter</option>
+</select>
+</div>
+</div>
+<!-- Contact Person Name -->
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Contact Person Name</label>
+<input class="w-full text-xs font-medium border-slate-200 rounded-lg px-3 py-2 text-slate-800 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 bg-slate-50/50" placeholder="e.g. Rajesh Prasanna" type="text" value="Rajesh Prasanna">
+</div>
+<!-- Phone & WhatsApp Number -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Primary Mobile / Phone</label>
+<div class="relative">
+<span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-xs font-bold text-slate-400">+91</span>
+<input class="w-full text-xs font-medium border-slate-200 rounded-lg pl-10 pr-3 py-2 text-slate-800 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 bg-slate-50/50" placeholder="98765 43210" type="tel" value="98765 43210">
+</div>
+</div>
+<div>
+<div class="flex items-center justify-between mb-1">
+<label class="text-xs font-medium text-slate-600 truncate">WhatsApp Number</label>
+<label class="inline-flex items-center gap-1 cursor-pointer">
+<input checked="" class="rounded border-slate-300 text-blue-600 focus:ring-0 w-3 h-3" type="checkbox">
+<span class="text-[10px] text-slate-500 font-medium">Same</span>
+</label>
+</div>
+<div class="relative">
+<span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-xs font-bold text-slate-400">+91</span>
+<input class="w-full text-xs font-medium border-slate-200 rounded-lg pl-10 pr-3 py-2 text-slate-800 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 bg-slate-50/50" type="tel" value="98765 43210">
+</div>
+</div>
+</div>
+<!-- Email Address & Assigned User -->
+<div class="grid grid-cols-2 gap-2.5">
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Email Address</label>
+<input class="w-full text-xs font-medium border-slate-200 rounded-lg px-3 py-2 text-slate-800 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 bg-slate-50/50" placeholder="billing@party.com" type="email" value="billing@apexlogistics.com">
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Assigned Sales User</label>
+<select class="w-full text-xs font-medium border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50/50 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600">
+<option selected="">Amit Verma (Sales Head)</option>
+<option>Neha Sen (Key Accounts)</option>
+<option>Central Corporate</option>
+</select>
+</div>
+</div>
+<!-- Operational Account Status Toggle Card -->
+<div class="p-2.5 bg-emerald-50/60 border border-emerald-200 rounded-lg flex items-center justify-between">
+<div>
+<p class="text-xs font-bold text-emerald-900">Operational Account Status</p>
+<p class="text-[10px] font-medium text-emerald-700">Open for active invoicing and dispatch orders</p>
+</div>
+<select class="text-xs font-bold bg-white text-emerald-800 border border-emerald-300 rounded-md px-2 py-1 focus:ring-0">
+<option selected="">Active</option>
+<option>Suspended</option>
+
+</select>
+</div>
+</div>
+<!-- Card 1.2: Profiling & Parameters -->
+<div class="bg-white rounded-xl border border-slate-200/90 shadow-tactile p-3.5 space-y-3">
+<div class="flex items-center justify-between pb-2 border-b border-slate-100">
+<h2 class="text-xs font-bold text-slate-900 uppercase tracking-wide">Profiling &amp; Invoice Parameters</h2>
+<span class="text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">Custom Schema</span>
+</div>
+<div class="grid grid-cols-2 gap-2.5">
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Zone / Territory Tag</label>
+<input class="w-full text-xs font-medium border-slate-200 rounded-lg px-3 py-2 text-slate-800 bg-slate-50/50 focus:border-blue-600 focus:ring-1 focus:ring-blue-600" type="text" value="North Zone">
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Registration Date</label>
+<input class="w-full text-xs font-medium border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 bg-slate-50/50 focus:border-blue-600 focus:ring-1 focus:ring-blue-600" type="date" value="2025-01-04">
+</div>
+</div>
+</div>
+</section>
+<!-- ============================================== -->
+<!-- TAB 2: OPENING BALANCE & CREDIT -->
+<!-- ============================================== -->
+<section class="tab-panel space-y-3.5 hidden" id="tab-opening">
+<!-- Card 2.1: Opening Balance Parameters -->
+<div class="bg-white rounded-xl border border-slate-200/90 shadow-tactile p-3.5 space-y-3">
+<div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-amber-500"></span>
+<h2 class="text-xs font-bold text-slate-900 uppercase tracking-wide">Opening Balance Parameters</h2>
+</div>
+
+</div>
+<!-- Opening Amount -->
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Opening Amount (₹)</label>
+<div class="relative">
+<span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-xs font-bold text-slate-500">₹</span>
+<input class="w-full text-xs font-bold pl-7 pr-3 py-2 border-slate-200 rounded-lg text-slate-900 bg-slate-50/50 focus:border-blue-600 focus:ring-1 focus:ring-blue-600" step="0.01" type="number" value="45000.00">
+</div>
+</div>
+<!-- Balance Direction & Date Grid -->
+<div class="grid grid-cols-2 gap-2.5">
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Balance Direction</label>
+<select class="w-full text-xs font-medium border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50/50 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600">
+<option selected="">To Receive (Dr - Debit)</option>
+<option>To Pay (Cr - Credit)</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">As of Date (Opnl Date)</label>
+<input class="w-full text-xs font-medium border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50/50 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600" type="date" value="2026-04-01">
+</div>
+</div>
+</div>
+<!-- Card 2.2: Credit Terms & Limits -->
+<div class="bg-white rounded-xl border border-slate-200/90 shadow-tactile p-3.5 space-y-3">
+<div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-blue-600"></span>
+<h2 class="text-xs font-bold text-slate-900 uppercase tracking-wide">Credit Terms &amp; Limits</h2>
+</div>
+<span class="text-[10px] font-bold text-slate-500">Risk Control</span>
+</div>
+<div class="grid grid-cols-2 gap-2.5">
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Credit Limit (₹)</label>
+<input class="w-full text-xs font-medium border-slate-200 rounded-lg px-3 py-2 text-slate-900 bg-slate-50/50 focus:border-blue-600 focus:ring-1 focus:ring-blue-600" type="number" value="250000">
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Credit Period (Days)</label>
+<input class="w-full text-xs font-medium border-slate-200 rounded-lg px-3 py-2 text-slate-900 bg-slate-50/50 focus:border-blue-600 focus:ring-1 focus:ring-blue-600" type="number" value="30">
+</div>
+</div>
+<!-- Counterparty Credit Status -->
+<div class="p-3 rounded-lg bg-rose-50/50 border border-rose-200/80 space-y-2">
+<div class="flex items-center justify-between">
+<label class="text-xs font-bold text-rose-900 uppercase tracking-wide">Counterparty Credit Status</label>
+<span class="text-[10px] font-bold text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded">Alert Policy</span>
+</div>
+<select class="w-full text-xs font-medium bg-white border-rose-300 rounded-lg px-3 py-2 text-rose-900 focus:border-rose-500 focus:ring-1 focus:ring-rose-500">
+<option selected="">ACTIVE (Normal Operations)</option>
+<option>CREDIT HOLD (Freeze New Invoicing)</option>
+<option>LEGAL ACTION (Strict Block)</option>
+</select>
+<input class="w-full text-xs font-medium bg-white border-rose-200 rounded-lg px-3 py-1.5 text-slate-800 placeholder-slate-400 focus:border-rose-500 focus:ring-1 focus:ring-rose-500" placeholder="Reason for hold or special terms (optional)..." type="text">
+</div>
+</div>
+</section>
+<!-- ============================================== -->
+<!-- TAB 3: GST & TAX COMPLIANCE -->
+<!-- ============================================== -->
+<section class="tab-panel space-y-3.5 hidden" id="tab-gst">
+<div class="bg-white rounded-xl border border-slate-200/90 shadow-tactile p-3.5 space-y-3">
+<div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-blue-600"></span>
+<h2 class="text-xs font-bold text-slate-900 uppercase tracking-wide">GST Tax Classification</h2>
+</div>
+<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">Compliance Ready</span>
+</div>
+<!-- GST Registration Type -->
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">GST Registration Type</label>
+<select class="w-full text-xs font-medium border-slate-200 rounded-lg px-3 py-2 bg-slate-50/50 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600">
+<option selected="">Regular GST Registered</option>
+<option>Unregistered Business</option>
+<option>Composition Dealer</option>
+<option>Consumer / Final Customer</option>
+<option>SEZ Unit / Developer</option>
+<option>Overseas Export Customer</option>
+</select>
+</div>
+<!-- GSTIN 15 Digits -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<label class="text-xs font-medium text-slate-600">GSTIN (15 Digits)</label>
+<button class="text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 hover:bg-blue-100 px-2 py-0.5 rounded transition-colors active:scale-95" type="button">
+                Verify GSTIN
+              </button>
+</div>
+<input class="w-full text-xs font-bold font-mono tracking-wider uppercase border-slate-200 rounded-lg px-3 py-2 text-slate-900 bg-slate-50/50 focus:border-blue-600 focus:ring-1 focus:ring-blue-600" type="text" value="19AABCU9603R1ZM">
+</div>
+<!-- PAN Number -->
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">PAN Number (10 Digits)</label>
+<input class="w-full text-xs font-bold font-mono tracking-wider uppercase border-slate-200 rounded-lg px-3 py-2 text-slate-900 bg-slate-50/50 focus:border-blue-600 focus:ring-1 focus:ring-blue-600" type="text" value="AABCU9603R">
+</div>
+<!-- State & Place of Supply Grid -->
+<div class="grid grid-cols-2 gap-2.5">
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1 truncate">State / Code</label>
+<select class="w-full text-xs font-medium border-slate-200 rounded-lg px-2 py-2 bg-slate-50/50 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600">
+<option selected="">19 - West Bengal</option>
+<option>27 - Maharashtra</option>
+<option>07 - Delhi</option>
+<option>29 - Karnataka</option>
+<option>33 - Tamil Nadu</option>
+<option>24 - Gujarat</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1 truncate">Place of Supply</label>
+<select class="w-full text-xs font-medium border-slate-200 rounded-lg px-2 py-2 bg-slate-50/50 text-slate-800 focus:border-blue-600 focus:ring-1 focus:ring-blue-600">
+<option selected="">19 - West Bengal</option>
+<option>27 - Maharashtra</option>
+<option>07 - Delhi</option>
+<option>29 - Karnataka</option>
+<option>33 - Tamil Nadu</option>
+</select>
+</div>
+</div>
+</div>
+</section>
+<!-- ============================================== -->
+<!-- TAB 4: ADDRESS (ACTIVE DEFAULT) -->
+<!-- ============================================== -->
+<section class="tab-panel space-y-3.5 hidden" id="tab-address">
+<!-- Card 4.1: Logistics & Postal Records -->
+<div class="bg-white rounded-xl border border-slate-200/90 shadow-tactile p-3.5 space-y-3">
+<div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-blue-600"></span>
+<h2 class="text-xs font-bold text-slate-900 uppercase tracking-wide">Logistics &amp; Postal Records</h2>
+</div>
+<span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">Primary</span>
+</div>
+<!-- Billing Address -->
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Billing Address</label>
+<textarea class="w-full text-xs font-medium border-slate-200 rounded-lg p-2.5 text-slate-800 placeholder-slate-400 bg-slate-50/50 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 resize-none leading-relaxed" placeholder="Street, shop no, building, locality, city, pincode..." rows="2.5">Shop 4B, Industrial Estate, Sector 5, Salt Lake, Kolkata 700091</textarea>
+</div>
+<!-- Shipping / Godown Address -->
+<div>
+<div class="flex items-center justify-between mb-1">
+<label class="text-xs font-medium text-slate-600">Shipping / Godown Address</label>
+<label class="inline-flex items-center gap-1.5 cursor-pointer">
+<input checked="" class="rounded border-slate-300 text-blue-600 focus:ring-0 w-3.5 h-3.5" id="sameAddressCheck" onchange="toggleSameAddress(this)" type="checkbox">
+<span class="text-xs font-medium text-slate-700">Same as Billing</span>
+</label>
+</div>
+<textarea class="w-full text-xs font-medium border-slate-200 rounded-lg p-2.5 text-slate-800 placeholder-slate-400 bg-slate-50/50 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 resize-none leading-relaxed" id="shippingAddressInput" placeholder="Dispatch warehouse or destination site address..." rows="2.5">Shop 4B, Industrial Estate, Sector 5, Salt Lake, Kolkata 700091</textarea>
+</div>
+</div>
+<!-- Card 4.2: Consignee & Dispatch Destination Sub-Card -->
+<div class="bg-white rounded-xl border border-emerald-200/90 shadow-tactile p-3.5 space-y-3">
+<div class="flex items-center justify-between pb-2.5 border-b border-emerald-100">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<h2 class="text-xs font-bold text-emerald-950 uppercase tracking-wide">Consignee &amp; Dispatch Destination</h2>
+</div>
+<span class="text-[9px] font-bold uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded tracking-wide">
+              Active Dispatch
+            </span>
+</div>
+<!-- Consignee Party Name -->
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Consignee Party Name</label>
+<input class="w-full text-xs font-medium border-emerald-200/80 rounded-lg px-3 py-2 text-slate-900 placeholder-slate-400 bg-emerald-50/30 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600" placeholder="Consignee Firm / Site Contact" type="text" value="Apex Logistics Godown Yard">
+</div>
+<!-- Consignee GSTIN -->
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Consignee GSTIN (If distinct)</label>
+<input class="w-full text-xs font-bold font-mono uppercase border-emerald-200/80 rounded-lg px-3 py-2 text-slate-900 placeholder-slate-400 bg-emerald-50/30 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 tracking-wider" placeholder="e.g. 19AABCU9603R1ZM" type="text" value="19AABCU9603R1ZM">
+</div>
+<!-- Dispatch Street / Plot Line -->
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Dispatch Street / Plot Line</label>
+<input class="w-full text-xs font-medium border-emerald-200/80 rounded-lg px-3 py-2 text-slate-900 placeholder-slate-400 bg-emerald-50/30 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600" placeholder="Plot No / Godown Street..." type="text" value="Plot 12, Transport Hub, Dankuni">
+</div>
+<!-- Destination City -->
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Destination City</label>
+<input class="w-full text-xs font-medium border-emerald-200/80 rounded-lg px-3 py-2 text-slate-900 placeholder-slate-400 bg-emerald-50/30 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600" placeholder="City / Town" type="text" value="Hooghly">
+</div>
+<!-- Destination State & Pincode Grid -->
+<div class="grid grid-cols-2 gap-2.5">
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Destination State</label>
+<input class="w-full text-xs font-medium border-emerald-200/80 rounded-lg px-3 py-2 text-slate-900 bg-emerald-50/30 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600" type="text" value="West Bengal">
+</div>
+<div>
+<label class="block text-xs font-medium text-slate-600 mb-1">Destination Pincode</label>
+<input class="w-full text-xs font-medium border-emerald-200/80 rounded-lg px-3 py-2 text-slate-900 bg-emerald-50/30 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600" placeholder="e.g. 712311" type="text" value="712311">
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- END: Form Body -->
+<!-- BEGIN: Fixed Bottom Action Bar -->
+<footer class="fixed bottom-0 max-w-md w-full bg-white/95 backdrop-blur-md border-t border-slate-200 px-3.5 py-3 z-40 pb-safe">
+<div class="grid grid-cols-2 gap-2.5">
+<button class="w-full py-2.5 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium shadow-tactile-btn active:bg-slate-100 active:translate-y-0.5 transition-all text-center" type="button">
+          Cancel
+        </button>
+<button class="w-full py-2.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-tactile-primary active:translate-y-0.5 transition-all flex items-center justify-center gap-1.5 text-center" onclick="handleSave()" type="button">
+<svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Save Party</span>
+</button>
+</div>
+</footer>
+<!-- END: Fixed Bottom Action Bar -->
+</div>
+<!-- END: Mobile Device Frame -->
+<!-- BEGIN: Script Tab Logic -->
+<script>
+    function switchTab(tabId, buttonElement) {
+      // Hide all panels
+      const panels = document.querySelectorAll('.tab-panel');
+      panels.forEach(panel => {
+        panel.classList.add('hidden');
+      });
+
+      // Show targeted panel
+      const targetPanel = document.getElementById(tabId);
+      if (targetPanel) {
+        targetPanel.classList.remove('hidden');
+      }
+
+      // Reset styles on all tab buttons
+      const buttons = document.querySelectorAll('.tab-btn');
+      buttons.forEach(btn => {
+        btn.classList.remove('bg-blue-600', 'text-white', 'font-bold', 'shadow-sm');
+        btn.classList.add('bg-slate-800', 'text-slate-300', 'font-medium');
+      });
+
+      // Activate clicked button
+      buttonElement.classList.remove('bg-slate-800', 'text-slate-300', 'font-medium');
+      buttonElement.classList.add('bg-blue-600', 'text-white', 'font-bold', 'shadow-sm');
+
+      // Scroll form top smoothly
+      const mainContent = document.querySelector('main');
+      if (mainContent) {
+        mainContent.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function toggleSameAddress(checkbox) {
+      const shippingField = document.getElementById('shippingAddressInput');
+      if (checkbox.checked) {
+        shippingField.value = "Shop 4B, Industrial Estate, Sector 5, Salt Lake, Kolkata 700091";
+      } else {
+        shippingField.value = "";
+      }
+    }
+
+    function handleSave() {
+      // Gentle feedback
+      const btn = event.currentTarget;
+      const originalText = btn.innerHTML;
+      btn.innerHTML = `<svg class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> <span>Saving...</span>`;
+      setTimeout(() => {
+        btn.innerHTML = originalText;
+        alert("Party details saved successfully!");
+      }, 500);
+    }
+  </script>
+<!-- END: Script Tab Logic -->
+
+
+</body></html>

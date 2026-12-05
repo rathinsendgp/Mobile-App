@@ -1,0 +1,390 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"><meta content="mobile_stack" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "outline-variant": "#c4c5d5", "surface-container": "#e5eeff", "on-primary": "#ffffff", "on-primary-fixed-variant": "#173bab", "background": "#f8f9ff", "surface-container-low": "#eff4ff", "on-primary-container": "#a8b8ff", "inverse-primary": "#b8c4ff", "on-background": "#0b1c30", "primary-container": "#1e40af", "on-secondary": "#ffffff", "inverse-surface": "#213145", "surface-tint": "#3755c3", "on-secondary-fixed": "#00174b", "surface-container-highest": "#d3e4fe", "on-tertiary": "#ffffff", "surface-bright": "#f8f9ff", "inverse-on-surface": "#eaf1ff", "secondary": "#0051d5", "on-primary-fixed": "#001453", "error-container": "#ffdad6", "tertiary-fixed-dim": "#6bd8cb", "on-surface": "#0b1c30", "on-tertiary-container": "#5fcdbf", "secondary-fixed-dim": "#b4c5ff", "on-error-container": "#93000a", "on-secondary-fixed-variant": "#003ea8", "tertiary-fixed": "#89f5e7", "tertiary-container": "#00554e", "primary": "#00288e", "on-error": "#ffffff", "secondary-container": "#316bf3", "outline": "#757684", "error": "#ba1a1a", "surface-container-lowest": "#ffffff", "tertiary": "#003c36", "surface-variant": "#d3e4fe", "on-tertiary-fixed": "#00201d", "on-tertiary-fixed-variant": "#005049", "primary-fixed-dim": "#b8c4ff", "on-secondary-container": "#fefcff", "surface-dim": "#cbdbf5", "surface": "#f8f9ff", "surface-container-high": "#dce9ff", "secondary-fixed": "#dbe1ff", "on-surface-variant": "#444653", "primary-fixed": "#dde1ff" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-lg": "1.25rem", "space-md": "1rem", "gutter": "1rem", "space-xs": "0.25rem", "space-sm": "0.5rem", "space-xl": "1.75rem", "margin": "1rem" }, "fontFamily": { "label-lg": ["Inter"], "display-lg": ["Inter"], "headline-lg": ["Inter"], "label-md": ["Inter"], "metric-xl": ["Inter"], "headline-md": ["Inter"], "body-md": ["Inter"], "body-sm": ["Inter"], "label-sm": ["Inter"], "headline-sm": ["Inter"], "body-lg": ["Inter"], "metric-lg": ["Inter"] }, "fontSize": { "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" }], "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }], "metric-xl": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }], "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500" }], "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.005em", "fontWeight": "600" }], "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }], "metric-lg": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }] } } } }</script></head><body class="bg-surface font-body-md text-on-surface antialiased flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 pt-safe bg-surface-container-lowest text-on-surface shadow-sm"><div class="h-16 px-gutter flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm min-w-0"><button aria-label="Go Back" class="w-11 h-11 flex items-center justify-center rounded-xl bg-surface-container-low hover:bg-surface-container-high active:scale-95 transition-all text-on-surface shrink-0" onclick="history.back()"><span class="material-symbols-outlined text-[22px]">arrow_back_ios_new</span></button><div class="flex flex-col min-w-0"><div class="flex items-center gap-space-xs"><span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant truncate font-semibold">Bluebird Enterprise</span><span class="text-[10px] opacity-60 text-on-surface-variant">•</span><span class="font-label-sm text-label-sm text-secondary px-1.5 py-0.5 rounded-full bg-surface-container shrink-0 font-medium">FY 26-27</span></div><h1 class="font-headline-sm text-headline-sm text-on-surface truncate tracking-tight">Staff Management</h1></div></div><div class="flex items-center gap-space-xs shrink-0"><div class="w-8 h-8 rounded-full bg-surface-container text-on-surface flex items-center justify-center"><span class="material-symbols-outlined text-on-surface-variant text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 bg-surface flex-1"><div class="flex flex-col w-full max-w-[440px] mx-auto px-gutter py-space-md gap-space-md">
+<!-- Scope & Quick Actions Toolbar (Sub-header Strip) -->
+<div class="bg-surface-container-lowest rounded-xl p-space-sm shadow-sm flex items-center justify-between gap-space-xs">
+<div class="flex items-center gap-space-xs min-w-0">
+<span class="material-symbols-outlined text-secondary text-[18px] shrink-0">apartment</span>
+<div class="flex flex-col min-w-0">
+<span class="font-label-sm text-label-sm text-on-surface truncate">Bluebird Enterprise • 4 Branches</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">18 Registered Accounts</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 shrink-0">
+<button aria-label="Invite Operator" class="w-8 h-8 rounded-lg bg-surface-container-high text-secondary flex items-center justify-center active:scale-95 transition-transform" title="Add User">
+<span class="material-symbols-outlined text-[18px]">person_add</span>
+</button>
+<button aria-label="Auditor Portal" class="w-8 h-8 rounded-lg bg-surface-container-high text-secondary flex items-center justify-center active:scale-95 transition-transform" title="Accountant Access">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+</button>
+<button aria-label="Export Ledger &amp; Audit" class="w-8 h-8 rounded-lg bg-primary-container text-on-primary flex items-center justify-center active:scale-95 transition-transform" title="Download Report">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+</div>
+</div>
+<!-- Staff Overview 4-Metric Summary Card (Style of Party Ledger Summary) -->
+<div class="bg-surface-container-lowest rounded-2xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-tertiary-fixed-dim inline-block"></span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface font-semibold">Staff &amp; Access Overview</span>
+</div>
+<span class="font-label-sm text-label-sm text-tertiary-container bg-surface-container-high px-2 py-0.5 rounded-full font-medium">✓ Zero-Trust Active</span>
+</div>
+<!-- 4-Column Metric Grid -->
+<div class="grid grid-cols-4 gap-1.5 pt-1 text-center">
+<div class="flex flex-col items-center bg-surface-container-low rounded-lg py-1.5 px-0.5">
+<span class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-tight">Total Staff</span>
+<span class="font-metric-lg text-headline-sm text-on-surface">18</span>
+<span class="font-label-sm text-[9px] text-secondary font-medium">+2 this Q</span>
+</div>
+<div class="flex flex-col items-center bg-surface-container-low rounded-lg py-1.5 px-0.5">
+<span class="font-label-sm text-[10px] text-on-surface-variant uppercase tracking-tight">Active</span>
+<span class="font-metric-lg text-headline-sm text-secondary">15</span>
+<span class="font-label-sm text-[9px] text-secondary font-medium">Authed</span>
+</div>
+<div class="flex flex-col items-center bg-error-container/30 rounded-lg py-1.5 px-0.5">
+<span class="font-label-sm text-[10px] text-error uppercase tracking-tight">Suspended</span>
+<span class="font-metric-lg text-headline-sm text-error">2</span>
+<span class="font-label-sm text-[9px] text-error font-medium">Action Req</span>
+</div>
+<div class="flex flex-col items-center bg-surface-container-high rounded-lg py-1.5 px-0.5">
+<span class="font-label-sm text-[10px] text-primary uppercase tracking-tight">Admins</span>
+<span class="font-metric-lg text-headline-sm text-primary">3</span>
+<span class="font-label-sm text-[9px] text-primary font-medium">Root Access</span>
+</div>
+</div>
+</div>
+<!-- Search & Filter Controls -->
+<div class="bg-surface-container-lowest rounded-2xl p-space-sm shadow-sm flex flex-col gap-space-xs">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined text-outline text-[18px] absolute left-3 pointer-events-none">search</span>
+<input class="w-full h-10 pl-9 pr-3 rounded-xl bg-surface-container-low text-on-surface placeholder:text-outline text-body-sm focus:outline-none focus:bg-surface-container-high transition-colors" placeholder="Search staff, email, phone or role..." type="text">
+</div>
+<div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
+<button class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm shrink-0 hover:bg-surface-container-high">
+<span>Branch: All (4)</span>
+<span class="material-symbols-outlined text-[14px]">expand_more</span>
+</button>
+<button class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm shrink-0 hover:bg-surface-container-high">
+<span>Role: All</span>
+<span class="material-symbols-outlined text-[14px]">expand_more</span>
+</button>
+<button class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm shrink-0 hover:bg-surface-container-high">
+<span>Status</span>
+<span class="material-symbols-outlined text-[14px]">expand_more</span>
+</button>
+<button class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary font-label-sm text-label-sm shrink-0 ml-auto active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[14px]">add</span>
+<span>New User</span>
+</button>
+</div>
+</div>
+<!-- Registered Operators & Auditors Header -->
+<div class="flex items-center justify-between px-1">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-secondary inline-block"></span>
+<h2 class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface font-semibold">Registered Operators &amp; Auditors</h2>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">6 in Active Scope</span>
+</div>
+<!-- Card List -->
+<div class="flex flex-col gap-space-sm">
+<!-- Card 1: Rajesh Mukherjee -->
+<div class="bg-surface-container-lowest rounded-2xl p-space-md shadow-sm flex flex-col gap-space-xs transition-all hover:shadow-md">
+<div class="flex items-start justify-between gap-space-xs">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-10 h-10 rounded-full bg-primary text-on-primary font-headline-sm text-label-lg flex items-center justify-center shrink-0 shadow-inner font-bold">
+            RM
+          </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1">
+<span class="font-headline-sm text-body-lg font-semibold text-on-surface truncate">Rajesh Mukherjee</span>
+<span class="material-symbols-outlined text-secondary text-[16px] shrink-0" style="font-variation-settings: &quot;FILL&quot; 1;">verified</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">rajesh.m@bluebird.in • EMP-001</span>
+</div>
+</div>
+<span class="font-label-sm text-[11px] px-2 py-0.5 rounded-full bg-surface-container-high text-primary font-semibold shrink-0">
+          Admin
+        </span>
+</div>
+<div class="bg-surface-container-low rounded-xl p-space-sm flex flex-col gap-1.5 mt-0.5">
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Phone &amp; Access</span>
+<span class="font-label-sm text-on-surface font-semibold">+91 98301 23456 • Full GST</span>
+</div>
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Primary Hub</span>
+<span class="font-label-sm text-on-surface">Head Office (Main) +3 Hubs</span>
+</div>
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Authentication</span>
+<span class="font-label-sm text-tertiary-container flex items-center gap-1 font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-fixed-dim"></span>
+            2FA Active • 12m ago
+          </span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="font-label-sm text-[11px] px-2.5 py-0.5 rounded-full bg-surface-container text-secondary font-semibold">
+          Active • Verified
+        </span>
+<div class="flex items-center gap-1"><button aria-label="View Rajesh" class="w-8 h-8 rounded-lg bg-surface-container-low text-on-surface-variant flex items-center justify-center hover:text-secondary active:scale-95 transition-all" title="View Details"><span class="material-symbols-outlined text-[18px]">visibility</span></button><button aria-label="Edit Rajesh" class="w-8 h-8 rounded-lg bg-surface-container-low text-on-surface-variant flex items-center justify-center hover:text-secondary active:scale-95 transition-all" title="Edit Details"><span class="material-symbols-outlined text-[18px]">edit</span></button><button aria-label="Delete Rajesh" class="w-8 h-8 rounded-lg bg-surface-container-low text-error hover:bg-error-container/30 flex items-center justify-center active:scale-95 transition-all" title="Delete User"><span class="material-symbols-outlined text-[18px]">delete</span></button></div>
+</div>
+</div>
+<!-- Card 2: Priya Sen -->
+<div class="bg-surface-container-lowest rounded-2xl p-space-md shadow-sm flex flex-col gap-space-xs transition-all hover:shadow-md">
+<div class="flex items-start justify-between gap-space-xs">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-10 h-10 rounded-full bg-secondary-container text-on-secondary font-headline-sm text-label-lg flex items-center justify-center shrink-0 shadow-inner font-bold">
+            PS
+          </div>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-body-lg font-semibold text-on-surface truncate">Priya Sen</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">priya.s@bluebird.in • EMP-014</span>
+</div>
+</div>
+<span class="font-label-sm text-[11px] px-2 py-0.5 rounded-full bg-surface-container text-on-surface font-semibold shrink-0">
+          Billing Ops
+        </span>
+</div>
+<div class="bg-surface-container-low rounded-xl p-space-sm flex flex-col gap-1.5 mt-0.5">
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Phone &amp; Scope</span>
+<span class="font-label-sm text-on-surface font-semibold">+91 94332 88129 • Invoicing &amp; E-Way</span>
+</div>
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Primary Hub</span>
+<span class="font-label-sm text-on-surface">Durgapur Depot</span>
+</div>
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Authentication</span>
+<span class="font-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-fixed-dim"></span>
+            Android POS • Today 10:45 AM
+          </span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="font-label-sm text-[11px] px-2.5 py-0.5 rounded-full bg-surface-container text-secondary font-semibold">
+          Active
+        </span>
+<div class="flex items-center gap-1"><button aria-label="View Priya" class="w-8 h-8 rounded-lg bg-surface-container-low text-on-surface-variant flex items-center justify-center hover:text-secondary active:scale-95 transition-all" title="View Details"><span class="material-symbols-outlined text-[18px]">visibility</span></button><button aria-label="Edit Priya" class="w-8 h-8 rounded-lg bg-surface-container-low text-on-surface-variant flex items-center justify-center hover:text-secondary active:scale-95 transition-all" title="Edit Details"><span class="material-symbols-outlined text-[18px]">edit</span></button><button aria-label="Delete Priya" class="w-8 h-8 rounded-lg bg-surface-container-low text-error hover:bg-error-container/30 flex items-center justify-center active:scale-95 transition-all" title="Delete User"><span class="material-symbols-outlined text-[18px]">delete</span></button></div>
+</div>
+</div>
+<!-- Card 3: Amitav Roy -->
+<div class="bg-surface-container-lowest rounded-2xl p-space-md shadow-sm flex flex-col gap-space-xs transition-all hover:shadow-md">
+<div class="flex items-start justify-between gap-space-xs">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-10 h-10 rounded-full bg-surface-container text-secondary font-headline-sm text-label-lg flex items-center justify-center shrink-0 font-bold">
+            AR
+          </div>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-body-lg font-semibold text-on-surface truncate">Amitav Roy</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">amitav.r@bluebird.in • EMP-022</span>
+</div>
+</div>
+<span class="font-label-sm text-[11px] px-2 py-0.5 rounded-full bg-surface-container text-on-surface font-semibold shrink-0">
+          Inventory Mgr
+        </span>
+</div>
+<div class="bg-surface-container-low rounded-xl p-space-sm flex flex-col gap-1.5 mt-0.5">
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Phone &amp; Scope</span>
+<span class="font-label-sm text-on-surface font-semibold">+91 97480 55102 • Stock &amp; HSN</span>
+</div>
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Primary Hub</span>
+<span class="font-label-sm text-on-surface">Kolkata Central Hub</span>
+</div>
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Authentication</span>
+<span class="font-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-fixed-dim"></span>
+            Chrome OS • Yesterday
+          </span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="font-label-sm text-[11px] px-2.5 py-0.5 rounded-full bg-surface-container text-secondary font-semibold">
+          Active
+        </span>
+<div class="flex items-center gap-1"><button aria-label="View Amitav" class="w-8 h-8 rounded-lg bg-surface-container-low text-on-surface-variant flex items-center justify-center hover:text-secondary active:scale-95 transition-all" title="View Details"><span class="material-symbols-outlined text-[18px]">visibility</span></button><button aria-label="Edit Amitav" class="w-8 h-8 rounded-lg bg-surface-container-low text-on-surface-variant flex items-center justify-center hover:text-secondary active:scale-95 transition-all" title="Edit Details"><span class="material-symbols-outlined text-[18px]">edit</span></button><button aria-label="Delete Amitav" class="w-8 h-8 rounded-lg bg-surface-container-low text-error hover:bg-error-container/30 flex items-center justify-center active:scale-95 transition-all" title="Delete User"><span class="material-symbols-outlined text-[18px]">delete</span></button></div>
+</div>
+</div>
+<!-- Card 4: CA Amit Mukherjee (External Auditor) -->
+<div class="bg-surface-container-lowest rounded-2xl p-space-md shadow-sm flex flex-col gap-space-xs transition-all hover:shadow-md">
+<div class="flex items-start justify-between gap-space-xs">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-10 h-10 rounded-full bg-tertiary text-on-tertiary font-headline-sm text-label-lg flex items-center justify-center shrink-0 shadow-inner font-bold">
+            CA
+          </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1">
+<span class="font-headline-sm text-body-lg font-semibold text-on-surface truncate">CA Amit Mukherjee</span>
+<span class="material-symbols-outlined text-secondary text-[16px] shrink-0" style="font-variation-settings: &quot;FILL&quot; 1;">verified</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">M/s Mukherjee &amp; Co. • EXT-005</span>
+</div>
+</div>
+<span class="font-label-sm text-[11px] px-2 py-0.5 rounded-full bg-surface-container-high text-tertiary font-semibold shrink-0">
+          External Auditor
+        </span>
+</div>
+<div class="bg-surface-container-low rounded-xl p-space-sm flex flex-col gap-1.5 mt-0.5">
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Access Level</span>
+<span class="font-label-sm text-on-surface font-semibold">GSTR-1, 3B, ITC Reconcile</span>
+</div>
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Scope</span>
+<span class="font-label-sm text-on-surface">All Branches (Global Audit)</span>
+</div>
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Signing Device</span>
+<span class="font-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-fixed-dim"></span>
+            DSC Token • macOS Portal
+          </span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="font-label-sm text-[11px] px-2.5 py-0.5 rounded-full bg-surface-container text-secondary font-semibold">
+          Active • DSC Ready
+        </span>
+<div class="flex items-center gap-1"><button aria-label="View CA Amit" class="w-8 h-8 rounded-lg bg-surface-container-low text-on-surface-variant flex items-center justify-center hover:text-secondary active:scale-95 transition-all" title="View Details"><span class="material-symbols-outlined text-[18px]">visibility</span></button><button aria-label="Edit CA Amit" class="w-8 h-8 rounded-lg bg-surface-container-low text-on-surface-variant flex items-center justify-center hover:text-secondary active:scale-95 transition-all" title="Edit Details"><span class="material-symbols-outlined text-[18px]">edit</span></button><button aria-label="Delete CA Amit" class="w-8 h-8 rounded-lg bg-surface-container-low text-error hover:bg-error-container/30 flex items-center justify-center active:scale-95 transition-all" title="Delete User"><span class="material-symbols-outlined text-[18px]">delete</span></button></div>
+</div>
+</div>
+<!-- Card 5: Bikash Karmakar -->
+<div class="bg-surface-container-lowest rounded-2xl p-space-md shadow-sm flex flex-col gap-space-xs transition-all hover:shadow-md">
+<div class="flex items-start justify-between gap-space-xs">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-10 h-10 rounded-full bg-surface-container text-secondary font-headline-sm text-label-lg flex items-center justify-center shrink-0 font-bold">
+            BK
+          </div>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-body-lg font-semibold text-on-surface truncate">Bikash Karmakar</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">bikash.k@bluebird.in • EMP-045</span>
+</div>
+</div>
+<span class="font-label-sm text-[11px] px-2 py-0.5 rounded-full bg-surface-container text-on-surface font-semibold shrink-0">
+          Sales Exec
+        </span>
+</div>
+<div class="bg-surface-container-low rounded-xl p-space-sm flex flex-col gap-1.5 mt-0.5">
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Phone &amp; Scope</span>
+<span class="font-label-sm text-on-surface font-semibold">+91 96090 12890 • Challans &amp; Quotes</span>
+</div>
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Branch</span>
+<span class="font-label-sm text-on-surface">Siliguri Terminal</span>
+</div>
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Security Status</span>
+<span class="font-label-sm text-secondary font-medium flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+            2FA Pending • Active 5h ago
+          </span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="font-label-sm text-[11px] px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-semibold">
+          Active • Partial 2FA
+        </span>
+<div class="flex items-center gap-1"><button aria-label="View Bikash" class="w-8 h-8 rounded-lg bg-surface-container-low text-on-surface-variant flex items-center justify-center hover:text-secondary active:scale-95 transition-all" title="View Details"><span class="material-symbols-outlined text-[18px]">visibility</span></button><button aria-label="Edit Bikash" class="w-8 h-8 rounded-lg bg-surface-container-low text-on-surface-variant flex items-center justify-center hover:text-secondary active:scale-95 transition-all" title="Edit Details"><span class="material-symbols-outlined text-[18px]">edit</span></button><button aria-label="Delete Bikash" class="w-8 h-8 rounded-lg bg-surface-container-low text-error hover:bg-error-container/30 flex items-center justify-center active:scale-95 transition-all" title="Delete User"><span class="material-symbols-outlined text-[18px]">delete</span></button></div>
+</div>
+</div>
+<!-- Card 6: Subhashree Ghosh (Suspended) -->
+<div class="bg-surface-container-lowest rounded-2xl p-space-md shadow-sm flex flex-col gap-space-xs transition-all hover:shadow-md">
+<div class="flex items-start justify-between gap-space-xs">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-10 h-10 rounded-full bg-error-container text-error font-headline-sm text-label-lg flex items-center justify-center shrink-0 font-bold">
+            SG
+          </div>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-body-lg font-semibold text-on-surface truncate">Subhashree Ghosh</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">subhashree.g@bluebird.in • EMP-059</span>
+</div>
+</div>
+<span class="font-label-sm text-[11px] px-2 py-0.5 rounded-full bg-error-container text-error font-semibold shrink-0">
+          Suspended
+        </span>
+</div>
+<div class="bg-surface-container-low rounded-xl p-space-sm flex flex-col gap-1.5 mt-0.5">
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Last Role</span>
+<span class="font-label-sm text-on-surface font-semibold">Billing Trainee (Draft View)</span>
+</div>
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Revocation Reason</span>
+<span class="font-label-sm text-error">Session Inactivity / Security Flag</span>
+</div>
+<div class="flex items-center justify-between text-body-sm">
+<span class="text-on-surface-variant">Revoked On</span>
+<span class="font-label-sm text-on-surface-variant">2026-11-20 by Admin</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="font-label-sm text-[11px] px-2.5 py-0.5 rounded-full bg-error-container text-error font-semibold">
+          Locked
+        </span>
+<div class="flex items-center gap-1"><button aria-label="View Subhashree" class="w-8 h-8 rounded-lg bg-surface-container-low text-on-surface-variant flex items-center justify-center hover:text-secondary active:scale-95 transition-all" title="View Details"><span class="material-symbols-outlined text-[18px]">visibility</span></button><button aria-label="Edit Subhashree" class="w-8 h-8 rounded-lg bg-surface-container-low text-on-surface-variant flex items-center justify-center hover:text-secondary active:scale-95 transition-all" title="Edit Details"><span class="material-symbols-outlined text-[18px]">edit</span></button><button aria-label="Delete Subhashree" class="w-8 h-8 rounded-lg bg-surface-container-low text-error hover:bg-error-container/30 flex items-center justify-center active:scale-95 transition-all" title="Delete User"><span class="material-symbols-outlined text-[18px]">delete</span></button></div>
+</div>
+</div>
+</div>
+<!-- Compliance & Pagination Summary Footer (Matching Party Statement Closing Card) -->
+<div class="bg-surface-container-lowest rounded-2xl p-space-md shadow-sm flex flex-col gap-space-sm mb-space-lg">
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase tracking-wide text-on-surface font-semibold">GST Compliance &amp; Audit Trail</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant">Sec 35(1) CGST Rules &amp; Multi-Branch Isolation</span>
+</div>
+<span class="font-label-sm text-[11px] px-2 py-0.5 rounded-full bg-surface-container-high text-tertiary-container font-semibold">
+        Compliant
+      </span>
+</div>
+<div class="grid grid-cols-2 gap-2 pt-1">
+<div class="flex flex-col p-2 rounded-xl bg-surface-container-low text-left">
+<span class="font-label-sm text-[10px] uppercase text-on-surface-variant">Total User Seats</span>
+<span class="font-metric-lg text-headline-sm text-on-surface">18 / 25</span>
+<span class="font-body-sm text-[10px] text-secondary">7 Licenses Available</span>
+</div>
+<div class="flex flex-col p-2 rounded-xl bg-surface-container-high text-left">
+<span class="font-label-sm text-[10px] uppercase text-primary">Audit Log Status</span>
+<span class="font-metric-lg text-headline-sm text-primary">100%</span>
+<span class="font-body-sm text-[10px] text-primary">TLS 1.3 Immutable Log</span>
+</div>
+</div>
+<!-- Pagination -->
+<div class="flex items-center justify-between pt-1">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Showing 1 to 6 of 18 staff</span>
+<div class="flex items-center gap-1">
+<button aria-label="Previous Page" class="w-8 h-8 rounded-lg bg-surface-container-low text-outline flex items-center justify-center active:scale-95 disabled:opacity-50" disabled="">
+<span class="material-symbols-outlined text-[16px]">chevron_left</span>
+</button>
+<span class="font-label-sm text-label-sm text-on-surface px-2">Page 1 of 3</span>
+<button aria-label="Next Page" class="w-8 h-8 rounded-lg bg-surface-container-low text-on-surface flex items-center justify-center active:scale-95 hover:bg-surface-container-high">
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+  // Micro-interaction handlers for staff management cards
+  document.addEventListener('DOMContentLoaded', () => {
+    const actionButtons = document.querySelectorAll('button');
+    actionButtons.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        // Prevent default navigation if any
+        if (!btn.disabled) {
+          btn.classList.add('opacity-80');
+          setTimeout(() => btn.classList.remove('opacity-80'), 150);
+        }
+      });
+    });
+  });
+</script></main>
+
+</body></html>

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<title>Configure Accountant Access - BuildX GST</title>
+<!-- Tailwind CSS CDN with Forms and Container Queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brandNavy: '#0c1b2f',
+            cardBg: '#ffffff',
+            pageBg: '#f8faff',
+            borderSubtle: '#e2e8f0',
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"SF Pro Display"', 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
+          },
+          fontSize: {
+            'tiny': '11px',
+            'compact': '12px',
+            'standard': '13px',
+          }
+        }
+      }
+    }
+  </script>
+<!-- BEGIN: Custom Styles -->
+<style data-purpose="base-layout">
+    body {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input, textarea {
+      user-select: auto;
+    }
+    /* Safe area padding for iOS devices */
+    .safe-top {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 16px);
+    }
+    /* Custom checkbox styling for calm tactile UI */
+    .tactile-checkbox {
+      border-radius: 4px;
+      color: #0c1b2f;
+    }
+    .tactile-checkbox:focus {
+      ring-offset-width: 0px;
+      --tw-ring-color: #0c1b2f;
+    }
+  </style>
+<style data-purpose="transitions">
+    .card-press:active {
+      transform: scale(0.99);
+      transition: transform 0.1s ease;
+    }
+  </style>
+<!-- END: Custom Styles -->
+</head>
+<body class="bg-slate-900/60 min-h-screen flex justify-center items-end sm:items-center font-sans antialiased">
+<!-- BEGIN: Modal Container -->
+<main class="w-full max-w-2xl bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[96vh] sm:max-h-[92vh] overflow-hidden safe-top">
+<!-- BEGIN: Header Section -->
+<header class="bg-[#0c1a2e] text-white px-4 py-3.5 sm:px-6 sm:py-4 flex items-center justify-between border-b border-slate-800 shrink-0">
+<div class="flex items-center space-x-3 pr-2">
+<!-- Security Shield Icon -->
+<div class="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center shrink-0 border border-white/15">
+<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
+<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+</svg>
+</div>
+<div>
+<h1 class="text-standard font-bold text-white tracking-tight leading-snug">Configure Accountant Access</h1>
+<p class="text-tiny font-normal text-slate-300 line-clamp-1">Set up credentials, multi-firm assignments, and role-based permissions</p>
+</div>
+</div>
+<!-- Close Modal Button -->
+<button aria-label="Close dialog" class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300 hover:text-white transition-colors shrink-0" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
+<line x1="18" x2="6" y1="6" y2="18"></line>
+<line x1="6" x2="18" y1="6" y2="18"></line>
+</svg>
+</button>
+</header>
+<!-- END: Header Section -->
+<!-- BEGIN: Scrollable Content Body -->
+<div class="overflow-y-auto px-4 py-4 sm:px-6 space-y-4 bg-[#f8faff] flex-grow">
+<!-- BEGIN: Basic Identity Form -->
+<section class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3.5" data-purpose="accountant-identity-card">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+<!-- Accountant Name -->
+<div>
+<label class="block text-compact font-bold text-slate-700 mb-1" for="acc-name">
+              Accountant / CA Name <span class="text-red-500">*</span>
+</label>
+<input class="w-full text-standard font-normal px-3 py-2 bg-slate-50/50 rounded-lg border border-slate-200 placeholder:text-slate-400 focus:bg-white focus:border-slate-800 focus:ring-1 focus:ring-slate-800 transition" id="acc-name" placeholder="e.g. CA Amit Mukherjee" type="text" value="CA Amit Mukherjee"/>
+</div>
+<!-- CA Firm Name -->
+<div>
+<label class="block text-compact font-bold text-slate-700 mb-1" for="firm-name">
+              CA Firm / Consultancy Name
+            </label>
+<input class="w-full text-standard font-normal px-3 py-2 bg-slate-50/50 rounded-lg border border-slate-200 placeholder:text-slate-400 focus:bg-white focus:border-slate-800 focus:ring-1 focus:ring-slate-800 transition" id="firm-name" placeholder="e.g. Mukherjee &amp; Co. Chartered Accountants" type="text" value="Mukherjee &amp; Co. Chartered Accountants"/>
+</div>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+<!-- Email Field -->
+<div>
+<label class="block text-compact font-bold text-slate-700 mb-1" for="acc-email">
+              Accountant Email Address <span class="text-red-500">*</span>
+</label>
+<div class="relative">
+<span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+<polyline points="22,6 12,13 2,6"></polyline>
+</svg>
+</span>
+<input class="w-full text-standard font-normal pl-8 pr-3 py-2 bg-slate-50/50 rounded-lg border border-slate-200 placeholder:text-slate-400 focus:bg-white focus:border-slate-800 focus:ring-1 focus:ring-slate-800 transition" id="acc-email" placeholder="accountant@ca-firm.in" type="email" value="accountant@ca-firm.in"/>
+</div>
+<p class="text-tiny font-normal text-slate-400 mt-1">Invitation token and credential link will be bound to this email.</p>
+</div>
+<!-- Mobile / WhatsApp Field -->
+<div>
+<label class="block text-compact font-bold text-slate-700 mb-1" for="acc-phone">
+              Mobile Number / WhatsApp
+            </label>
+<div class="relative">
+<span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+</svg>
+</span>
+<input class="w-full text-standard font-normal pl-8 pr-3 py-2 bg-slate-50/50 rounded-lg border border-slate-200 placeholder:text-slate-400 focus:bg-white focus:border-slate-800 focus:ring-1 focus:ring-slate-800 transition" id="acc-phone" placeholder="+91 98765 43210" type="tel" value="+91 98765 43210"/>
+</div>
+</div>
+</div>
+<!-- ICAI Membership No -->
+<div>
+<label class="block text-compact font-bold text-slate-700 mb-1" for="acc-membership">
+            ICAI / Professional Membership No. <span class="text-slate-400 font-normal">(Optional)</span>
+</label>
+<input class="w-full text-standard font-normal px-3 py-2 bg-slate-50/50 rounded-lg border border-slate-200 placeholder:text-slate-400 focus:bg-white focus:border-slate-800 focus:ring-1 focus:ring-slate-800 transition" id="acc-membership" placeholder="e.g. ICAI-048214" type="text" value="ICAI-048214"/>
+</div>
+</section>
+<!-- END: Basic Identity Form -->
+<!-- BEGIN: Assigned Firms Card -->
+<section class="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-sm space-y-2.5" data-purpose="firm-visibility-card">
+<h2 class="text-compact font-bold text-slate-800">
+          Assigned Firms Visibility <span class="text-red-500">*</span>
+</h2>
+<div class="flex flex-wrap gap-2">
+<!-- Active Firm Pill -->
+<div class="inline-flex items-center space-x-2 bg-[#10243e] text-white px-3 py-1.5 rounded-lg border border-[#1b385e] shadow-sm">
+<svg class="w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<rect height="20" rx="2" ry="2" width="16" x="4" y="2"></rect>
+<path d="M9 22v-4h6v4"></path>
+<line x1="8" x2="8" y1="6" y2="6"></line>
+<line x1="16" x2="16" y1="6" y2="6"></line>
+<line x1="8" x2="8" y1="10" y2="10"></line>
+<line x1="16" x2="16" y1="10" y2="10"></line>
+<line x1="8" x2="8" y1="14" y2="14"></line>
+<line x1="16" x2="16" y1="14" y2="14"></line>
+</svg>
+<span class="text-compact font-bold tracking-wide">BLUEBIRD ENTERPRISE</span>
+<svg class="w-3.5 h-3.5 text-emerald-400 ml-1" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24">
+<polyline points="20 6 9 17 4 12"></polyline>
+</svg>
+</div>
+</div>
+<p class="text-tiny font-normal text-slate-400">Accountant will only be able to view or edit books for selected firms.</p>
+</section>
+<!-- END: Assigned Firms Card -->
+<!-- BEGIN: Granular Module Permissions -->
+<section class="space-y-2.5" data-purpose="module-permissions-section">
+<div class="flex items-center justify-between">
+<div>
+<h2 class="text-standard font-bold text-slate-900 leading-none">Granular Module Permissions</h2>
+<p class="text-tiny font-normal text-slate-500 mt-1">Define what this accountant is authorized to view or edit</p>
+</div>
+<!-- Action Links -->
+<div class="flex items-center space-x-2 text-tiny">
+<button class="text-blue-600 hover:text-blue-800 font-bold focus:outline-none" type="button">Select All</button>
+<span class="text-slate-300">|</span>
+<button class="text-slate-500 hover:text-slate-700 font-bold focus:outline-none" type="button">Reset Defaults</button>
+</div>
+</div>
+<!-- Permissions Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+<!-- Item 1: Reports (Checked) -->
+<label class="flex items-start p-2.5 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-slate-300 transition shadow-sm card-press">
+<input checked="" class="mt-0.5 rounded text-slate-900 border-slate-300 focus:ring-0 focus:ring-offset-0 w-4 h-4" type="checkbox"/>
+<div class="ml-2.5 leading-tight">
+<span class="block text-standard font-bold text-slate-800">Reports, P&amp;L &amp; Balance Sheet</span>
+<span class="block text-tiny font-normal text-slate-500 mt-0.5">Full access to financial statements &amp; audits</span>
+</div>
+</label>
+<!-- Item 2: GST Reports (Checked) -->
+<label class="flex items-start p-2.5 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-slate-300 transition shadow-sm card-press">
+<input checked="" class="mt-0.5 rounded text-slate-900 border-slate-300 focus:ring-0 focus:ring-offset-0 w-4 h-4" type="checkbox"/>
+<div class="ml-2.5 leading-tight">
+<span class="block text-standard font-bold text-slate-800">GSTR-1, GSTR-3B &amp; ITC Reports</span>
+<span class="block text-tiny font-normal text-slate-500 mt-0.5">Direct GST data exports for government portal</span>
+</div>
+</label>
+<!-- Item 3: View Purchase Bills (Checked) -->
+<label class="flex items-start p-2.5 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-slate-300 transition shadow-sm card-press">
+<input checked="" class="mt-0.5 rounded text-slate-900 border-slate-300 focus:ring-0 focus:ring-offset-0 w-4 h-4" type="checkbox"/>
+<div class="ml-2.5 leading-tight">
+<span class="block text-standard font-bold text-slate-800">View Purchase Bills</span>
+<span class="block text-tiny font-normal text-slate-500 mt-0.5">Inspect supplier bills and ITC inward supplies</span>
+</div>
+</label>
+<!-- Item 4: Record Purchase Bills (Unchecked) -->
+<label class="flex items-start p-2.5 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-slate-300 transition shadow-sm card-press">
+<input class="mt-0.5 rounded text-slate-900 border-slate-300 focus:ring-0 focus:ring-offset-0 w-4 h-4" type="checkbox"/>
+<div class="ml-2.5 leading-tight">
+<span class="block text-standard font-bold text-slate-800">Record / Edit Purchase Bills</span>
+<span class="block text-tiny font-normal text-slate-500 mt-0.5">Allow booking purchase invoices &amp; expenses</span>
+</div>
+</label>
+<!-- Item 5: View Sales Invoices (Checked) -->
+<label class="flex items-start p-2.5 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-slate-300 transition shadow-sm card-press">
+<input checked="" class="mt-0.5 rounded text-slate-900 border-slate-300 focus:ring-0 focus:ring-offset-0 w-4 h-4" type="checkbox"/>
+<div class="ml-2.5 leading-tight">
+<span class="block text-standard font-bold text-slate-800">View Sales Invoices &amp; Day Book</span>
+<span class="block text-tiny font-normal text-slate-500 mt-0.5">Audit sales registers and outward registers</span>
+</div>
+</label>
+<!-- Item 6: Create Sales Invoices (Unchecked) -->
+<label class="flex items-start p-2.5 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-slate-300 transition shadow-sm card-press">
+<input class="mt-0.5 rounded text-slate-900 border-slate-300 focus:ring-0 focus:ring-offset-0 w-4 h-4" type="checkbox"/>
+<div class="ml-2.5 leading-tight">
+<span class="block text-standard font-bold text-slate-800">Create / Edit Sales Invoices</span>
+<span class="block text-tiny font-normal text-slate-500 mt-0.5">Issue sales invoices or credit adjustments</span>
+</div>
+</label>
+<!-- Item 7: Bank Accounts (Checked) -->
+<label class="flex items-start p-2.5 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-slate-300 transition shadow-sm card-press">
+<input checked="" class="mt-0.5 rounded text-slate-900 border-slate-300 focus:ring-0 focus:ring-offset-0 w-4 h-4" type="checkbox"/>
+<div class="ml-2.5 leading-tight">
+<span class="block text-standard font-bold text-slate-800">Bank Accounts &amp; Payment-In/Out</span>
+<span class="block text-tiny font-normal text-slate-500 mt-0.5">Review payment vouchers &amp; reconciliations</span>
+</div>
+</label>
+<!-- Item 8: Parties Ledger (Checked) -->
+<label class="flex items-start p-2.5 bg-white border border-slate-200 rounded-xl cursor-pointer hover:border-slate-300 transition shadow-sm card-press">
+<input checked="" class="mt-0.5 rounded text-slate-900 border-slate-300 focus:ring-0 focus:ring-offset-0 w-4 h-4" type="checkbox"/>
+<div class="ml-2.5 leading-tight">
+<span class="block text-standard font-bold text-slate-800">Parties Ledger &amp; Statements</span>
+<span class="block text-tiny font-normal text-slate-500 mt-0.5">Party ledgers, opening balance &amp; adjustments</span>
+</div>
+</label>
+</div>
+<!-- Restricted Admin Warning Box -->
+<label class="flex items-start p-2.5 bg-rose-50/50 border border-rose-200 rounded-xl cursor-pointer hover:border-rose-300 transition shadow-sm card-press">
+<input class="mt-0.5 rounded text-rose-600 border-rose-300 focus:ring-0 focus:ring-offset-0 w-4 h-4" type="checkbox"/>
+<div class="ml-2.5 leading-tight">
+<span class="block text-standard font-bold text-rose-700">Admin Settings &amp; Firm Config (Restricted)</span>
+<span class="block text-tiny font-normal text-rose-500 mt-0.5">Warning: Allows modifying firm GSTIN, invoice sequence, and tax configuration.</span>
+</div>
+</label>
+</section>
+<!-- END: Granular Module Permissions -->
+<!-- BEGIN: Internal Audit Notes -->
+<section class="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-sm space-y-1.5" data-purpose="internal-memo-card">
+<label class="block text-compact font-bold text-slate-800" for="audit-notes">
+          Audit Notes / Internal Memo
+        </label>
+<textarea class="w-full text-standard font-normal px-3 py-2 bg-slate-50/50 rounded-lg border border-slate-200 placeholder:text-slate-400 focus:bg-white focus:border-slate-800 focus:ring-1 focus:ring-slate-800 transition resize-none" id="audit-notes" placeholder="e.g. Authorized to conduct quarterly audit and GST reconciliation for FY 2026–27." rows="2">Authorized to conduct quarterly audit and GST reconciliation for FY 2026–27.</textarea>
+</section>
+<!-- END: Internal Audit Notes -->
+</div>
+<!-- END: Scrollable Content Body -->
+<!-- BEGIN: Bottom Action Dock -->
+<footer class="bg-white border-t border-slate-200 px-4 py-3 sm:px-6 flex items-center justify-end space-x-3 shrink-0 safe-bottom">
+<!-- Cancel Button -->
+<button class="px-4 py-2 text-standard font-bold text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition active:scale-95" type="button">
+        Cancel
+      </button>
+<!-- Primary Save Button -->
+<button class="inline-flex items-center justify-center space-x-2 px-4 py-2 text-standard font-bold text-white bg-[#0f2137] hover:bg-[#162e4c] rounded-lg shadow-sm transition active:scale-95" type="button">
+<!-- Send / Paper Plane Icon -->
+<svg class="w-3.5 h-3.5 transform -rotate-45" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24">
+<line x1="22" x2="11" y1="2" y2="13"></line>
+<polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+</svg>
+<span>Save &amp; Issue Activation Token</span>
+</button>
+</footer>
+<!-- END: Bottom Action Dock -->
+</main>
+<!-- END: Modal Container -->
+<!-- BEGIN: Interaction Handlers -->
+<script data-purpose="permission-toggles">
+    document.addEventListener('DOMContentLoaded', () => {
+      // Basic modal dismissal simulator
+      const closeBtn = document.querySelector('button[aria-label="Close dialog"]');
+      const cancelBtn = document.querySelector('footer button:first-child');
+      
+      const handleDismiss = () => {
+        if (confirm('Discard changes for accountant access configuration?')) {
+          window.location.reload();
+        }
+      };
+
+      if (closeBtn) closeBtn.addEventListener('click', handleDismiss);
+      if (cancelBtn) cancelBtn.addEventListener('click', handleDismiss);
+    });
+  </script>
+<!-- END: Interaction Handlers -->
+</body></html>

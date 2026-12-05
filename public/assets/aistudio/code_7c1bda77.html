@@ -1,0 +1,643 @@
+<!DOCTYPE html><html class="h-full" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
+<meta content="mobile_tab" name="shell-type">
+<title>BuildX GST - Accounting &amp; Invoicing</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<style>
+    @layer base {
+      html, body {
+        width: 100%;
+        min-height: 100%;
+        margin: 0;
+        padding: 0;
+        background-color: #f8f9ff;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        overscroll-behavior-y: none;
+      }
+      .pb-safe {
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
+      }
+      .pt-safe {
+        padding-top: max(env(safe-area-inset-top, 0px), 0px);
+      }
+    }
+    ::-webkit-scrollbar {
+      display: none;
+    }
+    * {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "error-container": "#ffdad6",
+            "tertiary": "#003c36",
+            "on-primary": "#ffffff",
+            "secondary-fixed-dim": "#b4c5ff",
+            "surface-dim": "#cbdbf5",
+            "primary": "#00288e",
+            "on-error-container": "#93000a",
+            "on-secondary-fixed-variant": "#003ea8",
+            "on-secondary-container": "#fefcff",
+            "on-tertiary-container": "#5fcdbf",
+            "surface-variant": "#d3e4fe",
+            "tertiary-container": "#00554e",
+            "on-primary-fixed-variant": "#173bab",
+            "on-tertiary-fixed-variant": "#005049",
+            "on-error": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#dde1ff",
+            "surface-tint": "#3755c3",
+            "on-primary-fixed": "#001453",
+            "secondary": "#0051d5",
+            "surface-container": "#e5eeff",
+            "error": "#ba1a1a",
+            "on-surface-variant": "#444653",
+            "surface": "#f8f9ff",
+            "on-secondary": "#ffffff",
+            "outline": "#757684",
+            "on-primary-container": "#a8b8ff",
+            "surface-bright": "#f8f9ff",
+            "on-tertiary": "#ffffff",
+            "on-background": "#0b1c30",
+            "surface-container-high": "#dce9ff",
+            "secondary-fixed": "#dbe1ff",
+            "on-surface": "#0b1c30",
+            "on-secondary-fixed": "#00174b",
+            "primary-fixed-dim": "#b8c4ff",
+            "inverse-on-surface": "#eaf1ff",
+            "background": "#f8f9ff",
+            "on-tertiary-fixed": "#00201d",
+            "surface-container-highest": "#d3e4fe",
+            "surface-container-low": "#eff4ff",
+            "inverse-surface": "#213145",
+            "tertiary-fixed-dim": "#6bd8cb",
+            "outline-variant": "#c4c5d5",
+            "secondary-container": "#316bf3",
+            "tertiary-fixed": "#89f5e7",
+            "inverse-primary": "#b8c4ff",
+            "primary-container": "#1e40af"
+          },
+          borderRadius: {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "2xl": "1rem",
+            "full": "9999px"
+          },
+          fontFamily: {
+            "body-md": ["Inter", "sans-serif"],
+            "headline-sm": ["Inter", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-surface font-body-md text-on-surface antialiased min-h-[100dvh] flex flex-col justify-between selection:bg-secondary/20">
+<!-- Fixed Top Header -->
+<header class="fixed top-0 inset-x-0 z-40 bg-primary shadow-sm pt-safe transition-all">
+<div class="h-14 px-3 sm:px-4 flex items-center justify-between gap-2 max-w-lg mx-auto w-full">
+<!-- Left: Menu + App Branding -->
+<div class="flex items-center gap-2">
+<button aria-label="Open Navigation Menu" class="w-10 h-10 -ml-1 flex items-center justify-center rounded-xl text-on-primary hover:bg-white/10 active:scale-95 transition-all focus:outline-none" id="menu-btn">
+<span class="material-symbols-outlined text-[24px]">menu</span>
+</button>
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center text-on-primary shadow-inner">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="text-on-primary font-bold text-[18px] tracking-tight">BuildX</span>
+<span class="px-1.5 py-0.5 rounded bg-secondary text-on-secondary text-[10px] font-bold tracking-wider uppercase">GST</span>
+</div>
+</div>
+</div>
+<!-- Right: Action Icons -->
+<div class="flex items-center gap-0.5">
+<button aria-label="Search Transactions" class="w-9 h-9 flex items-center justify-center rounded-lg text-on-primary hover:bg-white/10 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[20px]">search</span>
+</button>
+<button aria-label="Notifications" class="w-9 h-9 flex items-center justify-center rounded-lg text-on-primary hover:bg-white/10 active:scale-95 transition-all relative">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-error ring-2 ring-primary"></span>
+</button>
+<button aria-label="Share App" class="w-9 h-9 flex items-center justify-center rounded-lg text-on-primary hover:bg-white/10 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[20px]">share</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center ml-1 text-on-primary border border-white/20">
+<span class="material-symbols-outlined text-[18px]">person</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Side Navigation Drawer Backdrop -->
+<div aria-hidden="true" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] z-50 transition-opacity duration-300 opacity-0 pointer-events-none" id="drawer-backdrop"></div>
+<!-- Responsive Slide-Out Navigation Drawer -->
+<aside aria-label="Main Navigation Drawer" class="fixed top-0 left-0 bottom-0 w-[84%] max-w-[320px] bg-[#f8fafc] z-50 shadow-2xl flex flex-col justify-between transition-transform duration-300 ease-out border-r border-[#e2e8f0] -translate-x-full" id="side-drawer">
+<!-- Profile Card Section -->
+<div class="p-3 pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] pb-2 bg-[#f8fafc]">
+<div class="bg-white rounded-xl border border-[#e2e8f0] p-3 shadow-sm">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-9 h-9 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 font-bold shrink-0 shadow-xs">
+<span class="material-symbols-outlined text-[20px]">workspace_premium</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5 flex-wrap">
+<span class="text-[13px] font-bold text-[#0f172a] truncate max-w-[130px]">BLUEBIRD ENTERPRISE</span>
+<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold tracking-wider">PRO</span>
+</div>
+<span class="text-[11px] font-normal text-[#64748b] truncate">bluebirdentp18@gmail.com</span>
+</div>
+</div>
+<button aria-label="Close navigation menu" class="w-8 h-8 -mr-1 -mt-1 rounded-lg flex items-center justify-center text-[#64748b] hover:bg-[#f1f5f9] active:scale-95 transition-all" id="close-drawer-btn">
+<span class="material-symbols-outlined text-[19px]">close</span>
+</button>
+</div>
+<div class="mt-2.5 pt-2 border-t border-[#f1f5f9]">
+<button class="w-full flex items-center justify-between text-[12px] text-[#2563eb] font-semibold hover:text-[#1d4ed8] transition-colors py-0.5" type="button">
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px]">swap_horiz</span>
+<span>Change Company</span>
+</span>
+<span class="material-symbols-outlined text-[15px] text-[#94a3b8]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Scrollable Drawer Content -->
+<div class="flex-1 overflow-y-auto px-3 py-1 space-y-2.5">
+<!-- Card 1: Core Navigation -->
+<div class="bg-white rounded-xl border border-[#e2e8f0] p-1 shadow-sm"><a class="drawer-item flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px] font-medium text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-[#64748b]">dashboard</span>
+<span>Business Dashboard</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="drawer-item flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px] font-medium text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-[#64748b]">group</span>
+<span>Users</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="drawer-item flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px] font-medium text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-[#64748b]">groups</span>
+<span>Parties</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="drawer-item flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px] font-medium text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-[#64748b]">loyalty</span>
+<span>Loyalty Points</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="drawer-item flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px] font-medium text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-[#64748b]">inventory_2</span>
+<span>Items</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-[#cbd5e1]">chevron_right</span>
+</a></div>
+<!-- Card 2: Operations & Documents (Sale & Purchase Accordions) -->
+<div class="bg-white rounded-xl border border-[#e2e8f0] p-1 shadow-sm space-y-0.5">
+<!-- Sale Accordion -->
+<div class="rounded-lg overflow-hidden">
+<button class="flex items-center justify-between px-2.5 py-2 w-full text-left text-[13px] font-bold text-[#0f172a] hover:bg-[#f8fafc] transition-colors" onclick="const s = this.nextElementSibling; const ic = this.querySelector('.chevron-icon'); s.classList.toggle('hidden'); ic.classList.toggle('rotate-180');" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-primary">receipt_long</span>
+<span>Sale</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-[#94a3b8] chevron-icon transition-transform duration-200">expand_more</span>
+</button>
+<div class="flex flex-col pl-7 pr-2 pb-1.5 pt-0.5 space-y-0.5 border-l-2 border-[#dbeafe] ml-3.5 my-1 hidden">
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Sale Invoice</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Estimates</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Proforma Invoice</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Sale Order</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Delivery Challan</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>E-Way Bill</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Sale Return / Credit Note</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Payment In</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+</div>
+</div>
+<!-- Purchase Accordion -->
+<div class="rounded-lg overflow-hidden border-t border-[#f1f5f9]">
+<button class="flex items-center justify-between px-2.5 py-2 w-full text-left text-[13px] font-bold text-[#0f172a] hover:bg-[#f8fafc] transition-colors" onclick="const s = this.nextElementSibling; const ic = this.querySelector('.chevron-icon'); s.classList.toggle('hidden'); ic.classList.toggle('rotate-180');" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-[#0f766e]">shopping_cart</span>
+<span>Purchase</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-[#94a3b8] chevron-icon transition-transform duration-200">expand_more</span>
+</button>
+<div class="flex flex-col pl-7 pr-2 pb-1.5 pt-0.5 space-y-0.5 border-l-2 border-[#ccfbf1] ml-3.5 my-1 hidden">
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Purchase Orders</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Purchase Bills</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Purchase Return / Debit Note</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Payment Out</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+</div>
+</div>
+</div>
+<!-- Card 3: Resources Accordion -->
+<div class="bg-white rounded-xl border border-[#e2e8f0] p-1 shadow-sm">
+<div class="rounded-lg overflow-hidden">
+<button class="flex items-center justify-between px-2.5 py-2 w-full text-left text-[13px] font-bold text-[#0f172a] hover:bg-[#f8fafc] transition-colors" onclick="const s = this.nextElementSibling; const ic = this.querySelector('.chevron-icon'); s.classList.toggle('hidden'); ic.classList.toggle('rotate-180');" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-amber-600">folder_open</span>
+<span>Resources</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-[#94a3b8] chevron-icon transition-transform duration-200">expand_more</span>
+</button>
+<div class="flex flex-col pl-7 pr-2 pb-1.5 pt-0.5 space-y-0.5 border-l-2 border-amber-200 ml-3.5 my-1 hidden">
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Import Item</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Accountant Access</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Barcode Generator</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Update Items in Bulk</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Import Parties</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Verify My Data</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Recycle Bin</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<a class="flex items-center justify-between px-2 py-1.5 rounded text-[12px] font-normal text-[#334155] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<span>Close Financial Year</span><span class="material-symbols-outlined text-[14px] text-[#cbd5e1]">chevron_right</span>
+</a>
+</div>
+</div>
+</div><!-- Card: Report P&L -->
+<div class="bg-white rounded-xl border border-[#e2e8f0] p-1 shadow-sm">
+<a class="drawer-item flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px] font-medium text-[#0f172a] hover:bg-[#f1f5f9] transition-colors" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-[#2563eb]">query_stats</span>
+<div class="flex items-center gap-1.5">
+<span class="font-bold">Report P&amp;L</span>
+<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-[#eff6ff] text-[#2563eb] text-[10px] font-medium border border-[#dbeafe]">Profit &amp; Loss</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-[16px] text-[#cbd5e1]">chevron_right</span>
+</a>
+</div>
+<!-- Card 4: Other Utilities & Settings -->
+<div class="bg-white rounded-xl border border-[#e2e8f0] p-1 shadow-sm divide-y divide-[#f8fafc]">
+<!-- Sync & Share -->
+<a class="drawer-item flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px] font-medium text-[#334155] hover:bg-[#f1f5f9] transition-colors" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-[#64748b]">sync</span>
+<div class="flex items-center gap-1.5">
+<span>Sync &amp; Share</span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-medium border border-emerald-200">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+<span>9734287678</span>
+</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-[16px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<!-- Settings -->
+<a class="drawer-item flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px] font-medium text-[#334155] hover:bg-[#eff6ff] hover:text-[#1e40af] transition-colors" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-[#64748b]">settings</span>
+<span>Settings</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<!-- Plans & Pricing -->
+<a class="drawer-item flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px] font-medium text-[#334155] hover:bg-[#f1f5f9] transition-colors" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-[#64748b]">loyalty</span>
+<div class="flex flex-col">
+<span>Plans &amp; Pricing</span>
+<span class="text-[10px] text-amber-700 font-normal">Expires on 15-Sept-2027</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-[16px] text-[#cbd5e1]">chevron_right</span>
+</a>
+<!-- Desktop App Tile -->
+<div class="p-2">
+<a class="flex items-center gap-2.5 p-2 rounded-lg bg-[#eff6ff] border border-[#dbeafe] hover:bg-[#dbeafe]/60 transition-colors" href="#">
+<div class="w-7 h-7 rounded bg-[#2563eb] text-white flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[17px]">desktop_windows</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="text-[12px] font-bold text-[#1e40af]">Get Desktop Software</span>
+<span class="text-[10px] text-[#64748b]">Sync PC with Mobile</span>
+</div>
+</a>
+</div>
+</div>
+</div>
+<!-- Drawer Calm Footer -->
+<div class="px-4 py-3 bg-white border-t border-[#e2e8f0] pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] flex items-center justify-between text-[#64748b]">
+<span class="text-[12px] font-normal">Version : 30.0.4</span>
+<a class="text-[12px] font-medium text-[#2563eb] hover:underline" href="#">Privacy Policy</a>
+</div>
+</aside>
+<!-- Central Responsive Content Container -->
+<main class="flex-1 w-full max-w-lg mx-auto px-3.5 sm:px-4 pt-[calc(env(safe-area-inset-top,0px)+4.25rem)] pb-28 flex flex-col gap-3.5 sm:gap-4">
+<!-- Financial Period Selector Pill -->
+
+<!-- Summary Section: To Receive / To Pay -->
+<section class="grid grid-cols-2 gap-3 sm:gap-3.5 w-full">
+<!-- To Receive Card -->
+<div class="flex flex-col justify-between p-3.5 sm:p-4 rounded-2xl bg-surface-container-lowest border border-[#edf2f7] shadow-[0_2px_8px_rgba(0,40,142,0.04)] relative overflow-hidden active:scale-[0.98] transition-transform">
+<div class="absolute -right-3 -top-3 w-14 h-14 rounded-full bg-emerald-100/60 pointer-events-none"></div>
+<div class="flex items-center justify-between w-full mb-3 relative z-10">
+<span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">TO RECEIVE</span>
+<div class="w-7 h-7 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-700">
+<span class="material-symbols-outlined text-[16px]">arrow_downward_alt</span>
+</div>
+</div>
+<div class="flex flex-col relative z-10">
+<span class="text-[18px] sm:text-[21px] font-bold text-on-surface tracking-tight leading-snug">₹ 1,12,033.13</span>
+<div class="flex items-center gap-1 mt-1 text-emerald-700">
+<span class="material-symbols-outlined text-[14px]">trending_up</span>
+<span class="text-[11px] font-semibold">+12.4% vs last mo</span>
+</div>
+</div>
+</div>
+<!-- To Pay Card -->
+<div class="flex flex-col justify-between p-3.5 sm:p-4 rounded-2xl bg-surface-container-lowest border border-[#edf2f7] shadow-[0_2px_8px_rgba(0,40,142,0.04)] relative overflow-hidden active:scale-[0.98] transition-transform">
+<div class="absolute -right-3 -top-3 w-14 h-14 rounded-full bg-red-100/60 pointer-events-none"></div>
+<div class="flex items-center justify-between w-full mb-3 relative z-10">
+<span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">TO PAY</span>
+<div class="w-7 h-7 rounded-full bg-red-50 flex items-center justify-center text-error">
+<span class="material-symbols-outlined text-[16px]">arrow_upward_alt</span>
+</div>
+</div>
+<div class="flex flex-col relative z-10">
+<span class="text-[18px] sm:text-[21px] font-bold text-on-surface tracking-tight leading-snug">₹ 67,480.20</span>
+<div class="flex items-center gap-1 mt-1 text-error">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span class="text-[11px] font-semibold">Due in 5 days</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Main 2x2 Quick Action Grid -->
+<section class="grid grid-cols-2 gap-3 sm:gap-3.5 w-full">
+<!-- Sale List Card -->
+<a class="group flex flex-col justify-between p-4 rounded-2xl bg-surface-container-low border border-surface-container hover:border-secondary/40 shadow-xs transition-all active:scale-[0.98] min-h-[148px]" href="#">
+<div class="flex items-start justify-between w-full">
+<div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center text-secondary group-hover:bg-secondary group-hover:text-on-secondary transition-colors shadow-xs">
+<span class="material-symbols-outlined text-[26px]">receipt_long</span>
+</div>
+<div class="w-7 h-7 rounded-full bg-surface-container-lowest flex items-center justify-center text-outline group-hover:text-secondary group-hover:translate-x-0.5 transition-all shadow-xs">
+<span class="material-symbols-outlined text-[17px]">chevron_right</span>
+</div>
+</div>
+<div class="flex flex-col mt-4">
+<span class="text-[15px] font-bold text-on-surface tracking-tight">Sale List</span>
+<span class="text-[11px] sm:text-[12px] font-normal text-on-surface-variant mt-0.5">Invoices &amp; GSTR-1</span>
+</div>
+</a>
+<!-- Purchase List Card -->
+<a class="group flex flex-col justify-between p-4 rounded-2xl bg-surface-container-low border border-surface-container hover:border-emerald-500/40 shadow-xs transition-all active:scale-[0.98] min-h-[148px]" href="#">
+<div class="flex items-start justify-between w-full">
+<div class="w-12 h-12 rounded-xl bg-teal-100 flex items-center justify-center text-tertiary-container group-hover:bg-tertiary group-hover:text-on-tertiary transition-colors shadow-xs">
+<span class="material-symbols-outlined text-[26px]">shopping_cart</span>
+</div>
+<div class="w-7 h-7 rounded-full bg-surface-container-lowest flex items-center justify-center text-outline group-hover:text-tertiary-container group-hover:translate-x-0.5 transition-all shadow-xs">
+<span class="material-symbols-outlined text-[17px]">chevron_right</span>
+</div>
+</div>
+<div class="flex flex-col mt-4">
+<span class="text-[15px] font-bold text-on-surface tracking-tight">Purchase List</span>
+<span class="text-[11px] sm:text-[12px] font-normal text-on-surface-variant mt-0.5">Bills &amp; ITC Match</span>
+</div>
+</a>
+<!-- Stock Items Card -->
+<a class="group flex flex-col justify-between p-4 rounded-2xl bg-surface-container-low border border-surface-container hover:border-primary/40 shadow-xs transition-all active:scale-[0.98] min-h-[148px]" href="#">
+<div class="flex items-start justify-between w-full">
+<div class="w-12 h-12 rounded-xl bg-indigo-100 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors shadow-xs">
+<span class="material-symbols-outlined text-[26px]">inventory_2</span>
+</div>
+<div class="w-7 h-7 rounded-full bg-surface-container-lowest flex items-center justify-center text-outline group-hover:text-primary group-hover:translate-x-0.5 transition-all shadow-xs">
+<span class="material-symbols-outlined text-[17px]">chevron_right</span>
+</div>
+</div>
+<div class="flex flex-col mt-4">
+<span class="text-[15px] font-bold text-on-surface tracking-tight">Stock Items</span>
+<span class="text-[11px] sm:text-[12px] font-normal text-on-surface-variant mt-0.5">HSN &amp; Units</span>
+</div>
+</a>
+<!-- Parties Card -->
+<a class="group flex flex-col justify-between p-4 rounded-2xl bg-surface-container-low border border-surface-container hover:border-secondary/40 shadow-xs transition-all active:scale-[0.98] min-h-[148px]" href="#">
+<div class="flex items-start justify-between w-full">
+<div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center text-secondary group-hover:bg-secondary group-hover:text-on-secondary transition-colors shadow-xs">
+<span class="material-symbols-outlined text-[26px]">group</span>
+</div>
+<div class="w-7 h-7 rounded-full bg-surface-container-lowest flex items-center justify-center text-outline group-hover:text-secondary group-hover:translate-x-0.5 transition-all shadow-xs">
+<span class="material-symbols-outlined text-[17px]">chevron_right</span>
+</div>
+</div>
+<div class="flex flex-col mt-4">
+<span class="text-[15px] font-bold text-on-surface tracking-tight">Parties</span>
+<span class="text-[11px] sm:text-[12px] font-normal text-on-surface-variant mt-0.5">Customers &amp; Vendors</span>
+</div>
+</a>
+</section>
+<!-- Reconciled Banner / Footer Card -->
+
+</main>
+<!-- Quick Action Speed Dial Backdrop & Modal -->
+<div class="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] z-40 transition-opacity duration-300 opacity-0 pointer-events-none" id="quick-action-backdrop" onclick="toggleQuickActions(false)"></div>
+<div class="fixed bottom-20 inset-x-0 z-40 px-4 max-w-sm mx-auto transition-all duration-300 ease-out opacity-0 pointer-events-none translate-y-4 scale-95" id="quick-action-modal">
+<div class="bg-white/95 backdrop-blur-xl border border-[#e2e8f0] rounded-2xl p-3 shadow-2xl space-y-2.5">
+<div class="flex items-center justify-between px-1 pb-2 border-b border-[#f1f5f9]">
+<div class="flex flex-col">
+<span class="text-[13px] font-bold text-[#0f172a] tracking-tight">Quick Create</span>
+<span class="text-[11px] font-normal text-[#64748b]">Select document or voucher</span>
+</div>
+<button aria-label="Close Quick Actions" class="w-7 h-7 rounded-lg flex items-center justify-center text-[#64748b] hover:bg-[#f1f5f9] active:scale-95 transition-all" onclick="toggleQuickActions(false)" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<a class="flex items-center gap-2 p-2 rounded-xl border border-[#dbeafe] bg-[#eff6ff] hover:bg-[#dbeafe]/70 active:scale-95 transition-all" href="#" onclick="toggleQuickActions(false)">
+<div class="w-8 h-8 rounded-lg bg-secondary text-white flex items-center justify-center shrink-0 shadow-xs">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+</div>
+<div class="flex flex-col text-left leading-tight min-w-0">
+<span class="text-[12px] font-bold text-[#0f172a] truncate">Sale Invoice</span>
+<span class="text-[10px] text-[#64748b] truncate">New Sale</span>
+</div>
+</a>
+<a class="flex items-center gap-2 p-2 rounded-xl border border-[#ccfbf1] bg-[#f0fdfa] hover:bg-[#ccfbf1]/70 active:scale-95 transition-all" href="#" onclick="toggleQuickActions(false)">
+<div class="w-8 h-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-xs">
+<span class="material-symbols-outlined text-[18px]">payments</span>
+</div>
+<div class="flex flex-col text-left leading-tight min-w-0">
+<span class="text-[12px] font-bold text-[#0f172a] truncate">Payment-In</span>
+<span class="text-[10px] text-[#64748b] truncate">Collect Cash</span>
+</div>
+</a>
+<a class="flex items-center gap-2 p-2 rounded-xl border border-[#ffdad6] bg-[#fff5f5] hover:bg-[#ffdad6]/70 active:scale-95 transition-all" href="#" onclick="toggleQuickActions(false)">
+<div class="w-8 h-8 rounded-lg bg-error text-white flex items-center justify-center shrink-0 shadow-xs">
+<span class="material-symbols-outlined text-[18px]">payments</span>
+</div>
+<div class="flex flex-col text-left leading-tight min-w-0">
+<span class="text-[12px] font-bold text-[#0f172a] truncate">Payment-Out</span>
+<span class="text-[10px] text-[#64748b] truncate">Vendor Pay</span>
+</div>
+</a>
+<a class="flex items-center gap-2 p-2 rounded-xl border border-[#dbeafe] bg-[#eff6ff] hover:bg-[#dbeafe]/70 active:scale-95 transition-all" href="#" onclick="toggleQuickActions(false)">
+<div class="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center shrink-0 shadow-xs">
+<span class="material-symbols-outlined text-[18px]">inventory_2</span>
+</div>
+<div class="flex flex-col text-left leading-tight min-w-0">
+<span class="text-[12px] font-bold text-[#0f172a] truncate">New Item</span>
+<span class="text-[10px] text-[#64748b] truncate">Stock/Service</span>
+</div>
+</a>
+</div>
+</div>
+</div>
+<!-- Bottom Navigation Tab Bar (Fixed & Touch-Optimized) -->
+<nav class="fixed bottom-0 inset-x-0 z-40 pb-safe bg-surface-container-lowest/95 backdrop-blur-xl border-t border-surface-container shadow-[0_-2px_12px_rgba(11,28,48,0.06)]">
+<div class="relative flex items-center justify-around h-16 max-w-lg mx-auto px-2">
+<!-- Sale Tab -->
+<a aria-current="page" class="flex flex-col items-center justify-center min-w-[56px] min-h-[48px] text-secondary font-bold transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]">receipt_long</span>
+<span class="text-[11px] font-bold mt-0.5">Sale</span>
+</a>
+<!-- Pay-In Tab -->
+<a class="flex flex-col items-center justify-center min-w-[56px] min-h-[48px] text-on-surface-variant hover:text-on-surface transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]">arrow_downward</span>
+<span class="text-[11px] font-medium mt-0.5">Pay-In</span>
+</a>
+<!-- Floating Center Quick Action Button -->
+<div class="flex items-center justify-center px-1">
+<button aria-expanded="false" aria-label="Open Quick Create" class="-mt-5 w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-secondary text-on-secondary flex items-center justify-center shadow-lg hover:bg-primary transition-all active:scale-95 cursor-pointer focus:outline-none" id="quick-create-btn" onclick="toggleQuickActions()" type="button">
+<span class="material-symbols-outlined text-[28px] transition-transform duration-300" id="quick-create-icon">add</span>
+</button>
+</div>
+<!-- Purchase Tab -->
+<a class="flex flex-col items-center justify-center min-w-[56px] min-h-[48px] text-on-surface-variant hover:text-on-surface transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]">shopping_bag</span>
+<span class="text-[11px] font-medium mt-0.5">Purchase</span>
+</a>
+<!-- Pay-Out Tab -->
+<a class="flex flex-col items-center justify-center min-w-[56px] min-h-[48px] text-on-surface-variant hover:text-on-surface transition-all" href="#">
+<span class="material-symbols-outlined text-[22px]">arrow_upward</span>
+<span class="text-[11px] font-medium mt-0.5">Pay-Out</span>
+</a>
+</div>
+</nav>
+<!-- Interactive Logic for Drawer and Speed Dial -->
+<script>
+    (function initApp() {
+      const menuBtn = document.getElementById('menu-btn');
+      const closeBtn = document.getElementById('close-drawer-btn');
+      const backdrop = document.getElementById('drawer-backdrop');
+      const sideDrawer = document.getElementById('side-drawer');
+
+      function openDrawer() {
+        backdrop.classList.remove('opacity-0', 'pointer-events-none');
+        backdrop.classList.add('opacity-100');
+        sideDrawer.classList.remove('-translate-x-full');
+        sideDrawer.classList.add('translate-x-0');
+        document.body.classList.add('overflow-hidden');
+      }
+
+      function closeDrawer() {
+        backdrop.classList.add('opacity-0', 'pointer-events-none');
+        backdrop.classList.remove('opacity-100');
+        sideDrawer.classList.add('-translate-x-full');
+        sideDrawer.classList.remove('translate-x-0');
+        document.body.classList.remove('overflow-hidden');
+      }
+
+      if (menuBtn) menuBtn.addEventListener('click', openDrawer);
+      if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+      if (backdrop) backdrop.addEventListener('click', closeDrawer);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeDrawer();
+          toggleQuickActions(false);
+        }
+      });
+    })();
+
+    function toggleQuickActions(forcedState) {
+      const backdrop = document.getElementById('quick-action-backdrop');
+      const modal = document.getElementById('quick-action-modal');
+      const icon = document.getElementById('quick-create-icon');
+      const btn = document.getElementById('quick-create-btn');
+      if (!backdrop || !modal || !icon) return;
+
+      const isOpen = !modal.classList.contains('pointer-events-none');
+      const nextState = typeof forcedState === 'boolean' ? forcedState : !isOpen;
+
+      if (nextState) {
+        backdrop.classList.remove('opacity-0', 'pointer-events-none');
+        backdrop.classList.add('opacity-100');
+        modal.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4', 'scale-95');
+        modal.classList.add('opacity-100', 'translate-y-0', 'scale-100');
+        icon.style.transform = 'rotate(45deg)';
+        if (btn) btn.setAttribute('aria-expanded', 'true');
+      } else {
+        backdrop.classList.add('opacity-0', 'pointer-events-none');
+        backdrop.classList.remove('opacity-100');
+        modal.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4', 'scale-95');
+        modal.classList.remove('opacity-100', 'translate-y-0', 'scale-100');
+        icon.style.transform = 'rotate(0deg)';
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      }
+    }
+  </script>
+
+
+</body></html>
