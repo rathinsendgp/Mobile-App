@@ -255,12 +255,12 @@ fun CreateSaleScreen(
             if (existingVoucher == null || existingVoucher.remainingBalance >= existingVoucher.amount - 0.01) {
                 if (docMode.isPurchase) "Debit A/c Adjust" else "Credit A/c Adjust"
             } else {
-                "Cash Refund"
+                "Bank Transfer (NEFT)"
             }
         } else if (existingVoucher != null && existingVoucher.remainingBalance >= existingVoucher.amount - 0.01) {
             "Credit (Unpaid)"
         } else {
-            "Cash in Hand"
+            "Bank Transfer (NEFT)"
         }
         mutableStateOf(defaultMode)
     }
@@ -1181,9 +1181,9 @@ fun CreateSaleScreen(
                             ) {
                                 val modeOptions = if (docMode.isCreditNote) {
                                     val adjustLabel = if (docMode.isPurchase) "Debit A/c Adjust" else "Credit A/c Adjust"
-                                    listOf(adjustLabel, "Cash Refund", "UPI / Bank Refund", "Cheque Refund")
+                                    listOf(adjustLabel, "Bank Transfer (NEFT)", "Cash Refund", "UPI / GPay", "Cheque Refund")
                                 } else {
-                                    listOf("Cash in Hand", "UPI / Bank Transfer", "Cheque", "Credit (Unpaid)")
+                                    listOf("Bank Transfer (NEFT)", "Cash in Hand", "UPI / GPay", "Card / POS", "Cheque", "Credit (Unpaid)")
                                 }
                                 modeOptions.forEach { mode ->
                                     DropdownMenuItem(

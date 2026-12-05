@@ -105,8 +105,8 @@ private val PiPurpleDark = Color(0xFF581C87)
 private val PiCrimson = Color(0xFFE11D48)
 
 private val PaymentModeOptions = listOf(
+    "Bank Transfer (NEFT)",
     "Cash in Hand",
-    "Bank Transfer (NEFT/RTGS)",
     "UPI / QR",
     "Cheque"
 )
@@ -139,9 +139,10 @@ private class PaymentInFormState(
     private fun detectPaymentMode(note: String): String {
         val lower = note.lowercase(Locale.getDefault())
         return when {
+            lower.contains("cash") -> PaymentModeOptions[1]
             lower.contains("upi") || lower.contains("qr") -> PaymentModeOptions[2]
-            lower.contains("neft") || lower.contains("rtgs") || lower.contains("bank") -> PaymentModeOptions[1]
             lower.contains("cheque") -> PaymentModeOptions[3]
+            lower.contains("neft") || lower.contains("rtgs") || lower.contains("bank") -> PaymentModeOptions[0]
             else -> PaymentModeOptions[0]
         }
     }
@@ -802,39 +803,6 @@ private fun PaymentInFinancialsCard(
             )
         }
 
-        // Quick-Fill Chips (Full Due, Half (50%), 2% Disc, Settle Diff, Clear)
-        val quickScroll = rememberScrollState()
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .mouseHorizontalDragScroll(quickScroll)
-                .horizontalScroll(quickScroll),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            PiQuickChip("Full Due") {
-                val (amt, disc) = PaymentFormCalculations.applyFullDue(originalDue)
-                form.receivedText = amt
-                form.discountText = disc
-            }
-            PiQuickChip("Half (50%)") {
-                val (amt, disc) = PaymentFormCalculations.applyHalfDue(originalDue)
-                form.receivedText = amt
-                form.discountText = disc
-            }
-            PiQuickChip("2% Disc") {
-                val (amt, disc) = PaymentFormCalculations.applyTwoPercentDiscount(originalDue)
-                form.receivedText = amt
-                form.discountText = disc
-            }
-            PiQuickChip("Settle Diff") {
-                form.discountText = PaymentFormCalculations.applySettleDiff(originalDue, receivedVal)
-            }
-            PiQuickChip("Clear") {
-                val (amt, disc) = PaymentFormCalculations.applyClear()
-                form.receivedText = amt
-                form.discountText = disc
-            }
-        }
 
         // Live Settlement Breakdown Panel
         val breakdownShape = RoundedCornerShape(9.dp)
@@ -1135,23 +1103,6 @@ private fun PiSectionCard(content: @Composable () -> Unit) {
     }
 }
 
-@Composable
-private fun PiQuickChip(label: String, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = SurfaceContainerLow,
-        border = BorderStroke(1.dp, SlateBorder)
-    ) {
-        Text(
-            text = label,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Primary,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-        )
-    }
-}
 
 @Composable
 private fun PiTextField(

@@ -120,7 +120,7 @@ private val VoucherDivider = Color(0xFFE2E8F0)
 
 private val PaymentTermsOptions = listOf("Due On Receipt", "Net 7 Days", "Net 15 Days", "Net 30 Days")
 private val TimeOptions = listOf("10:00 AM", "12:00 PM", "03:00 PM", "06:00 PM")
-private val PaymentModeOptions = listOf("Cash in Hand", "UPI / GPay", "Bank Transfer (NEFT)", "Card / POS", "Cheque")
+private val PaymentModeOptions = listOf("Bank Transfer (NEFT)", "Cash in Hand", "UPI / GPay", "Card / POS", "Cheque")
 
 @Composable
 fun NewSaleVoucherScreen(
@@ -249,7 +249,7 @@ fun NewSaleVoucherScreen(
             when {
                 resolvedDocMode.isCreditNote && resolvedDocMode.isPurchase -> "Debit A/c Adjust"
                 resolvedDocMode.isCreditNote -> "Credit A/c Adjust"
-                else -> "Cash in Hand"
+                else -> "Bank Transfer (NEFT)"
             }
         )
     }
@@ -1608,9 +1608,9 @@ fun NewSaleVoucherScreen(
                                 ) {
                                     val modeOptions = when {
                                         resolvedDocMode.isCreditNote && resolvedDocMode.isPurchase ->
-                                            listOf("Debit A/c Adjust", "Cash Refund", "UPI / GPay", "Bank Transfer (NEFT)", "Cheque")
+                                            listOf("Debit A/c Adjust", "Bank Transfer (NEFT)", "Cash Refund", "UPI / GPay", "Cheque")
                                         resolvedDocMode.isCreditNote ->
-                                            listOf("Credit A/c Adjust", "Cash Refund", "UPI / GPay", "Bank Transfer (NEFT)", "Cheque")
+                                            listOf("Credit A/c Adjust", "Bank Transfer (NEFT)", "Cash Refund", "UPI / GPay", "Cheque")
                                         else -> PaymentModeOptions
                                     }
                                     modeOptions.forEach { mode ->

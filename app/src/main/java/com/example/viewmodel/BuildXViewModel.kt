@@ -774,28 +774,33 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             loyaltyAccountsList.firstOrNull { it.partyId == targetId }
         } ?: loyaltyAccountsList.firstOrNull()
 
-        val roomAdjustments = snap.stockMovements.map { mv ->
-            val matchedItem = snap.stockItemById[mv.itemId]
-            val signedDelta = if (mv.movementType.equals("OUT", ignoreCase = true)) -mv.quantity else mv.quantity
-            StockAdjustmentRecord(
-                id = mv.id,
-                itemId = mv.itemId,
-                itemName = mv.itemName,
-                hsnCode = matchedItem?.hsnCode ?: "",
-                unit = matchedItem?.unit ?: "PCS",
-                deltaQty = signedDelta.roundToInt(),
-                resultingQty = mv.balanceAfter.roundToInt(),
-                reason = mv.remarks.ifBlank { mv.sourceDocumentType },
-                dateLabel = SimpleDateFormat("dd MMM, yy", Locale.ENGLISH).format(Date(mv.createdAt)),
-                valuationRate = mv.unitRate,
-                batchNumber = mv.batchNumber,
-                remarks = mv.remarks,
-                sku = matchedItem?.itemCode ?: "",
-                timeLabel = SimpleDateFormat("hh:mm a", Locale.ENGLISH).format(Date(mv.createdAt)),
-                voucherNumber = mv.sourceDocNumber.ifBlank { mv.sourceDocumentType },
-                adjustedBy = snap.activeFirmCache?.role ?: "Admin"
-            )
-        }
+        val roomAdjustments = snap.stockMovements
+            .filter { mv ->
+                val src = mv.sourceDocumentType.uppercase(Locale.ENGLISH)
+                src.contains("ADJUST") || src.contains("OPENING") || src.contains("STOCK_ADJUSTMENT")
+            }
+            .map { mv ->
+                val matchedItem = snap.stockItemById[mv.itemId]
+                val signedDelta = if (mv.movementType.equals("OUT", ignoreCase = true)) -mv.quantity else mv.quantity
+                StockAdjustmentRecord(
+                    id = mv.id,
+                    itemId = mv.itemId,
+                    itemName = mv.itemName,
+                    hsnCode = matchedItem?.hsnCode ?: "",
+                    unit = matchedItem?.unit ?: "PCS",
+                    deltaQty = signedDelta.roundToInt(),
+                    resultingQty = mv.balanceAfter.roundToInt(),
+                    reason = mv.remarks.ifBlank { mv.sourceDocumentType },
+                    dateLabel = SimpleDateFormat("dd MMM, yy", Locale.ENGLISH).format(Date(mv.createdAt)),
+                    valuationRate = mv.unitRate,
+                    batchNumber = mv.batchNumber,
+                    remarks = mv.remarks,
+                    sku = matchedItem?.itemCode ?: "",
+                    timeLabel = SimpleDateFormat("hh:mm a", Locale.ENGLISH).format(Date(mv.createdAt)),
+                    voucherNumber = mv.sourceDocNumber.ifBlank { mv.sourceDocumentType },
+                    adjustedBy = snap.activeFirmCache?.role ?: "Admin"
+                )
+            }
 
         val baseActiveCompany = ctrl.companies[ctrl.companyIndex % ctrl.companies.size]
         val syncedEmail = runCatching {
@@ -863,7 +868,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             selectedStockItem = activeStockItem,
             editingStockItem = editingStock,
             addItemStartAsService = ctrl.addItemStartAsService,
-            stockAdjustments = if (roomAdjustments.isNotEmpty()) roomAdjustments else ctrl.stockAdjustments,
+            stockAdjustments = (roomAdjustments + ctrl.stockAdjustments).distinctBy { it.id },
             serialImeiRecords = ctrl.serialImeiRecords,
             inactiveItemIds = (snap.stockItems.filter { !it.isActive }.map { it.id }.toSet()) + ctrl.inactiveItemIds,
             loyaltyEngineEnabled = ctrl.loyaltyEngineEnabled,
