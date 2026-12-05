@@ -672,7 +672,7 @@ fun GstExceptionsAuditScreen(
                             text = "GST Exceptions / Audit",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp,
+                            fontSize = 18.sp,
                             color = TxInk,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -681,7 +681,7 @@ fun GstExceptionsAuditScreen(
                             text = "${computed.companyName} • ${computed.companyGstin}",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = TxMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -757,21 +757,12 @@ fun GstExceptionsAuditScreen(
                         border = Color(0xFFBBF7D0),
                         tag = "gst_audit_whatsapp_btn",
                         onClick = {
-                            val summary = buildString {
-                                appendLine("GST Exceptions / Audit — ${computed.companyName}")
-                                appendLine("GSTIN: ${computed.companyGstin} | ${computed.fyLabel} • ${computed.periodLabel}")
-                                appendLine("Scanned: ${computed.scannedCount}/${computed.availableCount} (${computed.coveragePercent}% Coverage)")
-                                appendLine("Rules Executed: ${computed.rulesExecuted.size}")
-                                appendLine("Errors: ${computed.errorCount} | Warnings: ${computed.warningCount} | Notices: ${computed.noticeCount}")
-                                append("Verification Hash: ${computed.auditHash}")
-                            }
-                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "GST Exceptions / Audit Report")
-                                putExtra(Intent.EXTRA_TEXT, summary)
-                            }
-                            runCatching { context.startActivity(Intent.createChooser(shareIntent, "Share GST Audit")) }
-                                .onFailure { onShowFeedback("No share app available") }
+                            shareReportPdfPayload(
+                                context = context,
+                                fileBaseName = "GST_Audit_Exceptions_$periodSlug",
+                                payload = buildGstAuditExportPayload(computed, filteredExceptions),
+                                onFeedback = onShowFeedback
+                            )
                         }
                     )
                     GstAuditExportChip(
@@ -864,7 +855,7 @@ fun GstExceptionsAuditScreen(
                                 Text(
                                     text = "Full transaction coverage across Sales Invoices, Purchase Bills, Credit Notes, Debit Notes & Tax Adjustments.",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     lineHeight = 16.sp,
                                     color = TxMuted
                                 )
@@ -908,7 +899,7 @@ fun GstExceptionsAuditScreen(
                                         Text(
                                             text = "GSTIN: ${computed.companyGstin} • ${computed.fyLabel} • ${computed.periodLabel}",
                                             fontFamily = InterFontFamily,
-                                            fontSize = 10.5.sp,
+                                            fontSize = 10.sp,
                                             color = TxMuted,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -967,14 +958,14 @@ fun GstExceptionsAuditScreen(
                                     text = "${computed.exceptions.size} Exceptions Detected",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     color = noticeTint
                                 )
                                 Text(
                                     text = "Available: ${computed.availableCount} | Scanned: ${computed.scannedCount} | Skipped: ${computed.skippedCount} | Rules Executed: ${computed.rulesExecuted.size} | Scan Coverage: ${computed.coveragePercent}% (Full Coverage).",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
-                                    lineHeight = 15.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = TxInk
                                 )
                             }
@@ -1098,7 +1089,7 @@ fun GstExceptionsAuditScreen(
                                             Text(
                                                 text = computed.dateRangeLabel,
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 10.5.sp,
+                                                fontSize = 10.sp,
                                                 color = TxMuted,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -1119,7 +1110,7 @@ fun GstExceptionsAuditScreen(
                                                 text = "Change",
                                                 fontFamily = InterFontFamily,
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 11.sp,
+                                                fontSize = 12.sp,
                                                 color = TxSkyDark,
                                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                             )
@@ -1271,7 +1262,7 @@ fun GstExceptionsAuditScreen(
                                                         text = rule.code,
                                                         fontFamily = FontFamily.Monospace,
                                                         fontWeight = FontWeight.Bold,
-                                                        fontSize = 10.5.sp,
+                                                        fontSize = 10.sp,
                                                         color = TxSkyDark
                                                     )
                                                     Column {
@@ -1279,7 +1270,7 @@ fun GstExceptionsAuditScreen(
                                                             text = rule.name,
                                                             fontFamily = InterFontFamily,
                                                             fontWeight = FontWeight.SemiBold,
-                                                            fontSize = 11.sp,
+                                                            fontSize = 12.sp,
                                                             color = TxInk,
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis
@@ -1287,7 +1278,7 @@ fun GstExceptionsAuditScreen(
                                                         Text(
                                                             text = rule.sectionRef,
                                                             fontFamily = InterFontFamily,
-                                                            fontSize = 11.sp,
+                                                            fontSize = 12.sp,
                                                             color = TxMuted
                                                         )
                                                     }
@@ -1346,7 +1337,7 @@ fun GstExceptionsAuditScreen(
                                         text = "${cat.label} ($count)",
                                         fontFamily = InterFontFamily,
                                         fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         color = textColor
                                     )
                                 }
@@ -1366,7 +1357,7 @@ fun GstExceptionsAuditScreen(
                             text = "Audit Findings",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 14.5.sp,
+                            fontSize = 14.sp,
                             color = TxInk
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1416,15 +1407,15 @@ fun GstExceptionsAuditScreen(
                                     text = "No Audit Exceptions Found",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 15.5.sp,
+                                    fontSize = 16.sp,
                                     color = TxInk,
                                     textAlign = TextAlign.Center
                                 )
                                 Text(
                                     text = "No audit exceptions found for this filter. All ${computed.scannedCount} transactions across Sales, Purchases, Debit & Credit Notes conform 100% to Section 37, 38 & Rule 59 statutory mandates.",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 17.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 18.sp,
                                     color = TxMuted,
                                     textAlign = TextAlign.Center
                                 )
@@ -1448,7 +1439,7 @@ fun GstExceptionsAuditScreen(
                                             text = "100% Statutory Compliance Passed • Clean Audit Slate",
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 10.5.sp,
+                                            fontSize = 10.sp,
                                             color = TxEmeraldDark
                                         )
                                     }
@@ -1492,16 +1483,15 @@ fun GstExceptionsAuditScreen(
                                     text = "STATUTORY VERIFICATION SEAL",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 11.sp,
-                                    letterSpacing = 0.5.sp,
+                                    fontSize = 12.sp,
                                     color = TxSkyDark
                                 )
                             }
                             Text(
                                 text = "CGST Section 37, 38 & Rule 59 Statutory Audit Engine • SHA-256 Validated • Read-Only Diagnostic Ledger",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 15.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = TxMuted,
                                 textAlign = TextAlign.Center
                             )
@@ -1543,7 +1533,7 @@ fun GstExceptionsAuditScreen(
                                 text = "Return to Reports Overview",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 color = TxSkyDark
                             )
                         }
@@ -1601,7 +1591,7 @@ private fun GstAuditFindingCard(
                     text = "#${finding.docNumber}",
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = TxMuted
                 )
             }
@@ -1610,14 +1600,14 @@ private fun GstAuditFindingCard(
                 text = finding.title,
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 13.5.sp,
+                fontSize = 14.sp,
                 color = TxInk
             )
 
             Text(
                 text = finding.description,
                 fontFamily = InterFontFamily,
-                fontSize = 11.5.sp,
+                fontSize = 12.sp,
                 lineHeight = 16.sp,
                 color = TxMuted
             )
@@ -1640,7 +1630,7 @@ private fun GstAuditFindingCard(
                             text = finding.partyName,
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = TxInk,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -1651,7 +1641,7 @@ private fun GstAuditFindingCard(
                                 text = formatInrExact(finding.amount),
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 color = TxInk
                             )
                         }
@@ -1659,8 +1649,8 @@ private fun GstAuditFindingCard(
                     Text(
                         text = "Fix: ${finding.recommendation}",
                         fontFamily = InterFontFamily,
-                        fontSize = 10.5.sp,
-                        lineHeight = 14.5.sp,
+                        fontSize = 10.sp,
+                        lineHeight = 16.sp,
                         color = TxSkyDark
                     )
                 }
@@ -1689,7 +1679,7 @@ private fun GstAuditFindingCard(
                             text = "Inspect & Fix Document #${finding.docNumber}",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = TxSkyDark
                         )
                         Spacer(modifier = Modifier.size(4.dp))
@@ -1738,8 +1728,7 @@ private fun GstAuditKpiCard(
                     text = label,
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    letterSpacing = 0.4.sp,
+                    fontSize = 12.sp,
                     color = labelColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1779,7 +1768,7 @@ private fun GstAuditKpiCard(
             Text(
                 text = subtext,
                 fontFamily = InterFontFamily,
-                fontSize = 10.5.sp,
+                fontSize = 10.sp,
                 color = TxMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -1823,7 +1812,7 @@ private fun GstAuditExportChip(
                 text = label,
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 11.5.sp,
+                fontSize = 12.sp,
                 color = tint
             )
         }

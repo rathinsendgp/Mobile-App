@@ -226,9 +226,6 @@ fun SaleInvoiceDetailScreen(
         voucherLineItems.filter { it.voucherId == voucher.id }
     }
     val resolvedCompanyGstin = companyProfile?.gstin.orEmpty()
-    val pdfPrintSettings = remember(firmSettings?.firmKey, firmSettings?.updatedAt) {
-        com.example.util.WindowsPrintSettings.loadForFirm(context, firmSettings)
-    }
     val pdfMeta = remember(companyProfile, party) {
         val addrParts = listOfNotNull(
             companyProfile?.fullAddress?.takeIf { it.isNotBlank() },
@@ -298,7 +295,9 @@ fun SaleInvoiceDetailScreen(
                             lineItems = filteredVoucherLines,
                             primaryBank = primaryBank,
                             meta = pdfMeta,
-                            printSettings = pdfPrintSettings
+                            printSettings = null,
+                            firmSettings = firmSettings,
+                            stockItems = stockItems
                         )
                         onShowFeedback(
                             res.fold(
@@ -322,7 +321,9 @@ fun SaleInvoiceDetailScreen(
                             lineItems = filteredVoucherLines,
                             primaryBank = primaryBank,
                             meta = pdfMeta,
-                            printSettings = pdfPrintSettings
+                            printSettings = null,
+                            firmSettings = firmSettings,
+                            stockItems = stockItems
                         )
                         res.onFailure {
                             shareInvoiceText(
@@ -347,7 +348,9 @@ fun SaleInvoiceDetailScreen(
                             lineItems = filteredVoucherLines,
                             primaryBank = primaryBank,
                             meta = pdfMeta,
-                            printSettings = pdfPrintSettings
+                            printSettings = null,
+                            firmSettings = firmSettings,
+                            stockItems = stockItems
                         )
                         res.onFailure { err ->
                             onShowFeedback("Print failed: ${err.message ?: "error"}")
@@ -372,7 +375,7 @@ fun SaleInvoiceDetailScreen(
                                 text = {
                                     Text(
                                         text = if (docMode.isPurchase) "Record Payment-Out" else "Record Payment",
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Medium
                                     )
                                 },
@@ -395,7 +398,7 @@ fun SaleInvoiceDetailScreen(
                                 text = {
                                     Text(
                                         text = if (docMode.isPurchase) "Convert to Purchase Bill" else "Convert to Sale Invoice",
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Medium
                                     )
                                 },
@@ -418,7 +421,7 @@ fun SaleInvoiceDetailScreen(
                                 text = {
                                     Text(
                                         text = if (docMode.isPurchase) "Settle Debit Note" else "Settle Credit Note",
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Medium
                                     )
                                 },
@@ -438,7 +441,7 @@ fun SaleInvoiceDetailScreen(
                         }
                         if (party != null) {
                             DropdownMenuItem(
-                                text = { Text("View Party Ledger", fontSize = 13.sp, fontWeight = FontWeight.Medium) },
+                                text = { Text("View Party Ledger", fontSize = 14.sp, fontWeight = FontWeight.Medium) },
                                 leadingIcon = {
                                     Icon(
                                         imageVector = Icons.Rounded.Person,
@@ -454,7 +457,7 @@ fun SaleInvoiceDetailScreen(
                             )
                         }
                         DropdownMenuItem(
-                            text = { Text("Copy ${docMode.docSingular} #", fontSize = 13.sp, fontWeight = FontWeight.Medium) },
+                            text = { Text("Copy ${docMode.docSingular} #", fontSize = 14.sp, fontWeight = FontWeight.Medium) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Rounded.ContentCopy,
@@ -471,7 +474,7 @@ fun SaleInvoiceDetailScreen(
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text(docMode.editButtonLabel, fontSize = 13.sp, fontWeight = FontWeight.Medium) },
+                            text = { Text(docMode.editButtonLabel, fontSize = 14.sp, fontWeight = FontWeight.Medium) },
                             leadingIcon = {
                                 Icon(
                                     imageVector = Icons.Rounded.Edit,
@@ -552,7 +555,9 @@ fun SaleInvoiceDetailScreen(
                             recipientPhone = preferredWhatsapp,
                             primaryBank = primaryBank,
                             meta = pdfMeta,
-                            printSettings = pdfPrintSettings
+                            printSettings = null,
+                            firmSettings = firmSettings,
+                            stockItems = stockItems
                         )
                         res.onFailure {
                             shareInvoiceText(
@@ -564,13 +569,37 @@ fun SaleInvoiceDetailScreen(
                     },
                     onRemindClick = {
                         reminderSent = true
-                        onShowFeedback(
-                            when {
-                                docMode.isPurchase -> "Supplier follow-up logged for $partyName (${voucher.voucherNumber})"
-                                docMode != SalesDocMode.SALE -> "Update sent to $partyName for ${docMode.docSingular} ${voucher.voucherNumber}"
-                                else -> "Payment reminder sent to $partyName for ${voucher.voucherNumber}"
+                        val preferredWhatsapp = party?.whatsappPhone?.takeIf { it.isNotBlank() } ?: partyPhone
+                        com.example.util.InvoicePdfPrinter.shareVoucherOnWhatsApp(
+                            context = context,
+                            companyName = companyName,
+                            companyGstin = resolvedCompanyGstin,
+                            docTitle = docMode.docSingular,
+                            voucher = voucher,
+                            lineItems = filteredVoucherLines,
+                            recipientPhone = preferredWhatsapp,
+                            primaryBank = primaryBank,
+                            meta = pdfMeta,
+                            printSettings = null,
+                            firmSettings = firmSettings,
+                            stockItems = stockItems
+                        ).onFailure {
+                            com.example.util.InvoicePdfPrinter.shareVoucherPdf(
+                                context = context,
+                                companyName = companyName,
+                                companyGstin = resolvedCompanyGstin,
+                                docTitle = docMode.docSingular,
+                                voucher = voucher,
+                                lineItems = filteredVoucherLines,
+                                primaryBank = primaryBank,
+                                meta = pdfMeta,
+                                printSettings = null,
+                                firmSettings = firmSettings,
+                                stockItems = stockItems
+                            ).onFailure { err ->
+                                onShowFeedback("Reminder PDF failed: ${err.message ?: "Unavailable"}")
                             }
-                        )
+                        }
                     }
                 )
             }
@@ -630,7 +659,7 @@ fun SaleInvoiceDetailScreen(
                                 )
                                 Text(
                                     text = "(Tax incl.)",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = SlateLight,
                                     maxLines = 1
                                 )
@@ -638,7 +667,7 @@ fun SaleInvoiceDetailScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = formatInr(breakdown.freightAmount),
-                                fontSize = 12.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = OnSurface
                             )
@@ -697,7 +726,7 @@ fun SaleInvoiceDetailScreen(
                                 docMode.isPurchase -> "Convert to Bill"
                                 else -> "Convert to Sale"
                             },
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -735,7 +764,7 @@ fun SaleInvoiceDetailScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = if (isSettled) "Settled ✓" else if (docMode.isPurchase) "Settle Debit" else "Settle Credit",
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -769,7 +798,7 @@ fun SaleInvoiceDetailScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = if (isPurchaseDoc) "Payment Out" else "Payment In",
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -805,7 +834,7 @@ fun SaleInvoiceDetailScreen(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = docMode.editButtonLabel,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -876,7 +905,7 @@ private fun InvoiceMetaStatusCard(
             ) {
                 Text(
                     text = invoiceNumber,
-                    fontSize = 12.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = OnSurface,
                     maxLines = 1,
@@ -913,10 +942,10 @@ private fun InvoiceMetaStatusCard(
                             append(issuedShort)
                         }
                     },
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     maxLines = 1
                 )
-                Text(text = "•", fontSize = 10.5.sp, color = SlateLight)
+                Text(text = "•", fontSize = 10.sp, color = SlateLight)
                 Text(
                     text = buildAnnotatedString {
                         val dueColor = if (status == InvoiceDetailStatus.OVERDUE && !docMode.isCreditNote) PayableSubText else SlateMuted
@@ -927,7 +956,7 @@ private fun InvoiceMetaStatusCard(
                             append(dueShort)
                         }
                     },
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     maxLines = 1
                 )
             }
@@ -995,7 +1024,7 @@ private fun InvoicePartyActionCard(
                     ) {
                         Text(
                             text = partyName,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnSurface,
                             maxLines = 1,
@@ -1008,7 +1037,7 @@ private fun InvoicePartyActionCard(
                         ) {
                             Text(
                                 text = partyGroup.uppercase(Locale.getDefault()),
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = OnSurfaceVariant,
                                 maxLines = 1,
@@ -1018,7 +1047,7 @@ private fun InvoicePartyActionCard(
                     }
                     Text(
                         text = "GSTIN: $gstin",
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         color = SlateLight,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1095,7 +1124,7 @@ private fun InvoicePartyActionCard(
                         )
                         Text(
                             text = if (reminderSent) "Sent!" else actionLabel,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (reminderSent) ReceivableText else Primary
                         )
@@ -1136,14 +1165,13 @@ private fun InvoiceFinancialQuickRow(
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = docMode.detailTotalHeader,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = SlateLight,
-                        letterSpacing = 0.3.sp
                     )
                     Text(
                         text = formatInr(invoiceTotal),
-                        fontSize = 14.5.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface,
                         maxLines = 1
@@ -1151,7 +1179,7 @@ private fun InvoiceFinancialQuickRow(
                 }
                 Text(
                     text = "$itemCount items",
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     color = SlateLight,
                     maxLines = 1
                 )
@@ -1216,10 +1244,9 @@ private fun InvoiceFinancialQuickRow(
                             isSettled -> "SETTLEMENT"
                             else -> "BALANCE DUE"
                         },
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = rightLabelColor,
-                        letterSpacing = 0.3.sp
                     )
                     Text(
                         text = when {
@@ -1228,7 +1255,7 @@ private fun InvoiceFinancialQuickRow(
                             docMode.isLedgerNeutral -> "Open ${docMode.docSingular}"
                             else -> formatInr(balanceDue)
                         },
-                        fontSize = 14.5.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = rightAmountColor,
                         maxLines = 1
@@ -1244,7 +1271,7 @@ private fun InvoiceFinancialQuickRow(
                         docMode.isPurchase -> "${formatShortRupee(receivedAmount)} paid."
                         else -> "${formatShortRupee(receivedAmount)} rec."
                     },
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Medium,
                     color = rightLabelColor,
                     maxLines = 1
@@ -1282,13 +1309,13 @@ private fun InvoiceProductLedgerCard(line: InvoiceDetailLineItem) {
                 ) {
                     Text(
                         text = "#${line.index}",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = SlateLight
                     )
                     Text(
                         text = line.name,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface,
                         maxLines = 1,
@@ -1314,7 +1341,7 @@ private fun InvoiceProductLedgerCard(line: InvoiceDetailLineItem) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = formatInr(line.lineTotal),
-                    fontSize = 12.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = OnSurface
                 )
@@ -1346,7 +1373,7 @@ private fun InvoiceProductLedgerCard(line: InvoiceDetailLineItem) {
                                 append(" • DISC: ${com.example.util.InvoicePdfPrinter.formatDiscPct(line.discountPercent)}")
                             }
                         },
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -1354,7 +1381,7 @@ private fun InvoiceProductLedgerCard(line: InvoiceDetailLineItem) {
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "GST ${line.gstPercent}%: ₹${DecimalPlacesUtils.formatAmountRaw(line.gstAmount, DecimalPlacesUtils.getDecimalPlaces(LocalContext.current, "local_0"))}",
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = Primary,
                         maxLines = 1
@@ -1394,7 +1421,7 @@ private fun InvoiceTaxSummaryCard(
             ) {
                 Text(
                     text = "Tax Summary",
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = OnSurface
                 )
@@ -1405,7 +1432,7 @@ private fun InvoiceTaxSummaryCard(
                 ) {
                     Text(
                         text = "Interstate IGST: ${formatInr(igstAmount)}",
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Medium,
                         color = OnSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
@@ -1451,13 +1478,13 @@ private fun InvoiceTaxSummaryCard(
             ) {
                 Text(
                     text = "Net Total Payable",
-                    fontSize = 13.5.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = OnSurface
                 )
                 Text(
                     text = formatInr(breakdown.netTotal),
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = Primary
                 )

@@ -330,7 +330,7 @@ fun CreateSaleScreen(
                 ) {
                     Text(
                         text = badgeStatus,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = SlateMuted,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -370,20 +370,19 @@ fun CreateSaleScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(
                                     text = docMode.numberFieldLabel,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = SlateMuted,
-                                    letterSpacing = 0.6.sp
                                 )
                                 Text(
                                     text = "*",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Error
                                 )
                             }
                             Text(
                                 text = "editable",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = Slate400
                             )
                         }
@@ -419,7 +418,7 @@ fun CreateSaleScreen(
                                         cursorBrush = SolidColor(Secondary),
                                         textStyle = TextStyle(
                                             fontFamily = InterFontFamily,
-                                            fontSize = 13.sp,
+                                            fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Primary
                                         ),
@@ -486,7 +485,7 @@ fun CreateSaleScreen(
                                         )
                                         Text(
                                             text = docMode.dateFieldLabel,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = SlateMuted
                                         )
                                     }
@@ -496,7 +495,7 @@ fun CreateSaleScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(invoiceDate, fontSize = 13.sp, color = Color(0xFF1E293B))
+                                        Text(invoiceDate, fontSize = 14.sp, color = Color(0xFF1E293B))
                                         Icon(
                                             imageVector = Icons.Rounded.ExpandMore,
                                             contentDescription = null,
@@ -544,7 +543,7 @@ fun CreateSaleScreen(
                                             tint = Secondary,
                                             modifier = Modifier.size(13.dp)
                                         )
-                                        Text("Time", fontSize = 11.sp, color = SlateMuted)
+                                        Text("Time", fontSize = 12.sp, color = SlateMuted)
                                     }
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Row(
@@ -552,7 +551,7 @@ fun CreateSaleScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(invoiceTime, fontSize = 13.sp, color = Color(0xFF1E293B))
+                                        Text(invoiceTime, fontSize = 14.sp, color = Color(0xFF1E293B))
                                         Icon(
                                             imageVector = Icons.Rounded.ExpandMore,
                                             contentDescription = null,
@@ -599,9 +598,8 @@ fun CreateSaleScreen(
                             )
                             Text(
                                 text = "PARTY GROUP",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = SlateMuted,
-                                letterSpacing = 0.6.sp
                             )
                         }
 
@@ -634,11 +632,22 @@ fun CreateSaleScreen(
                                     )
                                 }
                             }
+                            val realGroupOptions = remember(partyGroups, partyGroup) {
+                                val dynamic = partyGroups
+                                    .asSequence()
+                                    .filter { it.isActive && !it.isDeleted && it.name.isNotBlank() }
+                                    .map { it.name.trim() }
+                                    .distinctBy { it.lowercase(Locale.ROOT) }
+                                    .sortedWith(String.CASE_INSENSITIVE_ORDER)
+                                    .toList()
+                                (listOf("General") + dynamic + listOfNotNull(partyGroup.trim().takeIf { it.isNotEmpty() }))
+                                    .distinctBy { it.lowercase(Locale.ROOT) }
+                            }
                             DropdownMenu(
                                 expanded = groupMenuExpanded,
                                 onDismissRequest = { groupMenuExpanded = false }
                             ) {
-                                listOf("Wholesale Dealers", "Regular Buyer", "Cosmetics", "Retailers", "Suppliers").forEach { grp ->
+                                realGroupOptions.forEach { grp ->
                                     DropdownMenuItem(
                                         text = { Text(grp) },
                                         onClick = {
@@ -671,13 +680,12 @@ fun CreateSaleScreen(
                             )
                             Text(
                                 text = if (docMode.isPurchase) "SUPPLIER / PARTY" else "CUSTOMER / PARTY",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = SlateMuted,
-                                letterSpacing = 0.6.sp
                             )
                             Text(
                                 text = "*",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Error
                             )
@@ -756,7 +764,7 @@ fun CreateSaleScreen(
                                         ) {
                                             Text(
                                                 text = party?.name ?: "City Traders",
-                                                fontSize = 13.sp,
+                                                fontSize = 14.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.onSurface,
                                                 maxLines = 1,
@@ -777,7 +785,7 @@ fun CreateSaleScreen(
                                         }
                                         Text(
                                             text = "${party?.gstin?.ifBlank { "19AABCC4567D1Z8" } ?: "19AABCC4567D1Z8"} • ${party?.phone?.ifBlank { "+91 98321 00234" } ?: "+91 98321 00234"}",
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = SlateMuted,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
@@ -854,7 +862,7 @@ fun CreateSaleScreen(
                             )
                             Text(
                                 text = "Items Added",
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -865,7 +873,7 @@ fun CreateSaleScreen(
                         ) {
                             Text(
                                 text = "${lineItems.size} Items • $totalQtyCount Pcs",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = OnSecondaryFixed,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                             )
@@ -1033,7 +1041,7 @@ fun CreateSaleScreen(
                     ) {
                         Text(
                             text = docMode.totalLabel,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -1062,9 +1070,8 @@ fun CreateSaleScreen(
                                     docMode.isPurchase -> "PAID AMOUNT (₹)"
                                     else -> "RECEIVED AMOUNT (₹)"
                                 },
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = SlateMuted,
-                                letterSpacing = 0.6.sp
                             )
                             Surface(
                                 shape = CircleShape,
@@ -1078,7 +1085,7 @@ fun CreateSaleScreen(
                             ) {
                                 Text(
                                     text = if (docMode.isCreditNote) "Full Refund" else "Full Paid",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = OnSecondaryFixed,
                                     fontWeight = FontWeight.Medium,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
@@ -1105,7 +1112,7 @@ fun CreateSaleScreen(
                                     tint = Secondary,
                                     modifier = Modifier.size(16.dp)
                                 )
-                                Text("₹", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                Text("₹", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                                 BasicTextField(
                                     value = receivedAmountText,
                                     onValueChange = { receivedAmountText = it },
@@ -1114,7 +1121,7 @@ fun CreateSaleScreen(
                                     cursorBrush = SolidColor(Secondary),
                                     textStyle = TextStyle(
                                         fontFamily = InterFontFamily,
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface
                                     ),
@@ -1128,9 +1135,8 @@ fun CreateSaleScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = if (docMode.isCreditNote) "REFUND / ADJUST MODE" else "PAYMENT TYPE",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = SlateMuted,
-                            letterSpacing = 0.6.sp
                         )
                         Box(modifier = Modifier.fillMaxWidth()) {
                             Surface(
@@ -1200,9 +1206,8 @@ fun CreateSaleScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = "DESCRIPTION / NOTES",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = SlateMuted,
-                            letterSpacing = 0.6.sp
                         )
                         Surface(
                             shape = RoundedCornerShape(10.dp),
@@ -1296,7 +1301,7 @@ fun CreateSaleScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = docMode.saveButtonLabel,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
@@ -1318,7 +1323,7 @@ fun CreateSaleScreen(
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
                         text = "Auto-calculates CGST, SGST & IGST based on POS",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = Slate400
                     )
                 }
@@ -1436,7 +1441,7 @@ private fun SaleLineItemCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.name,
-                    fontSize = 12.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -1444,7 +1449,7 @@ private fun SaleLineItemCard(
                 )
                 Text(
                     text = "HSN: ${item.hsnCode} • Batch: ${item.batch}",
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     color = SlateMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1453,7 +1458,7 @@ private fun SaleLineItemCard(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = formatInr(item.lineTotal),
-                fontSize = 12.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -1473,14 +1478,14 @@ private fun SaleLineItemCard(
             ) {
                 Text(
                     text = "${item.quantity} ${item.unit} × ₹${item.rate.toInt()}",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = Color(0xFF475569),
                     maxLines = 1
                 )
-                Text("•", fontSize = 10.5.sp, color = Color(0xFFCBD5E1))
+                Text("•", fontSize = 10.sp, color = Color(0xFFCBD5E1))
                 Text(
                     text = "Disc: ${item.discountPercent.toInt()}%",
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     color = ReceivableSubText,
                     maxLines = 1
                 )
@@ -1490,7 +1495,7 @@ private fun SaleLineItemCard(
                 ) {
                     Text(
                         text = "${item.gstPercent}% GST",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Secondary,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
@@ -1536,7 +1541,7 @@ private fun CompactNumberBox(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(prefix, fontSize = 11.sp, color = Slate400)
+            Text(prefix, fontSize = 12.sp, color = Slate400)
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,

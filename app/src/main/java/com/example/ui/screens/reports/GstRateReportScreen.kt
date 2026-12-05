@@ -524,7 +524,7 @@ fun GstRateReportScreen(
                             text = "GST Rate Report",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp,
+                            fontSize = 18.sp,
                             color = TxInk,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -533,7 +533,7 @@ fun GstRateReportScreen(
                             text = "${computed.companyName} • ${computed.companyGstin}",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = TxMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -559,7 +559,7 @@ fun GstRateReportScreen(
                                 text = "Synced",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 color = TxEmeraldDark
                             )
                         }
@@ -609,21 +609,13 @@ fun GstRateReportScreen(
                         border = Color(0xFFBBF7D0),
                         tag = "gst_rate_whatsapp_btn",
                         onClick = {
-                            val summary = buildString {
-                                appendLine("GST Rate Report — ${computed.companyName}")
-                                appendLine("GSTIN: ${computed.companyGstin} | ${computed.fyLabel} • ${computed.periodLabel}")
-                                appendLine("Scope: ${selectedScope.badgeLabel}")
-                                appendLine("Active Slabs: ${filteredSlabs.size} ($visibleLineCount Item Lines)")
-                                appendLine("Taxable Turnover: ${formatInrExact(visibleTaxable)}")
-                                appendLine("Total GST: ${formatInrExact(visibleTax)}")
-                                append("Gross Turnover: ${formatInrExact(visibleGross)}")
-                            }
-                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "GST Rate Report")
-                                putExtra(Intent.EXTRA_TEXT, summary)
-                            }
-                            context.startActivity(Intent.createChooser(shareIntent, "Share GST Rate Report"))
+                            val slug = computed.periodLabel.replace(Regex("[^A-Za-z0-9]+"), "_")
+                            shareReportPdfPayload(
+                                context = context,
+                                fileBaseName = "BuildX_GST_Rate_Report_$slug",
+                                payload = buildGstRateExportPayload(computed, filteredSlabs, selectedScope),
+                                onFeedback = onShowFeedback
+                            )
                         }
                     )
                     GstRateActionChip(
@@ -703,7 +695,7 @@ fun GstRateReportScreen(
                                 Text(
                                     text = "Segregated tax turnover and liability breakdown across all GST slab rates (0%, 5%, 12%, 18%, 28%) for sales and purchases.",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     lineHeight = 16.sp,
                                     color = TxMuted
                                 )
@@ -729,7 +721,7 @@ fun GstRateReportScreen(
                                         text = "${computed.companyName} • ${computed.companyGstin} • ${computed.fyLabel} • ${computed.periodLabel}",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = TxInk,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
@@ -848,7 +840,7 @@ fun GstRateReportScreen(
                                             Text(
                                                 text = computed.dateRangeLabel,
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 10.5.sp,
+                                                fontSize = 10.sp,
                                                 color = TxMuted,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -869,7 +861,7 @@ fun GstRateReportScreen(
                                                 text = "Change",
                                                 fontFamily = InterFontFamily,
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 11.sp,
+                                                fontSize = 12.sp,
                                                 color = TxSkyDark,
                                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                             )
@@ -1043,7 +1035,7 @@ fun GstRateReportScreen(
                                                 text = tab.label,
                                                 fontFamily = InterFontFamily,
                                                 fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                                                fontSize = 11.5.sp,
+                                                fontSize = 12.sp,
                                                 color = if (isActive) TxSkyDark else TxMuted,
                                                 textAlign = TextAlign.Center,
                                                 maxLines = 1,
@@ -1069,7 +1061,7 @@ fun GstRateReportScreen(
                             text = "Rate-wise Consolidated",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 14.5.sp,
+                            fontSize = 14.sp,
                             color = TxInk
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1111,13 +1103,13 @@ fun GstRateReportScreen(
                                     text = "No GST Rate Slabs Found",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 13.5.sp,
+                                    fontSize = 14.sp,
                                     color = TxInk
                                 )
                                 Text(
                                     text = "No matching vouchers were found for the active period, scope, or search filter.",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     color = TxMuted,
                                     textAlign = TextAlign.Center
                                 )
@@ -1141,7 +1133,7 @@ fun GstRateReportScreen(
                                             text = "Reset Filters",
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 11.5.sp,
+                                            fontSize = 12.sp,
                                             color = TxSkyDark,
                                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                                         )
@@ -1206,8 +1198,7 @@ fun GstRateReportScreen(
                                         text = "CONSOLIDATED GRAND TOTAL",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 12.5.sp,
-                                        letterSpacing = 0.4.sp,
+                                        fontSize = 12.sp,
                                         color = TxInk
                                     )
                                 }
@@ -1248,7 +1239,7 @@ fun GstRateReportScreen(
                                             Text(
                                                 text = "Total Combined Tax",
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 10.5.sp,
+                                                fontSize = 10.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 color = TxMuted
                                             )
@@ -1256,7 +1247,7 @@ fun GstRateReportScreen(
                                                 text = formatInrExact(visibleTax),
                                                 fontFamily = InterFontFamily,
                                                 fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 17.sp,
+                                                fontSize = 18.sp,
                                                 color = TxRoseDark
                                             )
                                         }
@@ -1264,7 +1255,7 @@ fun GstRateReportScreen(
                                             Text(
                                                 text = "Gross Invoiced Total",
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 10.5.sp,
+                                                fontSize = 10.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 color = TxMuted
                                             )
@@ -1272,7 +1263,7 @@ fun GstRateReportScreen(
                                                 text = formatInrExact(visibleGross),
                                                 fontFamily = InterFontFamily,
                                                 fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 17.sp,
+                                                fontSize = 18.sp,
                                                 color = TxEmeraldDark
                                             )
                                         }
@@ -1305,7 +1296,7 @@ fun GstRateReportScreen(
                             Text(
                                 text = "CGST Section 9 & Rule 59 Tariff Harmonization • SHA-256 Validated • Read-Only Statutory Ledger.",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 lineHeight = 16.sp,
                                 color = TxMuted
                             )
@@ -1340,7 +1331,7 @@ fun GstRateReportScreen(
                                 text = "Return to Reports Overview",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 color = TxSkyDark
                             )
                         }
@@ -1390,7 +1381,7 @@ private fun GstRateSlabCard(
                             text = "${slab.ratePercent}%",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             color = TxSkyDark
                         )
                     }
@@ -1399,13 +1390,13 @@ private fun GstRateSlabCard(
                             text = slab.slabTitle,
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 13.5.sp,
+                            fontSize = 14.sp,
                             color = TxInk
                         )
                         Text(
                             text = slab.slabDescription,
                             fontFamily = InterFontFamily,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = TxMuted
                         )
                     }
@@ -1415,7 +1406,7 @@ private fun GstRateSlabCard(
                         text = formatInrExact(slab.grossValue),
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 13.5.sp,
+                        fontSize = 14.sp,
                         color = TxInk
                     )
                     ReportPillTag(
@@ -1468,14 +1459,14 @@ private fun GstRateSlabCard(
                                 text = "Total Tax Liability:",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 color = TxMuted
                             )
                             Text(
                                 text = formatInrExact(slab.totalTax),
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.ExtraBold,
-                                fontSize = 13.5.sp,
+                                fontSize = 14.sp,
                                 color = TxRoseDark
                             )
                         }
@@ -1510,7 +1501,7 @@ private fun GstRateSlabCard(
                         },
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         color = TxSkyDark
                     )
                     Spacer(modifier = Modifier.size(4.dp))
@@ -1557,7 +1548,7 @@ private fun GstRateSlabCard(
                                             text = "#${line.invoiceNo}",
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 11.5.sp,
+                                            fontSize = 12.sp,
                                             color = TxInk
                                         )
                                         ReportPillTag(
@@ -1569,7 +1560,7 @@ private fun GstRateSlabCard(
                                     Text(
                                         text = line.dateLabel,
                                         fontFamily = InterFontFamily,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         color = TxMuted
                                     )
                                 }
@@ -1589,21 +1580,21 @@ private fun GstRateSlabCard(
                                     Text(
                                         text = "Taxable: ${formatInrExact(line.taxableValue)}",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         color = TxMuted
                                     )
                                     Text(
                                         text = "Tax: ${formatInrExact(line.totalTax)}",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         color = TxRoseDark
                                     )
                                     Text(
                                         text = "Gross: ${formatInrExact(line.grossValue)}",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         color = TxInk
                                     )
                                 }
@@ -1646,8 +1637,7 @@ private fun GstRateKpiCard(
                     text = label,
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    letterSpacing = 0.4.sp,
+                    fontSize = 12.sp,
                     color = TxMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1673,7 +1663,7 @@ private fun GstRateKpiCard(
                     text = value,
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 17.sp,
+                    fontSize = 18.sp,
                     color = valueColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1681,7 +1671,7 @@ private fun GstRateKpiCard(
                 Text(
                     text = subtext,
                     fontFamily = InterFontFamily,
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     color = TxMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1705,7 +1695,7 @@ private fun GstRateMatrixPair(
         Text(
             text = label,
             fontFamily = InterFontFamily,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             color = TxMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -1714,7 +1704,7 @@ private fun GstRateMatrixPair(
             text = value,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 11.5.sp,
+            fontSize = 12.sp,
             color = TxInk,
             maxLines = 1
         )
@@ -1756,7 +1746,7 @@ private fun GstRateActionChip(
                 text = label,
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 11.5.sp,
+                fontSize = 12.sp,
                 color = tint
             )
         }

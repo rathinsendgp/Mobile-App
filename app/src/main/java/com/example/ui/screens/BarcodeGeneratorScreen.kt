@@ -148,7 +148,7 @@ fun BarcodeGeneratorScreen(
     val scope = rememberCoroutineScope()
 
     var searchQuery by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf("ALL CATEGORIES") }
+    var selectedCategory by remember { mutableStateOf(com.example.util.ItemDisplaySanitizer.ALL_ITEM_CATEGORIES_LABEL) }
     var categoryDropdownExpanded by remember { mutableStateOf(false) }
     var missingOnly by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
@@ -172,16 +172,14 @@ fun BarcodeGeneratorScreen(
 
     val skuById = remember(stockItems) {
         stockItems.associate { item ->
-            item.id to item.itemCode.trim().ifBlank { "ITEM-${item.id}" }
+            item.id to (com.example.util.ItemDisplaySanitizer.sanitizeDisplaySku(item.itemCode, item.serverId) ?: "—")
         }
     }
 
     val categories = remember(stockItems) {
-        val dynamicCats = stockItems
-            .map { it.category.trim().ifBlank { "General" } }
-            .distinct()
-            .sorted()
-        listOf("ALL CATEGORIES") + dynamicCats
+        com.example.util.ItemDisplaySanitizer.normalizeItemCategoryOptions(
+            stockItems.map { it.category.trim().ifBlank { "General" } }
+        )
     }
 
     val filteredItems = remember(stockItems, effectiveBarcodes, searchQuery, selectedCategory, missingOnly) {
@@ -190,7 +188,7 @@ fun BarcodeGeneratorScreen(
             val brand = item.category.trim().ifBlank { "General" }
             val barcode = effectiveBarcodes[item.id].orEmpty()
             val sku = skuById[item.id].orEmpty()
-            val catOk = selectedCategory == "ALL CATEGORIES" ||
+            val catOk = com.example.util.ItemDisplaySanitizer.isAllItemCategories(selectedCategory) ||
                 brand.equals(selectedCategory, ignoreCase = true)
             val missingOk = !missingOnly || barcode.isBlank()
             val searchOk = q.isEmpty() ||
@@ -313,17 +311,16 @@ fun BarcodeGeneratorScreen(
                         Text(
                             text = "Barcodes Tools",
                             fontSize = 16.sp,
-                            lineHeight = 19.sp,
+                            lineHeight = 20.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnSurface
                         )
                         Text(
                             text = companyName.uppercase(Locale.getDefault()),
                             fontSize = 10.sp,
-                            lineHeight = 12.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = HeroRoyalPrimary,
-                            letterSpacing = 0.5.sp
                         )
                     }
                 }
@@ -388,8 +385,8 @@ fun BarcodeGeneratorScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(
                                     text = "Barcode Labels & Printing",
-                                    fontSize = 15.sp,
-                                    lineHeight = 19.sp,
+                                    fontSize = 16.sp,
+                                    lineHeight = 20.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface
                                 )
@@ -439,7 +436,7 @@ fun BarcodeGeneratorScreen(
                                         Text(
                                             text = "Generate (${selectedMissingIds.size})",
                                             fontSize = 12.sp,
-                                            lineHeight = 15.sp,
+                                            lineHeight = 16.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = HeroRoyalPrimary,
                                             maxLines = 1,
@@ -472,7 +469,7 @@ fun BarcodeGeneratorScreen(
                                         Text(
                                             text = "Preview & Print (${activeSelectedIds.size})",
                                             fontSize = 12.sp,
-                                            lineHeight = 15.sp,
+                                            lineHeight = 16.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = Color.White,
                                             maxLines = 1,
@@ -530,7 +527,7 @@ fun BarcodeGeneratorScreen(
                                             Text(
                                                 text = "Search items by name, SKU, or barcode...",
                                                 fontSize = 12.sp,
-                                                lineHeight = 15.sp,
+                                                lineHeight = 16.sp,
                                                 color = SlateLight
                                             )
                                         }
@@ -542,7 +539,7 @@ fun BarcodeGeneratorScreen(
                                             textStyle = TextStyle(
                                                 fontFamily = InterFontFamily,
                                                 fontSize = 12.sp,
-                                                lineHeight = 15.sp,
+                                                lineHeight = 16.sp,
                                                 color = OnSurface
                                             ),
                                             modifier = Modifier
@@ -584,7 +581,7 @@ fun BarcodeGeneratorScreen(
                                         Text(
                                             text = "Category",
                                             fontSize = 12.sp,
-                                            lineHeight = 15.sp,
+                                            lineHeight = 16.sp,
                                             color = OnSurfaceVariant
                                         )
                                         Row(
@@ -593,8 +590,8 @@ fun BarcodeGeneratorScreen(
                                         ) {
                                             Text(
                                                 text = selectedCategory,
-                                                fontSize = 11.5.sp,
-                                                lineHeight = 14.sp,
+                                                fontSize = 12.sp,
+                                                lineHeight = 16.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = HeroRoyalPrimary
                                             )
@@ -654,8 +651,8 @@ fun BarcodeGeneratorScreen(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = "Missing Barcodes Only",
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         color = OnSurface
                                     )
                                 }
@@ -672,8 +669,8 @@ fun BarcodeGeneratorScreen(
                                             }
                                             append(" items")
                                         },
-                                        fontSize = 10.5.sp,
-                                        lineHeight = 13.sp,
+                                        fontSize = 10.sp,
+                                        lineHeight = 14.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = HeroRoyalPrimary,
                                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
@@ -711,15 +708,15 @@ fun BarcodeGeneratorScreen(
                             Text(
                                 text = "Select All Items (${filteredItems.size})",
                                 fontSize = 12.sp,
-                                lineHeight = 15.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = OnSurface
                             )
                         }
                         Text(
                             text = "${stockItems.size} items in Master",
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = SlateLight
                         )
                     }
@@ -743,8 +740,8 @@ fun BarcodeGeneratorScreen(
                             ) {
                                 Text(
                                     text = "No matching items found",
-                                    fontSize = 13.sp,
-                                    lineHeight = 16.sp,
+                                    fontSize = 14.sp,
+                                    lineHeight = 18.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface
                                 )
@@ -754,8 +751,8 @@ fun BarcodeGeneratorScreen(
                                     } else {
                                         "Try clearing your search filter or choosing All Categories."
                                     },
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 15.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = SlateLight,
                                     textAlign = TextAlign.Center
                                 )
@@ -826,7 +823,7 @@ fun BarcodeGeneratorScreen(
                         Text(
                             text = "All",
                             fontSize = 12.sp,
-                            lineHeight = 15.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = OnSurface
                         )
@@ -865,7 +862,7 @@ fun BarcodeGeneratorScreen(
                                 Text(
                                     text = "Generate (${selectedMissingIds.size})",
                                     fontSize = 12.sp,
-                                    lineHeight = 14.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
                                 )
@@ -895,7 +892,7 @@ fun BarcodeGeneratorScreen(
                                 Text(
                                     text = "Print",
                                     fontSize = 12.sp,
-                                    lineHeight = 14.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
                                 )
@@ -1010,7 +1007,7 @@ private fun BarcodeItemCard(
                 ) {
                     Text(
                         text = item.name,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface,
@@ -1019,8 +1016,8 @@ private fun BarcodeItemCard(
                     )
                     Text(
                         text = "HSN: ${item.hsnCode.ifBlank { "33049930" }} • Category: $category",
-                        fontSize = 10.5.sp,
-                        lineHeight = 13.sp,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
                         color = SlateLight,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1044,14 +1041,14 @@ private fun BarcodeItemCard(
                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(
                             text = "SKU Code",
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = SlateLight
                         )
                         Text(
                             text = sku,
-                            fontSize = 11.sp,
-                            lineHeight = 13.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                             fontFamily = FontFamily.Monospace,
                             color = OnSurface
@@ -1063,14 +1060,14 @@ private fun BarcodeItemCard(
                     ) {
                         Text(
                             text = "Price",
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = SlateLight
                         )
                         Text(
                             text = String.format(Locale.ENGLISH, "₹%.2f", item.salePrice),
-                            fontSize = 11.5.sp,
-                            lineHeight = 13.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnSurface
                         )
@@ -1081,8 +1078,8 @@ private fun BarcodeItemCard(
                     ) {
                         Text(
                             text = "Stock",
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = SlateLight
                         )
                         val stockColor = when {
@@ -1092,8 +1089,8 @@ private fun BarcodeItemCard(
                         }
                         Text(
                             text = "${item.quantity} ${item.unit.ifBlank { "PCS" }}",
-                            fontSize = 11.sp,
-                            lineHeight = 13.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = stockColor
                         )
@@ -1131,7 +1128,7 @@ private fun BarcodeItemCard(
                             Text(
                                 text = "EAN-13: $barcode",
                                 fontSize = 10.sp,
-                                lineHeight = 12.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = TealAssignedText,
                                 maxLines = 1,
@@ -1163,8 +1160,8 @@ private fun BarcodeItemCard(
                             )
                             Text(
                                 text = "Print Label",
-                                fontSize = 11.sp,
-                                lineHeight = 13.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = HeroRoyalPrimary
                             )
@@ -1189,7 +1186,7 @@ private fun BarcodeItemCard(
                             Text(
                                 text = "Missing Barcode",
                                 fontSize = 10.sp,
-                                lineHeight = 12.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = OnErrorContainer
                             )
@@ -1208,8 +1205,8 @@ private fun BarcodeItemCard(
                     ) {
                         Text(
                             text = "Assign Barcode",
-                            fontSize = 11.sp,
-                            lineHeight = 13.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = HeroRoyalPrimary,
                             modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
@@ -1293,15 +1290,15 @@ private fun AssignBarcodeModal(
                         ) {
                             Text(
                                 text = "Assign Barcode",
-                                fontSize = 13.5.sp,
-                                lineHeight = 16.sp,
+                                fontSize = 14.sp,
+                                lineHeight = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
                             Text(
                                 text = item.name,
-                                fontSize = 11.5.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = Color(0xFFCBD5E1),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1338,11 +1335,10 @@ private fun AssignBarcodeModal(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = "BARCODE VALUE (EAN-13 / CODE-128 / UPC)",
-                            fontSize = 10.5.sp,
-                            lineHeight = 13.sp,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnSurfaceVariant,
-                            letterSpacing = 0.4.sp
                         )
 
                         Surface(
@@ -1368,7 +1364,7 @@ private fun AssignBarcodeModal(
                                     if (barcodeValue.isEmpty()) {
                                         Text(
                                             text = "Enter barcode string",
-                                            fontSize = 12.5.sp,
+                                            fontSize = 12.sp,
                                             lineHeight = 16.sp,
                                             fontFamily = FontFamily.Monospace,
                                             color = SlateLight
@@ -1382,8 +1378,8 @@ private fun AssignBarcodeModal(
                                         textStyle = TextStyle(
                                             fontFamily = FontFamily.Monospace,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 13.sp,
-                                            lineHeight = 16.sp,
+                                            fontSize = 14.sp,
+                                            lineHeight = 18.sp,
                                             color = OnSurface
                                         ),
                                         modifier = Modifier
@@ -1416,8 +1412,8 @@ private fun AssignBarcodeModal(
                                         )
                                         Text(
                                             text = "Auto-Gen EAN-13",
-                                            fontSize = 11.sp,
-                                            lineHeight = 13.sp,
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White,
                                             maxLines = 1
@@ -1430,16 +1426,16 @@ private fun AssignBarcodeModal(
                         if (isDuplicate) {
                             Text(
                                 text = "This barcode is already assigned to another item. Tap Auto-Gen EAN-13 for a unique code.",
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Error
                             )
                         } else {
                             Text(
                                 text = "Auto-Gen creates an Indian compliant 13-digit EAN code (prefix 890) with valid checksum.",
-                                fontSize = 11.sp,
-                                lineHeight = 15.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = SlateLight
                             )
                         }
@@ -1462,10 +1458,9 @@ private fun AssignBarcodeModal(
                             Text(
                                 text = "LIVE BARCODE PREVIEW",
                                 fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = SlateLight,
-                                letterSpacing = 0.6.sp
                             )
 
                             Surface(
@@ -1492,8 +1487,8 @@ private fun AssignBarcodeModal(
                                     )
                                     Text(
                                         text = trimmed.ifEmpty { "-------------" },
-                                        fontSize = 13.sp,
-                                        lineHeight = 16.sp,
+                                        fontSize = 14.sp,
+                                        lineHeight = 18.sp,
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 3.sp,
@@ -1551,8 +1546,8 @@ private fun AssignBarcodeModal(
                         ) {
                             Text(
                                 text = "Cancel",
-                                fontSize = 12.5.sp,
-                                lineHeight = 15.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = OnSurfaceVariant
                             )
@@ -1577,8 +1572,8 @@ private fun AssignBarcodeModal(
                         ) {
                             Text(
                                 text = "Save Barcode",
-                                fontSize = 12.5.sp,
-                                lineHeight = 15.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
@@ -1599,14 +1594,14 @@ private fun MetadataRow(label: String, value: String, isMono: Boolean = false) {
     ) {
         Text(
             text = label,
-            fontSize = 11.5.sp,
-            lineHeight = 14.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             color = SlateLight
         )
         Text(
             text = value,
-            fontSize = 11.5.sp,
-            lineHeight = 14.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = if (isMono) FontFamily.Monospace else InterFontFamily,
             color = OnSurface
@@ -1651,14 +1646,14 @@ private fun BarcodeLabelPreviewDialog(
                         Text(
                             text = "Barcode Label Preview",
                             fontSize = 14.sp,
-                            lineHeight = 17.sp,
+                            lineHeight = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                         Text(
                             text = "${items.size} item(s) • ${config.preset.label}",
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = Color(0xFFDCE9FF)
                         )
                     }
@@ -1700,8 +1695,8 @@ private fun BarcodeLabelPreviewDialog(
                         ) {
                             Text(
                                 text = "Copies per item (Total: ${items.size * config.copiesPerItem} labels)",
-                                fontSize = 11.5.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = OnSurface
                             )
@@ -1722,8 +1717,8 @@ private fun BarcodeLabelPreviewDialog(
                                 }
                                 Text(
                                     text = "${config.copiesPerItem}",
-                                    fontSize = 13.sp,
-                                    lineHeight = 16.sp,
+                                    fontSize = 14.sp,
+                                    lineHeight = 18.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface
                                 )
@@ -1767,16 +1762,16 @@ private fun BarcodeLabelPreviewDialog(
                                     if (config.showCompanyName) {
                                         Text(
                                             text = companyName.uppercase(Locale.getDefault()),
-                                            fontSize = 11.sp,
-                                            lineHeight = 14.sp,
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Primary
                                         )
                                     }
                                     Text(
                                         text = entry.item.name,
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = OnSurface,
                                         maxLines = 1,
@@ -1790,8 +1785,8 @@ private fun BarcodeLabelPreviewDialog(
                                     )
                                     Text(
                                         text = entry.barcode,
-                                        fontSize = 11.sp,
-                                        lineHeight = 13.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 2.sp,
@@ -1805,7 +1800,7 @@ private fun BarcodeLabelPreviewDialog(
                                         Text(
                                             text = metaLine,
                                             fontSize = 10.sp,
-                                            lineHeight = 12.sp,
+                                            lineHeight = 14.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = SlateMuted
                                         )
@@ -1845,7 +1840,7 @@ private fun BarcodeLabelPreviewDialog(
                                 Text(
                                     text = "Save PDF",
                                     fontSize = 12.sp,
-                                    lineHeight = 14.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurfaceVariant
                                 )
@@ -1876,7 +1871,7 @@ private fun BarcodeLabelPreviewDialog(
                                 Text(
                                     text = "Print Labels",
                                     fontSize = 12.sp,
-                                    lineHeight = 14.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
                                 )
@@ -1923,7 +1918,7 @@ private fun LabelPrintSettingsDialog(
                     Text(
                         text = "Label Print Settings",
                         fontSize = 14.sp,
-                        lineHeight = 17.sp,
+                        lineHeight = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface
                     )
@@ -1940,7 +1935,7 @@ private fun LabelPrintSettingsDialog(
                 Text(
                     text = "PAPER & STICKER FORMAT",
                     fontSize = 10.sp,
-                    lineHeight = 12.sp,
+                    lineHeight = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = SlateLight
                 )
@@ -1964,7 +1959,7 @@ private fun LabelPrintSettingsDialog(
                                 Text(
                                     text = preset.label,
                                     fontSize = 12.sp,
-                                    lineHeight = 15.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                     color = if (active) HeroRoyalPrimary else OnSurface
                                 )
@@ -2004,8 +1999,8 @@ private fun LabelPrintSettingsDialog(
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = "Done",
-                            fontSize = 12.5.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
@@ -2030,7 +2025,7 @@ private fun SettingToggleRow(
         Text(
             text = label,
             fontSize = 12.sp,
-            lineHeight = 15.sp,
+            lineHeight = 16.sp,
             color = OnSurface
         )
         Switch(

@@ -193,7 +193,7 @@ fun AllPartiesScreen(
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
                                         text = formatInr(uiState.totalReceivable),
-                                        fontSize = 19.sp,
+                                        fontSize = 20.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = ReceivableText,
                                         maxLines = 1,
@@ -201,7 +201,7 @@ fun AllPartiesScreen(
                                     )
                                     Text(
                                         text = "${uiState.receivablePartiesCount} overdue parties",
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = ReceivableSubText,
                                         modifier = Modifier.padding(top = 2.dp)
@@ -256,8 +256,8 @@ fun AllPartiesScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "${uiState.payablePartiesCount} supplier bills",
-                                        fontSize = 11.sp,
+                                        text = "${uiState.unpaidSupplierBillsCount} supplier ${if (uiState.unpaidSupplierBillsCount == 1) "bill" else "bills"}",
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = PayableSubText,
                                         modifier = Modifier.padding(top = 2.dp)
@@ -305,13 +305,13 @@ fun AllPartiesScreen(
                                             )
                                             Text(
                                                 text = stringResource(R.string.party_group_label),
-                                                fontSize = 13.sp,
+                                                fontSize = 14.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
                                             Text(
                                                 text = uiState.selectedPartyGroup,
-                                                fontSize = 13.sp,
+                                                fontSize = 14.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = Secondary
                                             )
@@ -373,7 +373,7 @@ fun AllPartiesScreen(
                                         if (uiState.partySearchQuery.isEmpty()) {
                                             Text(
                                                 text = stringResource(R.string.search_parties_hint),
-                                                fontSize = 13.sp,
+                                                fontSize = 14.sp,
                                                 color = Outline
                                             )
                                         }
@@ -524,9 +524,8 @@ fun AllPartiesScreen(
                     Text(
                         text = stringResource(R.string.add_new_party),
                         color = Color.White,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.3.sp
                     )
                 }
             }
@@ -603,7 +602,7 @@ private fun PartyLedgerCard(
                 ) {
                     Text(
                         text = party.name,
-                        fontSize = 15.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -640,7 +639,7 @@ private fun PartyLedgerCard(
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
                         text = party.subtitleNote,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = noteColor,
                         maxLines = 1,
@@ -654,7 +653,7 @@ private fun PartyLedgerCard(
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = formatInr(party.balance),
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = amountColor
                 )

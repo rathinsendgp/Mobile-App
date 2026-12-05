@@ -77,7 +77,7 @@ internal fun computePartyStatementData(
     uiState: BuildXUiState,
     filter: ReportFilterState
 ): PartyStatementData {
-    val groupFiltered = if (filter.partyGroup == "All Groups") {
+    val groupFiltered = if (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup)) {
         uiState.parties
     } else {
         uiState.parties.filter { it.partyGroup.equals(filter.partyGroup, ignoreCase = true) }
@@ -106,7 +106,7 @@ internal fun computePartyStatementData(
         !v.isDeleted && st != "CANCELLED" && st != "VOID" && st != "DELETED" &&
             ((v.partyId > 0L && v.partyId == selectedParty.id) ||
                 v.partyName.equals(selectedParty.name, ignoreCase = true)) &&
-            matchesPeriod(v.dateLabel, filter.periodPreset)
+            matchesPeriod(v.dateLabel, filter)
     }
 
     // Real signed Opening Balance from PartyEntity (TO_RECEIVE = +Dr, TO_PAY = -Cr)
@@ -115,10 +115,23 @@ internal fun computePartyStatementData(
         else abs(selectedParty.openingBalance)
     } else 0.0
 
+    // Track separate PAY_IN / PAY_OUT gross totals so payments already represented as standalone
+    // vouchers are never double-counted via bill.paidAmount updated during FIFO allocation.
+    val chronoVouchers = partyVouchers.reversed()
+    var remainingSeparatePayIn = chronoVouchers
+        .filter { it.voucherType == VoucherType.PAY_IN }
+        .sumOf { it.amount + it.discountAmount }
+    var remainingSeparatePayOut = chronoVouchers
+        .filter { it.voucherType == VoucherType.PAY_OUT && !it.note.trim().startsWith("[EXPENSE]", ignoreCase = true) }
+        .sumOf { it.amount + it.discountAmount }
+
     // Build chronological double-entry ledger entries starting from real openingNet
     var running = openingNet
     val builtEntries = mutableListOf<PartyLedgerEntry>()
-    partyVouchers.reversed().forEach { v ->
+    chronoVouchers.forEach { v ->
+        if (v.voucherType == VoucherType.PAY_OUT && v.note.trim().startsWith("[EXPENSE]", ignoreCase = true)) {
+            return@forEach
+        }
         val mode = extractPaymentMode(v.paymentMode.ifBlank { v.note }, v.status)
         val docRef = (v.officialDocNo ?: v.voucherNumber).ifBlank { "VCH-${v.id}" }
         val settledGross = v.amount + v.discountAmount
@@ -144,35 +157,45 @@ internal fun computePartyStatementData(
                 runningNet = running
             )
         )
-        // Post immediate cash/bank settlement leg on Cash/Partial Sale & Purchase invoices so Closing Net matches party.balance
+        // Post only truly immediate cash/bank settlement on Sale & Purchase bills (excluding separate PAY_IN/PAY_OUT)
         if (v.voucherType == VoucherType.SALE && v.paidAmount > 0.009) {
-            running -= v.paidAmount
-            builtEntries.add(
-                PartyLedgerEntry(
-                    docNumber = docRef,
-                    typeBadge = "RECEIPT",
-                    dateLabel = v.dateLabel,
-                    modeLabel = mode,
-                    particulars = "Immediate $mode receipt against $docRef",
-                    debitAmount = 0.0,
-                    creditAmount = v.paidAmount,
-                    runningNet = running
+            val coveredByPayIn = minOf(v.paidAmount, remainingSeparatePayIn)
+            remainingSeparatePayIn = (remainingSeparatePayIn - coveredByPayIn).coerceAtLeast(0.0)
+            val immediateReceipt = (v.paidAmount - coveredByPayIn).coerceAtLeast(0.0)
+            if (immediateReceipt > 0.009) {
+                running -= immediateReceipt
+                builtEntries.add(
+                    PartyLedgerEntry(
+                        docNumber = docRef,
+                        typeBadge = "RECEIPT",
+                        dateLabel = v.dateLabel,
+                        modeLabel = mode,
+                        particulars = "Immediate $mode receipt against $docRef",
+                        debitAmount = 0.0,
+                        creditAmount = immediateReceipt,
+                        runningNet = running
+                    )
                 )
-            )
+            }
         } else if (v.voucherType == VoucherType.PURCHASE && v.paidAmount > 0.009) {
-            running += v.paidAmount
-            builtEntries.add(
-                PartyLedgerEntry(
-                    docNumber = docRef,
-                    typeBadge = "PAYMENT",
-                    dateLabel = v.dateLabel,
-                    modeLabel = mode,
-                    particulars = "Immediate $mode payment against $docRef",
-                    debitAmount = v.paidAmount,
-                    creditAmount = 0.0,
-                    runningNet = running
+            val coveredByPayOut = minOf(v.paidAmount, remainingSeparatePayOut)
+            remainingSeparatePayOut = (remainingSeparatePayOut - coveredByPayOut).coerceAtLeast(0.0)
+            val immediatePayment = (v.paidAmount - coveredByPayOut).coerceAtLeast(0.0)
+            if (immediatePayment > 0.009) {
+                running += immediatePayment
+                builtEntries.add(
+                    PartyLedgerEntry(
+                        docNumber = docRef,
+                        typeBadge = "PAYMENT",
+                        dateLabel = v.dateLabel,
+                        modeLabel = mode,
+                        particulars = "Immediate $mode payment against $docRef",
+                        debitAmount = immediatePayment,
+                        creditAmount = 0.0,
+                        runningNet = running
+                    )
                 )
-            )
+            }
         }
     }
     val rawEntries = builtEntries.filter { e ->
@@ -281,7 +304,7 @@ internal fun PartyStatementReportBody(
                                 Text(
                                     text = party.name.uppercase(Locale.getDefault()),
                                     fontFamily = InterFontFamily,
-                                    fontSize = 12.5.sp,
+                                    fontSize = 12.sp,
                                     lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TxInk,
@@ -300,7 +323,7 @@ internal fun PartyStatementReportBody(
                                 text = "Ph: ${party.phone.ifBlank { "N/A" }}  •  GSTIN: ${party.gstin.ifBlank { "URP" }}",
                                 fontFamily = InterFontFamily,
                                 fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                lineHeight = 14.sp,
                                 color = TxMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -320,8 +343,8 @@ internal fun PartyStatementReportBody(
                             Text(
                                 text = "Change",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TxSky
                             )
@@ -349,8 +372,8 @@ internal fun PartyStatementReportBody(
                         Text(
                             text = party.area.ifBlank { "Registered Business Area, West Bengal" },
                             fontFamily = InterFontFamily,
-                            fontSize = 10.5.sp,
-                            lineHeight = 13.5.sp,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
                             color = TxMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -393,9 +416,8 @@ internal fun PartyStatementReportBody(
                             text = "PARTY LEDGER SUMMARY",
                             fontFamily = InterFontFamily,
                             fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.5.sp,
                             color = TxInk
                         )
                     }
@@ -418,8 +440,8 @@ internal fun PartyStatementReportBody(
                             Text(
                                 text = if (isReceivable) "Net Receivable (Dr)" else "Net Payable (Cr)",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 12.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isReceivable) TxEmeraldDark else TxRoseDark
                             )
@@ -523,7 +545,7 @@ internal fun PartyStatementReportBody(
                                     text = entry.docNumber,
                                     fontFamily = InterFontFamily,
                                     fontSize = 12.sp,
-                                    lineHeight = 15.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TxInk
                                 )
@@ -538,7 +560,7 @@ internal fun PartyStatementReportBody(
                                 text = "${entry.dateLabel} • ${entry.modeLabel}",
                                 fontFamily = InterFontFamily,
                                 fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                lineHeight = 14.sp,
                                 color = TxMuted
                             )
                         }
@@ -549,8 +571,8 @@ internal fun PartyStatementReportBody(
                             Text(
                                 text = entry.particulars,
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = TxInkSub,
                                 maxLines = 1,
@@ -560,7 +582,7 @@ internal fun PartyStatementReportBody(
                                 text = "Payment Mode: ${entry.modeLabel}",
                                 fontFamily = InterFontFamily,
                                 fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                lineHeight = 14.sp,
                                 color = TxMuted
                             )
                         }
@@ -617,8 +639,8 @@ internal fun PartyStatementReportBody(
                     Text(
                         text = "TOTAL IN-PERIOD ACTIVITY & CLOSING BALANCE",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 12.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInkSub,
                         modifier = Modifier.weight(1f)
@@ -685,7 +707,7 @@ internal fun computePartyWisePnlRows(
 ): List<PartyPnlRow> {
     val q = filter.searchQuery.trim().lowercase(Locale.getDefault())
     val sales = uiState.vouchers.filter {
-        it.voucherType == VoucherType.SALE && !it.isDeleted && !it.status.equals("CANCELLED", true) && matchesPeriod(it.dateLabel, filter.periodPreset)
+        it.voucherType == VoucherType.SALE && !it.isDeleted && !it.status.equals("CANCELLED", true) && matchesPeriod(it.dateLabel, filter)
     }
     val stockById = uiState.stockItems.associateBy { it.id }
     val stockByName = uiState.stockItems.associateBy { it.name.trim().lowercase(Locale.US) }
@@ -721,7 +743,7 @@ internal fun computePartyWisePnlRows(
             marginPct = margin
         )
     }.filter { row ->
-        (filter.partyGroup == "All Groups" || row.partyGroup.equals(filter.partyGroup, true)) &&
+        (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup) || row.partyGroup.equals(filter.partyGroup, true)) &&
             (filter.partyName == "All Parties" || row.partyName.equals(filter.partyName, true)) &&
             (q.isEmpty() ||
                 row.partyName.lowercase(Locale.getDefault()).contains(q) ||
@@ -825,9 +847,8 @@ internal fun PartyWisePnlReportBody(
                             text = "PARTY WISE PROFIT SUMMARY",
                             fontFamily = InterFontFamily,
                             fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.5.sp,
                             color = TxInk
                         )
                     }
@@ -877,8 +898,8 @@ internal fun PartyWisePnlReportBody(
                     Text(
                         text = "Avg Margin: ${String.format(Locale.US, "%.2f%%", avgMargin)}",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxSkyDark
                     )
@@ -902,7 +923,7 @@ internal fun PartyWisePnlReportBody(
                                 text = if (netProfit >= 0) "Net Profitable" else "Net Deficit",
                                 fontFamily = InterFontFamily,
                                 fontSize = 10.sp,
-                                lineHeight = 12.5.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (netProfit >= 0) TxEmeraldDark else TxRoseDark
                             )
@@ -941,7 +962,7 @@ internal fun PartyWisePnlReportBody(
                         text = "FIFO Valuation (Tax Exclusive)",
                         fontFamily = InterFontFamily,
                         fontSize = 10.sp,
-                        lineHeight = 13.sp,
+                        lineHeight = 14.sp,
                         color = TxInkSub,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -955,8 +976,8 @@ internal fun PartyWisePnlReportBody(
                     Text(
                         text = "(Sale−COGS)/Sale×100",
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMuted,
                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                     )
@@ -1004,7 +1025,7 @@ internal fun PartyWisePnlReportBody(
                                 Text(
                                     text = row.partyName.uppercase(Locale.getDefault()),
                                     fontFamily = InterFontFamily,
-                                    fontSize = 12.5.sp,
+                                    fontSize = 12.sp,
                                     lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TxInk,
@@ -1025,7 +1046,7 @@ internal fun PartyWisePnlReportBody(
                                         text = "• ${row.gstin}",
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 10.sp,
-                                        lineHeight = 13.sp,
+                                        lineHeight = 14.sp,
                                         color = TxMuted,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -1161,8 +1182,8 @@ internal fun PartyWisePnlReportBody(
                             Text(
                                 text = "TOTAL PARTY SUMMARY",
                                 fontFamily = InterFontFamily,
-                                fontSize = 10.5.sp,
-                                lineHeight = 13.5.sp,
+                                fontSize = 10.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TxInk
                             )
@@ -1227,7 +1248,7 @@ private fun QuickActionMiniBtn(
                 text = label,
                 fontFamily = InterFontFamily,
                 fontSize = 10.sp,
-                lineHeight = 12.5.sp,
+                lineHeight = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = textColor,
                 maxLines = 1,

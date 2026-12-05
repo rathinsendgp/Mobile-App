@@ -219,7 +219,7 @@ private fun RowScope.BottomNavItem(
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = tint,
             maxLines = 1,
@@ -292,7 +292,7 @@ fun QuickCreateSpeedDialOverlay(
                             )
                             Text(
                                 text = stringResource(R.string.quick_create_subtitle),
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = SlateMuted
                             )
                         }

@@ -34,6 +34,7 @@ import com.example.data.VoucherEntity
 import com.example.data.VoucherLineItemEntity
 import com.example.data.VoucherType
 import com.example.domain.DateAndSeriesUtils
+import com.example.domain.PartyOutstandingEngine
 import com.example.domain.WindowsDoubleEntryEngine
 import com.example.domain.WindowsInvoiceMathEngine
 import kotlinx.coroutines.CancellationException
@@ -1581,9 +1582,10 @@ class LanSyncManager(
                 upsertIncomeFromHostJson(firmId, localCompanyId, incomesArr.getJSONObject(i), now)
             }
 
-            // Rebuild balanced double-entry journals from authoritative vouchers & accounting records
+            // Rebuild balanced double-entry journals and reconcile live party balances from authoritative vouchers
             val allFirmVouchers = dao.observeVouchersByCompany(localCompanyId).first()
             WindowsDoubleEntryEngine.rebuildJournalsForCompany(dao, localCompanyId, firmId, allFirmVouchers)
+            PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, localCompanyId)
 
             dao.upsertSyncCursor(
                 SyncCursorEntity(
@@ -1912,6 +1914,18 @@ class LanSyncManager(
             "CREDIT_NOTE" -> upsertVoucherFromHostJson(firmId, localCompanyId, VoucherType.CREDIT_NOTE, payload, now, isDeleted)
             "DEBIT_NOTE" -> upsertVoucherFromHostJson(firmId, localCompanyId, VoucherType.DEBIT_NOTE, payload, now, isDeleted)
         }
+        if (entityType in setOf(
+                "PARTY",
+                "SALES_INVOICE",
+                "PURCHASE_BILL",
+                "PAYMENT_IN",
+                "PAYMENT_OUT",
+                "CREDIT_NOTE",
+                "DEBIT_NOTE"
+            )
+        ) {
+            PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, localCompanyId)
+        }
     }
 
     private fun resolvePreBillingVoucherType(pb: JSONObject): String {
@@ -2119,7 +2133,16 @@ class LanSyncManager(
             unitRate = sm.optDouble("unit_rate", sm.optDouble("unitRate", 0.0)),
             sourceDocumentType = sm.optString("source_document_type", "ADJUSTMENT"),
             sourceDocumentId = existing?.sourceDocumentId ?: 0L,
-            sourceDocNumber = sm.optString("source_document_id", ""),
+            sourceDocNumber = sm.optString(
+                "source_doc_number",
+                sm.optString(
+                    "doc_no",
+                    sm.optString(
+                        "voucher_number",
+                        sm.optString("source_document_id", "")
+                    )
+                )
+            ),
             batchNumber = sm.optString("batch_number", ""),
             balanceAfter = sm.optDouble("balance_after", sm.optDouble("newStock", 0.0)),
             remarks = reason,
@@ -2602,7 +2625,10 @@ class LanSyncManager(
             gstRate = resolvedGst,
             serverId = serverId,
             firmId = firmId,
-            itemCode = it.optString("item_code", it.optString("sku", existing?.itemCode ?: "")),
+            itemCode = com.example.util.ItemDisplaySanitizer.sanitizeDisplaySku(
+                rawCode = it.optString("item_code", it.optString("sku", existing?.itemCode ?: "")),
+                serverId = serverId
+            ).orEmpty(),
             purchasePrice = it.optDouble("purchase_price", it.optDouble("purchasePrice", existing?.purchasePrice ?: 0.0)),
             version = it.optInt("version", 1),
             syncStatus = SyncEntityStatus.SYNCED,
@@ -2664,9 +2690,9 @@ class LanSyncManager(
             .ifBlank { existing?.partyName ?: "Party" }
 
         // Resolve real local PartyEntity.id (never leave partyId = 0L when party exists)
-        val serverPartyId = v.optString("partyId", v.optString("party_id", "")).ifBlank { null }
+        val serverPartyId = v.optString("partyId", v.optString("party_id", "")).trim().ifBlank { null }
         val resolvedParty = serverPartyId?.let { dao.getPartyByServerId(firmId, it) }
-            ?: dao.getPartyByName(localCompanyId, partyName)
+            ?: dao.getPartyByName(localCompanyId, partyName.trim())
         val localPartyId = resolvedParty?.id ?: existing?.partyId ?: 0L
 
         val total = when {
@@ -2832,7 +2858,10 @@ class LanSyncManager(
                         itemId = localItem?.id ?: 0L,
                         serverItemId = srvItemId,
                         itemName = itemName,
-                        itemCode = itJson.optString("code", localItem?.itemCode ?: ""),
+                        itemCode = com.example.util.ItemDisplaySanitizer.sanitizeDisplaySku(
+                            rawCode = itJson.optString("code", localItem?.itemCode ?: ""),
+                            serverId = srvItemId
+                        ).orEmpty(),
                         hsnCode = itJson.optString("hsn", itJson.optString("hsnCode", localItem?.hsnCode ?: "")),
                         unit = itJson.optString("unit", localItem?.unit ?: "PCS").ifBlank { "PCS" },
                         qty = qty,

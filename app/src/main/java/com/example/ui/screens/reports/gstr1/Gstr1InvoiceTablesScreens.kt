@@ -354,7 +354,7 @@ private fun Gstr1B2csSlabCard(slab: Gstr1B2csSlab) {
                     text = "${slab.invoiceCount} Invoice${if (slab.invoiceCount == 1) "" else "s"}",
                     fontFamily = InterFontFamily,
                     fontSize = 10.sp,
-                    lineHeight = 13.sp,
+                    lineHeight = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = TxMuted
                 )
@@ -369,15 +369,15 @@ private fun Gstr1B2csSlabCard(slab: Gstr1B2csSlab) {
                     Text(
                         text = "PLACE OF SUPPLY",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxMutedLight
                     )
                     Text(
                         text = slab.placeOfSupply,
                         fontFamily = InterFontFamily,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk
@@ -387,15 +387,15 @@ private fun Gstr1B2csSlabCard(slab: Gstr1B2csSlab) {
                     Text(
                         text = "Gross Value",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMuted
                     )
                     Text(
                         text = formatInrExact(slab.grossValue),
                         fontFamily = InterFontFamily,
-                        fontSize = 13.sp,
-                        lineHeight = 16.sp,
+                        fontSize = 14.sp,
+                        lineHeight = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = TxEmeraldDark
                     )
@@ -725,8 +725,8 @@ private fun Gstr1NoteLedgerCard(
                     Text(
                         text = note.noteNo,
                         fontFamily = InterFontFamily,
-                        fontSize = 12.5.sp,
-                        lineHeight = 15.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk
                     )
@@ -741,7 +741,7 @@ private fun Gstr1NoteLedgerCard(
                     text = note.dateLabel,
                     fontFamily = InterFontFamily,
                     fontSize = 10.sp,
-                    lineHeight = 13.sp,
+                    lineHeight = 14.sp,
                     color = TxMuted
                 )
             }
@@ -758,7 +758,7 @@ private fun Gstr1NoteLedgerCard(
                         text = note.partyName,
                         fontFamily = InterFontFamily,
                         fontSize = 12.sp,
-                        lineHeight = 15.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk,
                         maxLines = 1,
@@ -767,8 +767,8 @@ private fun Gstr1NoteLedgerCard(
                     Text(
                         text = "GSTIN: ${note.gstin} • ${note.reason}",
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        lineHeight = 12.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -778,8 +778,8 @@ private fun Gstr1NoteLedgerCard(
                 Text(
                     text = formatInrExact(note.grossValue),
                     fontFamily = InterFontFamily,
-                    fontSize = 12.5.sp,
-                    lineHeight = 15.5.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = if (isCreditNote) TxRoseDark else TxAmber
                 )
@@ -813,16 +813,16 @@ private fun GstrSmallTaxCell(label: String, value: String, color: Color, modifie
         Text(
             text = label,
             fontFamily = InterFontFamily,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             color = TxMuted,
             maxLines = 1
         )
         Text(
             text = value,
             fontFamily = InterFontFamily,
-            fontSize = 10.5.sp,
-            lineHeight = 13.5.sp,
+            fontSize = 10.sp,
+            lineHeight = 14.sp,
             fontWeight = FontWeight.Bold,
             color = color,
             maxLines = 1,

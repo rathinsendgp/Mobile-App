@@ -220,7 +220,7 @@ fun SettingsServiceRemindersScreen(
                                         text = "Service & AMC Reminders",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 14.5.sp,
+                                        fontSize = 14.sp,
                                         color = SrvSlate900,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -230,7 +230,7 @@ fun SettingsServiceRemindersScreen(
                                 Text(
                                     text = "Automated warranty, service & AMC renewal alerts",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 10.5.sp,
+                                    fontSize = 10.sp,
                                     color = SrvSlate500,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -278,7 +278,7 @@ fun SettingsServiceRemindersScreen(
                                     "Read-Only Mode",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     color = SrvRose700
                                 )
                                 Text(
@@ -346,7 +346,7 @@ fun SettingsServiceRemindersScreen(
                                         "PRO Access Restricted",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         color = SrvAmber700
                                     )
                                 }
@@ -361,7 +361,7 @@ fun SettingsServiceRemindersScreen(
                                 ) {
                                     Column(modifier = Modifier.padding(9.dp)) {
                                         Text("Background Sending", fontFamily = InterFontFamily, fontSize = 10.sp, color = SrvSlate500)
-                                        Text("Disabled", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, color = SrvRose700)
+                                        Text("Disabled", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = SrvRose700)
                                     }
                                 }
                                 Surface(
@@ -372,7 +372,7 @@ fun SettingsServiceRemindersScreen(
                                 ) {
                                     Column(modifier = Modifier.padding(9.dp)) {
                                         Text("Manual Dispatch", fontFamily = InterFontFamily, fontSize = 10.sp, color = SrvSlate500)
-                                        Text("Free Click-to-Chat", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, color = SrvEmerald700)
+                                        Text("Free Click-to-Chat", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = SrvEmerald700)
                                     }
                                 }
                             }
@@ -454,7 +454,7 @@ fun SettingsServiceRemindersScreen(
                             "Trigger Parameters & Lead Times",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = SrvSlate700
                         )
                         Spacer(Modifier.height(8.dp))
@@ -517,8 +517,8 @@ fun SettingsServiceRemindersScreen(
                                         Icon(Icons.Rounded.Chat, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                                     }
                                     Column {
-                                        Text("WhatsApp Automation", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = SrvSlate900)
-                                        Text("100% Free Click-to-Chat Dispatch", fontFamily = InterFontFamily, fontSize = 10.5.sp, color = SrvEmerald700)
+                                        Text("WhatsApp Automation", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = SrvSlate900)
+                                        Text("100% Free Click-to-Chat Dispatch", fontFamily = InterFontFamily, fontSize = 10.sp, color = SrvEmerald700)
                                     }
                                 }
                                 SrvPillBadge("Selected", Color.White, SrvEmerald700, SrvEmerald200)
@@ -549,8 +549,8 @@ fun SettingsServiceRemindersScreen(
                                         Icon(Icons.Rounded.Sms, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                                     }
                                     Column {
-                                        Text("SMS Gateway", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = SrvSlate700)
-                                        Text("TRAI DLT Sender ID required", fontFamily = InterFontFamily, fontSize = 10.5.sp, color = SrvSlate500)
+                                        Text("SMS Gateway", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = SrvSlate700)
+                                        Text("TRAI DLT Sender ID required", fontFamily = InterFontFamily, fontSize = 10.sp, color = SrvSlate500)
                                     }
                                 }
                                 SrvPillBadge("NOT CONFIGURED", SrvRose50, SrvRose700, SrvRose200)
@@ -584,7 +584,7 @@ fun SettingsServiceRemindersScreen(
                                 textStyle = TextStyle(
                                     fontFamily = InterFontFamily,
                                     fontSize = 12.sp,
-                                    lineHeight = 17.sp,
+                                    lineHeight = 18.sp,
                                     color = SrvSlate900
                                 ),
                                 cursorBrush = SolidColor(SrvEmerald600),
@@ -664,7 +664,7 @@ fun SettingsServiceRemindersScreen(
                                         }
                                         Column {
                                             Text(companyName, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.White)
-                                            Text("WhatsApp Business • Online", fontFamily = InterFontFamily, fontSize = 9.5.sp, color = Color(0xFFA7F3D0))
+                                            Text("WhatsApp Business • Online", fontFamily = InterFontFamily, fontSize = 10.sp, color = Color(0xFFA7F3D0))
                                         }
                                     }
                                 }
@@ -688,14 +688,13 @@ fun SettingsServiceRemindersScreen(
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 10.sp,
                                                 color = SrvEmerald700,
-                                                letterSpacing = 0.5.sp
                                             )
                                             Spacer(Modifier.height(4.dp))
                                             Text(
                                                 text = renderedPreview,
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 11.5.sp,
-                                                lineHeight = 16.5.sp,
+                                                fontSize = 12.sp,
+                                                lineHeight = 18.sp,
                                                 color = SrvSlate900
                                             )
                                             Spacer(Modifier.height(6.dp))
@@ -704,7 +703,7 @@ fun SettingsServiceRemindersScreen(
                                                 horizontalArrangement = Arrangement.End,
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Text("10:45 AM", fontFamily = InterFontFamily, fontSize = 9.5.sp, color = SrvSlate400)
+                                                Text("10:45 AM", fontFamily = InterFontFamily, fontSize = 10.sp, color = SrvSlate400)
                                                 Spacer(Modifier.width(3.dp))
                                                 Icon(Icons.Rounded.DoneAll, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(13.dp))
                                             }
@@ -744,16 +743,16 @@ fun SettingsServiceRemindersScreen(
                                         "Access Restricted (PRO Permission Required)",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         color = SrvRose700
                                     )
                                 }
                                 Text(
                                     "Upgrade to Enterprise PRO to unlock background scheduled WhatsApp Cloud API & DLT SMS dispatches for service and AMC reminders.",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 10.5.sp,
+                                    fontSize = 10.sp,
                                     color = SrvSlate700,
-                                    lineHeight = 15.sp
+                                    lineHeight = 16.sp
                                 )
                                 Button(
                                     onClick = { showToast("Enterprise PRO activation requested for $companyName") },
@@ -763,7 +762,7 @@ fun SettingsServiceRemindersScreen(
                                 ) {
                                     Icon(Icons.Rounded.WorkspacePremium, contentDescription = null, modifier = Modifier.size(15.dp))
                                     Spacer(Modifier.width(5.dp))
-                                    Text("Upgrade to Enterprise PRO", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                                    Text("Upgrade to Enterprise PRO", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                 }
                             }
                         }
@@ -788,7 +787,7 @@ fun SettingsServiceRemindersScreen(
                     horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = SrvEmerald500, modifier = Modifier.size(15.dp))
-                    Text(toastText.orEmpty(), fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 11.5.sp, color = Color.White)
+                    Text(toastText.orEmpty(), fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = Color.White)
                 }
             }
         }
@@ -827,14 +826,13 @@ private fun SrvSectionCard(
                         modifier = Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(SrvSlate900),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(number, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Color.White)
+                        Text(number, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.White)
                     }
                     Text(
                         text = title,
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        letterSpacing = 0.3.sp,
+                        fontSize = 12.sp,
                         color = SrvSlate900
                     )
                 }
@@ -854,7 +852,7 @@ private fun SrvPillBadge(text: String, bg: Color, fg: Color, border: Color) {
             text = text,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 9.5.sp,
+            fontSize = 10.sp,
             color = fg,
             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
         )
@@ -899,7 +897,7 @@ private fun SrvWorkflowRow(
                 )
             }
             Spacer(Modifier.height(3.dp))
-            Text(subtitle, fontFamily = InterFontFamily, fontSize = 10.5.sp, color = SrvSlate500)
+            Text(subtitle, fontFamily = InterFontFamily, fontSize = 10.sp, color = SrvSlate500)
             Spacer(Modifier.height(4.dp))
             Text(
                 "Dispatch Mode: Manual Click-to-Chat (Free)",
@@ -922,7 +920,7 @@ private fun SrvDropdown(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Column(modifier = modifier) {
-        Text(label, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, color = SrvSlate700)
+        Text(label, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, color = SrvSlate700)
         Spacer(Modifier.height(4.dp))
         Box {
             Row(
@@ -940,7 +938,7 @@ private fun SrvDropdown(
                     text = selected,
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     color = SrvSlate900,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

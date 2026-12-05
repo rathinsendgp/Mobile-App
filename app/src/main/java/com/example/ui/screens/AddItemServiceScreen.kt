@@ -188,7 +188,12 @@ private class AddItemFormState(
             if (ma % 1.0 == 0.0) ma.toInt().toString() else ma.toString()
         } ?: "5"
     )
-    var itemCodeSku by mutableStateOf(editingItem?.itemCode ?: "")
+    var itemCodeSku by mutableStateOf(
+        com.example.util.ItemDisplaySanitizer.sanitizeDisplaySku(
+            editingItem?.itemCode,
+            editingItem?.serverId
+        ).orEmpty()
+    )
     var barcodeEan by mutableStateOf(editingItem?.barcode ?: "")
     var brandName by mutableStateOf(editingItem?.brand ?: "")
     var itemStatus by mutableStateOf("ACTIVE (Available in Billing)")
@@ -580,7 +585,7 @@ private fun GoodsFormSections(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Category / Group", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                    Text("Category / Group", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -617,7 +622,7 @@ private fun GoodsFormSections(
                 modifier = Modifier.weight(0.42f),
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                Text("Primary Unit", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("Primary Unit", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 val unitLabel = GoodsUnitOptions.firstOrNull { it.second == form.primaryUnitCode }?.first
                     ?: "${form.primaryUnitCode} (Pieces)"
                 CompactDropdownField(
@@ -635,7 +640,7 @@ private fun GoodsFormSections(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("HSN / SAC Code", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("HSN / SAC Code", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 CompactTextInput(
                     value = form.hsnSacCode,
                     placeholder = "e.g. 33049930",
@@ -645,7 +650,7 @@ private fun GoodsFormSections(
                 )
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("GST Tax Rate (%)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("GST Tax Rate (%)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 val gstLabel = GstRateOptions.firstOrNull { it.second == form.gstRate }?.first ?: "18% - 18% (Standard GST Rate)"
                 CompactDropdownField(
                     selectedLabel = gstLabel,
@@ -658,7 +663,7 @@ private fun GoodsFormSections(
         }
 
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("Brand / Manufacturer", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+            Text("Brand / Manufacturer", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
             CompactTextInput(
                 value = form.brandName,
                 placeholder = "e.g. Samsung, Havells, Asian Paints (Optional)",
@@ -681,7 +686,7 @@ private fun GoodsFormSections(
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("MRP Value (₹)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("MRP Value (₹)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 CompactTextInput(
                     value = form.mrpValue,
                     placeholder = "0.00",
@@ -706,7 +711,7 @@ private fun GoodsFormSections(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("Sale Tax Type", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+            Text("Sale Tax Type", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
             CompactDropdownField(
                 selectedLabel = form.saleTaxType,
                 options = TaxTypeOptions,
@@ -716,7 +721,7 @@ private fun GoodsFormSections(
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Wholesale Price (₹)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("Wholesale Price (₹)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 CompactTextInput(
                     value = form.wholesalePrice,
                     placeholder = "0.00",
@@ -727,7 +732,7 @@ private fun GoodsFormSections(
                 )
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Sale Disc (%)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("Sale Disc (%)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 CompactTextInput(
                     value = form.saleDiscount,
                     placeholder = "",
@@ -753,7 +758,7 @@ private fun GoodsFormSections(
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Purchase Price (₹)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("Purchase Price (₹)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 CompactTextInput(
                     value = form.purchasePrice,
                     placeholder = "0.00",
@@ -764,7 +769,7 @@ private fun GoodsFormSections(
                 )
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Purchase Tax Type", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("Purchase Tax Type", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 CompactDropdownField(
                     selectedLabel = form.purchaseTaxType,
                     options = TaxTypeOptions,
@@ -822,7 +827,7 @@ private fun GoodsFormSections(
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Item Code / SKU", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("Item Code / SKU", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 CompactTextInput(
                     value = form.itemCodeSku,
                     placeholder = "ITEM-SKU-01",
@@ -831,7 +836,7 @@ private fun GoodsFormSections(
                 )
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Barcode / EAN", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("Barcode / EAN", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 CompactTextInput(
                     value = form.barcodeEan,
                     placeholder = "8901234567890",
@@ -842,7 +847,7 @@ private fun GoodsFormSections(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("Item Status", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+            Text("Item Status", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
             CompactDropdownField(
                 selectedLabel = form.itemStatus,
                 options = listOf("ACTIVE (Available in Billing)", "INACTIVE (Hidden)"),
@@ -870,7 +875,7 @@ private fun GoodsFormSections(
                 badgeBorder = BlueSoftBorder
             )
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Serial / IMEI No.", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("Serial / IMEI No.", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 CompactDropdownField(
                     selectedLabel = form.trackingMode,
                     options = TrackingOptions,
@@ -884,9 +889,9 @@ private fun GoodsFormSections(
             }
             Text(
                 text = "• $helperCaption",
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = SlateMuted,
-                lineHeight = 15.sp
+                lineHeight = 16.sp
             )
         }
     }
@@ -925,7 +930,7 @@ private fun ServiceFormSections(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Category / Group", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                    Text("Category / Group", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -958,7 +963,7 @@ private fun ServiceFormSections(
                 }
             }
             Column(modifier = Modifier.weight(0.42f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Billing Unit", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("Billing Unit", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 val unitLabel = ServiceUnitOptions.firstOrNull { it.second == form.primaryUnitCode }?.first ?: "HRS (Hours)"
                 CompactDropdownField(
                     selectedLabel = unitLabel,
@@ -972,7 +977,7 @@ private fun ServiceFormSections(
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("SAC Code", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("SAC Code", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 CompactTextInput(
                     value = form.hsnSacCode,
                     placeholder = "998314",
@@ -981,7 +986,7 @@ private fun ServiceFormSections(
                 )
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("GST Tax Rate (%)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("GST Tax Rate (%)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 val gstLabel = GstRateOptions.firstOrNull { it.second == form.gstRate }?.first ?: "18% - 18% (Standard GST Rate)"
                 CompactDropdownField(
                     selectedLabel = gstLabel,
@@ -994,7 +999,7 @@ private fun ServiceFormSections(
         }
 
         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("Brand / Manufacturer", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+            Text("Brand / Manufacturer", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
             CompactTextInput(
                 value = form.brandName,
                 placeholder = "e.g. Samsung, Havells, Asian Paints (Optional)",
@@ -1027,7 +1032,7 @@ private fun ServiceFormSections(
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Sale Tax Type", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("Sale Tax Type", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 CompactDropdownField(
                     selectedLabel = form.saleTaxType,
                     options = TaxTypeOptions,
@@ -1035,7 +1040,7 @@ private fun ServiceFormSections(
                 )
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Default Discount (%)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("Default Discount (%)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 CompactTextInput(
                     value = form.saleDiscount,
                     placeholder = "",
@@ -1060,7 +1065,7 @@ private fun ServiceFormSections(
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Purchase Price (₹)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("Purchase Price (₹)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 CompactTextInput(
                     value = form.purchasePrice,
                     placeholder = "0.00",
@@ -1071,7 +1076,7 @@ private fun ServiceFormSections(
                 )
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Purchase Tax Type", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("Purchase Tax Type", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 CompactDropdownField(
                     selectedLabel = form.purchaseTaxType,
                     options = TaxTypeOptions,
@@ -1081,7 +1086,7 @@ private fun ServiceFormSections(
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Service Code / ID", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("Service Code / ID", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 CompactTextInput(
                     value = form.itemCodeSku,
                     placeholder = "SRV-9138",
@@ -1090,7 +1095,7 @@ private fun ServiceFormSections(
                 )
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Status", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                Text("Status", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
                 CompactDropdownField(
                     selectedLabel = form.itemStatus,
                     options = listOf("ACTIVE (Show in Billing)", "INACTIVE (Hide in Billing)"),
@@ -1102,10 +1107,10 @@ private fun ServiceFormSections(
 
     // 4. Service Scope & Billing Terms Card
     FormSectionCard {
-        Text("SERVICE SCOPE & BILLING TERMS", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = OnSurface)
+        Text("SERVICE SCOPE & BILLING TERMS", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OnSurface)
         HorizontalDivider(color = Color(0xFFF1F5F9))
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("Scope of Work / Description", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+            Text("Scope of Work / Description", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
             CompactTextInput(
                 value = form.scopeDescription,
                 placeholder = "e.g. Monthly maintenance including updates & support",
@@ -1114,7 +1119,7 @@ private fun ServiceFormSections(
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("Billing Frequency", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+            Text("Billing Frequency", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
             CompactDropdownField(
                 selectedLabel = form.billingFrequency,
                 options = BillingFreqOptions,
@@ -1161,7 +1166,6 @@ private fun CardHeaderRow(
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = Primary,
-                letterSpacing = 0.4.sp,
                 modifier = Modifier.weight(1f)
             )
             Surface(
@@ -1195,7 +1199,6 @@ private fun RequiredFieldLabel(text: String, uppercase: Boolean = false) {
         fontSize = if (uppercase) 11.sp else 12.sp,
         fontWeight = FontWeight.Bold,
         color = if (uppercase) Primary else OnSurfaceVariant,
-        letterSpacing = if (uppercase) 0.5.sp else 0.sp
     )
 }
 
@@ -1233,7 +1236,7 @@ private fun CompactTextInput(
             if (value.isEmpty()) {
                 Text(
                     text = placeholder,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     color = SlateLight,
                     textAlign = alignment,
                     modifier = Modifier.fillMaxWidth(),
@@ -1295,7 +1298,7 @@ private fun CompactDropdownField(
             ) {
                 Text(
                     text = selectedLabel,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     color = OnSurface,
                     maxLines = 1,
@@ -1321,7 +1324,7 @@ private fun CompactDropdownField(
                     text = {
                         Text(
                             text = option,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = if (option == selectedLabel) FontWeight.Bold else FontWeight.Medium,
                             color = if (option == selectedLabel) AddItemBrandBlue else OnSurface
                         )

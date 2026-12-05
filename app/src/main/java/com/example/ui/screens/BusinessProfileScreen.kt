@@ -696,13 +696,13 @@ fun BusinessProfileScreen(
                                     ) {
                                         Text(
                                             text = "No Bank Accounts Linked",
-                                            fontSize = 13.sp,
+                                            fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = OnSurface
                                         )
                                         Text(
                                             text = "Add a bank account to display IFSC & UPI QR details on Sale Invoices.",
-                                            fontSize = 11.5.sp,
+                                            fontSize = 12.sp,
                                             color = SlateLight,
                                             textAlign = TextAlign.Center
                                         )
@@ -748,7 +748,7 @@ fun BusinessProfileScreen(
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         text = "Cancel",
-                        fontSize = 13.5.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface
                     )
@@ -776,7 +776,7 @@ fun BusinessProfileScreen(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = if (isNewFirm) "Save New Firm" else "Save Profile Details",
-                    fontSize = 13.5.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -886,10 +886,9 @@ private fun ProfileSectionCard(
                 )
                 Text(
                     text = title,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = OnSurface,
-                    letterSpacing = 0.4.sp
                 )
             }
             HorizontalDivider(color = SurfaceContainer, thickness = 1.dp)
@@ -951,16 +950,15 @@ private fun MediaUploadBox(
                     )
                     Text(
                         text = title,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = SlateMuted,
-                        letterSpacing = 0.3.sp
                     )
                 }
                 if (bitmap != null) {
                     Text(
                         text = "Remove",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = PayableAccentRed,
                         modifier = Modifier.clickable(onClick = onClearClick)
@@ -993,7 +991,7 @@ private fun MediaUploadBox(
                         } else {
                             Text(
                                 text = placeholder,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 color = SlateLight,
                                 textAlign = TextAlign.Center
                             )
@@ -1039,9 +1037,9 @@ private fun MediaUploadBox(
                     }
                     Text(
                         text = helperText,
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         color = SlateLight,
-                        lineHeight = 13.sp
+                        lineHeight = 14.sp
                     )
                 }
             }
@@ -1080,7 +1078,7 @@ private fun ProfileTextField(
             }
             Text(
                 text = label,
-                fontSize = 11.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = SlateMuted
             )
@@ -1102,7 +1100,7 @@ private fun ProfileTextField(
                 if (value.isEmpty()) {
                     Text(
                         text = placeholder,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         color = SlateLight,
                         maxLines = if (singleLine) 1 else 2,
                         overflow = TextOverflow.Ellipsis
@@ -1116,7 +1114,7 @@ private fun ProfileTextField(
                     cursorBrush = SolidColor(Secondary),
                     textStyle = TextStyle(
                         fontFamily = InterFontFamily,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = OnSurface
                     ),
@@ -1129,7 +1127,7 @@ private fun ProfileTextField(
         if (errorText != null) {
             Text(
                 text = errorText,
-                fontSize = 10.5.sp,
+                fontSize = 10.sp,
                 color = PayableAccentRed
             )
         }
@@ -1152,7 +1150,7 @@ private fun ProfileDropdownField(
     ) {
         Text(
             text = label,
-            fontSize = 11.5.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             color = SlateMuted
         )
@@ -1175,7 +1173,7 @@ private fun ProfileDropdownField(
                 ) {
                     Text(
                         text = selected,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = OnSurface,
                         maxLines = 1,
@@ -1199,7 +1197,7 @@ private fun ProfileDropdownField(
                         text = {
                             Text(
                                 text = opt,
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = if (opt == selected) FontWeight.Bold else FontWeight.Normal,
                                 color = if (opt == selected) Secondary else OnSurface
                             )
@@ -1245,11 +1243,10 @@ private fun BankSectionTitleRow(
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = OnSurface,
-                letterSpacing = 0.3.sp
             )
             Text(
                 text = "Add and manage multiple bank accounts linked to Cash & Bank.",
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = SlateLight,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -1284,7 +1281,7 @@ private fun BankSectionHeaderActions(
                 )
                 Text(
                     text = "Real-time Sync",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = ReceivableText
                 )
@@ -1310,7 +1307,7 @@ private fun BankSectionHeaderActions(
                 )
                 Text(
                     text = "Add Bank Account",
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
@@ -1351,7 +1348,7 @@ private fun BankAccountItemCard(
                 ) {
                     Text(
                         text = bank.accountHolderName,
-                        fontSize = 13.5.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface,
                         maxLines = 1,
@@ -1396,7 +1393,7 @@ private fun BankAccountItemCard(
                             )
                             Text(
                                 text = "Edit",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = OnSurface
                             )
@@ -1440,7 +1437,7 @@ private fun BankAccountItemCard(
                         )
                         Text(
                             text = "Primary Account (On Invoices & Default Statement)",
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
@@ -1455,7 +1452,7 @@ private fun BankAccountItemCard(
                 ) {
                     Text(
                         text = "Set as Primary Account",
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = Secondary,
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
@@ -1514,12 +1511,12 @@ private fun BankMetaToken(label: String, value: String) {
     ) {
         Text(
             text = "$label:",
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             color = SlateLight
         )
         Text(
             text = value,
-            fontSize = 11.5.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = OnSurface,
             fontFamily = FontFamily.Monospace
@@ -1603,7 +1600,7 @@ private fun BankAccountEditorDialog(
                             )
                             Text(
                                 text = if (initial == null) "Add New Bank Account" else "Edit Bank Account",
-                                fontSize = 15.5.sp,
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = NavyActionColor
                             )
@@ -1728,7 +1725,7 @@ private fun BankAccountEditorDialog(
                         ) {
                             Text(
                                 text = "As of Date",
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = SlateMuted
                             )
@@ -1751,7 +1748,7 @@ private fun BankAccountEditorDialog(
                                 ) {
                                     Text(
                                         text = asOfDate,
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = OnSurface,
                                         maxLines = 1
@@ -1777,7 +1774,7 @@ private fun BankAccountEditorDialog(
                     }
 
                     if (errorMsg != null) {
-                        Text(errorMsg!!, fontSize = 11.5.sp, color = PayableAccentRed)
+                        Text(errorMsg!!, fontSize = 12.sp, color = PayableAccentRed)
                     }
 
                     HorizontalDivider(color = SurfaceContainer, thickness = 1.dp)
@@ -1808,10 +1805,10 @@ private fun BankAccountEditorDialog(
                                     )
                                     Text(
                                         text = "Print UPI QR Code on Invoices for this Account",
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = OnSurface,
-                                        lineHeight = 14.sp
+                                        lineHeight = 16.sp
                                     )
                                 }
 
@@ -1830,7 +1827,7 @@ private fun BankAccountEditorDialog(
                                             contentAlignment = Alignment.Center,
                                             modifier = Modifier.padding(horizontal = 14.dp)
                                         ) {
-                                            Text("Cancel", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = OnSurface)
+                                            Text("Cancel", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OnSurface)
                                         }
                                     }
                                     Button(
@@ -1871,7 +1868,7 @@ private fun BankAccountEditorDialog(
                                     ) {
                                         Text(
                                             text = if (initial == null) "Add Account" else "Save Changes",
-                                            fontSize = 12.5.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
@@ -1915,7 +1912,7 @@ private fun BankAccountEditorDialog(
                                             .height(40.dp)
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
-                                            Text("Cancel", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = OnSurface)
+                                            Text("Cancel", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = OnSurface)
                                         }
                                     }
                                     Button(
@@ -1956,7 +1953,7 @@ private fun BankAccountEditorDialog(
                                     ) {
                                         Text(
                                             text = if (initial == null) "Add Account" else "Save Changes",
-                                            fontSize = 13.sp,
+                                            fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }

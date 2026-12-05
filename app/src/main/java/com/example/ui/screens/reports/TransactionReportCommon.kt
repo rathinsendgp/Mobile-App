@@ -41,6 +41,8 @@ import androidx.compose.material.icons.rounded.TableView
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -48,6 +50,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -151,11 +155,60 @@ enum class TransactionReportType(
     }
 }
 
+internal fun defaultCustomStartIso(): String {
+    val cal = java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH, 1) }
+    return java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
+}
+
+internal fun defaultCustomEndIso(): String {
+    val cal = java.util.Calendar.getInstance()
+    return java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
+}
+
+internal fun formatIsoShortDisplay(iso: String): String {
+    val clean = iso.trim()
+    if (clean.length < 10) return clean.ifBlank { "Select" }
+    return runCatching {
+        val parsed = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(clean.substring(0, 10))
+        if (parsed != null) java.text.SimpleDateFormat("dd MMM yyyy", Locale.US).format(parsed) else clean
+    }.getOrDefault(clean)
+}
+
+internal fun formatIsoCompactRange(startIso: String, endIso: String): String {
+    val s = startIso.ifBlank { defaultCustomStartIso() }
+    val e = endIso.ifBlank { defaultCustomEndIso() }
+    val shortFmt = java.text.SimpleDateFormat("MMM dd", Locale.US)
+    val inFmt = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    val sLabel = runCatching { inFmt.parse(s)?.let { shortFmt.format(it) } }.getOrNull() ?: s
+    val eLabel = runCatching { inFmt.parse(e)?.let { shortFmt.format(it) } }.getOrNull() ?: e
+    return "$sLabel - $eLabel"
+}
+
+internal fun isoToUtcMillis(iso: String): Long? {
+    val clean = iso.trim()
+    if (clean.length < 10) return null
+    return runCatching {
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("UTC")
+        }
+        fmt.parse(clean.substring(0, 10))?.time
+    }.getOrNull()
+}
+
+internal fun utcMillisToIso(millis: Long): String {
+    val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+        timeZone = java.util.TimeZone.getTimeZone("UTC")
+    }
+    return fmt.format(java.util.Date(millis))
+}
+
 @Immutable
 data class ReportFilterState(
     val periodPreset: String = "This Month",
+    val customStartIso: String = "",
+    val customEndIso: String = "",
     val searchQuery: String = "",
-    val partyGroup: String = "All Groups",
+    val partyGroup: String = com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL,
     val partyName: String = "All Parties",
     val paymentMode: String = "All Modes",
     val paymentStatus: String = "All Status",
@@ -175,6 +228,7 @@ data class ReportFilterState(
         val fyEnd = fyStart + 1
         return if (isAsOfDate) {
             when (periodPreset) {
+                "Custom Range" -> customEndIso.ifBlank { defaultCustomEndIso() }
                 "Today" -> isoFmt.format(cal.time)
                 "Last Month" -> {
                     val c = (cal.clone() as java.util.Calendar).apply {
@@ -202,6 +256,7 @@ data class ReportFilterState(
             }
         } else {
             when (periodPreset) {
+                "Custom Range" -> formatIsoCompactRange(customStartIso, customEndIso)
                 "Today" -> fullFmt.format(cal.time)
                 "Last Month" -> {
                     val c1 = (cal.clone() as java.util.Calendar).apply {
@@ -242,7 +297,7 @@ data class ReportFilterState(
         var c = 0
         if (periodPreset != "This Month") c++
         if (searchQuery.isNotBlank()) c++
-        if (partyGroup != "All Groups") c++
+        if (!com.example.util.ItemDisplaySanitizer.isAllPartyGroups(partyGroup)) c++
         if (partyName != "All Parties") c++
         if (paymentMode != "All Modes") c++
         if (paymentStatus != "All Status") c++
@@ -320,9 +375,14 @@ internal fun isBankMode(mode: String): Boolean {
 }
 
 internal fun resolveVoucherStatus(voucher: VoucherEntity): String {
-    val st = voucher.status.uppercase(Locale.getDefault())
+    val st = voucher.status.uppercase(Locale.getDefault()).trim()
+    val isExplicitPaid = st == "PAID" ||
+        st == "SETTLED" ||
+        st == "FULLY SETTLED" ||
+        (st.contains("PAID") && !st.contains("UNPAID") && !st.contains("PARTIAL"))
     return when {
-        voucher.remainingBalance <= 0.01 || st.contains("PAID") || st.contains("SETTLED") -> "Paid"
+        voucher.remainingBalance <= 0.01 -> "Paid"
+        isExplicitPaid && voucher.remainingBalance <= 0.01 -> "Paid"
         voucher.remainingBalance < voucher.amount - 0.01 || st.contains("PARTIAL") -> "Partial"
         st.contains("OVERDUE") -> "Overdue"
         else -> "Unpaid"
@@ -336,13 +396,25 @@ internal fun matchPartyForVoucher(voucher: VoucherEntity, parties: List<PartyEnt
     }
 }
 
-internal fun matchesPeriod(dateLabel: String, preset: String): Boolean {
+internal fun matchesPeriod(
+    dateLabel: String,
+    preset: String,
+    customStartIso: String = "",
+    customEndIso: String = ""
+): Boolean {
     if (preset.equals("All Time", ignoreCase = true) ||
         preset.equals("Full Financial Year", ignoreCase = true) ||
         preset.startsWith("FY ", ignoreCase = true)
     ) return true
     if (dateLabel.isBlank()) return true
     val iso = com.example.domain.DateAndSeriesUtils.toIsoDate(dateLabel)
+    if (preset.equals("Custom Range", ignoreCase = true) || preset.equals("Custom", ignoreCase = true)) {
+        val rawStart = customStartIso.ifBlank { defaultCustomStartIso() }
+        val rawEnd = customEndIso.ifBlank { defaultCustomEndIso() }
+        val start = if (rawStart <= rawEnd) rawStart else rawEnd
+        val end = if (rawStart <= rawEnd) rawEnd else rawStart
+        return iso >= start && iso <= end
+    }
     val cal = java.util.Calendar.getInstance()
     val todayIso = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
     val thisYm = todayIso.substring(0, 7)
@@ -360,6 +432,9 @@ internal fun matchesPeriod(dateLabel: String, preset: String): Boolean {
         else -> true
     }
 }
+
+internal fun matchesPeriod(dateLabel: String, filter: ReportFilterState): Boolean =
+    matchesPeriod(dateLabel, filter.periodPreset, filter.customStartIso, filter.customEndIso)
 
 internal fun buildCsvPayload(payload: ReportExportPayload): String {
     fun esc(cell: String): String {
@@ -458,6 +533,30 @@ internal fun writePdfReportToStream(outputStream: OutputStream, payload: ReportE
     )
 }
 
+internal fun shareReportPdfPayload(
+    context: android.content.Context,
+    fileBaseName: String,
+    payload: ReportExportPayload,
+    onFeedback: (String) -> Unit
+) {
+    com.example.util.WindowsExcelExporter.shareWindowsReportPdf(
+        context = context,
+        fileBaseName = fileBaseName,
+        companyName = payload.companyName,
+        title = payload.title,
+        subtitle = payload.subtitle,
+        periodLabel = payload.periodLabel,
+        fyLabel = payload.fyLabel,
+        kpiPairs = payload.kpiPairs,
+        headers = payload.headers,
+        rows = payload.rows,
+        footerNote = payload.footerNote,
+        extraCaption = buildShareText(payload)
+    ).onFailure { err ->
+        onFeedback("PDF share failed: ${err.message ?: "No share app available"}")
+    }
+}
+
 @Composable
 internal fun TransactionReportHeader(
     reportType: TransactionReportType,
@@ -517,8 +616,8 @@ internal fun TransactionReportHeader(
                         Text(
                             text = reportType.title,
                             fontFamily = InterFontFamily,
-                            fontSize = 17.sp,
-                            lineHeight = 20.sp,
+                            fontSize = 18.sp,
+                            lineHeight = 22.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxInk,
                             maxLines = 1,
@@ -528,7 +627,7 @@ internal fun TransactionReportHeader(
                             text = "$companyName • FY 2026-27",
                             fontFamily = InterFontFamily,
                             fontSize = 12.sp,
-                            lineHeight = 15.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Normal,
                             color = TxMuted,
                             maxLines = 1,
@@ -562,15 +661,15 @@ internal fun TransactionReportHeader(
                         Text(
                             text = if (reportType.isAsOfDate) "As of:" else "Period:",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxMuted
                         )
                         Text(
                             text = if (reportType.isAsOfDate) periodSubtitle else periodPreset,
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = TxInk
                         )
@@ -710,7 +809,7 @@ internal fun TransactionFilterBar(
                     },
                     fontFamily = InterFontFamily,
                     fontSize = 12.sp,
-                    lineHeight = 15.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Medium,
                     color = TxInkSub,
                     maxLines = 1,
@@ -745,7 +844,7 @@ internal fun TransactionFilterBar(
                         text = "Cols",
                         fontFamily = InterFontFamily,
                         fontSize = 12.sp,
-                        lineHeight = 15.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Medium,
                         color = TxInkSub
                     )
@@ -779,7 +878,7 @@ internal fun TransactionFilterBar(
                     text = "Filters",
                     fontFamily = InterFontFamily,
                     fontSize = 12.sp,
-                    lineHeight = 15.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = if (activeCount > 0) TxSkyDark else TxInkSub
                 )
@@ -793,8 +892,8 @@ internal fun TransactionFilterBar(
                             Text(
                                 text = activeCount.toString(),
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 12.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
@@ -819,12 +918,15 @@ internal fun ReportFilterBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var draft by remember(initialState) { mutableStateOf(initialState) }
 
-    val periodOptions = listOf("This Month", "Today", "Last Month", "This Quarter", "FY 2026-27")
+    val periodOptions = listOf("This Month", "Today", "Last Month", "This Quarter", "FY 2026-27", "Custom Range")
     val paymentModes = listOf("All Modes", "Cash", "Bank / UPI", "Credit", "Cheque")
     val paymentStatuses = listOf("All Status", "Paid", "Partial", "Unpaid", "Overdue")
     val txTypes = listOf("All Types", "SALE", "PURCHASE", "PAYMENT-IN", "PAYMENT-OUT")
     val flowTypes = listOf("All Flows", "Inflow Only", "Outflow Only")
     val valuationMethods = listOf("FIFO (Standard)", "Weighted Average", "LIFO")
+    val normalizedGroups = remember(availableGroups) {
+        com.example.util.ItemDisplaySanitizer.normalizePartyGroupOptions(availableGroups)
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -850,16 +952,16 @@ internal fun ReportFilterBottomSheet(
                     Text(
                         text = "Filter ${reportType.title}",
                         fontFamily = InterFontFamily,
-                        fontSize = 15.sp,
-                        lineHeight = 19.sp,
+                        fontSize = 16.sp,
+                        lineHeight = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk
                     )
                     Text(
                         text = "Refine date range, parties, and ledger scope",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMuted
                     )
                 }
@@ -912,7 +1014,7 @@ internal fun ReportFilterBottomSheet(
                                     text = "Search invoice #, party name, GSTIN, account...",
                                     fontFamily = InterFontFamily,
                                     fontSize = 12.sp,
-                                    lineHeight = 15.sp,
+                                    lineHeight = 16.sp,
                                     color = TxMutedLight
                                 )
                             }
@@ -935,7 +1037,26 @@ internal fun ReportFilterBottomSheet(
                 }
             }
 
-            // Period Presets
+            // Party Group — always visible across all Transaction & Party Reports
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterLabel("PARTY GROUP")
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    normalizedGroups.forEach { grp ->
+                        FilterSelectChip(
+                            label = grp,
+                            selected = draft.partyGroup.equals(grp, ignoreCase = true),
+                            onClick = { draft = draft.copy(partyGroup = grp) }
+                        )
+                    }
+                }
+            }
+
+            // Period Presets + Custom Date Range Picker
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterLabel(if (reportType.isAsOfDate) "AS OF DATE PRESET" else "PERIOD PRESET")
                 FlowRow(
@@ -946,10 +1067,33 @@ internal fun ReportFilterBottomSheet(
                         FilterSelectChip(
                             label = preset,
                             selected = draft.periodPreset == preset,
-                            onClick = { draft = draft.copy(periodPreset = preset) }
+                            onClick = {
+                                draft = if (preset == "Custom Range") {
+                                    draft.copy(
+                                        periodPreset = preset,
+                                        customStartIso = draft.customStartIso.ifBlank { defaultCustomStartIso() },
+                                        customEndIso = draft.customEndIso.ifBlank { defaultCustomEndIso() }
+                                    )
+                                } else {
+                                    draft.copy(periodPreset = preset)
+                                }
+                            }
                         )
                     }
                 }
+                CustomDateRangePickerRow(
+                    startIso = draft.customStartIso.ifBlank { defaultCustomStartIso() },
+                    endIso = draft.customEndIso.ifBlank { defaultCustomEndIso() },
+                    isActive = draft.periodPreset == "Custom Range",
+                    isAsOfDate = reportType.isAsOfDate,
+                    onDatesSelected = { start, end ->
+                        draft = draft.copy(
+                            periodPreset = "Custom Range",
+                            customStartIso = start,
+                            customEndIso = end
+                        )
+                    }
+                )
             }
 
             // Report-specific filters
@@ -1113,7 +1257,7 @@ internal fun ReportFilterBottomSheet(
                 TransactionReportType.SALE_PURCHASE_BY_PARTY -> Unit
             }
 
-            // Party Group & Party (for transactional & party reports)
+            // Party selection (for transactional & party reports)
             if (reportType in listOf(
                     TransactionReportType.SALES,
                     TransactionReportType.PURCHASE,
@@ -1123,30 +1267,10 @@ internal fun ReportFilterBottomSheet(
                     TransactionReportType.PARTY_STATEMENT,
                     TransactionReportType.PARTY_WISE_PNL,
                     TransactionReportType.PARTY_REPORT_BY_ITEM,
-                    TransactionReportType.SALE_PURCHASE_BY_PARTY,
-                    TransactionReportType.SALE_PURCHASE_BY_GROUP
+                    TransactionReportType.SALE_PURCHASE_BY_PARTY
                 )
             ) {
-                if (availableGroups.size > 1) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterLabel("PARTY GROUP")
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
-                        ) {
-                            availableGroups.forEach { grp ->
-                                FilterSelectChip(
-                                    label = grp,
-                                    selected = draft.partyGroup == grp,
-                                    onClick = { draft = draft.copy(partyGroup = grp) }
-                                )
-                            }
-                        }
-                    }
-                }
-                if (availableParties.size > 1 && reportType != TransactionReportType.SALE_PURCHASE_BY_GROUP) {
+                if (availableParties.size > 1) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterLabel(if (reportType == TransactionReportType.PARTY_STATEMENT) "SELECT PARTY / COUNTERPART" else "SELECT PARTY")
                         Row(
@@ -1221,8 +1345,8 @@ private fun FilterLabel(text: String) {
     Text(
         text = text,
         fontFamily = InterFontFamily,
-        fontSize = 11.5.sp,
-        lineHeight = 15.sp,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
         fontWeight = FontWeight.SemiBold,
         color = TxMuted
     )
@@ -1246,7 +1370,7 @@ private fun FilterSelectChip(
             text = label,
             fontFamily = InterFontFamily,
             fontSize = 12.sp,
-            lineHeight = 15.sp,
+            lineHeight = 16.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             color = if (selected) TxSkyDark else TxInkSub,
             modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
@@ -1282,8 +1406,8 @@ internal fun ReportSummarySectionCard(
                 Text(
                     text = title,
                     fontFamily = InterFontFamily,
-                    fontSize = 13.sp,
-                    lineHeight = 17.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxInk
                 )
@@ -1295,8 +1419,8 @@ internal fun ReportSummarySectionCard(
                         Text(
                             text = trailingBadge,
                             fontFamily = InterFontFamily,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = trailingBadgeText,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -1332,8 +1456,8 @@ internal fun ReportKpiCell(
         Text(
             text = label,
             fontFamily = InterFontFamily,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             fontWeight = FontWeight.Medium,
             color = labelColor,
             maxLines = 1,
@@ -1342,8 +1466,8 @@ internal fun ReportKpiCell(
         Text(
             text = value,
             fontFamily = InterFontFamily,
-            fontSize = 13.5.sp,
-            lineHeight = 17.sp,
+            fontSize = 14.sp,
+            lineHeight = 18.sp,
             fontWeight = FontWeight.Bold,
             color = valueColor,
             maxLines = 1,
@@ -1353,8 +1477,8 @@ internal fun ReportKpiCell(
             Text(
                 text = sublabel,
                 fontFamily = InterFontFamily,
-                fontSize = 10.5.sp,
-                lineHeight = 13.sp,
+                fontSize = 10.sp,
+                lineHeight = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = sublabelColor,
                 maxLines = 1,
@@ -1379,16 +1503,16 @@ internal fun ReportRegisterSectionTitle(
         Text(
             text = title,
             fontFamily = InterFontFamily,
-            fontSize = 13.sp,
-            lineHeight = 17.sp,
+            fontSize = 14.sp,
+            lineHeight = 18.sp,
             fontWeight = FontWeight.Bold,
             color = TxInk
         )
         Text(
             text = rightCaption,
             fontFamily = InterFontFamily,
-            fontSize = 11.5.sp,
-            lineHeight = 15.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             fontWeight = FontWeight.Medium,
             color = TxMuted
         )
@@ -1410,8 +1534,8 @@ internal fun ReportPillTag(
         Text(
             text = text,
             fontFamily = InterFontFamily,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             fontWeight = FontWeight.SemiBold,
             color = textColor,
             maxLines = 1,
@@ -1438,8 +1562,8 @@ internal fun ReportMetricBox(
         Text(
             text = label,
             fontFamily = InterFontFamily,
-            fontSize = 10.5.sp,
-            lineHeight = 13.sp,
+            fontSize = 10.sp,
+            lineHeight = 14.sp,
             fontWeight = FontWeight.Medium,
             color = TxMuted,
             maxLines = 1,
@@ -1449,12 +1573,154 @@ internal fun ReportMetricBox(
             text = value,
             fontFamily = InterFontFamily,
             fontSize = 12.sp,
-            lineHeight = 15.sp,
+            lineHeight = 16.sp,
             fontWeight = FontWeight.Bold,
             color = valueColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun CustomDateRangePickerRow(
+    startIso: String,
+    endIso: String,
+    isActive: Boolean,
+    isAsOfDate: Boolean = false,
+    onDatesSelected: (startIso: String, endIso: String) -> Unit
+) {
+    var pickingField by remember { mutableStateOf<String?>(null) }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (!isAsOfDate) {
+            Surface(
+                shape = RoundedCornerShape(9.dp),
+                color = if (isActive) TxSkyBg else TxSurfaceSoft,
+                border = BorderStroke(1.dp, if (isActive) TxSkyBorderStrong else TxBorder),
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(9.dp))
+                    .clickable { pickingField = "FROM" }
+                    .testTag("filter_custom_from_date")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CalendarMonth,
+                        contentDescription = "From Date",
+                        tint = if (isActive) TxSkyDark else TxMuted,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "FROM DATE",
+                            fontFamily = InterFontFamily,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isActive) TxSkyDark else TxMuted
+                        )
+                        Text(
+                            text = formatIsoShortDisplay(startIso),
+                            fontFamily = InterFontFamily,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TxInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(9.dp),
+            color = if (isActive) TxSkyBg else TxSurfaceSoft,
+            border = BorderStroke(1.dp, if (isActive) TxSkyBorderStrong else TxBorder),
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(9.dp))
+                .clickable { pickingField = "TO" }
+                .testTag("filter_custom_to_date")
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.CalendarMonth,
+                    contentDescription = if (isAsOfDate) "As Of Date" else "To Date",
+                    tint = if (isActive) TxSkyDark else TxMuted,
+                    modifier = Modifier.size(15.dp)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (isAsOfDate) "AS OF DATE" else "TO DATE",
+                        fontFamily = InterFontFamily,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isActive) TxSkyDark else TxMuted
+                    )
+                    Text(
+                        text = formatIsoShortDisplay(endIso),
+                        fontFamily = InterFontFamily,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TxInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+
+    if (pickingField != null) {
+        val currentIso = if (pickingField == "FROM") startIso else endIso
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = isoToUtcMillis(currentIso) ?: System.currentTimeMillis()
+        )
+        DatePickerDialog(
+            onDismissRequest = { pickingField = null },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val picked = pickerState.selectedDateMillis?.let { utcMillisToIso(it) } ?: currentIso
+                        if (pickingField == "FROM") {
+                            val normalizedEnd = if (endIso.isNotBlank() && picked > endIso) picked else endIso
+                            onDatesSelected(picked, normalizedEnd)
+                        } else {
+                            val normalizedStart = if (startIso.isNotBlank() && picked < startIso) picked else startIso
+                            onDatesSelected(normalizedStart, picked)
+                        }
+                        pickingField = null
+                    }
+                ) {
+                    Text("Apply", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pickingField = null }) {
+                    Text("Cancel")
+                }
+            }
+        ) {
+            DatePicker(state = pickerState)
+        }
     }
 }
 
@@ -1501,8 +1767,8 @@ internal fun ReportEndFooter(text: String) {
     Text(
         text = text,
         fontFamily = InterFontFamily,
-        fontSize = 11.5.sp,
-        lineHeight = 15.sp,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
         color = TxMutedLight,
         textAlign = TextAlign.Center,
         modifier = Modifier

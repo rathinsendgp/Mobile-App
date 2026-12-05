@@ -185,15 +185,15 @@ fun VoucherListScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(voucher.partyName, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text(voucher.partyName, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                 Text(
                                     text = "${voucher.voucherNumber} • ${voucher.dateLabel}" +
                                         if (voucher.gstPercent > 0) " • GST ${voucher.gstPercent}%" else "",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = OnSurfaceVariant
                                 )
                                 if (voucher.note.isNotBlank()) {
-                                    Text(voucher.note, fontSize = 11.sp, color = SlateMuted)
+                                    Text(voucher.note, fontSize = 12.sp, color = SlateMuted)
                                 }
                             }
                             Column(horizontalAlignment = Alignment.End) {
@@ -292,18 +292,18 @@ fun StockItemsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(item.name, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(item.name, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                             Text(
                                 text = "HSN: ${item.hsnCode} • GST ${item.gstRate}%",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = OnSurfaceVariant
                             )
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(formatInr(item.salePrice), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Primary)
+                            Text(formatInr(item.salePrice), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Primary)
                             Text(
                                 text = "${item.quantity} ${item.unit} in stock",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = ReceivableText
                             )

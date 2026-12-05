@@ -462,14 +462,12 @@ fun GstReconciliationScreen(
     fun triggerCsv() = csvLauncher.launch("BuildX_GST_Reconciliation_$periodSlug.xlsx")
     fun triggerJson() = jsonLauncher.launch("BuildX_GST_Reconciliation_$periodSlug.json")
     fun triggerWhatsApp() {
-        val text = buildShareText(buildReconExportPayload(data, portal2bData))
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "${data.companyName} — GST Reconciliation")
-            putExtra(Intent.EXTRA_TEXT, text)
-        }
-        runCatching { context.startActivity(Intent.createChooser(intent, "Share GST Reconciliation")) }
-            .onFailure { onShowFeedback("No share app available on device") }
+        shareReportPdfPayload(
+            context = context,
+            fileBaseName = "BuildX_GST_Reconciliation_$periodSlug",
+            payload = buildReconExportPayload(data, portal2bData),
+            onFeedback = onShowFeedback
+        )
     }
 
     val q = searchQuery.trim().lowercase(Locale.getDefault())
@@ -522,7 +520,7 @@ fun GstReconciliationScreen(
                                 "GST Reconciliation",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.ExtraBold,
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 color = TxInk,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -538,7 +536,7 @@ fun GstReconciliationScreen(
                                 data.companyName.uppercase(Locale.getDefault()),
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 color = TxInkSub,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -547,7 +545,7 @@ fun GstReconciliationScreen(
                             Text(
                                 data.companyGstin,
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 color = TxMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -625,15 +623,15 @@ fun GstReconciliationScreen(
                                     "Multi-Way Return Cross-Verification",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 12.5.sp,
+                                    fontSize = 12.sp,
                                     color = TxInk
                                 )
                                 Text(
                                     "Reconciles outward sales liability (GSTR-1 vs GSTR-3B Table 3.1) and input tax credit claims (Purchase Register vs GSTR-2B vs GSTR-3B Table 4) for audit readiness.",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = TxInkSub,
-                                    lineHeight = 15.sp
+                                    lineHeight = 16.sp
                                 )
                             }
                         }
@@ -708,7 +706,7 @@ fun GstReconciliationScreen(
                                     Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = TxSky, modifier = Modifier.size(18.dp))
                                     Column {
                                         Text("${data.fyLabel} • ${data.periodLabel}", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxInk)
-                                        Text(data.dateRangeLabel, fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                                        Text(data.dateRangeLabel, fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                                     }
                                 }
                                 Box {
@@ -725,7 +723,7 @@ fun GstReconciliationScreen(
                                             "Change",
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = TxSkyDark,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                         )
@@ -765,7 +763,7 @@ fun GstReconciliationScreen(
                                             chip,
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.SemiBold,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = if (selected) Color.White else TxInkSub,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                         )
@@ -912,7 +910,7 @@ fun GstReconciliationScreen(
                                     Text(
                                         "Outward liability cross-check between itemized invoices (GSTR-1) and summary return (GSTR-3B Table 3.1)",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = TxMuted
                                     )
                                 }
@@ -968,7 +966,7 @@ fun GstReconciliationScreen(
                                                         "TOTAL OUTPUT GST LIABILITY",
                                                         fontFamily = InterFontFamily,
                                                         fontWeight = FontWeight.ExtraBold,
-                                                        fontSize = 11.5.sp,
+                                                        fontSize = 12.sp,
                                                         color = TxInk
                                                     )
                                                 }
@@ -995,7 +993,7 @@ fun GstReconciliationScreen(
                                                 Text(
                                                     "Net total outward GST liability across all forms",
                                                     fontFamily = InterFontFamily,
-                                                    fontSize = 11.sp,
+                                                    fontSize = 12.sp,
                                                     color = TxInkSub
                                                 )
                                             }
@@ -1058,7 +1056,7 @@ fun GstReconciliationScreen(
                                     Text(
                                         "Books Purchase Register vs GSTR-2B vs GSTR-3B Table 4 cross-verification",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = TxMuted
                                     )
                                 }
@@ -1091,7 +1089,7 @@ fun GstReconciliationScreen(
                                                 horizontalArrangement = Arrangement.SpaceBetween,
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Text("GSTR-2B Matched ITC", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = TxInk)
+                                                Text("GSTR-2B Matched ITC", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxInk)
                                                 ReportPillTag(
                                                     text = when {
                                                         synced2b == null -> "Not Testable"
@@ -1125,7 +1123,7 @@ fun GstReconciliationScreen(
                                                 Text(
                                                     synced2b?.let { "Synced: ${it.fileName}" } ?: "Pending Portal Sync",
                                                     fontFamily = InterFontFamily,
-                                                    fontSize = 11.sp,
+                                                    fontSize = 12.sp,
                                                     color = TxMuted,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -1139,7 +1137,7 @@ fun GstReconciliationScreen(
                                                         "Imported portal GSTR-2B ITC compared against Books ITC (${formatInrExact(data.inwardEligibleItc)})."
                                                     },
                                                     fontFamily = InterFontFamily,
-                                                    fontSize = 11.sp,
+                                                    fontSize = 12.sp,
                                                     color = TxInkSub,
                                                     modifier = Modifier.padding(9.dp)
                                                 )
@@ -1230,15 +1228,15 @@ fun GstReconciliationScreen(
                                         "STATUTORY VERIFICATION SEAL",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         color = TxInk
                                     )
                                     Text(
                                         "CGST Section 16(2)(aa), Rule 36(4) & Rule 59 Audit Verification • Validated • Read-Only Statutory Ledger",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = TxMuted,
-                                        lineHeight = 15.sp
+                                        lineHeight = 16.sp
                                     )
                                 }
                             }
@@ -1259,7 +1257,7 @@ fun GstReconciliationScreen(
                                 "Return to Reports Overview",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
+                                fontSize = 14.sp
                             )
                         }
                     }
@@ -1293,7 +1291,7 @@ private fun ReconExportChip(
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(14.dp))
-            Text(label, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = tint)
+            Text(label, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = tint)
         }
     }
 }
@@ -1325,7 +1323,7 @@ private fun ReconSummaryCard(
                     label,
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = TxMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1338,7 +1336,7 @@ private fun ReconSummaryCard(
                     value,
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 17.sp,
+                    fontSize = 18.sp,
                     color = valueColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1346,7 +1344,7 @@ private fun ReconSummaryCard(
                 Text(
                     subtitle,
                     fontFamily = InterFontFamily,
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     color = TxMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1377,7 +1375,7 @@ private fun ReconComparisonRowCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = TxInk)
+                Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxInk)
                 ReportPillTag("Matched", TxEmeraldBg, TxEmeraldDark)
             }
             Surface(
@@ -1401,7 +1399,7 @@ private fun ReconComparisonRowCard(
                 Text(
                     note,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = TxMuted,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -1456,7 +1454,7 @@ private fun ReconItcCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = TxInk)
+                Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxInk)
                 ReportPillTag(badgeText, badgeBg, badgeColor)
             }
             Row(
@@ -1465,13 +1463,13 @@ private fun ReconItcCard(
                 verticalAlignment = Alignment.Bottom
             ) {
                 Text(valueText, fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = valueColor)
-                Text(rightLabel, fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                Text(rightLabel, fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
             }
             Surface(shape = RoundedCornerShape(8.dp), color = TxSurfaceSoft, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     note,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = TxInkSub,
                     modifier = Modifier.padding(9.dp)
                 )

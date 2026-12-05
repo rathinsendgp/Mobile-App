@@ -92,23 +92,23 @@ object DecimalPlacesUtils {
         return String.format(Locale.US, "%." + decimalPlaces.coerceAtLeast(0) + "f", rounded)
     }
 
-    /** Indian long formatting with comma grouping (lakhs/crores). */
-    private fun formatIndianLong(value: Long): String {
+    /** Indian long formatting with comma grouping (lakhs/crores), e.g., 1043 -> "1,043", 1234567 -> "12,34,567". */
+    internal fun formatIndianLong(value: Long): String {
         if (value == 0L) return "0"
         val negative = value < 0L
-        val abs = if (negative) -value else value
+        val absStr = (if (negative) -value else value).toString()
+        if (absStr.length <= 3) return if (negative) "-$absStr" else absStr
+        val lastThree = absStr.takeLast(3)
+        val remaining = absStr.dropLast(3)
         val sb = StringBuilder()
-        var n = abs
-        // First group: 3 digits
-        sb.append(n % 1000)
-        n /= 1000
-        // Subsequent groups: 2 digits each
-        while (n > 0) {
-            sb.insert(0, ",")
-            val part = n % 100
-            sb.insert(0, if (part < 10) "0$part" else part)
-            n /= 100
+        var i = remaining.length
+        while (i > 0) {
+            val start = (i - 2).coerceAtLeast(0)
+            if (sb.isNotEmpty()) sb.insert(0, ',')
+            sb.insert(0, remaining.substring(start, i))
+            i = start
         }
+        sb.append(',').append(lastThree)
         return if (negative) "-$sb" else sb.toString()
     }
 }

@@ -37,9 +37,9 @@ object DateAndSeriesUtils {
 
     fun nowTimeLabel(): String = SimpleDateFormat("hh:mm a", Locale.ENGLISH).format(Date())
 
-    fun toIsoDate(raw: String?): String {
+    fun toIsoDateOrNull(raw: String?): String? {
         val clean = raw?.trim().orEmpty()
-        if (clean.isEmpty()) return todayIsoDate()
+        if (clean.isEmpty()) return null
         if (ISO_REGEX.matches(clean)) return clean
         val isoPrefix = clean.take(10)
         if (ISO_REGEX.matches(isoPrefix)) return isoPrefix
@@ -53,7 +53,11 @@ object DateAndSeriesUtils {
             } catch (_: Exception) {
             }
         }
-        return todayIsoDate()
+        return null
+    }
+
+    fun toIsoDate(raw: String?): String {
+        return toIsoDateOrNull(raw) ?: todayIsoDate()
     }
 
     fun formatDisplayDate(isoOrLabel: String?): String {

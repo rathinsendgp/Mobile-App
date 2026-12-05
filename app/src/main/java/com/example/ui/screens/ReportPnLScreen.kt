@@ -270,33 +270,36 @@ fun ReportPnLScreen(
         )
     }
 
-    fun shareStatement(channelLabel: String, targetPackage: String? = null) {
-        val marginStr = String.format(Locale.US, "%.1f%%", metrics.marginPercent)
-        val summaryText = buildString {
-            appendLine("${uiState.activeCompany.name} — Profit & Loss Statement")
-            appendLine("Period: ${selectedPeriod.shortLabel} (${selectedPeriod.rangeDisplay}) • $valuationBasis")
-            appendLine("--------------------------------")
-            appendLine("Net Sales Turnover: ${formatInr(metrics.netSales)}")
-            appendLine("Net Purchases: ${formatInr(metrics.netPurchases)}")
-            appendLine("Direct Expenses: ${formatInr(metrics.totalDirectExpenses)}")
-            appendLine("GST Output / ITC: ${formatInr(metrics.gstPayableOutput)} / ${formatInr(metrics.gstReceivableItc)}")
-            appendLine("Gross Profit: ${formatInr(metrics.grossProfit)} ($marginStr)")
-            appendLine("Net Result: ${formatInr(metrics.netProfit)}")
-            append("Generated via BuildX GST")
-        }
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Profit & Loss Statement — ${uiState.activeCompany.name}")
-            putExtra(Intent.EXTRA_TEXT, summaryText)
-            if (targetPackage != null) setPackage(targetPackage)
-        }
-        val launched = runCatching {
-            context.startActivity(Intent.createChooser(intent, "$channelLabel Profit & Loss"))
-        }.isSuccess
-        if (!launched) {
-            onShowFeedback("$channelLabel prepared (${selectedPeriod.shortLabel})")
-        }
-    }
+    fun pnlKpis(): List<Pair<String, String>> = listOf(
+        "Net Sales" to formatInr(metrics.netSales),
+        "Net Purchases" to formatInr(metrics.netPurchases),
+        "Gross Profit" to formatInr(metrics.grossProfit),
+        "Net Profit / Loss" to formatInr(metrics.netProfit)
+    )
+
+    val pnlHeaders = listOf("Particulars", "Section", "Amount (INR)")
+
+    fun pnlRows(): List<List<String>> = listOf(
+        listOf("Taxable Sales Turnover", "Trading Income", formatInr(metrics.sale)),
+        listOf("Less: Credit Notes / Sales Return", "Trading Income", formatInr(-metrics.creditNote)),
+        listOf("Net Sales Turnover", "Trading Income", formatInr(metrics.netSales)),
+        listOf("Taxable Purchases", "Cost of Goods", formatInr(metrics.purchase)),
+        listOf("Less: Debit Notes / Purchase Return", "Cost of Goods", formatInr(-metrics.debitNote)),
+        listOf("Net Purchases", "Cost of Goods", formatInr(metrics.netPurchases)),
+        listOf("Opening Stock Valuation", "Inventory", formatInr(metrics.openingStock)),
+        listOf("Closing Stock Valuation", "Inventory", formatInr(metrics.closingStock)),
+        listOf("Net Stock Adjustment", "Inventory", formatInr(metrics.netStockAdjustment)),
+        listOf("GROSS PROFIT", "Summary", formatInr(metrics.grossProfit)),
+        listOf("Other Direct & Business Expenses", "Expenses", formatInr(metrics.otherDirectExpenses)),
+        listOf("Payment-In / Loyalty Discounts", "Expenses", formatInr(metrics.paymentInDiscount)),
+        listOf("Total Direct Expenses", "Expenses", formatInr(metrics.totalDirectExpenses)),
+        listOf("GST Output Tax Payable", "GST Summary", formatInr(metrics.gstPayableOutput)),
+        listOf("GST Input Tax Credit (ITC)", "GST Summary", formatInr(metrics.gstReceivableItc)),
+        listOf("NET PROFIT / (LOSS)", "Final Result", formatInr(metrics.netProfit))
+    )
+
+    val pnlFileSlug = "BUILDxGST_PnL_${selectedPeriod.shortLabel.replace(Regex("[^A-Za-z0-9]+"), "_")}"
+    val pnlSubtitle = "${selectedPeriod.shortLabel} (${selectedPeriod.rangeDisplay}) • $valuationBasis"
 
     Column(
         modifier = Modifier
@@ -348,7 +351,7 @@ fun ReportPnLScreen(
                             )
                             Text(
                                 text = "Period:",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = SlateLight,
                                 maxLines = 1
                             )
@@ -363,7 +366,19 @@ fun ReportPnLScreen(
                         }
                     }
 
-                    // 4 Export Action Buttons matching screen_919c4a64.png
+                    // 4 Export Action Buttons matching Windows Profit & Loss Statement PDF
+                    val buildPnlDocument: () -> com.example.util.reports.ProfitAndLossReportDoc = {
+                        val mappedPreset = when (selectedPeriod.shortLabel) {
+                            "Previous Month" -> "Last Month"
+                            "Current Quarter" -> "This Quarter"
+                            "Entire FY 2026-27" -> "FY 2026-27"
+                            else -> "This Month"
+                        }
+                        com.example.util.reports.TransactionReportPdfBuilder.buildProfitAndLossDoc(
+                            uiState = uiState,
+                            filter = com.example.ui.screens.reports.ReportFilterState(periodPreset = mappedPreset)
+                        )
+                    }
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -375,16 +390,34 @@ fun ReportPnLScreen(
                             borderColor = CardStroke,
                             iconTint = PayableSubText,
                             testTag = "pnl_pdf_button",
-                            onClick = { shareStatement("Export PDF") }
+                            onClick = {
+                                val doc = buildPnlDocument()
+                                com.example.util.reports.TransactionReportPdfEngine.saveDocumentToDownloads(
+                                    context = context,
+                                    document = doc
+                                ).onSuccess { path ->
+                                    onShowFeedback("Downloaded PDF: $path")
+                                }.onFailure { err ->
+                                    onShowFeedback("PDF download failed: ${err.message ?: "Unavailable"}")
+                                }
+                            }
                         )
                         PnlActionSquareButton(
                             icon = Icons.Rounded.Share,
-                            contentDescription = "Share via WhatsApp",
+                            contentDescription = "Share PDF",
                             containerColor = ReceivableSubText,
                             borderColor = ReceivableSubText,
                             iconTint = Color.White,
                             testTag = "pnl_whatsapp_button",
-                            onClick = { shareStatement("Share Report") }
+                            onClick = {
+                                val doc = buildPnlDocument()
+                                com.example.util.reports.TransactionReportPdfEngine.shareDocumentPdf(
+                                    context = context,
+                                    document = doc
+                                ).onFailure { err ->
+                                    onShowFeedback("PDF share failed: ${err.message ?: "Unavailable"}")
+                                }
+                            }
                         )
                         PnlActionSquareButton(
                             icon = Icons.Rounded.Print,
@@ -393,7 +426,17 @@ fun ReportPnLScreen(
                             borderColor = CardStroke,
                             iconTint = SlateMuted,
                             testTag = "pnl_print_button",
-                            onClick = { onShowFeedback("Print preview ready for ${selectedPeriod.shortLabel}") }
+                            onClick = {
+                                val doc = buildPnlDocument()
+                                com.example.util.reports.TransactionReportPdfEngine.printDocument(
+                                    context = context,
+                                    document = doc
+                                ).onSuccess {
+                                    onShowFeedback("Opened print preview for Profit & Loss (${selectedPeriod.shortLabel})")
+                                }.onFailure { err ->
+                                    onShowFeedback("Print failed: ${err.message ?: "Unavailable"}")
+                                }
+                            }
                         )
                         PnlActionSquareButton(
                             icon = Icons.Rounded.Download,
@@ -402,7 +445,27 @@ fun ReportPnLScreen(
                             borderColor = OnSurface,
                             iconTint = Color(0xFF34D399),
                             testTag = "pnl_excel_button",
-                            onClick = { shareStatement("Export Excel") }
+                            onClick = {
+                                val bytes = com.example.util.WindowsExcelExporter.buildWindowsReportXlsxBytes(
+                                    companyName = uiState.activeCompany.name,
+                                    title = "PROFIT & LOSS STATEMENT",
+                                    subtitle = pnlSubtitle,
+                                    periodLabel = selectedPeriod.shortLabel,
+                                    fyLabel = "FY 2026-27",
+                                    kpiPairs = pnlKpis(),
+                                    headers = pnlHeaders,
+                                    rows = pnlRows(),
+                                    footerNote = "Generated by ${uiState.activeCompany.name}"
+                                )
+                                com.example.util.WindowsExcelExporter.saveXlsxToDownloads(context, pnlFileSlug, bytes)
+                                    .onSuccess { name ->
+                                        onShowFeedback("Saved Excel: $name")
+                                        com.example.util.WindowsExcelExporter.shareXlsxFile(context, pnlFileSlug, bytes)
+                                    }
+                                    .onFailure { err ->
+                                        onShowFeedback("Excel export failed: ${err.message ?: "Unavailable"}")
+                                    }
+                            }
                         )
                     }
                 }
@@ -470,7 +533,7 @@ fun ReportPnLScreen(
                         )
                         Text(
                             text = "• ${selectedPeriod.rangeDisplay}",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = SlateLight,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -559,7 +622,6 @@ fun ReportPnLScreen(
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = OnSurface,
-                                letterSpacing = 0.4.sp
                             )
                         }
                         Surface(
@@ -648,7 +710,7 @@ fun ReportPnLScreen(
                     )
                     Text(
                         text = formatInr(metrics.netSales),
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = SkyBadgeText
                     )
@@ -693,7 +755,7 @@ fun ReportPnLScreen(
                     )
                     Text(
                         text = formatInr(metrics.netPurchases),
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = OnSurface
                     )
@@ -738,7 +800,7 @@ fun ReportPnLScreen(
                     )
                     Text(
                         text = formatInr(metrics.totalDirectExpenses),
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = SlateMuted
                     )
@@ -777,7 +839,7 @@ fun ReportPnLScreen(
                     )
                     Text(
                         text = formatInr(metrics.netTaxImpact),
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (metrics.netTaxImpact > 0) PayableSubText else ReceivableSubText
                     )
@@ -818,7 +880,7 @@ fun ReportPnLScreen(
                     )
                     Text(
                         text = formatInr(metrics.netStockAdjustment),
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = SlateMuted
                     )
@@ -872,11 +934,10 @@ fun ReportPnLScreen(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (grossPositive) ReceivableText else PayableText,
-                            letterSpacing = 0.5.sp
                         )
                         Text(
                             text = if (grossPositive) "GROSS PROFIT" else "GROSS LOSS",
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = OnSurface
                         )
@@ -884,7 +945,7 @@ fun ReportPnLScreen(
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
                             text = formatInr(abs(metrics.grossProfit)),
-                            fontSize = 17.sp,
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Black,
                             color = if (grossPositive) ReceivableText else PayableSubText
                         )
@@ -919,11 +980,10 @@ fun ReportPnLScreen(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (netPositive) SkyAccent else PayableText,
-                            letterSpacing = 0.5.sp
                         )
                         Text(
                             text = if (netPositive) "NET PROFIT (SURPLUS)" else "NET LOSS (DEFICIT)",
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = OnSurface
                         )
@@ -931,7 +991,7 @@ fun ReportPnLScreen(
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
                             text = formatInr(abs(metrics.netProfit)),
-                            fontSize = 17.sp,
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Black,
                             color = if (netPositive) SkyAccent else PayableSubText
                         )
@@ -997,7 +1057,7 @@ fun ReportPnLScreen(
                         }
                         Text(
                             text = "Filter Statement",
-                            fontSize = 15.sp,
+                            fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnSurface
                         )
@@ -1028,7 +1088,6 @@ fun ReportPnLScreen(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = SlateLight,
-                        letterSpacing = 0.4.sp
                     )
                     Box(modifier = Modifier.fillMaxWidth()) {
                         Surface(
@@ -1049,7 +1108,7 @@ fun ReportPnLScreen(
                             ) {
                                 Text(
                                     text = draftPeriod.dropdownLabel,
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = OnSurface
                                 )
@@ -1071,7 +1130,7 @@ fun ReportPnLScreen(
                                     text = {
                                         Text(
                                             text = option.dropdownLabel,
-                                            fontSize = 13.sp,
+                                            fontSize = 14.sp,
                                             fontWeight = if (option == draftPeriod) FontWeight.Bold else FontWeight.Medium,
                                             color = if (option == draftPeriod) Secondary else OnSurface
                                         )
@@ -1103,7 +1162,6 @@ fun ReportPnLScreen(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = SlateLight,
-                        letterSpacing = 0.4.sp
                     )
                     Box(modifier = Modifier.fillMaxWidth()) {
                         Surface(
@@ -1124,7 +1182,7 @@ fun ReportPnLScreen(
                             ) {
                                 Text(
                                     text = draftEntity,
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = OnSurface
                                 )
@@ -1146,7 +1204,7 @@ fun ReportPnLScreen(
                                     text = {
                                         Text(
                                             text = entity,
-                                            fontSize = 13.sp,
+                                            fontSize = 14.sp,
                                             fontWeight = if (entity == draftEntity) FontWeight.Bold else FontWeight.Medium,
                                             color = if (entity == draftEntity) Secondary else OnSurface
                                         )
@@ -1168,7 +1226,6 @@ fun ReportPnLScreen(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = SlateLight,
-                        letterSpacing = 0.4.sp
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1220,7 +1277,7 @@ fun ReportPnLScreen(
                     ) {
                         Text(
                             text = "Reset",
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = OnSurfaceVariant
                         )
@@ -1245,7 +1302,7 @@ fun ReportPnLScreen(
                     ) {
                         Text(
                             text = "Apply Filters",
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -1308,7 +1365,7 @@ private fun OutcomeMetricColumn(
         )
         Text(
             text = value,
-            fontSize = 13.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             color = valueColor,
             maxLines = 1,
@@ -1316,7 +1373,7 @@ private fun OutcomeMetricColumn(
         )
         Text(
             text = subLabel,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             color = subColor,
             maxLines = 1,

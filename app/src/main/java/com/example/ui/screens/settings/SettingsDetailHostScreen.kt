@@ -74,6 +74,12 @@ fun SettingsDetailHostScreen(
             companyName = uiState.activeCompany.name,
             gstin = uiState.activeCompany.gstin,
             firmSettings = uiState.activeFirmSettings,
+            companyProfile = uiState.activeCompany,
+            primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary } ?: uiState.bankAccounts.firstOrNull(),
+            vouchers = uiState.vouchers,
+            voucherLineItems = uiState.voucherLineItems,
+            parties = uiState.parties,
+            stockItems = uiState.stockItems,
             onUpdateFirmSettings = onUpdateFirmSettings,
             onBack = onBackToSettingsHome,
             onShowFeedback = onShowFeedback

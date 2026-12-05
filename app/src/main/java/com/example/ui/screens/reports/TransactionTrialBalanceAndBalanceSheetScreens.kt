@@ -306,7 +306,7 @@ internal fun TrialBalanceReportBody(
                                 Text(
                                     text = acc.name,
                                     fontFamily = InterFontFamily,
-                                    fontSize = 12.5.sp,
+                                    fontSize = 12.sp,
                                     lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TxInk,
@@ -316,8 +316,8 @@ internal fun TrialBalanceReportBody(
                                 Text(
                                     text = acc.subtitle,
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
-                                    lineHeight = 12.5.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = TxMuted,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -370,10 +370,9 @@ internal fun TrialBalanceReportBody(
                     Text(
                         text = "TOTAL (FILTERED PERIOD)",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.6.sp,
                         color = TxMutedLight
                     )
                     Row(
@@ -390,15 +389,15 @@ internal fun TrialBalanceReportBody(
                             Text(
                                 text = "TOTAL DEBIT (DR)",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = TxMutedLight
                             )
                             Text(
                                 text = formatInrExact(totalDr),
                                 fontFamily = InterFontFamily,
-                                fontSize = 13.sp,
-                                lineHeight = 16.sp,
+                                fontSize = 14.sp,
+                                lineHeight = 18.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color(0xFF38BDF8)
                             )
@@ -413,15 +412,15 @@ internal fun TrialBalanceReportBody(
                             Text(
                                 text = "TOTAL CREDIT (CR)",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = TxMutedLight
                             )
                             Text(
                                 text = formatInrExact(totalCr),
                                 fontFamily = InterFontFamily,
-                                fontSize = 13.sp,
-                                lineHeight = 16.sp,
+                                fontSize = 14.sp,
+                                lineHeight = 18.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = TxEmeraldAccent
                             )
@@ -454,8 +453,8 @@ internal fun TrialBalanceReportBody(
                         Text(
                             text = if (isBalanced) "Double-Entry Trial Balance Tallied" else "Double-Entry Variance (${formatInrExact(diff)})",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
-                            lineHeight = 14.5.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (isBalanced) TxEmeraldDark else TxAmberDark
                         )
@@ -636,10 +635,9 @@ internal fun BalanceSheetReportBody(
                     Text(
                         text = "BALANCE SHEET SUMMARY",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.6.sp,
                         color = TxMuted
                     )
                     Surface(
@@ -661,8 +659,8 @@ internal fun BalanceSheetReportBody(
                             Text(
                                 text = "Diff: ${formatInrWhole(abs(bs.difference))}",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isTallied) TxEmeraldDark else TxAmberDark
                             )
@@ -740,8 +738,8 @@ internal fun BalanceSheetReportBody(
                         Text(
                             text = "LIABILITIES & EQUITY",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxInk
                         )
@@ -749,8 +747,8 @@ internal fun BalanceSheetReportBody(
                     Text(
                         text = "Sources of Funds",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMuted
                     )
                 }
@@ -777,16 +775,16 @@ internal fun BalanceSheetReportBody(
                     Text(
                         text = "Total Liabilities & Equity",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.5.sp,
-                        lineHeight = 14.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxIndigoDark
                     )
                     Text(
                         text = formatInrExact(bs.totalLiabilitiesAndEquity),
                         fontFamily = InterFontFamily,
-                        fontSize = 12.5.sp,
-                        lineHeight = 15.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = TxIndigoDark
                     )
@@ -817,8 +815,8 @@ internal fun BalanceSheetReportBody(
                         Text(
                             text = "ASSETS",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxInk
                         )
@@ -826,8 +824,8 @@ internal fun BalanceSheetReportBody(
                     Text(
                         text = "Application of Funds",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMuted
                     )
                 }
@@ -859,16 +857,16 @@ internal fun BalanceSheetReportBody(
                                 Text(
                                     text = "Cash & Bank Balances",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 14.5.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = TxInk
                                 )
                                 Text(
                                     text = "Liquid cash counter & linked bank accounts",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = TxMuted
                                 )
                             }
@@ -876,8 +874,8 @@ internal fun BalanceSheetReportBody(
                         Text(
                             text = formatInrExact(bs.cashAndBankTotal),
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
-                            lineHeight = 14.5.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxInk
                         )
@@ -927,16 +925,16 @@ internal fun BalanceSheetReportBody(
                                 Text(
                                     text = "Sundry Debtors (Trade Receivables)",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 14.5.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = TxInk
                                 )
                                 Text(
                                     text = "${bs.debtorParties.size} customer account(s) receivable",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = TxMuted
                                 )
                             }
@@ -944,8 +942,8 @@ internal fun BalanceSheetReportBody(
                         Text(
                             text = formatInrExact(bs.sundryDebtors),
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
-                            lineHeight = 14.5.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxInk
                         )
@@ -963,7 +961,7 @@ internal fun BalanceSheetReportBody(
                                     text = "No outstanding receivable party balances",
                                     fontFamily = InterFontFamily,
                                     fontSize = 10.sp,
-                                    lineHeight = 13.sp,
+                                    lineHeight = 14.sp,
                                     color = TxMuted
                                 )
                             } else {
@@ -974,8 +972,8 @@ internal fun BalanceSheetReportBody(
                                     Text(
                                         text = "+ ${bs.debtorParties.size - 6} more debtor ledger(s)",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         color = TxSkyDark,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -1008,16 +1006,16 @@ internal fun BalanceSheetReportBody(
                     Text(
                         text = "Total Assets",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.5.sp,
-                        lineHeight = 14.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxSkyDark
                     )
                     Text(
                         text = formatInrExact(bs.totalAssets),
                         fontFamily = InterFontFamily,
-                        fontSize = 12.5.sp,
-                        lineHeight = 15.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = TxSkyDark
                     )
@@ -1046,10 +1044,9 @@ internal fun BalanceSheetReportBody(
                     Text(
                         text = "SCHEDULE III & AS COMPLIANCE",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.6.sp,
                         color = TxInk
                     )
                     ReportPillTag(
@@ -1112,8 +1109,8 @@ private fun BalanceSheetStaticRow(
             Text(
                 text = title,
                 fontFamily = InterFontFamily,
-                fontSize = 11.5.sp,
-                lineHeight = 14.5.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = TxInk,
                 maxLines = 1,
@@ -1122,8 +1119,8 @@ private fun BalanceSheetStaticRow(
             Text(
                 text = subtitle,
                 fontFamily = InterFontFamily,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 color = TxMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -1133,8 +1130,8 @@ private fun BalanceSheetStaticRow(
         Text(
             text = formatInrExact(amount),
             fontFamily = InterFontFamily,
-            fontSize = 11.5.sp,
-            lineHeight = 14.5.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             fontWeight = FontWeight.Bold,
             color = TxInk
         )
@@ -1151,8 +1148,8 @@ private fun SubLedgerBreakdownRow(name: String, amount: Double) {
         Text(
             text = "• $name",
             fontFamily = InterFontFamily,
-            fontSize = 10.5.sp,
-            lineHeight = 13.5.sp,
+            fontSize = 10.sp,
+            lineHeight = 14.sp,
             color = TxInkSub,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1162,8 +1159,8 @@ private fun SubLedgerBreakdownRow(name: String, amount: Double) {
         Text(
             text = formatInrExact(amount),
             fontFamily = InterFontFamily,
-            fontSize = 10.5.sp,
-            lineHeight = 13.5.sp,
+            fontSize = 10.sp,
+            lineHeight = 14.sp,
             fontWeight = FontWeight.SemiBold,
             color = TxInk
         )

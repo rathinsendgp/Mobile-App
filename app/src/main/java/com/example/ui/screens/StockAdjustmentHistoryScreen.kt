@@ -109,6 +109,7 @@ import kotlin.math.abs
 fun StockAdjustmentHistoryScreen(
     companyName: String,
     adjustments: List<StockAdjustmentRecord>,
+    stockItems: List<com.example.data.StockItemEntity> = emptyList(),
     onBack: () -> Unit,
     onNewAdjustmentClick: () -> Unit,
     onShowFeedback: (String) -> Unit
@@ -117,26 +118,36 @@ fun StockAdjustmentHistoryScreen(
     val context = LocalContext.current
 
     var searchQuery by remember { mutableStateOf("") }
-    var selectedProductGroup by remember { mutableStateOf("All Products Group") }
+    var selectedProductGroup by remember { mutableStateOf(com.example.util.ItemDisplaySanitizer.ALL_ITEM_CATEGORIES_LABEL) }
     var selectedReason by remember { mutableStateOf("All Reasons") }
     var selectedPeriod by remember { mutableStateOf("This Month") }
     var groupMenuExpanded by remember { mutableStateOf(false) }
     var reasonMenuExpanded by remember { mutableStateOf(false) }
     var viewingSlipRecord by remember { mutableStateOf<StockAdjustmentRecord?>(null) }
 
-    val groupOptions = remember(adjustments) {
-        listOf("All Products Group") + adjustments.map { deriveAdjustmentGroup(it) }.distinct().sorted()
+    val itemCategoryById = remember(stockItems) {
+        stockItems.associate { it.id to it.category.trim() }
+    }
+    val itemCategoryByName = remember(stockItems) {
+        stockItems.associate { it.name.trim().lowercase(Locale.getDefault()) to it.category.trim() }
+    }
+
+    val groupOptions = remember(adjustments, stockItems) {
+        com.example.util.ItemDisplaySanitizer.normalizeItemCategoryOptions(
+            stockItems.map { it.category } +
+                adjustments.map { deriveAdjustmentCategory(it, itemCategoryById, itemCategoryByName) }
+        )
     }
     val reasonOptions = remember(adjustments) {
         listOf("All Reasons") + adjustments.map { deriveAdjustmentReasonTitle(it) }.distinct().sorted()
     }
     val periodChips = listOf("Today", "This Week", "This Month", "Custom")
 
-    val filteredRecords = remember(adjustments, searchQuery, selectedProductGroup, selectedReason, selectedPeriod) {
+    val filteredRecords = remember(adjustments, searchQuery, selectedProductGroup, selectedReason, selectedPeriod, itemCategoryById, itemCategoryByName) {
         val q = searchQuery.trim().lowercase(Locale.getDefault())
         adjustments.filterIndexed { index, rec ->
-            val groupMatch = selectedProductGroup == "All Products Group" ||
-                deriveAdjustmentGroup(rec) == selectedProductGroup
+            val groupMatch = com.example.util.ItemDisplaySanitizer.isAllItemCategories(selectedProductGroup) ||
+                deriveAdjustmentCategory(rec, itemCategoryById, itemCategoryByName).equals(selectedProductGroup, ignoreCase = true)
             if (!groupMatch) return@filterIndexed false
 
             val reasonMatch = selectedReason == "All Reasons" ||
@@ -203,7 +214,7 @@ fun StockAdjustmentHistoryScreen(
                     testTag = "stock_adj_refresh_button",
                     onClick = {
                         searchQuery = ""
-                        selectedProductGroup = "All Products Group"
+                        selectedProductGroup = com.example.util.ItemDisplaySanitizer.ALL_ITEM_CATEGORIES_LABEL
                         selectedReason = "All Reasons"
                         selectedPeriod = "This Month"
                         onShowFeedback("Stock adjustment ledger synced (${adjustments.size} records)")
@@ -317,7 +328,7 @@ fun StockAdjustmentHistoryScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box {
-                                val groupActive = selectedProductGroup != "All Products Group"
+                                val groupActive = !com.example.util.ItemDisplaySanitizer.isAllItemCategories(selectedProductGroup)
                                 Surface(
                                     shape = RoundedCornerShape(9.dp),
                                     color = if (groupActive) BlueSoftBg else BlueSoftBg.copy(alpha = 0.7f),
@@ -453,7 +464,7 @@ fun StockAdjustmentHistoryScreen(
                                 ) {
                                     Text(
                                         text = chip,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                         color = if (isSelected) Color.White else SlateMuted,
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -476,14 +487,13 @@ fun StockAdjustmentHistoryScreen(
                 ) {
                     Text(
                         text = "ADJUSTMENT RECORDS",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurfaceVariant,
-                        letterSpacing = 0.6.sp
                     )
                     Text(
                         text = "Sorted by: Newest first",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         color = SlateLight
                     )
@@ -553,7 +563,7 @@ fun StockAdjustmentHistoryScreen(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "New Stock Adjustment",
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -583,7 +593,7 @@ fun StockAdjustmentHistoryScreen(
                     )
                     Text(
                         text = "Voucher ${slip.voucherNumber}",
-                        fontSize = 15.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface
                     )
@@ -593,13 +603,13 @@ fun StockAdjustmentHistoryScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = slip.itemName,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface
                     )
                     Text(
                         text = "${slip.dateLabel}, ${slip.timeLabel} • SKU: ${slip.sku}",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = SlateLight
                     )
                     HorizontalDivider(color = SurfaceContainer)
@@ -618,7 +628,7 @@ fun StockAdjustmentHistoryScreen(
                         ) {
                             Text(
                                 text = "Remark: ${slip.remarks}",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = AmberText,
                                 modifier = Modifier.padding(8.dp)
                             )
@@ -699,10 +709,9 @@ private fun AdjustmentKpiCard(
             ) {
                 Text(
                     text = title,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = titleColor,
-                    letterSpacing = 0.4.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -788,7 +797,7 @@ private fun AdjustmentHistoryCard(
                     )
                     Text(
                         text = "${record.dateLabel}, ${record.timeLabel}",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         color = SlateMuted
                     )
@@ -832,7 +841,7 @@ private fun AdjustmentHistoryCard(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = record.itemName,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface,
                         lineHeight = 18.sp
@@ -848,7 +857,7 @@ private fun AdjustmentHistoryCard(
                         ) {
                             Text(
                                 text = "SKU: ${record.sku}",
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Medium,
                                 color = OnSurfaceVariant,
@@ -862,7 +871,7 @@ private fun AdjustmentHistoryCard(
                         ) {
                             Text(
                                 text = "Valuation: ${formatInr(unitRate)} / ${record.unit}",
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = SlateLight,
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -890,7 +899,7 @@ private fun AdjustmentHistoryCard(
                         ) {
                             Text(
                                 text = "PREVIOUS",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = SlateLight
                             )
@@ -916,7 +925,7 @@ private fun AdjustmentHistoryCard(
                         ) {
                             Text(
                                 text = "ADJUSTMENT",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isAdded) ReceivableText else PayableText
                             )
@@ -942,7 +951,7 @@ private fun AdjustmentHistoryCard(
                         ) {
                             Text(
                                 text = "NEW STOCK",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = SlateLight
                             )
@@ -1026,7 +1035,7 @@ private fun AdjustmentHistoryCard(
                                     append(remarkText)
                                 }
                             },
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             lineHeight = 16.sp
                         )
                     }
@@ -1055,7 +1064,7 @@ private fun AdjustmentHistoryCard(
                     )
                     Text(
                         text = "Voucher ${record.voucherNumber}",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         color = SlateMuted
                     )
@@ -1083,7 +1092,7 @@ private fun AdjustmentHistoryCard(
                         )
                         Text(
                             text = "View Slip",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = OnSurfaceVariant
                         )
@@ -1108,7 +1117,7 @@ private fun MetadataCell(
     ) {
         Text(
             text = label,
-            fontSize = 10.5.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Medium,
             color = SlateLight
         )
@@ -1130,11 +1139,11 @@ private fun SlipDetailRow(label: String, value: String) {
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(text = label, fontSize = 11.sp, color = SlateLight)
+        Text(text = label, fontSize = 12.sp, color = SlateLight)
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = value,
-            fontSize = 11.5.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             color = OnSurface,
             textAlign = TextAlign.End
@@ -1142,15 +1151,16 @@ private fun SlipDetailRow(label: String, value: String) {
     }
 }
 
-private fun deriveAdjustmentGroup(record: StockAdjustmentRecord): String {
-    val upper = record.itemName.uppercase(Locale.getDefault())
-    return when {
-        upper.contains("DOT & KEY") -> "DOT & KEY"
-        upper.contains("PLUM") -> "PLUM SKINCARE"
-        upper.contains("LOUIS") -> "LOUIS"
-        upper.contains("THERMAL") || upper.contains("ROLL") -> "BILLING SUPPLIES"
-        else -> "SKINCARE & COSMETICS"
-    }
+private fun deriveAdjustmentCategory(
+    record: StockAdjustmentRecord,
+    categoryById: Map<Long, String>,
+    categoryByName: Map<String, String>
+): String {
+    val byId = categoryById[record.itemId]?.trim().orEmpty()
+    if (byId.isNotEmpty()) return byId
+    val byName = categoryByName[record.itemName.trim().lowercase(Locale.getDefault())]?.trim().orEmpty()
+    if (byName.isNotEmpty()) return byName
+    return "General"
 }
 
 private fun deriveAdjustmentReasonTitle(record: StockAdjustmentRecord): String {

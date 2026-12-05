@@ -354,7 +354,7 @@ fun AddStaffWizardScreen(
                             Text(
                                 text = if (isEditing) "Edit Staff Account" else "Add New Staff Account",
                                 fontFamily = InterFontFamily,
-                                fontSize = 17.sp,
+                                fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = OnSurface,
                                 maxLines = 1,
@@ -363,10 +363,9 @@ fun AddStaffWizardScreen(
                             Text(
                                 text = "${companyName.uppercase(Locale.getDefault())} • FY 26-27",
                                 fontFamily = InterFontFamily,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = SlateMuted,
-                                letterSpacing = 0.5.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -465,13 +464,13 @@ fun AddStaffWizardScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "Select Staff Role Preset",
-                                        fontSize = 14.5.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = OnSurface
                                     )
                                     Text(
                                         text = "Applies instant baseline permission templates",
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         color = SlateMuted
                                     )
                                 }
@@ -664,7 +663,7 @@ fun AddStaffWizardScreen(
                                 )
                                 Text(
                                     text = "Back",
-                                    fontSize = 13.5.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = OnSurface
                                 )
@@ -704,7 +703,7 @@ fun AddStaffWizardScreen(
                     ) {
                         Text(
                             text = ctaText,
-                            fontSize = 13.5.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -735,7 +734,7 @@ fun AddStaffWizardScreen(
             text = {
                 Text(
                     text = "Clear the operator's full name, email ID, and mobile number fields back to empty?",
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     color = OnSurfaceVariant
                 )
             },
@@ -803,14 +802,14 @@ private fun WizardStepperHeader(
                 ) {
                     Text(
                         text = "$currentStep",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
                 }
                 Text(
                     text = stepTitle,
-                    fontSize = 13.5.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = Primary,
                     maxLines = 1,
@@ -830,13 +829,13 @@ private fun WizardStepperHeader(
                 ) {
                     Text(
                         text = "PHASE $currentStep OF 3",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = Secondary
                     )
                     Text(
                         text = "• $stepPercent",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = SlateMuted
                     )
@@ -930,7 +929,7 @@ private fun WizardStepTab(
         )
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
             color = if (active) Primary else SlateLight,
             maxLines = 1
@@ -994,7 +993,7 @@ private fun OperatorIdentityCard(
                         )
                         Text(
                             text = "Primary authentication credentials",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = SlateMuted
                         )
                     }
@@ -1006,7 +1005,7 @@ private fun OperatorIdentityCard(
                 ) {
                     Text(
                         text = "REQUIRED",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = Primary,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -1024,13 +1023,13 @@ private fun OperatorIdentityCard(
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = "Full Legal Name",
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = OnSurface
                         )
                         Text(
                             text = "*",
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = Error
                         )
@@ -1060,13 +1059,13 @@ private fun OperatorIdentityCard(
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = "Official Email ID",
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = OnSurface
                         )
                         Text(
                             text = "*",
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = Error
                         )
@@ -1088,7 +1087,7 @@ private fun OperatorIdentityCard(
                             )
                             Text(
                                 text = "Domain: $companyDomain",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = ReceivableText
                             )
@@ -1114,7 +1113,7 @@ private fun OperatorIdentityCard(
                 ) {
                     Text(
                         text = "Mobile / WhatsApp Number",
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = OnSurface
                     )
@@ -1140,10 +1139,10 @@ private fun OperatorIdentityCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text(text = "IN", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Secondary)
+                            Text(text = "IN", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Secondary)
                             Text(
                                 text = "+91",
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = OnSurface
                             )
@@ -1202,7 +1201,7 @@ private fun WizardInputBox(
                 if (value.isEmpty()) {
                     Text(
                         text = placeholder,
-                        fontSize = 13.5.sp,
+                        fontSize = 14.sp,
                         color = SlateLight,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1216,7 +1215,7 @@ private fun WizardInputBox(
                     cursorBrush = SolidColor(Primary),
                     textStyle = TextStyle(
                         fontFamily = InterFontFamily,
-                        fontSize = 13.5.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = OnSurface
                     ),
@@ -1278,7 +1277,7 @@ private fun DeviceSecurityIsolationCard(
                     )
                     Text(
                         text = "Hardware boundary configuration",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = SlateMuted
                     )
                 }
@@ -1288,7 +1287,7 @@ private fun DeviceSecurityIsolationCard(
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(
                     text = "Terminal Restriction Level",
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = OnSurface
                 )
@@ -1323,7 +1322,7 @@ private fun DeviceSecurityIsolationCard(
                                 )
                                 Text(
                                     text = terminalRestriction,
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = OnSurface,
                                     maxLines = 1,
@@ -1348,7 +1347,7 @@ private fun DeviceSecurityIsolationCard(
                                 text = {
                                     Text(
                                         text = option,
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = if (option == terminalRestriction) FontWeight.Bold else FontWeight.Normal,
                                         color = if (option == terminalRestriction) Primary else OnSurface
                                     )
@@ -1380,7 +1379,7 @@ private fun DeviceSecurityIsolationCard(
                     ) {
                         Text(
                             text = "Login Account Status",
-                            fontSize = 12.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = OnSurface
                         )
@@ -1400,7 +1399,7 @@ private fun DeviceSecurityIsolationCard(
                                 } else {
                                     "Locked Profile (Invite Paused)"
                                 },
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isAccountActive) Tertiary else Error
                             )
@@ -1443,8 +1442,8 @@ private fun DeviceSecurityIsolationCard(
                     )
                     Text(
                         text = "User will receive an encrypted activation invitation link on their registered email valid for 48 hours with self-serve biometric onboarding.",
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = Primary
                     )
                 }
@@ -1511,7 +1510,7 @@ private fun RolePresetOptionCard(
                 ) {
                     Text(
                         text = preset.title,
-                        fontSize = 13.5.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (selected) Primary else OnSurface,
                         modifier = Modifier.weight(1f),
@@ -1525,7 +1524,7 @@ private fun RolePresetOptionCard(
                     ) {
                         Text(
                             text = preset.badge,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = badgeFg,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -1534,7 +1533,7 @@ private fun RolePresetOptionCard(
                 }
                 Text(
                     text = preset.description,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     lineHeight = 16.sp,
                     color = if (selected) OnSurface else SlateMuted
                 )
@@ -1544,14 +1543,14 @@ private fun RolePresetOptionCard(
                 ) {
                     Text(
                         text = preset.moduleSummary,
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = Primary
                     )
-                    Text(text = "•", fontSize = 10.5.sp, color = SlateLight)
+                    Text(text = "•", fontSize = 10.sp, color = SlateLight)
                     Text(
                         text = preset.scopeNote,
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = when {
                             preset.isDangerNote -> Error
@@ -1618,7 +1617,7 @@ private fun MultiFirmBranchIsolationCard(
                         )
                         Text(
                             text = "Limit data queries to authorized branches",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = SlateMuted
                         )
                     }
@@ -1700,7 +1699,7 @@ private fun MultiFirmBranchIsolationCard(
                             ) {
                                 Text(
                                     text = statusText,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = statusFg,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -1747,7 +1746,7 @@ private fun EffectiveClearanceCard(
             ) {
                 Text(
                     text = "Calculated Effective Clearance",
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = OnSurface
                 )
@@ -1780,12 +1779,12 @@ private fun EffectiveClearanceCard(
             ) {
                 Text(
                     text = scopeDescription,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = SlateMuted
                 )
                 Text(
                     text = "Zero-Trust Multi-Branch Isolation",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Tertiary
                 )
@@ -1820,14 +1819,14 @@ private fun Section35ComplianceCard() {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = "Sec 35(1) CGST Compliance Mandate",
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = OnSurface
                 )
                 Text(
                     text = "Every billing modification, credit note void, and GST filing action triggered by this user will be cryptographically signed with immutable timestamped audit logs.",
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     color = SlateMuted
                 )
             }
@@ -1903,7 +1902,7 @@ private fun PermissionsSearchAndBulkCard(
                             cursorBrush = SolidColor(Primary),
                             textStyle = TextStyle(
                                 fontFamily = InterFontFamily,
-                                fontSize = 12.5.sp,
+                                fontSize = 12.sp,
                                 color = OnSurface
                             ),
                             modifier = Modifier
@@ -1935,13 +1934,13 @@ private fun PermissionsSearchAndBulkCard(
                 ) {
                     Text(
                         text = "$selectedCount Selected",
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface
                     )
                     Text(
                         text = "($pct% Coverage)",
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         color = SlateMuted
                     )
                 }
@@ -1956,7 +1955,7 @@ private fun PermissionsSearchAndBulkCard(
                     ) {
                         Text(
                             text = "Grant All (96)",
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = Primary,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
@@ -1970,7 +1969,7 @@ private fun PermissionsSearchAndBulkCard(
                     ) {
                         Text(
                             text = "Clear All (0)",
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = SlateMuted,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
@@ -2035,7 +2034,7 @@ private fun PermissionModuleAccordionCard(
                     ) {
                         Text(
                             text = "${module.index}",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
@@ -2043,7 +2042,7 @@ private fun PermissionModuleAccordionCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = module.title,
-                            fontSize = 12.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnSurface,
                             maxLines = 1,
@@ -2072,7 +2071,7 @@ private fun PermissionModuleAccordionCard(
                     ) {
                         Text(
                             text = "$selectedInModule/${module.items.size} Selected",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = Primary,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
@@ -2110,7 +2109,7 @@ private fun PermissionModuleAccordionCard(
                     ) {
                         Text(
                             text = "Select All",
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = Primary,
                             modifier = Modifier
@@ -2120,12 +2119,12 @@ private fun PermissionModuleAccordionCard(
                         )
                         Text(
                             text = " • ",
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             color = SlateLight
                         )
                         Text(
                             text = "None",
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = SlateMuted,
                             modifier = Modifier
@@ -2167,16 +2166,16 @@ private fun PermissionModuleAccordionCard(
                                 ) {
                                     Text(
                                         text = item.title,
-                                        fontSize = 12.5.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = OnSurface,
                                         lineHeight = 16.sp
                                     )
                                     Text(
                                         text = item.description,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = SlateMuted,
-                                        lineHeight = 15.sp
+                                        lineHeight = 16.sp
                                     )
                                 }
                             }
@@ -2195,7 +2194,7 @@ private fun PermissionModuleAccordionCard(
                                 ) {
                                     Text(
                                         text = item.risk.label,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = badgeFg,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)

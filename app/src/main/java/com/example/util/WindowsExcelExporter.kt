@@ -475,15 +475,18 @@ object WindowsExcelExporter {
             color = Color.parseColor("#153B63")
             textSize = 11f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            letterSpacing = 0.024f
         }
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#0F172A")
             textSize = 15f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            letterSpacing = 0.024f
         }
         val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#475569")
             textSize = 8.5f
+            letterSpacing = 0.018f
         }
         val navyBgPaint = Paint().apply { color = Color.parseColor("#153B63") }
         val zebraBgPaint = Paint().apply { color = Color.parseColor("#F8FAFC") }
@@ -492,25 +495,46 @@ object WindowsExcelExporter {
             color = Color.WHITE
             textSize = 8f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            letterSpacing = 0.024f
         }
         val boldCellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#0F172A")
             textSize = 8f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            letterSpacing = 0.024f
         }
         val cellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#1E293B")
             textSize = 7.8f
+            letterSpacing = 0.018f
         }
         val linePaint = Paint().apply {
             color = Color.parseColor("#CBD5E1")
             strokeWidth = 0.7f
         }
 
+        fun fitCellTextToWidth(text: String, maxWidth: Float, paint: Paint): String {
+            if (maxWidth <= 4f || text.isEmpty()) return ""
+            if (paint.measureText(text) <= maxWidth) return text
+            val ellipsis = "…"
+            val ellW = paint.measureText(ellipsis)
+            var lo = 0
+            var hi = text.length
+            while (lo < hi) {
+                val mid = (lo + hi + 1) / 2
+                if (paint.measureText(text, 0, mid) + ellW <= maxWidth) {
+                    lo = mid
+                } else {
+                    hi = mid - 1
+                }
+            }
+            return if (lo <= 0) ellipsis else text.substring(0, lo) + ellipsis
+        }
+
         val colCount = headers.size.coerceAtLeast(1)
         val usableW = pageWidth - margin * 2f
         val colW = usableW / colCount
-        val maxCharsPerCol = (colW / 4.3f).toInt().coerceIn(10, 36)
+        val cellMaxW = (colW - 6f).coerceAtLeast(12f)
 
         var pageNum = 1
         var page = doc.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNum).create())
@@ -539,7 +563,7 @@ object WindowsExcelExporter {
             if (headers.isEmpty()) return
             canvas.drawRect(margin, y - 10f, pageWidth - margin, y + 6f, navyBgPaint)
             headers.forEachIndexed { idx, h ->
-                val txt = if (h.length > maxCharsPerCol) h.take(maxCharsPerCol - 1) + "…" else h
+                val txt = fitCellTextToWidth(h, cellMaxW, headerTextPaint)
                 canvas.drawText(txt, margin + idx * colW + 3f, y + 1f, headerTextPaint)
             }
             y += 15f
@@ -555,8 +579,11 @@ object WindowsExcelExporter {
             kpiRows.forEach { chunk ->
                 chunk.forEachIndexed { idx, (k, v) ->
                     val x = margin + idx * kpiColW + 6f
-                    canvas.drawText("$k:", x, y + 2f, subPaint)
-                    canvas.drawText(v, x + 98f, y + 2f, boldCellPaint)
+                    val keyLabel = fitCellTextToWidth("$k:", (kpiColW * 0.56f).coerceAtLeast(60f), subPaint)
+                    canvas.drawText(keyLabel, x, y + 2f, subPaint)
+                    val valX = x + maxOf(88f, subPaint.measureText(keyLabel) + 8f)
+                    val valMaxW = (margin + (idx + 1) * kpiColW - 6f - valX).coerceAtLeast(24f)
+                    canvas.drawText(fitCellTextToWidth(v, valMaxW, boldCellPaint), valX, y + 2f, boldCellPaint)
                 }
                 y += 15f
             }
@@ -586,7 +613,7 @@ object WindowsExcelExporter {
             }
             val paintToUse = if (isTotalRow) boldCellPaint else cellPaint
             row.take(colCount).forEachIndexed { cIdx, cell ->
-                val txt = if (cell.length > maxCharsPerCol) cell.take(maxCharsPerCol - 1) + "…" else cell
+                val txt = fitCellTextToWidth(cell, cellMaxW, paintToUse)
                 canvas.drawText(txt, margin + cIdx * colW + 3f, y, paintToUse)
             }
             y += 5f
@@ -666,5 +693,193 @@ object WindowsExcelExporter {
             }
         }
         pm.print("BUILDxGST $title", adapter, PrintAttributes.Builder().setMediaSize(mediaSize).build())
+    }
+
+    /**
+     * Saves any report/ledger/statement PDF directly to Downloads (MediaStore on Android 10+).
+     */
+    fun saveWindowsReportPdfToDownloads(
+        context: Context,
+        fileBaseName: String,
+        companyName: String,
+        title: String,
+        subtitle: String,
+        periodLabel: String,
+        fyLabel: String,
+        kpiPairs: List<Pair<String, String>>,
+        headers: List<String>,
+        rows: List<List<String>>,
+        footerNote: String
+    ): Result<String> = runCatching {
+        val baos = ByteArrayOutputStream()
+        writeWindowsReportPdfToStream(
+            output = baos,
+            companyName = companyName,
+            title = title,
+            subtitle = subtitle,
+            periodLabel = periodLabel,
+            fyLabel = fyLabel,
+            kpiPairs = kpiPairs,
+            headers = headers,
+            rows = rows,
+            footerNote = footerNote
+        )
+        val pdfBytes = baos.toByteArray()
+        val safeBase = fileBaseName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "BUILDxGST_Report" }
+        val fileName = if (safeBase.endsWith(".pdf", true)) safeBase else "$safeBase.pdf"
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val resolver = context.contentResolver
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IllegalStateException("Unable to create Downloads entry for $fileName")
+            try {
+                resolver.openOutputStream(uri)?.use { out ->
+                    out.write(pdfBytes)
+                    out.flush()
+                } ?: throw IllegalStateException("Unable to open stream for $fileName")
+                resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+                "Downloads/$fileName"
+            } catch (t: Throwable) {
+                runCatching { resolver.delete(uri, null, null) }
+                throw t
+            }
+        } else {
+            val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir
+            val outFile = File(dir, fileName)
+            FileOutputStream(outFile).use { fos ->
+                fos.write(pdfBytes)
+                fos.flush()
+            }
+            outFile.absolutePath
+        }
+    }
+
+    /**
+     * Generates a real PDF file in cacheDir/shared_pdfs and opens Android Share Sheet with `application/pdf`.
+     * Selecting WhatsApp, Gmail, Drive, etc. attaches the actual PDF document (never plain text).
+     */
+    fun shareWindowsReportPdf(
+        context: Context,
+        fileBaseName: String,
+        companyName: String,
+        title: String,
+        subtitle: String,
+        periodLabel: String,
+        fyLabel: String,
+        kpiPairs: List<Pair<String, String>>,
+        headers: List<String>,
+        rows: List<List<String>>,
+        footerNote: String,
+        extraCaption: String = ""
+    ): Result<Unit> = runCatching {
+        val cacheDir = File(context.cacheDir, "shared_pdfs").apply { mkdirs() }
+        val safeBase = fileBaseName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "BUILDxGST_Report" }
+        val pdfFile = File(cacheDir, if (safeBase.endsWith(".pdf", true)) safeBase else "$safeBase.pdf")
+        FileOutputStream(pdfFile).use { fos ->
+            writeWindowsReportPdfToStream(
+                output = fos,
+                companyName = companyName,
+                title = title,
+                subtitle = subtitle,
+                periodLabel = periodLabel,
+                fyLabel = fyLabel,
+                kpiPairs = kpiPairs,
+                headers = headers,
+                rows = rows,
+                footerNote = footerNote
+            )
+            fos.flush()
+        }
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", pdfFile)
+        val caption = extraCaption.ifBlank { "$title ($periodLabel) — $companyName" }
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, "$title — $companyName")
+            putExtra(Intent.EXTRA_TEXT, caption)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(
+            Intent.createChooser(shareIntent, "Share $title PDF").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+
+    /**
+     * Shares a generated report/ledger/statement PDF directly to WhatsApp / WhatsApp Business
+     * (with optional recipient phone JID), falling back cleanly to Android PDF share chooser.
+     */
+    fun shareWindowsReportPdfOnWhatsApp(
+        context: Context,
+        fileBaseName: String,
+        companyName: String,
+        title: String,
+        subtitle: String,
+        periodLabel: String,
+        fyLabel: String,
+        kpiPairs: List<Pair<String, String>>,
+        headers: List<String>,
+        rows: List<List<String>>,
+        footerNote: String,
+        recipientPhone: String = "",
+        extraCaption: String = ""
+    ): Result<Unit> = runCatching {
+        val cacheDir = File(context.cacheDir, "shared_pdfs").apply { mkdirs() }
+        val safeBase = fileBaseName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "BUILDxGST_Report" }
+        val pdfFile = File(cacheDir, if (safeBase.endsWith(".pdf", true)) safeBase else "$safeBase.pdf")
+        FileOutputStream(pdfFile).use { fos ->
+            writeWindowsReportPdfToStream(
+                output = fos,
+                companyName = companyName,
+                title = title,
+                subtitle = subtitle,
+                periodLabel = periodLabel,
+                fyLabel = fyLabel,
+                kpiPairs = kpiPairs,
+                headers = headers,
+                rows = rows,
+                footerNote = footerNote
+            )
+            fos.flush()
+        }
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", pdfFile)
+        val caption = extraCaption.ifBlank { "$title ($periodLabel) — $companyName" }
+        val pm = context.packageManager
+        val targetPkg = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { pkg ->
+            runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess
+        }
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_TEXT, caption)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (targetPkg != null) {
+                setPackage(targetPkg)
+                val digits = recipientPhone.filter { it.isDigit() }
+                if (digits.length >= 10) {
+                    val normalized = if (digits.length == 10) "91$digits" else digits
+                    putExtra("jid", "$normalized@s.whatsapp.net")
+                }
+            }
+        }
+        try {
+            if (targetPkg != null) {
+                context.startActivity(sendIntent)
+            } else {
+                context.startActivity(
+                    Intent.createChooser(sendIntent, "Share $title PDF").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        } catch (_: Exception) {
+            sendIntent.setPackage(null)
+            context.startActivity(
+                Intent.createChooser(sendIntent, "Share $title PDF").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
     }
 }

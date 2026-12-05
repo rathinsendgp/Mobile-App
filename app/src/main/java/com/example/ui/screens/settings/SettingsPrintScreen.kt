@@ -1,6 +1,13 @@
 package com.example.ui.screens.settings
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.provider.OpenableColumns
+import android.util.Base64
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -11,6 +18,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -31,6 +40,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -39,6 +49,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.CurrencyRupee
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.FormatAlignLeft
 import androidx.compose.material.icons.rounded.GridOn
@@ -47,6 +58,7 @@ import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -57,6 +69,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -83,22 +96,27 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BankAccountEntity
 import com.example.data.FirmSettingsEntity
+import com.example.data.PartyEntity
+import com.example.data.StockItemEntity
 import com.example.data.VoucherEntity
 import com.example.data.VoucherLineItemEntity
 import com.example.data.VoucherType
 import com.example.ui.theme.InterFontFamily
 import com.example.util.InvoicePdfPrinter
+import com.example.util.PrintColumnMasterLocks
 import com.example.util.WindowsPrintCatalog
 import com.example.util.WindowsPrintSettings
+import com.example.viewmodel.CompanyProfile
 import kotlinx.coroutines.delay
-import org.json.JSONArray
-import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import kotlin.math.min
 
 private const val PREF_KEY_PRINT = "print_settings"
 
@@ -146,7 +164,9 @@ data class PrintColumnUiItem(
     val widthPx: String,
     val visible: Boolean,
     val badge: String? = null,
-    val required: Boolean = false
+    val required: Boolean = false,
+    val masterOff: Boolean = false,
+    val category: String = "Pricing & GST"
 )
 
 private val HEADING_FIELDS: List<Triple<String, String, String?>> = listOf(
@@ -164,39 +184,42 @@ private val HEADING_FIELDS: List<Triple<String, String, String?>> = listOf(
     Triple("PAYMENT_OUT", "Payment Out Voucher", null)
 )
 
-private fun defaultUiColumns(): List<PrintColumnUiItem> = listOf(
-    PrintColumnUiItem("col_sl", "Sl. No.", "45 px", true),
-    PrintColumnUiItem("col_name", "Item Name", "340 px", true, "Required", required = true),
-    PrintColumnUiItem("col_code", "Item Code", "90 px", false),
-    PrintColumnUiItem("col_hsn", "HSN / SAC", "90 px", true, "HSN Col"),
-    PrintColumnUiItem("col_batch", "Batch No.", "90 px", false, "Master OFF"),
-    PrintColumnUiItem("col_exp", "Exp Date", "85 px", false, "Master OFF"),
-    PrintColumnUiItem("col_mfg", "Mfg Date", "85 px", true),
-    PrintColumnUiItem("col_model", "Model No.", "95 px", true),
-    PrintColumnUiItem("col_size", "Size / Color", "95 px", true),
-    PrintColumnUiItem("col_qty", "Quantity", "70 px", true),
-    PrintColumnUiItem("col_unit", "Unit", "65 px", false),
-    PrintColumnUiItem("col_mrp", "MRP", "95 px", true),
-    PrintColumnUiItem("col_rate", "Price / Unit", "95 px", true),
-    PrintColumnUiItem("col_disc_pct", "Disc %", "75 px", true),
-    PrintColumnUiItem("col_disc_amt", "Disc. (₹)", "85 px", false),
-    PrintColumnUiItem("col_taxable", "Taxable Price", "100 px", true),
-    PrintColumnUiItem("col_gst_rate", "GST %", "75 px", true),
-    PrintColumnUiItem("col_cgst_pct", "CGST %", "75 px", false),
-    PrintColumnUiItem("col_cgst_amt", "CGST Amount (₹)", "90 px", false),
-    PrintColumnUiItem("col_sgst_pct", "SGST %", "75 px", false),
-    PrintColumnUiItem("col_sgst_amt", "SGST Amount (₹)", "90 px", false),
-    PrintColumnUiItem("col_igst_pct", "IGST %", "75 px", false),
-    PrintColumnUiItem("col_tax_total", "Tax (₹)", "90 px", true),
-    PrintColumnUiItem("col_total", "Total (₹)", "110 px", true),
-    PrintColumnUiItem("col_barcode", "Barcode", "100 px", false)
-)
+private fun toUiColumns(
+    configs: List<com.example.util.PrintColumnConfig>,
+    masterLocks: PrintColumnMasterLocks
+): List<PrintColumnUiItem> = WindowsPrintSettings.normalizeColumns(configs).map { c ->
+    val isMasterOff = masterLocks.isMasterOff(c.key)
+    PrintColumnUiItem(
+        key = c.key,
+        label = c.title,
+        widthPx = "${c.width} px",
+        visible = if (c.key == "col_name") true else (c.show && !isMasterOff),
+        badge = when {
+            c.key == "col_name" -> "Required"
+            c.key == "col_hsn" -> "HSN Col"
+            isMasterOff -> "Master OFF"
+            else -> null
+        },
+        required = c.key == "col_name",
+        masterOff = isMasterOff,
+        category = c.category
+    )
+}
+
+private fun defaultUiColumns(masterLocks: PrintColumnMasterLocks = PrintColumnMasterLocks()): List<PrintColumnUiItem> =
+    toUiColumns(WindowsPrintSettings.defaultPrintColumns(), masterLocks)
 
 @Composable
 fun SettingsPrintScreen(
     companyName: String,
     gstin: String,
     firmSettings: FirmSettingsEntity = FirmSettingsEntity("local_0"),
+    companyProfile: CompanyProfile? = null,
+    primaryBank: BankAccountEntity? = null,
+    vouchers: List<VoucherEntity> = emptyList(),
+    voucherLineItems: List<VoucherLineItemEntity> = emptyList(),
+    parties: List<PartyEntity> = emptyList(),
+    stockItems: List<StockItemEntity> = emptyList(),
     onUpdateFirmSettings: ((FirmSettingsEntity) -> Unit)? = null,
     onBack: () -> Unit,
     onShowFeedback: (String) -> Unit
@@ -206,6 +229,9 @@ fun SettingsPrintScreen(
     val context = LocalContext.current
     val initialWin = remember(firmSettings.firmKey, firmSettings.updatedAt) {
         WindowsPrintSettings.loadForFirm(context, firmSettings, firmSettings.firmKey)
+    }
+    val masterLocks = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        WindowsPrintSettings.loadMasterColumnLocks(context, firmSettings, firmSettings.firmKey)
     }
 
     // Section 2: Printer Hardware & Output
@@ -218,7 +244,7 @@ fun SettingsPrintScreen(
                 initialWin.isThermal -> "Thermal 80mm Roll (Auto-Cut)"
                 initialWin.effectiveMasterOption == "A4_LANDSCAPE" -> "A4 Landscape (297 x 210 mm)"
                 initialWin.effectiveMasterOption == "A5_PORTRAIT" -> "A5 Portrait (148 x 210 mm)"
-                initialWin.effectiveMasterOption == "A5_LANDSCAPE" -> "A5 Landscape (148 x 210 mm)"
+                initialWin.effectiveMasterOption == "A5_LANDSCAPE" -> "A5 Landscape (210 x 148 mm)"
                 else -> "A4 Portrait (210 x 297 mm)"
             }
         )
@@ -248,26 +274,8 @@ fun SettingsPrintScreen(
     var showQuantitySummation by remember(initialWin) { mutableStateOf(initialWin.showQuantitySummation) }
     var displayDecimals by remember(initialWin) { mutableStateOf(initialWin.displayDecimals) }
     var minLineRows by remember(initialWin) { mutableIntStateOf(initialWin.minLineRows) }
-    var uiColumns by remember(initialWin) {
-        mutableStateOf(
-            if (initialWin.columns.size == 25) {
-                initialWin.columns.map { c ->
-                    PrintColumnUiItem(
-                        key = c.key,
-                        label = c.title,
-                        widthPx = "${c.width} px",
-                        visible = c.show,
-                        badge = when (c.key) {
-                            "col_name" -> "Required"
-                            "col_hsn" -> "HSN Col"
-                            "col_batch", "col_exp" -> "Master OFF"
-                            else -> null
-                        },
-                        required = c.key == "col_name"
-                    )
-                }
-            } else defaultUiColumns()
-        )
+    var uiColumns by remember(initialWin, masterLocks) {
+        mutableStateOf(toUiColumns(initialWin.columns, masterLocks))
     }
 
     // Section 5: Financial Totals & Legal Clauses
@@ -277,19 +285,67 @@ fun SettingsPrintScreen(
     var showTotalMrpDiscount by remember(initialWin) { mutableStateOf(initialWin.showTotalMrpDiscount) }
     var showBankQr by remember(initialWin) { mutableStateOf(initialWin.showBankQr) }
     var printTerms by remember(initialWin) { mutableStateOf(initialWin.printTerms) }
+    var defaultTermsText by remember(initialWin) { mutableStateOf(initialWin.defaultTermsText) }
     var printDispatchVerification by remember(initialWin) { mutableStateOf(initialWin.printDispatchVerification) }
-    var showSignatoryBox by remember(initialWin) { mutableStateOf(true) }
+    var showSignatoryBox by remember(initialWin) { mutableStateOf(initialWin.showSignatoryBox) }
     var signatoryName by remember(initialWin) { mutableStateOf(initialWin.authSignatoryName.ifBlank { "Authorized Signatory" }) }
-    var signatoryRole by remember { mutableStateOf("Director / Managing Partner") }
+    var signatoryRole by remember(initialWin) { mutableStateOf(initialWin.signatoryRole) }
+    var signatoryActive by remember(initialWin) { mutableStateOf(initialWin.signatoryActive) }
+    var signatureImage by remember(initialWin) { mutableStateOf(initialWin.signatureImage) }
+    var signatureFileName by remember(initialWin) { mutableStateOf(initialWin.signatureFileName) }
+    var preparedByName by remember(initialWin) { mutableStateOf(initialWin.preparedByName) }
+    var checkedByName by remember(initialWin) { mutableStateOf(initialWin.checkedByName) }
 
     // Modals & Toast
-    var hasUnsavedChanges by remember { mutableStateOf(false) }
+    var hasUnsavedChanges by remember(initialWin) { mutableStateOf(false) }
     var toastMsg by remember { mutableStateOf<String?>(null) }
+    var showResetConfirmDialog by remember { mutableStateOf(false) }
     var showCatalogModal by remember { mutableStateOf(false) }
     var showHeadingsModal by remember { mutableStateOf(false) }
     var showColumnsModal by remember { mutableStateOf(false) }
     var showSignatoryModal by remember { mutableStateOf(false) }
     var showPdfPreviewDialog by remember { mutableStateOf(false) }
+
+    // Zero-permission Android Photo Picker for Authorized Signature Stamp (PNG/JPEG/WebP, max 2 MB)
+    val signaturePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            val rawBytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: throw IllegalStateException("Unable to read selected image")
+            if (rawBytes.size > 2 * 1024 * 1024) {
+                toastMsg = "Image exceeds 2 MB limit. Please select a smaller signature PNG."
+                return@runCatching
+            }
+            val decoded = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size)
+                ?: throw IllegalStateException("Unsupported image format")
+            val maxW = 540
+            val scaled = if (decoded.width > maxW) {
+                val ratio = maxW.toFloat() / decoded.width.toFloat()
+                Bitmap.createScaledBitmap(decoded, maxW, (decoded.height * ratio).toInt().coerceAtLeast(1), true)
+            } else decoded
+            val pngBytes = ByteArrayOutputStream().use { baos ->
+                scaled.compress(Bitmap.CompressFormat.PNG, 95, baos)
+                baos.toByteArray()
+            }
+            val encoded = "data:image/png;base64," + Base64.encodeToString(pngBytes, Base64.NO_WRAP)
+            val resolvedName = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }?.takeIf { it.isNotBlank() } ?: "signature_stamp.png"
+
+            signatureImage = encoded
+            signatureFileName = resolvedName
+            hasUnsavedChanges = true
+            toastMsg = "Signature uploaded: $resolvedName"
+        }.onFailure { err ->
+            toastMsg = "Signature upload failed: ${err.message ?: "error"}"
+        }
+    }
+
+    val signaturePreviewBitmap = remember(signatureImage) {
+        InvoicePdfPrinter.loadBitmapFromUriOrBase64(context, signatureImage)
+    }
 
     LaunchedEffect(toastMsg) {
         if (toastMsg != null) {
@@ -298,7 +354,10 @@ fun SettingsPrintScreen(
         }
     }
 
-    fun buildCurrentSettings(): WindowsPrintSettings {
+    fun buildCurrentSettings(
+        overrideDocTitles: Map<String, String> = docTitles,
+        overrideColumns: List<PrintColumnUiItem> = uiColumns
+    ): WindowsPrintSettings {
         val resolvedMaster = when {
             masterPageSizeLabel.contains("A5") && masterPageSizeLabel.contains("Landscape") -> "A5_LANDSCAPE"
             masterPageSizeLabel.contains("A5") -> "A5_PORTRAIT"
@@ -306,13 +365,13 @@ fun SettingsPrintScreen(
             else -> "A4_PORTRAIT"
         }
         val resolvedThermalW = if (selectedTemplateId == "thermal_2inch" || masterPageSizeLabel.contains("58")) "58mm" else "80mm"
-        val cols = uiColumns.map { c ->
+        val cols = overrideColumns.map { c ->
             com.example.util.PrintColumnConfig(
                 key = c.key,
                 title = c.label,
-                show = c.visible,
-                width = c.widthPx.filter { it.isDigit() }.toIntOrNull()?.coerceIn(35, 500) ?: 85,
-                category = "Pricing & GST"
+                show = if (c.required) true else c.visible,
+                width = c.widthPx.filter { it.isDigit() }.toIntOrNull()?.coerceIn(20, 500) ?: 85,
+                category = c.category
             )
         }
         return WindowsPrintSettings(
@@ -324,6 +383,7 @@ fun SettingsPrintScreen(
             invoiceTextSize = invoiceTextSize,
             topMarginMm = topMarginMm.coerceIn(0, 50),
             printLegalName = printLegalName,
+            printLogo = initialWin.printLogo,
             includeGstin = includeGstin,
             includeContactEmail = includeContactEmail,
             copyStampMode = copyStampMode,
@@ -331,6 +391,7 @@ fun SettingsPrintScreen(
             showProductImage = showProductImage,
             showQuantitySummation = showQuantitySummation,
             displayDecimals = displayDecimals,
+            displayDecimalPlaces = if (displayDecimals) initialWin.displayDecimalPlaces.coerceIn(1, 4) else 0,
             minLineRows = minLineRows.coerceIn(0, 50),
             displayTaxSummary = displayTaxSummary,
             printAmountInWords = printAmountInWords,
@@ -338,16 +399,73 @@ fun SettingsPrintScreen(
             showTotalMrpDiscount = showTotalMrpDiscount,
             showBankQr = showBankQr,
             printTerms = printTerms,
+            defaultTermsText = defaultTermsText,
             printDispatchVerification = printDispatchVerification,
+            showSignatoryBox = showSignatoryBox,
+            showRoundOffLine = initialWin.showRoundOffLine,
+            showPrevClosingBal = initialWin.showPrevClosingBal,
+            showDeclaration = initialWin.showDeclaration,
             authSignatoryName = signatoryName,
-            docTitles = docTitles,
+            signatoryRole = signatoryRole,
+            signatoryActive = signatoryActive,
+            signatureImage = signatureImage,
+            signatureFileName = signatureFileName,
+            preparedByName = preparedByName,
+            checkedByName = checkedByName,
+            docTitles = overrideDocTitles,
             columns = cols,
             updatedAt = System.currentTimeMillis()
         )
     }
 
-    fun persistAll() {
-        val settings = buildCurrentSettings()
+    fun applyFullDefaults() {
+        val def = WindowsPrintSettings()
+        isThermalPrinter = def.isThermal
+        selectedTemplateId = def.templateId
+        masterPageSizeLabel = "A4 Portrait (210 x 297 mm)"
+        companyNameSize = def.companyNameSize
+        invoiceTextSize = "Standard / Medium (9.5pt)"
+        printLegalName = def.printLegalName
+        includeGstin = def.includeGstin
+        includeContactEmail = def.includeContactEmail
+        copyStampMode = def.copyStampMode
+        topMarginMm = def.topMarginMm
+        docTitles = WindowsPrintSettings.DEFAULT_DOC_TITLES
+        stretchItemTable = def.stretchItemTable
+        showProductImage = def.showProductImage
+        showQuantitySummation = def.showQuantitySummation
+        displayDecimals = def.displayDecimals
+        minLineRows = def.minLineRows
+        uiColumns = defaultUiColumns(masterLocks)
+        displayTaxSummary = def.displayTaxSummary
+        printAmountInWords = def.printAmountInWords
+        includeYouSavedBanner = def.includeYouSavedBanner
+        showTotalMrpDiscount = def.showTotalMrpDiscount
+        showBankQr = def.showBankQr
+        printTerms = def.printTerms
+        defaultTermsText = def.defaultTermsText
+        printDispatchVerification = def.printDispatchVerification
+        showSignatoryBox = def.showSignatoryBox
+        signatoryName = def.authSignatoryName
+        signatoryRole = def.signatoryRole
+        signatoryActive = def.signatoryActive
+        signatureImage = null
+        signatureFileName = ""
+        preparedByName = ""
+        checkedByName = ""
+        hasUnsavedChanges = true
+        toastMsg = "All print settings reset to defaults"
+    }
+
+    fun persistAll(
+        overrideDocTitles: Map<String, String> = docTitles,
+        overrideColumns: List<PrintColumnUiItem> = uiColumns,
+        customToast: String = "All print layout preferences saved & synced!"
+    ) {
+        val settings = buildCurrentSettings(
+            overrideDocTitles = overrideDocTitles,
+            overrideColumns = overrideColumns
+        )
         val payload = settings.toJson()
         SettingsPrefsStore.saveJson(context, PREF_KEY_PRINT, payload, firmSettings.firmKey)
         onUpdateFirmSettings?.invoke(
@@ -356,12 +474,13 @@ fun SettingsPrintScreen(
                     firmSettings.extraSettingsJson,
                     "printSettings",
                     payload
-                )
+                ),
+                updatedAt = System.currentTimeMillis()
             )
         )
         hasUnsavedChanges = false
-        toastMsg = "All print layout preferences saved & synced!"
-        onShowFeedback("All print layout preferences saved & synced!")
+        toastMsg = customToast
+        onShowFeedback(customToast)
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.White)) {
@@ -382,7 +501,7 @@ fun SettingsPrintScreen(
                                 }
                                 Spacer(Modifier.width(4.dp))
                                 Column {
-                                    Text("Print Settings", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = PrSlate900, lineHeight = 16.sp)
+                                    Text("Print Settings", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = PrSlate900, lineHeight = 18.sp)
                                     Text("Templates, printer layouts & print output", fontFamily = InterFontFamily, fontSize = 10.sp, color = PrSlate500, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
@@ -400,7 +519,7 @@ fun SettingsPrintScreen(
                                     Text(
                                         text = companyName.uppercase(),
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         color = PrSlate800,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -417,7 +536,7 @@ fun SettingsPrintScreen(
             bottomBar = {
                 // BEGIN: StickyFooterSaveBar
                 Surface(color = Color.White, shadowElevation = 8.dp, modifier = Modifier.fillMaxWidth()) {
-                    Column {
+                    Column(modifier = Modifier.navigationBarsPadding()) {
                         HorizontalDivider(color = PrSlate200)
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
@@ -427,8 +546,8 @@ fun SettingsPrintScreen(
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
                                 Box(modifier = Modifier.size(9.dp).clip(CircleShape).background(if (hasUnsavedChanges) Color(0xFFF59E0B) else PrEmerald500))
                                 Column {
-                                    Text(if (hasUnsavedChanges) "Unsaved changes" else "All changes saved", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = PrSlate800, lineHeight = 13.sp)
-                                    Text("Auto-sync with cloud ledger", fontSize = 9.sp, color = PrSlate500)
+                                    Text(if (hasUnsavedChanges) "Unsaved changes" else "All changes saved", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = PrSlate800, lineHeight = 16.sp)
+                                    Text("Auto-sync with cloud ledger", fontSize = 10.sp, color = PrSlate500)
                                 }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -436,18 +555,18 @@ fun SettingsPrintScreen(
                                     shape = RoundedCornerShape(8.dp),
                                     color = Color.White,
                                     border = BorderStroke(1.dp, PrSlate300),
-                                    modifier = Modifier.clickable {
+                                    modifier = Modifier.testTag("print_cancel_btn").clickable {
                                         hasUnsavedChanges = false
                                         onBack()
                                     }
                                 ) {
-                                    Text("Cancel", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = PrSlate700, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                                    Text("Cancel", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PrSlate700, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
                                 }
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
                                     color = PrBlue900,
                                     shadowElevation = 1.dp,
-                                    modifier = Modifier.clickable { persistAll() }
+                                    modifier = Modifier.testTag("print_save_changes_btn").clickable { persistAll() }
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
@@ -455,7 +574,7 @@ fun SettingsPrintScreen(
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(14.dp))
-                                        Text("Save Changes", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                        Text("Save Changes", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
                                     }
                                 }
                             }
@@ -490,7 +609,7 @@ fun SettingsPrintScreen(
                                 }
                             }
                             Surface(shape = RoundedCornerShape(999.dp), color = PrEmerald100, border = BorderStroke(1.dp, PrEmerald300)) {
-                                Text("V2.4 ACTIVE", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = PrEmerald800, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                                Text("V2.4 ACTIVE", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PrEmerald800, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
                             }
                         }
                         Spacer(Modifier.height(10.dp))
@@ -501,19 +620,8 @@ fun SettingsPrintScreen(
                                 shape = RoundedCornerShape(8.dp),
                                 color = Color.White,
                                 border = BorderStroke(1.dp, PrSlate300),
-                                modifier = Modifier.weight(1f).clickable {
-                                    isThermalPrinter = false
-                                    selectedTemplateId = "modern"
-                                    masterPageSizeLabel = "A4 Portrait (210 x 297 mm)"
-                                    companyNameSize = "Medium (13pt)"
-                                    invoiceTextSize = "Standard / Medium (9.5pt)"
-                                    topMarginMm = 0
-                                    minLineRows = 0
-                                    copyStampMode = "NONE"
-                                    docTitles = WindowsPrintSettings.DEFAULT_DOC_TITLES
-                                    uiColumns = defaultUiColumns()
-                                    hasUnsavedChanges = true
-                                    toastMsg = "Template defaults restored"
+                                modifier = Modifier.weight(1f).testTag("print_reset_defaults_btn").clickable {
+                                    showResetConfirmDialog = true
                                 }
                             ) {
                                 Row(
@@ -523,7 +631,7 @@ fun SettingsPrintScreen(
                                 ) {
                                     Icon(Icons.Rounded.Refresh, null, tint = PrSlate500, modifier = Modifier.size(14.dp))
                                     Spacer(Modifier.width(5.dp))
-                                    Text("Reset Defaults", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = PrSlate700)
+                                    Text("Reset Defaults", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PrSlate700)
                                 }
                             }
                             Surface(
@@ -539,7 +647,7 @@ fun SettingsPrintScreen(
                                 ) {
                                     Icon(Icons.Rounded.PictureAsPdf, null, tint = Color.White, modifier = Modifier.size(14.dp))
                                     Spacer(Modifier.width(5.dp))
-                                    Text("PDF Preview", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                                    Text("PDF Preview", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
                                 }
                             }
                         }
@@ -623,7 +731,7 @@ fun SettingsPrintScreen(
                         }
 
                         Spacer(Modifier.height(12.dp))
-                        Text("Choose Document Architecture", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PrSlate800)
+                        Text("Choose Document Architecture", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PrSlate800)
                         Spacer(Modifier.height(6.dp))
 
                         if (isThermalPrinter) {
@@ -677,7 +785,7 @@ fun SettingsPrintScreen(
                                 "A4 Portrait (210 x 297 mm)",
                                 "A4 Landscape (297 x 210 mm)",
                                 "A5 Portrait (148 x 210 mm)",
-                                "A5 Landscape (148 x 210 mm)",
+                                "A5 Landscape (210 x 148 mm)",
                                 "Thermal 80mm Roll (Auto-Cut)",
                                 "Thermal 58mm Roll"
                             ),
@@ -734,7 +842,7 @@ fun SettingsPrintScreen(
                         val currentCopyLabel = copyOptions.firstOrNull { it.first == copyStampMode }?.second ?: copyOptions.first().second
                         Column(modifier = Modifier.padding(vertical = 8.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Statutory Copy Marking Stamp", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = PrSlate800)
+                                Text("Statutory Copy Marking Stamp", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PrSlate800)
                                 Text("Print copy stamp mark", fontSize = 10.sp, color = PrSlate500)
                             }
                             Spacer(Modifier.height(6.dp))
@@ -773,10 +881,10 @@ fun SettingsPrintScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Customize Document Titles & Aliases", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PrSlate800, modifier = Modifier.weight(1f))
+                                Text("Customize Document Titles & Aliases", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PrSlate800, modifier = Modifier.weight(1f))
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Surface(shape = RoundedCornerShape(4.dp), color = PrBlue100) {
-                                        Text("12 Configured", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = PrBlue800, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                        Text("12 Configured", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PrBlue800, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                                     }
                                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = PrSlate500, modifier = Modifier.size(16.dp))
                                 }
@@ -802,7 +910,7 @@ fun SettingsPrintScreen(
                             subtitle = "Default blank padding for aesthetics",
                             valueText = "$minLineRows Rows",
                             onDecrement = { if (minLineRows > 0) { minLineRows -= 1; hasUnsavedChanges = true } },
-                            onIncrement = { if (minLineRows < 25) { minLineRows += 1; hasUnsavedChanges = true } }
+                            onIncrement = { if (minLineRows < 50) { minLineRows += 1; hasUnsavedChanges = true } }
                         )
                         Spacer(Modifier.height(8.dp))
                         // Active Column Layout Row
@@ -810,7 +918,7 @@ fun SettingsPrintScreen(
                             shape = RoundedCornerShape(8.dp),
                             color = PrSlate50,
                             border = BorderStroke(1.dp, PrSlate200),
-                            modifier = Modifier.fillMaxWidth().clickable { showColumnsModal = true }
+                            modifier = Modifier.fillMaxWidth().testTag("print_columns_row_btn").clickable { showColumnsModal = true }
                         ) {
                             Row(
                                 modifier = Modifier.padding(10.dp),
@@ -819,7 +927,7 @@ fun SettingsPrintScreen(
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
                                     Icon(Icons.Rounded.Menu, null, tint = PrBlue700, modifier = Modifier.size(15.dp))
-                                    Text("Active Column Layout (${uiColumns.count { it.visible }} Selected)", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PrSlate800)
+                                    Text("Active Column Layout (${uiColumns.count { it.visible }} Selected)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PrSlate800)
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("Reorder", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PrBlue700)
@@ -836,7 +944,7 @@ fun SettingsPrintScreen(
                         PrSectionHeader(Icons.Rounded.CurrencyRupee, PrEmerald50, PrEmerald700, "Financial Totals & Legal Clauses", "Tax summary, banking details & signature verification")
 
                         Spacer(Modifier.height(6.dp))
-                        Text("SUB-SECTION A: TAX & AMOUNT BREAKDOWN", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PrBlue900, letterSpacing = 0.4.sp)
+                        Text("SUB-SECTION A: TAX & AMOUNT BREAKDOWN", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PrBlue900)
                         PrToggleRow("Display Tax Slabs Summary (HSN/SAC)", "Separate CGST, SGST, IGST rate-wise values", displayTaxSummary) { displayTaxSummary = it; hasUnsavedChanges = true }
                         HorizontalDivider(color = PrSlate100)
                         PrToggleRow("Print Amount in Words (Indian Currency)", "e.g., \"INR Twenty Two Thousand Three Hundred...\"", printAmountInWords) { printAmountInWords = it; hasUnsavedChanges = true }
@@ -851,7 +959,7 @@ fun SettingsPrintScreen(
                         HorizontalDivider(color = PrSlate100)
                         Spacer(Modifier.height(10.dp))
 
-                        Text("SUB-SECTION B: LEGAL DISCLOSURES & SIGNATURE", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PrBlue900, letterSpacing = 0.4.sp)
+                        Text("SUB-SECTION B: LEGAL DISCLOSURES & SIGNATURE", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PrBlue900)
                         PrToggleRow("Print Standard Terms & Conditions", "Goods once sold cannot be returned; local jurisdiction", printTerms) { printTerms = it; hasUnsavedChanges = true }
                         HorizontalDivider(color = PrSlate100)
                         PrToggleRow("Print Dispatch & Delivery Verification", "Include receiver's stamp & signature acknowledgment line", printDispatchVerification) { printDispatchVerification = it; hasUnsavedChanges = true }
@@ -868,8 +976,8 @@ fun SettingsPrintScreen(
                         ) {
                             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Signatory Profile", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PrSlate800)
-                                    Text("Edit Profile", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PrBlue700, modifier = Modifier.clickable { showSignatoryModal = true })
+                                    Text("Signatory Profile", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PrSlate800)
+                                    Text("Edit Profile", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PrBlue700, modifier = Modifier.testTag("print_signatory_edit_btn").clickable { showSignatoryModal = true })
                                 }
                                 Surface(shape = RoundedCornerShape(6.dp), color = Color.White, border = BorderStroke(1.dp, PrSlate200), modifier = Modifier.fillMaxWidth()) {
                                     Row(
@@ -886,38 +994,88 @@ fun SettingsPrintScreen(
                                                 Text(initials, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PrBlue800)
                                             }
                                             Column {
-                                                Text(signatoryName, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = PrSlate800, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text(signatoryRole, fontSize = 9.sp, color = PrSlate500, maxLines = 1)
+                                                Text(signatoryName, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PrSlate800, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(signatoryRole, fontSize = 10.sp, color = PrSlate500, maxLines = 1)
                                             }
                                         }
-                                        Surface(shape = RoundedCornerShape(4.dp), color = PrEmerald50, border = BorderStroke(1.dp, PrEmerald200)) {
-                                            Text("Active", fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = PrEmerald700, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                        Surface(
+                                            shape = RoundedCornerShape(4.dp),
+                                            color = if (signatoryActive) PrEmerald50 else PrSlate100,
+                                            border = BorderStroke(1.dp, if (signatoryActive) PrEmerald200 else PrSlate300)
+                                        ) {
+                                            Text(
+                                                text = if (signatoryActive) "Active" else "Inactive",
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = if (signatoryActive) PrEmerald700 else PrSlate600,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            )
                                         }
                                     }
                                 }
                                 Column {
-                                    Text("Authorized Signature Stamp (PNG)", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = PrSlate600)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("Authorized Signature Stamp (PNG)", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = PrSlate600)
+                                        if (!signatureImage.isNullOrBlank()) {
+                                            Text(
+                                                text = "Remove",
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = PrRed700,
+                                                modifier = Modifier.clickable {
+                                                    signatureImage = null
+                                                    signatureFileName = ""
+                                                    hasUnsavedChanges = true
+                                                    toastMsg = "Signature stamp removed"
+                                                }
+                                            )
+                                        }
+                                    }
                                     Spacer(Modifier.height(4.dp))
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
                                         color = Color.White,
-                                        border = BorderStroke(1.5.dp, PrSlate300),
-                                        modifier = Modifier.fillMaxWidth().clickable { showSignatoryModal = true }
+                                        border = BorderStroke(1.5.dp, if (signaturePreviewBitmap != null) PrEmerald300 else PrSlate300),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("print_signature_upload_btn")
+                                            .clickable {
+                                                signaturePickerLauncher.launch(
+                                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                                )
+                                            }
                                     ) {
                                         Column(
                                             modifier = Modifier.padding(12.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally
                                         ) {
-                                            Icon(Icons.Rounded.CloudUpload, null, tint = PrSlate500, modifier = Modifier.size(22.dp))
-                                            Spacer(Modifier.height(4.dp))
-                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                Text("signature_corp.png", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PrBlue700)
-                                                Surface(shape = RoundedCornerShape(4.dp), color = PrEmerald50, border = BorderStroke(1.dp, PrEmerald200)) {
-                                                    Text("Ready", fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = PrEmerald700, modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp))
+                                            if (signaturePreviewBitmap != null) {
+                                                Image(
+                                                    bitmap = signaturePreviewBitmap.asImageBitmap(),
+                                                    contentDescription = "Uploaded Authorized Signature",
+                                                    contentScale = ContentScale.Fit,
+                                                    modifier = Modifier.height(46.dp).fillMaxWidth(0.75f)
+                                                )
+                                                Spacer(Modifier.height(6.dp))
+                                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                    Text(signatureFileName.ifBlank { "signature_stamp.png" }, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PrBlue700, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                    Surface(shape = RoundedCornerShape(4.dp), color = PrEmerald50, border = BorderStroke(1.dp, PrEmerald200)) {
+                                                        Text("Uploaded", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = PrEmerald700, modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp))
+                                                    }
                                                 }
+                                                Spacer(Modifier.height(2.dp))
+                                                Text("Tap to replace • PNG, JPEG, WebP • Max 2 MB", fontSize = 10.sp, color = PrSlate500)
+                                            } else {
+                                                Icon(Icons.Rounded.CloudUpload, null, tint = PrSlate500, modifier = Modifier.size(22.dp))
+                                                Spacer(Modifier.height(4.dp))
+                                                Text("Upload Signature PNG / Stamp", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PrBlue700)
+                                                Spacer(Modifier.height(3.dp))
+                                                Text("PNG, JPEG, WebP • Max size: 2 MB", fontSize = 10.sp, color = PrSlate500)
                                             }
-                                            Spacer(Modifier.height(3.dp))
-                                            Text("PNG, JPEG, WebP • Max size: 2 MB", fontSize = 9.sp, color = PrSlate500)
                                         }
                                     }
                                 }
@@ -942,7 +1100,7 @@ fun SettingsPrintScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(PrEmerald400))
-                    Text(toastMsg.orEmpty(), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                    Text(toastMsg.orEmpty(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
                 }
             }
         }
@@ -953,7 +1111,7 @@ fun SettingsPrintScreen(
         AlertDialog(
             onDismissRequest = { showCatalogModal = false },
             containerColor = Color.White,
-            title = { Text("Certified PDF Layout Library (18 Formats)", fontWeight = FontWeight.Bold, fontSize = 14.5.sp) },
+            title = { Text("Certified PDF Layout Library (18 Formats)", fontWeight = FontWeight.Bold, fontSize = 14.sp) },
             text = {
                 Column(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     WindowsPrintCatalog.CERTIFIED_TEMPLATES.forEach { tpl ->
@@ -980,11 +1138,11 @@ fun SettingsPrintScreen(
                         ) {
                             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(tpl.name, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = if (tpl.available) PrSlate900 else PrSlate500)
+                                    Text(tpl.name, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (tpl.available) PrSlate900 else PrSlate500)
                                     Surface(shape = RoundedCornerShape(4.dp), color = if (tpl.available) PrEmerald100 else PrSlate100) {
                                         Text(
                                             text = if (tpl.available) (if (active) "ACTIVE" else tpl.category) else "UNAVAILABLE",
-                                            fontSize = 8.5.sp,
+                                            fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = if (tpl.available) PrEmerald800 else PrSlate500,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -992,7 +1150,7 @@ fun SettingsPrintScreen(
                                     }
                                 }
                                 Text(tpl.description, fontSize = 10.sp, color = PrSlate600)
-                                Text("Paper: ${tpl.paperSizes.joinToString(", ")}", fontSize = 9.sp, color = PrSlate500)
+                                Text("Paper: ${tpl.paperSizes.joinToString(", ")}", fontSize = 10.sp, color = PrSlate500)
                             }
                         }
                     }
@@ -1006,15 +1164,15 @@ fun SettingsPrintScreen(
 
     // ==================== MODAL 2: CUSTOMIZE DOCUMENT HEADINGS & ALIASES (12 FIELDS) ====================
     if (showHeadingsModal) {
-        var draftTitles by remember { mutableStateOf(docTitles) }
+        var draftTitles by remember(showHeadingsModal, docTitles) { mutableStateOf(docTitles) }
         AlertDialog(
             onDismissRequest = { showHeadingsModal = false },
             containerColor = Color.White,
             title = {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Customize Document Headings & Aliases", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = PrSlate900)
-                        Text("Each transaction type uses its own heading.", fontSize = 10.sp, color = PrSlate500)
+                        Text("Customize Document Headings & Aliases", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PrSlate900)
+                        Text("Each transaction type uses its own heading across all PDFs.", fontSize = 10.sp, color = PrSlate500)
                     }
                     Surface(
                         shape = RoundedCornerShape(6.dp),
@@ -1036,12 +1194,12 @@ fun SettingsPrintScreen(
                                     value = draftTitles[key] ?: WindowsPrintSettings.DEFAULT_DOC_TITLES[key].orEmpty(),
                                     onValueChange = { v -> draftTitles = draftTitles.toMutableMap().apply { put(key, v.uppercase()) } },
                                     singleLine = true,
-                                    textStyle = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = PrSlate900, fontFamily = InterFontFamily),
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp)
+                                    textStyle = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PrSlate900, fontFamily = InterFontFamily),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp).testTag("heading_input_$key")
                                 )
                             }
                             if (hint != null) {
-                                Text(hint, fontSize = 9.sp, color = PrSlate500, modifier = Modifier.padding(top = 2.dp))
+                                Text(hint, fontSize = 10.sp, color = PrSlate500, modifier = Modifier.padding(top = 2.dp))
                             }
                         }
                     }
@@ -1054,19 +1212,24 @@ fun SettingsPrintScreen(
                         border = BorderStroke(1.dp, PrSlate300),
                         modifier = Modifier.clickable { draftTitles = WindowsPrintSettings.DEFAULT_DOC_TITLES; toastMsg = "Standard titles restored" }
                     ) {
-                        Text("Reset", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = PrSlate600, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                        Text("Reset", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = PrSlate600, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
                     }
                     Surface(
                         shape = RoundedCornerShape(6.dp),
                         color = PrBlue900,
-                        modifier = Modifier.clickable {
-                            docTitles = draftTitles
-                            hasUnsavedChanges = true
+                        modifier = Modifier.testTag("apply_document_titles_btn").clickable {
+                            val cleaned = WindowsPrintSettings.DEFAULT_DOC_TITLES.mapValues { (k, defVal) ->
+                                draftTitles[k]?.trim()?.takeIf { it.isNotBlank() }?.take(60) ?: defVal
+                            }
+                            docTitles = cleaned
                             showHeadingsModal = false
-                            toastMsg = "Document titles & aliases applied"
+                            persistAll(
+                                overrideDocTitles = cleaned,
+                                customToast = "Document titles saved & linked to all PDFs!"
+                            )
                         }
                     ) {
-                        Text("Apply Titles", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+                        Text("Apply Titles", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
                     }
                 }
             }
@@ -1075,35 +1238,48 @@ fun SettingsPrintScreen(
 
     // ==================== MODAL 3: ITEM TABLE COLUMN CUSTOMIZATION (25 ROWS) ====================
     if (showColumnsModal) {
-        var draftCols by remember { mutableStateOf(uiColumns) }
+        var draftCols by remember(showColumnsModal, uiColumns) { mutableStateOf(uiColumns) }
+        var widthInputs by remember(showColumnsModal, uiColumns) {
+            mutableStateOf(
+                uiColumns.associate { col ->
+                    col.key to (col.widthPx.filter { it.isDigit() }.ifBlank { "85" })
+                }
+            )
+        }
         AlertDialog(
             onDismissRequest = { showColumnsModal = false },
             containerColor = Color.White,
             title = {
                 Column {
-                    Text("Item Table Column Customization", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = PrSlate900)
-                    Text("Customize visibility, order, labels & widths — synced to Sale Entry & Print.", fontSize = 10.sp, color = PrSlate500)
+                    Text("Item Table Column Customization", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PrSlate900)
+                    Text("Customize visibility, order & widths (px) — linked across all 5 PDF templates & all bills.", fontSize = 10.sp, color = PrSlate500)
                 }
             },
             text = {
-                Column(modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     draftCols.forEachIndexed { idx, col ->
+                        val rawDigits = widthInputs[col.key] ?: col.widthPx.filter { it.isDigit() }.ifBlank { "85" }
+                        val widthInt = rawDigits.toIntOrNull() ?: col.widthPx.filter { it.isDigit() }.toIntOrNull() ?: 85
                         Surface(
                             shape = RoundedCornerShape(6.dp),
-                            color = if (col.required) PrBlue50 else Color.White,
+                            color = when {
+                                col.required -> PrBlue50
+                                col.masterOff -> PrSlate50
+                                else -> Color.White
+                            },
                             border = BorderStroke(1.dp, PrSlate200),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Text("${idx + 1}", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = PrSlate500, modifier = Modifier.width(16.dp))
+                                Text("${idx + 1}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PrSlate500, modifier = Modifier.width(15.dp))
                                 Row {
                                     Text(
                                         text = "↑",
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (idx > 0) PrBlue700 else PrSlate300,
                                         modifier = Modifier.clickable(enabled = idx > 0) {
@@ -1114,7 +1290,7 @@ fun SettingsPrintScreen(
                                     )
                                     Text(
                                         text = "↓",
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (idx < draftCols.lastIndex) PrBlue700 else PrSlate300,
                                         modifier = Modifier.clickable(enabled = idx < draftCols.lastIndex) {
@@ -1126,20 +1302,82 @@ fun SettingsPrintScreen(
                                 }
                                 Checkbox(
                                     checked = col.visible,
-                                    enabled = !col.required,
+                                    enabled = !col.required && !col.masterOff,
                                     onCheckedChange = { checked ->
                                         draftCols = draftCols.toMutableList().also { it[idx] = col.copy(visible = checked) }
                                     },
                                     colors = CheckboxDefaults.colors(checkedColor = PrBlue900),
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(18.dp).testTag("col_check_${col.key}")
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(col.label, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = PrSlate800, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(col.label, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = if (col.masterOff) PrSlate500 else PrSlate800, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     if (col.badge != null) {
-                                        Text(col.badge, fontSize = 8.sp, fontWeight = FontWeight.Bold, color = if (col.badge == "HSN Col") PrBlue700 else PrRed700)
+                                        Text(col.badge, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (col.badge == "HSN Col") PrBlue700 else PrRed700)
                                     }
                                 }
-                                Text(col.widthPx, fontSize = 9.sp, color = PrSlate600)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Surface(
+                                        shape = RoundedCornerShape(4.dp),
+                                        color = PrSlate100,
+                                        border = BorderStroke(0.5.dp, PrSlate300),
+                                        modifier = Modifier.size(22.dp).testTag("col_width_dec_${col.key}").clickable {
+                                            val nextW = (widthInt - 5).coerceIn(20, 500)
+                                            widthInputs = widthInputs.toMutableMap().apply { put(col.key, nextW.toString()) }
+                                            draftCols = draftCols.toMutableList().also { it[idx] = col.copy(widthPx = "$nextW px") }
+                                        }
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) { Text("-", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PrSlate800) }
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(4.dp),
+                                        color = Color.White,
+                                        border = BorderStroke(1.dp, PrBlue200),
+                                        modifier = Modifier.width(48.dp).height(24.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxSize().padding(horizontal = 3.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.Center
+                                        ) {
+                                            BasicTextField(
+                                                value = rawDigits,
+                                                onValueChange = { typed ->
+                                                    val digitsOnly = typed.filter { it.isDigit() }.take(3)
+                                                    widthInputs = widthInputs.toMutableMap().apply { put(col.key, digitsOnly) }
+                                                    val parsed = digitsOnly.toIntOrNull()
+                                                    if (parsed != null) {
+                                                        draftCols = draftCols.toMutableList().also {
+                                                            it[idx] = col.copy(widthPx = "${parsed.coerceIn(20, 500)} px")
+                                                        }
+                                                    }
+                                                },
+                                                singleLine = true,
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                                textStyle = TextStyle(
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = PrSlate900,
+                                                    fontFamily = InterFontFamily,
+                                                    textAlign = TextAlign.End
+                                                ),
+                                                modifier = Modifier.width(26.dp).testTag("col_width_input_${col.key}")
+                                            )
+                                            Text("px", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = PrSlate500)
+                                        }
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(4.dp),
+                                        color = PrSlate100,
+                                        border = BorderStroke(0.5.dp, PrSlate300),
+                                        modifier = Modifier.size(22.dp).testTag("col_width_inc_${col.key}").clickable {
+                                            val nextW = (widthInt + 5).coerceIn(20, 500)
+                                            widthInputs = widthInputs.toMutableMap().apply { put(col.key, nextW.toString()) }
+                                            draftCols = draftCols.toMutableList().also { it[idx] = col.copy(widthPx = "$nextW px") }
+                                        }
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) { Text("+", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PrSlate800) }
+                                    }
+                                }
                             }
                         }
                     }
@@ -1150,35 +1388,48 @@ fun SettingsPrintScreen(
                     Surface(
                         shape = RoundedCornerShape(6.dp),
                         border = BorderStroke(1.dp, PrSlate300),
-                        modifier = Modifier.clickable { draftCols = defaultUiColumns(); toastMsg = "Standard column order restored" }
+                        modifier = Modifier.clickable {
+                            val resetCols = defaultUiColumns(masterLocks)
+                            draftCols = resetCols
+                            widthInputs = resetCols.associate { it.key to it.widthPx.filter(Char::isDigit).ifBlank { "85" } }
+                            toastMsg = "Standard column order & widths restored"
+                        }
                     ) {
-                        Text("Reset Order", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = PrSlate600, modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp))
+                        Text("Reset Order", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = PrSlate600, modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp))
                     }
                     Surface(
                         shape = RoundedCornerShape(6.dp),
                         color = PrBlue900,
-                        modifier = Modifier.clickable {
-                            uiColumns = draftCols
-                            hasUnsavedChanges = true
+                        modifier = Modifier.testTag("apply_columns_btn").clickable {
+                            val finalizedCols = draftCols.map { col ->
+                                val parsed = widthInputs[col.key]?.toIntOrNull()
+                                    ?: col.widthPx.filter { it.isDigit() }.toIntOrNull()
+                                    ?: 85
+                                col.copy(widthPx = "${parsed.coerceIn(20, 500)} px")
+                            }
+                            uiColumns = finalizedCols
                             showColumnsModal = false
-                            toastMsg = "Column configuration applied"
+                            persistAll(
+                                overrideColumns = finalizedCols,
+                                customToast = "Columns & widths saved across all 5 PDF templates!"
+                            )
                         }
                     ) {
-                        Text("Apply Columns", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                        Text("Apply Columns", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
                     }
                 }
             }
         )
     }
 
-    // ==================== MODAL 4: EDIT SIGNATORY PROFILE ====================
+    // ==================== MODAL 4: EDIT SIGNATORY PROFILE & TERMS ====================
     if (showSignatoryModal) {
         AlertDialog(
             onDismissRequest = { showSignatoryModal = false },
             containerColor = Color.White,
-            title = { Text("Signatory Profile", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            title = { Text("Signatory Profile & Terms", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = signatoryName,
                         onValueChange = { signatoryName = it; hasUnsavedChanges = true },
@@ -1189,10 +1440,60 @@ fun SettingsPrintScreen(
                     OutlinedTextField(
                         value = signatoryRole,
                         onValueChange = { signatoryRole = it; hasUnsavedChanges = true },
-                        label = { Text("Designation") },
+                        label = { Text("Designation / Role") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    PrToggleRow("Signatory Active", "Show signatory block on generated PDFs", signatoryActive) {
+                        signatoryActive = it; hasUnsavedChanges = true
+                    }
+                    OutlinedTextField(
+                        value = preparedByName,
+                        onValueChange = { preparedByName = it; hasUnsavedChanges = true },
+                        label = { Text("Prepared By (Optional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = checkedByName,
+                        onValueChange = { checkedByName = it; hasUnsavedChanges = true },
+                        label = { Text("Checked By (Optional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = defaultTermsText,
+                        onValueChange = { defaultTermsText = it; hasUnsavedChanges = true },
+                        label = { Text("Standard Terms & Conditions") },
+                        minLines = 3,
+                        maxLines = 5,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = {
+                                signaturePickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Rounded.CloudUpload, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(if (signatureImage.isNullOrBlank()) "Upload PNG" else "Replace PNG", fontSize = 12.sp)
+                        }
+                        if (!signatureImage.isNullOrBlank()) {
+                            OutlinedButton(
+                                onClick = {
+                                    signatureImage = null
+                                    signatureFileName = ""
+                                    hasUnsavedChanges = true
+                                }
+                            ) {
+                                Icon(Icons.Rounded.DeleteOutline, null, tint = PrRed700, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -1201,74 +1502,271 @@ fun SettingsPrintScreen(
         )
     }
 
+    // ==================== MODAL 4B: RESET DEFAULTS CONFIRMATION ====================
+    if (showResetConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetConfirmDialog = false },
+            containerColor = Color.White,
+            title = { Text("Reset Print Defaults?", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = PrSlate900) },
+            text = {
+                Text(
+                    "This will restore Modern B2B GST, A4 Portrait, standard typography, all 12 document titles, default item columns, and signatory settings for $companyName. Tap Save Changes afterward to persist.",
+                    fontSize = 12.sp,
+                    color = PrSlate600
+                )
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { showResetConfirmDialog = false },
+                    modifier = Modifier.testTag("print_reset_cancel_btn")
+                ) { Text("Cancel") }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showResetConfirmDialog = false
+                        applyFullDefaults()
+                    },
+                    modifier = Modifier.testTag("print_reset_confirm_btn"),
+                    colors = ButtonDefaults.buttonColors(containerColor = PrBlue900)
+                ) { Text("Reset Defaults") }
+            }
+        )
+    }
+
     // ==================== MODAL 5: REAL WYSIWYG PdfRenderer LIVE PREVIEW ====================
     if (showPdfPreviewDialog) {
+        val previewDocTypes = remember {
+            listOf(
+                Triple(VoucherType.SALE, false, "Tax Invoice"),
+                Triple(VoucherType.SALE, true, "Bill of Supply"),
+                Triple(VoucherType.PURCHASE, false, "Purchase Bill"),
+                Triple(VoucherType.CREDIT_NOTE, false, "Credit Note"),
+                Triple(VoucherType.DEBIT_NOTE, false, "Debit Note"),
+                Triple(VoucherType.ESTIMATE, false, "Estimate"),
+                Triple(VoucherType.PROFORMA_INVOICE, false, "Proforma"),
+                Triple(VoucherType.SALE_ORDER, false, "Sale Order"),
+                Triple(VoucherType.PURCHASE_ORDER, false, "Purchase Order"),
+                Triple(VoucherType.DELIVERY_CHALLAN, false, "Delivery Challan"),
+                Triple(VoucherType.PAY_IN, false, "Payment In"),
+                Triple(VoucherType.PAY_OUT, false, "Payment Out")
+            )
+        }
+        var selectedPreviewIdx by remember { mutableIntStateOf(0) }
+        val (previewVoucherType, previewIsBillOfSupply, _) = previewDocTypes[selectedPreviewIdx.coerceIn(0, previewDocTypes.lastIndex)]
         val previewSettings = remember(
             isThermalPrinter, selectedTemplateId, masterPageSizeLabel, companyNameSize, invoiceTextSize,
             printLegalName, includeGstin, includeContactEmail, copyStampMode, topMarginMm,
             stretchItemTable, showQuantitySummation, displayDecimals, minLineRows,
             displayTaxSummary, printAmountInWords, includeYouSavedBanner, showTotalMrpDiscount,
-            showBankQr, printTerms, printDispatchVerification, signatoryName, docTitles, uiColumns
+            showBankQr, printTerms, defaultTermsText, printDispatchVerification, showSignatoryBox,
+            signatoryName, signatoryRole, signatoryActive, signatureImage, preparedByName, checkedByName,
+            docTitles, uiColumns
         ) { buildCurrentSettings() }
 
-        val previewPages = remember(previewSettings) {
-            val sampleVoucher = VoucherEntity(
-                id = 0L, companyId = 1, partyId = 0L,
-                partyName = "Sample B2B Customer Pvt. Ltd.",
-                voucherType = VoucherType.SALE,
-                voucherNumber = "INV-2026-001",
-                amount = 1180.0, remainingBalance = 1180.0, gstPercent = 18,
-                dateLabel = "04 Dec 2026", timeLabel = "10:30 AM", status = "PENDING",
-                taxableValue = 1000.0, cgst = 90.0, sgst = 90.0,
-                partyGstin = "19ABCDE1234F1Z5", placeOfSupply = "West Bengal"
+        val previewCompanyGstin = companyProfile?.gstin?.takeIf { it.isNotBlank() } ?: gstin
+        val previewAddress = remember(companyProfile) {
+            listOfNotNull(
+                companyProfile?.fullAddress?.takeIf { it.isNotBlank() },
+                companyProfile?.city?.takeIf { it.isNotBlank() },
+                companyProfile?.pincode?.takeIf { it.isNotBlank() }
+            ).joinToString(", ")
+        }
+
+        val (previewVoucher, previewLines, previewMeta) = remember(previewVoucherType, previewIsBillOfSupply, vouchers, voucherLineItems, parties, companyProfile) {
+            val realVoucher = vouchers.firstOrNull {
+                !it.isDeleted && it.voucherType == previewVoucherType &&
+                    (previewVoucherType != VoucherType.SALE || it.isBillOfSupply == previewIsBillOfSupply)
+            }
+            val matchedParty = realVoucher?.let { rv ->
+                parties.firstOrNull { (rv.partyId > 0L && it.id == rv.partyId) || it.name.equals(rv.partyName, true) }
+            }
+            val effectiveVoucher = realVoucher ?: VoucherEntity(
+                id = 0L, companyId = companyProfile?.id ?: 1, partyId = 0L,
+                partyName = if (previewVoucherType == VoucherType.PURCHASE || previewVoucherType == VoucherType.PURCHASE_ORDER || previewVoucherType == VoucherType.DEBIT_NOTE || previewVoucherType == VoucherType.PAY_OUT) "Sample Supplier Enterprise" else "Sample Customer Pvt. Ltd.",
+                voucherType = previewVoucherType,
+                isBillOfSupply = previewIsBillOfSupply,
+                voucherNumber = when (previewVoucherType) {
+                    VoucherType.PURCHASE -> "PB-0001"
+                    VoucherType.CREDIT_NOTE -> "CN-0001"
+                    VoucherType.DEBIT_NOTE -> "DN-0001"
+                    VoucherType.PAY_IN -> "REC-0001"
+                    VoucherType.PAY_OUT -> "PMT-0001"
+                    VoucherType.ESTIMATE -> "EST-0001"
+                    VoucherType.PROFORMA_INVOICE -> "PI-0001"
+                    VoucherType.SALE_ORDER -> "SO-0001"
+                    VoucherType.PURCHASE_ORDER -> "PO-0001"
+                    VoucherType.DELIVERY_CHALLAN -> "DC-0001"
+                    else -> if (previewIsBillOfSupply) "BOS-001" else "INV-001"
+                },
+                amount = 1043.0, remainingBalance = 1043.0, gstPercent = if (previewIsBillOfSupply) 0 else 18,
+                dateLabel = "2026-12-04", timeLabel = "17:29", dueDate = "2027-01-03",
+                status = "UNPAID", paymentMode = "CREDIT",
+                taxableValue = 883.90, cgst = if (previewIsBillOfSupply) 0.0 else 79.55, sgst = if (previewIsBillOfSupply) 0.0 else 79.55, discountAmount = 447.0,
+                partyGstin = matchedParty?.gstin.orEmpty(),
+                placeOfSupply = companyProfile?.state.orEmpty().ifBlank { "West Bengal (19)" },
+                referenceNumber = if (previewVoucherType == VoucherType.PAY_IN || previewVoucherType == VoucherType.PAY_OUT) "UTR4321987654" else ""
             )
-            val sampleLines = listOf(
-                VoucherLineItemEntity(
-                    voucherId = 0L, itemName = "Sample GST Product (18%)", hsnCode = "33049930",
-                    qty = 10.0, unit = "PCS", mrp = 120.0, rate = 100.0,
-                    discountPercent = 0.0, discountAmount = 0.0, taxableAmount = 1000.0,
-                    gstRate = 18.0, cgst = 90.0, sgst = 90.0, totalAmount = 1180.0
+            val realLines = realVoucher?.let { rv -> voucherLineItems.filter { it.voucherId == rv.id } }.orEmpty()
+            val effectiveLines = if (previewVoucherType == VoucherType.PAY_IN || previewVoucherType == VoucherType.PAY_OUT) {
+                emptyList()
+            } else if (realLines.isNotEmpty()) {
+                realLines
+            } else {
+                listOf(
+                    VoucherLineItemEntity(
+                        voucherId = 0L, itemName = "Sample GST Item A", hsnCode = "33049990",
+                        qty = 2.0, unit = "PCS", mrp = 280.0, rate = 280.0,
+                        discountPercent = 30.0, discountAmount = 168.0, taxableAmount = 332.21,
+                        gstRate = if (previewIsBillOfSupply) 0.0 else 18.0,
+                        cgst = if (previewIsBillOfSupply) 0.0 else 29.90,
+                        sgst = if (previewIsBillOfSupply) 0.0 else 29.90, totalAmount = 392.0
+                    ),
+                    VoucherLineItemEntity(
+                        voucherId = 0L, itemName = "Sample GST Item B", hsnCode = "33049990",
+                        qty = 6.0, unit = "PCS", mrp = 155.0, rate = 155.0,
+                        discountPercent = 30.0, discountAmount = 279.0, taxableAmount = 551.69,
+                        gstRate = if (previewIsBillOfSupply) 0.0 else 18.0,
+                        cgst = if (previewIsBillOfSupply) 0.0 else 49.65,
+                        sgst = if (previewIsBillOfSupply) 0.0 else 49.65, totalAmount = 651.0
+                    )
                 )
+            }
+            val meta = InvoicePdfPrinter.InvoicePartyMeta(
+                companyAddress = previewAddress,
+                companyPhone = companyProfile?.phone.orEmpty(),
+                companyEmail = companyProfile?.email.orEmpty(),
+                companyPan = companyProfile?.pan.orEmpty(),
+                companyState = companyProfile?.state.orEmpty(),
+                partyAddress = matchedParty?.billingAddress?.ifBlank { matchedParty.area }.orEmpty(),
+                partyPhone = matchedParty?.phone.orEmpty(),
+                partyState = matchedParty?.state.orEmpty(),
+                logoUri = companyProfile?.logoUri.orEmpty(),
+                signatureUri = companyProfile?.signatureUri.orEmpty()
             )
-            val sampleBank = BankAccountEntity(
-                companyId = 1, bankName = "State Bank of India",
-                accountNumber = "382910456789", ifscCode = "SBIN0001234",
-                upiId = "buildxgst@sbi", isPrimary = true
-            )
+            Triple(effectiveVoucher, effectiveLines, meta)
+        }
+
+        val previewPages = remember(previewSettings, previewVoucher, previewLines, previewMeta, primaryBank) {
             runCatching {
                 val f = InvoicePdfPrinter.generatePreviewPdfFile(
                     context = context,
                     companyName = companyName,
-                    companyGstin = gstin.ifBlank { "19GFRTGDHY12FRSZI" },
-                    docTitle = "TAX INVOICE",
-                    voucher = sampleVoucher,
-                    lineItems = sampleLines,
-                    primaryBank = sampleBank,
-                    printSettings = previewSettings
+                    companyGstin = previewCompanyGstin,
+                    docTitle = previewSettings.resolveDocumentTitle(previewVoucher.voucherType, previewVoucher.isBillOfSupply),
+                    voucher = previewVoucher,
+                    lineItems = previewLines,
+                    primaryBank = primaryBank,
+                    termsText = defaultTermsText,
+                    meta = previewMeta,
+                    printSettings = previewSettings,
+                    firmSettings = firmSettings,
+                    stockItems = stockItems
                 )
-                InvoicePdfPrinter.renderPdfPagesToBitmaps(f, maxPages = 2)
+                InvoicePdfPrinter.renderPdfPagesToBitmaps(f, maxPages = 5)
             }.getOrDefault(emptyList())
         }
 
         AlertDialog(
             onDismissRequest = { showPdfPreviewDialog = false },
             containerColor = Color.White,
-            title = { Text("Live PDF Preview • ${WindowsPrintCatalog.findTemplate(selectedTemplateId).cardName}", fontWeight = FontWeight.Bold, fontSize = 14.5.sp) },
+            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "Live PDF Preview • ${WindowsPrintCatalog.findTemplate(selectedTemplateId).cardName}",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = PrSlate900
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        previewDocTypes.forEachIndexed { idx, (_, _, label) ->
+                            val selected = selectedPreviewIdx == idx
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = if (selected) PrBlue900 else PrSlate100,
+                                modifier = Modifier.clickable { selectedPreviewIdx = idx }
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (selected) Color.White else PrSlate700,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            },
             text = {
                 Column(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (previewPages.isEmpty()) {
                         Text("Unable to render PDF preview on this device.", fontSize = 12.sp, color = PrSlate500)
                     } else {
-                        previewPages.forEach { bmp ->
+                        previewPages.forEachIndexed { idx, bmp ->
                             Surface(shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, PrSlate200), color = Color.White, modifier = Modifier.fillMaxWidth()) {
-                                Image(bitmap = bmp.asImageBitmap(), contentDescription = "PDF Preview", contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth())
+                                Column {
+                                    Image(bitmap = bmp.asImageBitmap(), contentDescription = "PDF Preview Page ${idx + 1}", contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth())
+                                    if (previewPages.size > 1) {
+                                        Text("Page ${idx + 1} of ${previewPages.size}", fontSize = 10.sp, color = PrSlate500, modifier = Modifier.padding(4.dp).align(Alignment.End))
+                                    }
+                                }
                             }
                         }
                     }
                 }
             },
             confirmButton = {
-                Button(onClick = { showPdfPreviewDialog = false }, colors = ButtonDefaults.buttonColors(containerColor = PrBlue900)) { Text("Done") }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(onClick = {
+                        val res = InvoicePdfPrinter.printVoucher(
+                            context = context,
+                            companyName = companyName,
+                            companyGstin = previewCompanyGstin,
+                            docTitle = previewSettings.resolveDocumentTitle(previewVoucher.voucherType, previewVoucher.isBillOfSupply),
+                            voucher = previewVoucher,
+                            lineItems = previewLines,
+                            primaryBank = primaryBank,
+                            termsText = defaultTermsText,
+                            meta = previewMeta,
+                            printSettings = previewSettings,
+                            firmSettings = firmSettings,
+                            stockItems = stockItems
+                        )
+                        res.onFailure { toastMsg = "Print failed: ${it.message}" }
+                    }) {
+                        Icon(Icons.Rounded.Print, null, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Print", fontSize = 12.sp)
+                    }
+                    OutlinedButton(onClick = {
+                        val res = InvoicePdfPrinter.shareVoucherPdf(
+                            context = context,
+                            companyName = companyName,
+                            companyGstin = previewCompanyGstin,
+                            docTitle = previewSettings.resolveDocumentTitle(previewVoucher.voucherType, previewVoucher.isBillOfSupply),
+                            voucher = previewVoucher,
+                            lineItems = previewLines,
+                            primaryBank = primaryBank,
+                            termsText = defaultTermsText,
+                            meta = previewMeta,
+                            printSettings = previewSettings,
+                            firmSettings = firmSettings,
+                            stockItems = stockItems
+                        )
+                        res.onFailure { toastMsg = "Share failed: ${it.message}" }
+                    }) {
+                        Icon(Icons.Rounded.Share, null, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Share", fontSize = 12.sp)
+                    }
+                    Button(onClick = { showPdfPreviewDialog = false }, colors = ButtonDefaults.buttonColors(containerColor = PrBlue900)) {
+                        Text("Done", fontSize = 12.sp)
+                    }
+                }
             }
         )
     }
@@ -1313,7 +1811,7 @@ private fun PrTemplateTile(title: String, selected: Boolean, modifier: Modifier 
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(title, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = if (selected) PrBlue900 else PrSlate800, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(title, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (selected) PrBlue900 else PrSlate800, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(6.dp))
             if (selected) {
                 Box(modifier = Modifier.size(16.dp).clip(CircleShape).background(PrBlue700), contentAlignment = Alignment.Center) {
@@ -1353,7 +1851,7 @@ private fun PrSelectDropdown(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(selected, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, color = PrSlate800, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(selected, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = PrSlate800, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Icon(Icons.Rounded.KeyboardArrowDown, null, tint = PrSlate500, modifier = Modifier.size(16.dp))
                 }
             }
@@ -1381,14 +1879,14 @@ private fun PrToggleRow(
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(title, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = PrSlate800)
+                Text(title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PrSlate800)
                 if (mandatoryBadge) {
                     Surface(shape = RoundedCornerShape(3.dp), color = PrRed100) {
-                        Text("MANDATORY", fontSize = 8.sp, fontWeight = FontWeight.Bold, color = PrRed700, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
+                        Text("MANDATORY", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PrRed700, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
                     }
                 }
             }
-            Text(subtitle, fontSize = 10.sp, color = PrSlate500, lineHeight = 13.sp)
+            Text(subtitle, fontSize = 10.sp, color = PrSlate500, lineHeight = 14.sp)
         }
         Switch(
             checked = checked,
@@ -1419,15 +1917,15 @@ private fun PrStepperRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-            Text(title, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = PrSlate800)
-            Text(subtitle, fontSize = 10.sp, color = PrSlate500, lineHeight = 13.sp)
+            Text(title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PrSlate800)
+            Text(subtitle, fontSize = 10.sp, color = PrSlate500, lineHeight = 14.sp)
         }
         Surface(shape = RoundedCornerShape(8.dp), color = PrSlate50, border = BorderStroke(1.dp, PrSlate300)) {
             Row(modifier = Modifier.padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Surface(shape = RoundedCornerShape(6.dp), color = Color.White, shadowElevation = 0.5.dp, modifier = Modifier.size(28.dp).clickable(onClick = onDecrement)) {
                     Box(contentAlignment = Alignment.Center) { Text("-", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PrSlate700) }
                 }
-                Text(valueText, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = PrSlate800, textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 48.dp).padding(horizontal = 4.dp))
+                Text(valueText, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PrSlate800, textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 48.dp).padding(horizontal = 4.dp))
                 Surface(shape = RoundedCornerShape(6.dp), color = Color.White, shadowElevation = 0.5.dp, modifier = Modifier.size(28.dp).clickable(onClick = onIncrement)) {
                     Box(contentAlignment = Alignment.Center) { Text("+", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PrSlate700) }
                 }

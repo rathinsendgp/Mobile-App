@@ -316,13 +316,13 @@ fun SettingsTransactionMessagesScreen(
                                     text = "Transaction Messages",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
+                                    fontSize = 16.sp,
                                     color = MsgSlate900
                                 )
                                 Text(
                                     text = "WhatsApp & SMS dispatches & rules",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 10.5.sp,
+                                    fontSize = 10.sp,
                                     color = MsgSlate500
                                 )
                             }
@@ -379,13 +379,13 @@ fun SettingsTransactionMessagesScreen(
                                         text = if (hasUnsavedChanges) "Unsaved changes" else "All changes saved",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = MsgSlate900
                                     )
                                     Text(
                                         text = "Auto-sync with cloud ledger",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 9.5.sp,
+                                        fontSize = 10.sp,
                                         color = MsgSlate500
                                     )
                                 }
@@ -493,7 +493,7 @@ fun SettingsTransactionMessagesScreen(
                                                 text = label,
                                                 fontFamily = InterFontFamily,
                                                 fontWeight = FontWeight.SemiBold,
-                                                fontSize = 10.5.sp,
+                                                fontSize = 10.sp,
                                                 color = if (isCancelled) MsgRose700 else MsgSlate900,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -617,7 +617,7 @@ fun SettingsTransactionMessagesScreen(
                                 "Supervisor / Internal Audit WhatsApp Number",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = MsgSlate700
                             )
                             Row(
@@ -634,7 +634,7 @@ fun SettingsTransactionMessagesScreen(
                                         .padding(horizontal = 10.dp, vertical = 9.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("🇮🇳 +91", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, color = MsgSlate700)
+                                    Text("🇮🇳 +91", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MsgSlate700)
                                     Spacer(Modifier.width(8.dp))
                                     BasicTextField(
                                         value = supervisorPhone,
@@ -675,7 +675,7 @@ fun SettingsTransactionMessagesScreen(
                                         text = if (supervisorVerified) "Verified ✓" else "Verify",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp
+                                        fontSize = 12.sp
                                     )
                                 }
                             }
@@ -749,7 +749,7 @@ fun SettingsTransactionMessagesScreen(
                                 "ID: #$schemaIdCode",
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 color = MsgSlate900
                             )
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -777,7 +777,7 @@ fun SettingsTransactionMessagesScreen(
                                         "+$tag",
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 9.5.sp,
+                                        fontSize = 10.sp,
                                         color = MsgBlue700,
                                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
                                     )
@@ -801,7 +801,7 @@ fun SettingsTransactionMessagesScreen(
                                 textStyle = TextStyle(
                                     fontFamily = InterFontFamily,
                                     fontSize = 12.sp,
-                                    lineHeight = 17.sp,
+                                    lineHeight = 18.sp,
                                     color = MsgSlate900
                                 ),
                                 cursorBrush = SolidColor(MsgSlate900),
@@ -844,7 +844,7 @@ fun SettingsTransactionMessagesScreen(
                                     "TODAY",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 9.sp,
+                                    fontSize = 10.sp,
                                     color = MsgSlate500,
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp)
                                 )
@@ -865,7 +865,7 @@ fun SettingsTransactionMessagesScreen(
                                             companyName,
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 11.5.sp,
+                                            fontSize = 12.sp,
                                             color = MsgEmerald700
                                         )
                                         Icon(Icons.Rounded.Verified, contentDescription = null, tint = MsgEmerald600, modifier = Modifier.size(13.dp))
@@ -874,8 +874,8 @@ fun SettingsTransactionMessagesScreen(
                                     Text(
                                         text = renderedPreview,
                                         fontFamily = InterFontFamily,
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 16.5.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 18.sp,
                                         color = MsgSlate900
                                     )
                                     Spacer(Modifier.height(6.dp))
@@ -884,7 +884,7 @@ fun SettingsTransactionMessagesScreen(
                                         horizontalArrangement = Arrangement.End,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("11:38 AM", fontFamily = InterFontFamily, fontSize = 9.5.sp, color = MsgSlate400)
+                                        Text("11:38 AM", fontFamily = InterFontFamily, fontSize = 10.sp, color = MsgSlate400)
                                         Spacer(Modifier.width(3.dp))
                                         Icon(Icons.Rounded.DoneAll, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(13.dp))
                                     }
@@ -904,7 +904,7 @@ fun SettingsTransactionMessagesScreen(
                                                 "View Signed Digital Tax Invoice",
                                                 fontFamily = InterFontFamily,
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 11.sp,
+                                                fontSize = 12.sp,
                                                 color = MsgBlue700
                                             )
                                         }
@@ -924,7 +924,7 @@ fun SettingsTransactionMessagesScreen(
                                                 "Pay $sampleAmount via Instant UPI QR",
                                                 fontFamily = InterFontFamily,
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 11.sp,
+                                                fontSize = 12.sp,
                                                 color = MsgEmerald700
                                             )
                                         }
@@ -943,7 +943,7 @@ fun SettingsTransactionMessagesScreen(
                             ) {
                                 Icon(Icons.Rounded.Refresh, contentDescription = null, tint = MsgSlate700, modifier = Modifier.size(14.dp))
                                 Spacer(Modifier.width(5.dp))
-                                Text("Re-render Sample", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = MsgSlate700)
+                                Text("Re-render Sample", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MsgSlate700)
                             }
                         }
                     }
@@ -967,7 +967,7 @@ fun SettingsTransactionMessagesScreen(
                     horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MsgEmerald500, modifier = Modifier.size(15.dp))
-                    Text(toastText.orEmpty(), fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 11.5.sp, color = Color.White)
+                    Text(toastText.orEmpty(), fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = Color.White)
                 }
             }
         }
@@ -997,8 +997,7 @@ private fun MsgCard(
                     text = title,
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    letterSpacing = 0.4.sp,
+                    fontSize = 12.sp,
                     color = MsgSlate700
                 )
                 trailingBadge?.invoke()
@@ -1016,7 +1015,7 @@ private fun MsgPillBadge(text: String, bg: Color, fg: Color, border: Color) {
             text = text,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 9.5.sp,
+            fontSize = 10.sp,
             color = fg,
             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
         )
@@ -1080,7 +1079,7 @@ private fun MsgPayloadCard(
             horizontalArrangement = Arrangement.spacedBy(9.dp),
             modifier = Modifier.weight(1f)
         ) {
-            Text(emoji, fontSize = 17.sp)
+            Text(emoji, fontSize = 18.sp)
             Column {
                 Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MsgSlate900)
                 Text(subtitle, fontFamily = InterFontFamily, fontSize = 10.sp, color = MsgSlate500)

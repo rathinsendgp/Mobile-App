@@ -19,17 +19,15 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Category
@@ -51,6 +49,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -62,17 +61,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -103,15 +100,24 @@ import com.example.ui.theme.ReceivableSubText
 import com.example.ui.theme.ReceivableText
 import com.example.ui.theme.Secondary
 import com.example.ui.theme.SlateBg
+import com.example.ui.theme.SlateBorder
 import com.example.ui.theme.SlateLight
 import com.example.ui.theme.SlateMuted
 import com.example.ui.theme.Surface
 import com.example.ui.theme.SurfaceContainer
 import com.example.viewmodel.formatInr
+import com.example.domain.PartyOutstandingEngine
+import com.example.domain.TransactionDatePeriod
+import com.example.domain.TransactionPeriodKind
+import com.example.util.BulkPdfZipExporter
 import com.example.util.InvoicePdfPrinter
-import com.example.util.WindowsExcelExporter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.Date
 import java.util.Locale
-import kotlin.math.ceil
+import java.util.TimeZone
 
 private enum class SaleInvoiceBucket { OVERDUE, PARTIAL, SETTLED }
 
@@ -127,13 +133,6 @@ private data class SaleInvoiceDisplayItem(
     val footerMeta: String
 )
 
-private val SalePeriodOptions = listOf(
-    "This Month • Nov 01–30",
-    "Previous Month • Oct 01–31",
-    "Current Quarter • Q3 FY 26-27",
-    "Entire FY 2026-27"
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SaleInvoicesScreen(
@@ -146,6 +145,23 @@ fun SaleInvoicesScreen(
     companyProfile: CompanyProfile? = null,
     voucherLineItems: List<VoucherLineItemEntity> = emptyList(),
     primaryBank: BankAccountEntity? = null,
+    firmSettings: com.example.data.FirmSettingsEntity? = null,
+    stockItems: List<com.example.data.StockItemEntity> = emptyList(),
+    referenceDate: Date = Date(),
+    timeZone: TimeZone = TimeZone.getDefault(),
+    exportDownloadsDirOverride: File? = null,
+    exportPdfGeneratorOverride: ((
+        companyName: String,
+        companyGstin: String,
+        docTitle: String,
+        voucher: VoucherEntity,
+        lineItems: List<VoucherLineItemEntity>,
+        output: java.io.OutputStream,
+        primaryBank: BankAccountEntity?,
+        meta: InvoicePdfPrinter.InvoicePartyMeta,
+        printSettings: com.example.util.WindowsPrintSettings,
+        context: android.content.Context
+    ) -> Unit)? = null,
     onBack: () -> Unit,
     onAddSaleClick: () -> Unit,
     onEditInvoiceClick: (VoucherEntity) -> Unit,
@@ -157,36 +173,48 @@ fun SaleInvoicesScreen(
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    var isExportingPdfZip by remember { mutableStateOf(false) }
+    var exportCompletedCount by remember { mutableIntStateOf(0) }
+    var exportTotalCount by remember { mutableIntStateOf(0) }
+    var exportCurrentDocNo by remember { mutableStateOf("") }
+
+    val periodOptions = remember(referenceDate, timeZone) {
+        TransactionDatePeriod.standardTransactionOptions(referenceDate, timeZone)
+    }
+    val fiscalYearLabel = remember(referenceDate, timeZone) {
+        TransactionDatePeriod.currentFiscalYearLabel(referenceDate, timeZone)
+    }
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedStatusTab by remember(docMode) { mutableStateOf("all") } // all, overdue, partial, settled
-    var selectedPeriod by remember { mutableStateOf(SalePeriodOptions.first()) }
-    var selectedGroup by remember { mutableStateOf("All Groups") }
+    var selectedPeriodKind by remember { mutableStateOf(TransactionPeriodKind.THIS_MONTH) }
+    val selectedPeriod = remember(periodOptions, selectedPeriodKind) {
+        periodOptions.firstOrNull { it.kind == selectedPeriodKind } ?: periodOptions.first()
+    }
+    var selectedGroup by remember { mutableStateOf(com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL) }
     var periodMenuExpanded by remember { mutableStateOf(false) }
     var groupMenuExpanded by remember { mutableStateOf(false) }
-    var pageSizeMenuExpanded by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
     var viewingReceiptItem by remember { mutableStateOf<SaleInvoiceDisplayItem?>(null) }
     var deletingInvoiceItem by remember { mutableStateOf<SaleInvoiceDisplayItem?>(null) }
 
-    var currentPage by remember { mutableIntStateOf(1) }
-    var pageSize by remember { mutableIntStateOf(20) }
-    var jumpPageInput by remember { mutableStateOf("1") }
-
-    // Map Room Sales / Estimate / Proforma / Order / Challan / Credit Note vouchers + party metadata
+    // Map Room Sales / Purchase / Estimate / Proforma / Order / Challan / Credit & Debit Note vouchers + party metadata
     val allSaleItems = remember(vouchers, parties, docMode) {
         val partyById = parties.associateBy { it.id }
         val partyByName = parties.associateBy { it.name.uppercase(Locale.getDefault()) }
 
         vouchers
+            .asSequence()
             .filter { v ->
                 val st = v.status.uppercase(Locale.getDefault())
                 v.voucherType == docMode.voucherType &&
                     !v.isDeleted &&
                     st != "CANCELLED" && st != "VOID" && st != "DELETED"
             }
+            .distinctBy { it.id }
             .sortedByDescending { it.id }
-            .mapIndexed { idx, v ->
+            .map { v ->
                 val party = partyById[v.partyId] ?: partyByName[v.partyName.uppercase(Locale.getDefault())]
                 val upperStatus = v.status.uppercase(Locale.getDefault())
                 val bucket = when {
@@ -215,7 +243,7 @@ fun SaleInvoicesScreen(
                 } else {
                     when (bucket) {
                         SaleInvoiceBucket.SETTLED -> 0.0
-                        else -> if (v.remainingBalance > 0.0) v.remainingBalance else v.amount
+                        else -> PartyOutstandingEngine.effectiveBillRemaining(v)
                     }
                 }
                 val received = (v.amount - due).coerceAtLeast(0.0)
@@ -276,23 +304,29 @@ fun SaleInvoicesScreen(
                     footerMeta = footerMeta
                 )
             }
+            .toList()
     }
 
-    val totalCount = allSaleItems.size
-    val overdueCount = remember(allSaleItems) { allSaleItems.count { it.bucket == SaleInvoiceBucket.OVERDUE } }
-    val partialCount = remember(allSaleItems) { allSaleItems.count { it.bucket == SaleInvoiceBucket.PARTIAL } }
-    val settledCount = remember(allSaleItems) { allSaleItems.count { it.bucket == SaleInvoiceBucket.SETTLED } }
+    // Strictly enforce selected date period BEFORE computing KPI summaries, counts, and list items
+    val periodFilteredItems = remember(allSaleItems, selectedPeriod) {
+        allSaleItems.filter { selectedPeriod.matchesVoucher(it.voucher) }
+    }
 
-    val activeFilterCount = remember(selectedPeriod, selectedGroup, selectedStatusTab) {
-        var count = 1 // Period active
-        if (selectedGroup != "All Groups") count++
+    val totalCount = periodFilteredItems.size
+    val overdueCount = remember(periodFilteredItems) { periodFilteredItems.count { it.bucket == SaleInvoiceBucket.OVERDUE } }
+    val partialCount = remember(periodFilteredItems) { periodFilteredItems.count { it.bucket == SaleInvoiceBucket.PARTIAL } }
+    val settledCount = remember(periodFilteredItems) { periodFilteredItems.count { it.bucket == SaleInvoiceBucket.SETTLED } }
+
+    val activeFilterCount = remember(selectedPeriodKind, selectedGroup, selectedStatusTab) {
+        var count = if (selectedPeriodKind == TransactionPeriodKind.ALL_TIME) 0 else 1
+        if (!com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedGroup)) count++
         if (selectedStatusTab != "all") count++
         count
     }
 
-    val filteredItems = remember(allSaleItems, searchQuery, selectedStatusTab, selectedGroup) {
+    val filteredItems = remember(periodFilteredItems, searchQuery, selectedStatusTab, selectedGroup) {
         val q = searchQuery.trim().lowercase(Locale.getDefault())
-        allSaleItems.filter { item ->
+        periodFilteredItems.filter { item ->
             val statusOk = when (selectedStatusTab) {
                 "overdue" -> item.bucket == SaleInvoiceBucket.OVERDUE
                 "partial" -> item.bucket == SaleInvoiceBucket.PARTIAL
@@ -301,7 +335,7 @@ fun SaleInvoicesScreen(
             }
             if (!statusOk) return@filter false
 
-            val groupOk = selectedGroup == "All Groups" ||
+            val groupOk = com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedGroup) ||
                 item.groupLabel.equals(selectedGroup, ignoreCase = true)
             if (!groupOk) return@filter false
 
@@ -313,14 +347,18 @@ fun SaleInvoicesScreen(
         }
     }
 
-    val totalPages = remember(filteredItems.size, pageSize) {
-        ceil(filteredItems.size.coerceAtLeast(1).toDouble() / pageSize.toDouble()).toInt().coerceAtLeast(1)
+    val lineItemsByVoucherId = remember(voucherLineItems) {
+        voucherLineItems.groupBy { it.voucherId }
     }
-    val safePage = currentPage.coerceIn(1, totalPages)
-    val startIndex = (safePage - 1) * pageSize
-    val endIndex = (startIndex + pageSize).coerceAtMost(filteredItems.size)
-    val pageItems = remember(filteredItems, safePage, pageSize) {
-        if (filteredItems.isEmpty()) emptyList() else filteredItems.subList(startIndex, endIndex)
+    val companyAddressSummary = remember(companyProfile) {
+        listOfNotNull(
+            companyProfile?.fullAddress?.takeIf { it.isNotBlank() },
+            companyProfile?.city?.takeIf { it.isNotBlank() },
+            companyProfile?.pincode?.takeIf { it.isNotBlank() }
+        ).joinToString(", ")
+    }
+    val companyPanSummary = remember(companyProfile) {
+        companyProfile?.gstin?.takeIf { it.length >= 12 }?.substring(2, 12).orEmpty()
     }
 
     fun shareText(subject: String, body: String, fallbackMsg: String) {
@@ -349,7 +387,7 @@ fun SaleInvoicesScreen(
             title = docMode.listTitle,
             badgeText = "$totalCount Total",
             companyName = companyName,
-            fiscalYear = "FY 2026-27",
+            fiscalYear = fiscalYearLabel,
             onBack = onBack,
             backTestTag = if (docMode == SalesDocMode.SALE) "sale_invoices_back_button" else "${docMode.name.lowercase(Locale.US)}_back_button",
             trailingContent = {
@@ -404,7 +442,8 @@ fun SaleInvoicesScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .mouseVerticalDragScroll(listState)
-                .lazyColumnScrollbar(listState),
+                .lazyColumnScrollbar(listState)
+                .testTag("sale_invoices_list"),
             contentPadding = PaddingValues(
                 start = 12.dp,
                 end = 12.dp,
@@ -415,9 +454,9 @@ fun SaleInvoicesScreen(
         ) {
             if (docMode.isPurchase) {
                 item(key = "purchase_kpi_summary") {
-                    val totalPurchaseAmt = remember(allSaleItems) { allSaleItems.sumOf { it.voucher.amount } }
-                    val totalPaidAmt = remember(allSaleItems) { allSaleItems.sumOf { it.receivedAmount } }
-                    val totalPayableAmt = remember(allSaleItems) { allSaleItems.sumOf { it.dueAmount } }
+                    val totalPurchaseAmt = remember(periodFilteredItems) { periodFilteredItems.sumOf { it.voucher.amount } }
+                    val totalPaidAmt = remember(periodFilteredItems) { periodFilteredItems.sumOf { it.receivedAmount } }
+                    val totalPayableAmt = remember(periodFilteredItems) { periodFilteredItems.sumOf { it.dueAmount } }
                     val isPoMode = docMode.isLedgerNeutral
                     val isDebitMode = docMode.isCreditNote
                     Row(
@@ -440,14 +479,14 @@ fun SaleInvoicesScreen(
                                         isPoMode -> "TOTAL PO VALUE"
                                         else -> "TOTAL PURCHASE"
                                     },
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = SlateLight,
                                     maxLines = 1
                                 )
                                 Text(
                                     text = formatInr(totalPurchaseAmt, includeDecimals = false),
-                                    fontSize = 13.5.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface,
                                     maxLines = 1,
@@ -474,7 +513,7 @@ fun SaleInvoicesScreen(
                                         isPoMode -> "OPEN ORDERS"
                                         else -> "PAID"
                                     },
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isPoMode || isDebitMode) Primary else ReceivableSubText,
                                     maxLines = 1
@@ -485,7 +524,7 @@ fun SaleInvoicesScreen(
                                         isPoMode -> "$partialCount Open"
                                         else -> formatInr(totalPaidAmt, includeDecimals = false)
                                     },
-                                    fontSize = 13.5.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isPoMode || isDebitMode) Primary else ReceivableText,
                                     maxLines = 1,
@@ -512,7 +551,7 @@ fun SaleInvoicesScreen(
                                         isPoMode -> "CONVERTED"
                                         else -> "PAYABLE"
                                     },
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isPoMode || isDebitMode) ReceivableSubText else PayableSubText,
                                     maxLines = 1
@@ -523,7 +562,7 @@ fun SaleInvoicesScreen(
                                         isPoMode -> "$settledCount Billed"
                                         else -> formatInr(totalPayableAmt, includeDecimals = false)
                                     },
-                                    fontSize = 13.5.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isPoMode || isDebitMode) ReceivableText else PayableText,
                                     maxLines = 1,
@@ -574,8 +613,8 @@ fun SaleInvoicesScreen(
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Text(
-                                            text = selectedPeriod,
-                                            fontSize = 11.5.sp,
+                                            text = selectedPeriod.label,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = OnSurface,
                                             maxLines = 1,
@@ -595,18 +634,18 @@ fun SaleInvoicesScreen(
                                 onDismissRequest = { periodMenuExpanded = false },
                                 containerColor = Color.White
                             ) {
-                                SalePeriodOptions.forEach { periodOpt ->
+                                periodOptions.forEach { periodOpt ->
                                     DropdownMenuItem(
                                         text = {
                                             Text(
-                                                text = periodOpt,
+                                                text = periodOpt.label,
                                                 fontSize = 12.sp,
-                                                fontWeight = if (periodOpt == selectedPeriod) FontWeight.Bold else FontWeight.Medium,
-                                                color = if (periodOpt == selectedPeriod) Secondary else OnSurface
+                                                fontWeight = if (periodOpt.kind == selectedPeriod.kind) FontWeight.Bold else FontWeight.Medium,
+                                                color = if (periodOpt.kind == selectedPeriod.kind) Secondary else OnSurface
                                             )
                                         },
                                         onClick = {
-                                            selectedPeriod = periodOpt
+                                            selectedPeriodKind = periodOpt.kind
                                             periodMenuExpanded = false
                                         }
                                     )
@@ -615,9 +654,11 @@ fun SaleInvoicesScreen(
                         }
 
                         Box(modifier = Modifier.weight(1f)) {
-                            val groupCount = (availableGroups.size - 1).coerceAtLeast(1)
-                            val groupDisplay = if (selectedGroup == "All Groups") {
-                                "All Groups ($groupCount)"
+                            val normalizedGroupOptions = remember(availableGroups) {
+                                com.example.util.ItemDisplaySanitizer.normalizePartyGroupOptions(availableGroups)
+                            }
+                            val groupDisplay = if (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedGroup)) {
+                                com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL
                             } else {
                                 selectedGroup
                             }
@@ -652,7 +693,7 @@ fun SaleInvoicesScreen(
                                         )
                                         Text(
                                             text = groupDisplay,
-                                            fontSize = 11.5.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = OnSurface,
                                             maxLines = 1,
@@ -672,7 +713,7 @@ fun SaleInvoicesScreen(
                                 onDismissRequest = { groupMenuExpanded = false },
                                 containerColor = Color.White
                             ) {
-                                availableGroups.forEach { groupOpt ->
+                                normalizedGroupOptions.forEach { groupOpt ->
                                     DropdownMenuItem(
                                         text = {
                                             Text(
@@ -684,7 +725,6 @@ fun SaleInvoicesScreen(
                                         },
                                         onClick = {
                                             selectedGroup = groupOpt
-                                            currentPage = 1
                                             groupMenuExpanded = false
                                         }
                                     )
@@ -699,7 +739,6 @@ fun SaleInvoicesScreen(
                         placeholder = docMode.searchPlaceholder,
                         onQueryChange = {
                             searchQuery = it
-                            currentPage = 1
                         },
                         testTag = "sale_invoices_search_input"
                     )
@@ -721,7 +760,6 @@ fun SaleInvoicesScreen(
                             testTag = "sale_tab_all",
                             onClick = {
                                 selectedStatusTab = "all"
-                                currentPage = 1
                             }
                         )
                         if (docMode.isLedgerNeutral) {
@@ -734,7 +772,6 @@ fun SaleInvoicesScreen(
                                 testTag = "sale_tab_partial",
                                 onClick = {
                                     selectedStatusTab = "partial"
-                                    currentPage = 1
                                 }
                             )
                             SaleStatusChip(
@@ -746,7 +783,6 @@ fun SaleInvoicesScreen(
                                 testTag = "sale_tab_settled",
                                 onClick = {
                                     selectedStatusTab = "settled"
-                                    currentPage = 1
                                 }
                             )
                             SaleStatusChip(
@@ -758,7 +794,6 @@ fun SaleInvoicesScreen(
                                 testTag = "sale_tab_overdue",
                                 onClick = {
                                     selectedStatusTab = "overdue"
-                                    currentPage = 1
                                 }
                             )
                         } else {
@@ -771,7 +806,6 @@ fun SaleInvoicesScreen(
                                 testTag = "sale_tab_overdue",
                                 onClick = {
                                     selectedStatusTab = "overdue"
-                                    currentPage = 1
                                 }
                             )
                             SaleStatusChip(
@@ -783,7 +817,6 @@ fun SaleInvoicesScreen(
                                 testTag = "sale_tab_partial",
                                 onClick = {
                                     selectedStatusTab = "partial"
-                                    currentPage = 1
                                 }
                             )
                             SaleStatusChip(
@@ -795,7 +828,6 @@ fun SaleInvoicesScreen(
                                 testTag = "sale_tab_settled",
                                 onClick = {
                                     selectedStatusTab = "settled"
-                                    currentPage = 1
                                 }
                             )
                         }
@@ -803,8 +835,8 @@ fun SaleInvoicesScreen(
                 }
             }
 
-            // High-Density Document Cards
-            if (pageItems.isEmpty()) {
+            // High-Density Document Cards (Continuous vertically scrollable list)
+            if (filteredItems.isEmpty()) {
                 item(key = "sale_empty") {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
@@ -835,21 +867,18 @@ fun SaleInvoicesScreen(
                     }
                 }
             } else {
-                items(pageItems, key = { it.voucher.id }) { item ->
-                    val itemLines = remember(voucherLineItems, item.voucher.id) {
-                        voucherLineItems.filter { it.voucherId == item.voucher.id }
-                    }
-                    val pdfMeta = remember(companyProfile, item.party) {
-                        val addrParts = listOfNotNull(
-                            companyProfile?.fullAddress?.takeIf { it.isNotBlank() },
-                            companyProfile?.city?.takeIf { it.isNotBlank() },
-                            companyProfile?.pincode?.takeIf { it.isNotBlank() }
-                        )
+                items(
+                    items = filteredItems,
+                    key = { it.voucher.id },
+                    contentType = { "transaction_card" }
+                ) { item ->
+                    val itemLines = lineItemsByVoucherId[item.voucher.id].orEmpty()
+                    val pdfMeta = remember(companyProfile, companyAddressSummary, companyPanSummary, item.party) {
                         InvoicePdfPrinter.InvoicePartyMeta(
-                            companyAddress = addrParts.joinToString(", "),
+                            companyAddress = companyAddressSummary,
                             companyPhone = companyProfile?.phone.orEmpty(),
                             companyEmail = companyProfile?.email.orEmpty(),
-                            companyPan = companyProfile?.gstin?.takeIf { it.length >= 12 }?.substring(2, 12).orEmpty(),
+                            companyPan = companyPanSummary,
                             companyState = companyProfile?.state.orEmpty(),
                             partyAddress = item.party?.billingAddress?.ifBlank { item.party.area }.orEmpty(),
                             partyPhone = item.party?.phone.orEmpty(),
@@ -870,7 +899,10 @@ fun SaleInvoicesScreen(
                                 voucher = item.voucher,
                                 lineItems = itemLines,
                                 primaryBank = primaryBank,
-                                meta = pdfMeta
+                                meta = pdfMeta,
+                                printSettings = null,
+                                firmSettings = firmSettings,
+                                stockItems = stockItems
                             ).onSuccess { fileName ->
                                 onShowFeedback("Downloaded PDF: $fileName")
                             }.onFailure { err ->
@@ -886,7 +918,10 @@ fun SaleInvoicesScreen(
                                 voucher = item.voucher,
                                 lineItems = itemLines,
                                 primaryBank = primaryBank,
-                                meta = pdfMeta
+                                meta = pdfMeta,
+                                printSettings = null,
+                                firmSettings = firmSettings,
+                                stockItems = stockItems
                             ).onSuccess {
                                 onShowFeedback("Opened print preview for ${docMode.docSingular} ${item.voucher.voucherNumber}")
                             }.onFailure { err ->
@@ -902,7 +937,10 @@ fun SaleInvoicesScreen(
                                 voucher = item.voucher,
                                 lineItems = itemLines,
                                 primaryBank = primaryBank,
-                                meta = pdfMeta
+                                meta = pdfMeta,
+                                printSettings = null,
+                                firmSettings = firmSettings,
+                                stockItems = stockItems
                             ).onFailure {
                                 shareText(
                                     subject = "${docMode.docSingular} ${item.voucher.voucherNumber}",
@@ -919,11 +957,40 @@ fun SaleInvoicesScreen(
                                 docMode.isLedgerNeutral -> onConvertEstimateClick(item.voucher)
                                 docMode.isCreditNote -> onSettleCreditNoteClick(item.voucher)
                                 docMode.isPurchase -> onRecordPaymentClick(item.party?.id)
-                                else -> shareText(
-                                    subject = "Payment Reminder — ${item.voucher.voucherNumber}",
-                                    body = "Dear ${item.voucher.partyName},\nGentle reminder for Invoice ${item.voucher.voucherNumber} dated ${item.voucher.dateLabel}.\nPending Due: ${formatInr(item.dueAmount)}.\n— $companyName",
-                                    fallbackMsg = "Payment reminder prepared for ${item.voucher.partyName}"
-                                )
+                                else -> {
+                                    val preferredPhone = item.party?.whatsappPhone?.takeIf { it.isNotBlank() }
+                                        ?: item.party?.phone.orEmpty()
+                                    InvoicePdfPrinter.shareVoucherOnWhatsApp(
+                                        context = context,
+                                        companyName = companyName,
+                                        companyGstin = resolvedCompanyGstin,
+                                        docTitle = docMode.docSingular.uppercase(Locale.US),
+                                        voucher = item.voucher,
+                                        lineItems = itemLines,
+                                        recipientPhone = preferredPhone,
+                                        primaryBank = primaryBank,
+                                        meta = pdfMeta,
+                                        printSettings = null,
+                                        firmSettings = firmSettings,
+                                        stockItems = stockItems
+                                    ).onFailure {
+                                        InvoicePdfPrinter.shareVoucherPdf(
+                                            context = context,
+                                            companyName = companyName,
+                                            companyGstin = resolvedCompanyGstin,
+                                            docTitle = docMode.docSingular.uppercase(Locale.US),
+                                            voucher = item.voucher,
+                                            lineItems = itemLines,
+                                            primaryBank = primaryBank,
+                                            meta = pdfMeta,
+                                            printSettings = null,
+                                            firmSettings = firmSettings,
+                                            stockItems = stockItems
+                                        ).onFailure { err ->
+                                            onShowFeedback("Reminder PDF failed: ${err.message ?: "Unavailable"}")
+                                        }
+                                    }
+                                }
                             }
                         },
                         onRecordPayment = {
@@ -944,329 +1011,193 @@ fun SaleInvoicesScreen(
                 }
             }
 
-            // High-Capacity Pagination Card (matching code_a9675cbc.html)
-            item(key = "sale_pagination") {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, CardStroke),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        // Top Row: Showing X-Y of Z + Page Size
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val unitNoun = docMode.docPlural
-                            val showingText = if (filteredItems.isEmpty()) {
-                                "Showing 0 of 0 $unitNoun"
-                            } else {
-                                "Showing ${startIndex + 1}–$endIndex of ${filteredItems.size} $unitNoun"
-                            }
-                            Text(
-                                text = showingText,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = SlateMuted
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Text(
-                                    text = "Show:",
-                                    fontSize = 11.sp,
-                                    color = SlateLight
-                                )
-                                Box {
-                                    Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = SurfaceContainer,
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .clickable { pageSizeMenuExpanded = true }
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                        ) {
-                                            Text(
-                                                text = "$pageSize",
-                                                fontSize = 11.5.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = OnSurface
-                                            )
-                                            Icon(
-                                                imageVector = Icons.Rounded.ExpandMore,
-                                                contentDescription = null,
-                                                tint = SlateMuted,
-                                                modifier = Modifier.size(14.dp)
-                                            )
-                                        }
-                                    }
-                                    DropdownMenu(
-                                        expanded = pageSizeMenuExpanded,
-                                        onDismissRequest = { pageSizeMenuExpanded = false },
-                                        containerColor = Color.White
-                                    ) {
-                                        listOf(10, 20, 50, 100).forEach { sizeOpt ->
-                                            DropdownMenuItem(
-                                                text = { Text("$sizeOpt per page", fontSize = 12.sp) },
-                                                onClick = {
-                                                    pageSize = sizeOpt
-                                                    currentPage = 1
-                                                    jumpPageInput = "1"
-                                                    pageSizeMenuExpanded = false
-                                                }
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Page Number Navigation Row
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val canPrev = safePage > 1
-                            Surface(
-                                shape = RoundedCornerShape(7.dp),
-                                color = if (canPrev) BlueSoftBg else SurfaceContainer,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .clickable(enabled = canPrev) {
-                                        currentPage = (safePage - 1).coerceAtLeast(1)
-                                        jumpPageInput = "$currentPage"
-                                    }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                                        contentDescription = "Previous page",
-                                        tint = if (canPrev) Primary else SlateLight,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = "Prev",
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (canPrev) Primary else SlateLight
-                                    )
-                                }
-                            }
-
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                val visiblePages = (1..totalPages.coerceAtMost(4)).toList()
-                                visiblePages.forEach { pg ->
-                                    val isCur = pg == safePage
-                                    Surface(
-                                        shape = RoundedCornerShape(7.dp),
-                                        color = if (isCur) Primary else SurfaceContainer,
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .clip(RoundedCornerShape(7.dp))
-                                            .clickable {
-                                                currentPage = pg
-                                                jumpPageInput = "$pg"
-                                            }
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Text(
-                                                text = "$pg",
-                                                fontSize = 11.5.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (isCur) Color.White else OnSurface
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            val canNext = safePage < totalPages
-                            Surface(
-                                shape = RoundedCornerShape(7.dp),
-                                color = if (canNext) BlueSoftBg else SurfaceContainer,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .clickable(enabled = canNext) {
-                                        currentPage = (safePage + 1).coerceAtMost(totalPages)
-                                        jumpPageInput = "$currentPage"
-                                    }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "Next",
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (canNext) Primary else SlateLight
-                                    )
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                        contentDescription = "Next page",
-                                        tint = if (canNext) Primary else SlateLight,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        // Jump to Page Row
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Jump to page:",
-                                fontSize = 11.sp,
-                                color = SlateLight
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = SurfaceContainer,
-                                modifier = Modifier
-                                    .width(44.dp)
-                                    .height(26.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    BasicTextField(
-                                        value = jumpPageInput,
-                                        onValueChange = { raw -> jumpPageInput = raw.filter { it.isDigit() }.take(3) },
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        textStyle = TextStyle(
-                                            fontSize = 11.5.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = OnSurface,
-                                            textAlign = TextAlign.Center
-                                        ),
-                                        cursorBrush = SolidColor(Secondary),
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = SurfaceContainer,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .clickable {
-                                        val target = jumpPageInput.toIntOrNull()?.coerceIn(1, totalPages) ?: 1
-                                        currentPage = target
-                                        jumpPageInput = "$target"
-                                    }
-                            ) {
-                                Text(
-                                    text = "Go",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = OnSurface,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
         }
 
-        // Fixed Bottom Action Dock: PDF / ZIP Export + Add Sale / Estimate
-        BuildXBottomBarContainer {
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = BlueSoftBg,
-                border = BorderStroke(1.dp, BlueSoftBorder),
+        // Bottom Sticky Action Dock matching Payment-In List layout: PDF Export + Add Purchase / Sale
+        Surface(
+            color = Color.White,
+            border = BorderStroke(0.5.dp, SlateBorder),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("sale_invoices_bottom_dock")
+        ) {
+            Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable {
-                        val docTitle = "${docMode.listTitle} Register"
-                        val docNoun = docMode.docPlural.lowercase(Locale.getDefault())
-                        val xlsxBytes = WindowsExcelExporter.buildVoucherRegisterXlsx(
-                            registerTitle = docTitle,
-                            vouchers = filteredItems.map { it.voucher }
-                        )
-                        val baseName = "BUILDxGST_${docMode.name}_Register"
-                        WindowsExcelExporter.saveXlsxToDownloads(context, baseName, xlsxBytes)
-                            .onSuccess { savedName ->
-                                onShowFeedback("Saved Excel ($savedName) • ${filteredItems.size} $docNoun")
-                                WindowsExcelExporter.shareXlsxFile(context, baseName, xlsxBytes)
-                            }
-                            .onFailure { err ->
-                                onShowFeedback("Excel export failed: ${err.message ?: "error"}")
-                            }
-                    }
-                    .testTag("sale_invoices_export_button")
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Row(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .widthIn(max = 680.dp)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Download,
-                        contentDescription = null,
-                        tint = Primary,
-                        modifier = Modifier.size(17.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Excel / PDF Export",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Primary
-                    )
+                    Surface(
+                        onClick = {
+                            if (isExportingPdfZip) return@Surface
+                            val snapshotItems = filteredItems.toList()
+                            if (snapshotItems.isEmpty()) {
+                                onShowFeedback("No matching ${docMode.docPlural.lowercase(Locale.US)} to export.")
+                                return@Surface
+                            }
+                            val exportInputs = snapshotItems.map { item ->
+                                BulkPdfZipExporter.BulkPdfBillInput(
+                                    voucher = item.voucher,
+                                    party = item.party,
+                                    lineItems = lineItemsByVoucherId[item.voucher.id].orEmpty()
+                                )
+                            }
+                            isExportingPdfZip = true
+                            exportCompletedCount = 0
+                            exportTotalCount = exportInputs.size
+                            exportCurrentDocNo = exportInputs.first().voucher.voucherNumber
+
+                            coroutineScope.launch {
+                                val result = withContext(Dispatchers.IO) {
+                                    BulkPdfZipExporter.exportBillsToDownloadsZip(
+                                        context = context,
+                                        docMode = docMode,
+                                        companyName = companyName,
+                                        companyProfile = companyProfile,
+                                        primaryBank = primaryBank,
+                                        items = exportInputs,
+                                        firmSettings = firmSettings,
+                                        stockItems = stockItems,
+                                        exportDate = referenceDate,
+                                        timeZone = timeZone,
+                                        overrideDownloadsDir = exportDownloadsDirOverride,
+                                        pdfGenerator = exportPdfGeneratorOverride,
+                                        onProgress = { completed, total, docNo ->
+                                            coroutineScope.launch(Dispatchers.Main) {
+                                                exportCompletedCount = completed
+                                                exportTotalCount = total
+                                                exportCurrentDocNo = docNo
+                                            }
+                                        }
+                                    )
+                                }
+                                isExportingPdfZip = false
+                                result.onSuccess { exported ->
+                                    onShowFeedback(
+                                        "Exported ${exported.pdfCount} ${if (exported.pdfCount == 1) "PDF" else "PDFs"} to ${exported.savedDisplayPath}"
+                                    )
+                                }.onFailure { err ->
+                                    onShowFeedback("PDF Export failed: ${err.message ?: "Unable to save ZIP"}")
+                                }
+                            }
+                        },
+                        enabled = !isExportingPdfZip,
+                        shape = RoundedCornerShape(9.dp),
+                        color = Color.White,
+                        border = BorderStroke(1.dp, SlateBorder),
+                        modifier = Modifier
+                            .weight(0.85f)
+                            .height(44.dp)
+                            .testTag("sale_invoices_export_button")
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PictureAsPdf,
+                                contentDescription = "PDF Export",
+                                tint = Primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "PDF Export",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = OnSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Button(
+                        onClick = onAddSaleClick,
+                        shape = RoundedCornerShape(9.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Primary,
+                            contentColor = Color.White
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .weight(1.35f)
+                            .height(44.dp)
+                            .testTag("sale_invoices_add_sale_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = docMode.addCtaLabel,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
-
-            Button(
-                onClick = onAddSaleClick,
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Primary,
-                    contentColor = Color.White
-                ),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp)
-                    .testTag("sale_invoices_add_sale_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.AddCircleOutline,
-                    contentDescription = null,
-                    modifier = Modifier.size(17.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = docMode.addCtaLabel,
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
         }
+    }
+
+    // Live PDF Export Progress Dialog
+    if (isExportingPdfZip) {
+        val safeTotal = exportTotalCount.coerceAtLeast(1)
+        val fraction = (exportCompletedCount.toFloat() / safeTotal.toFloat()).coerceIn(0f, 1f)
+        AlertDialog(
+            onDismissRequest = {},
+            title = {
+                Text(
+                    text = "Exporting ${docMode.docPlural} PDFs",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = OnSurface
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Generated $exportCompletedCount of $exportTotalCount PDFs...",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = OnSurface
+                    )
+                    LinearProgressIndicator(
+                        progress = { fraction },
+                        color = Primary,
+                        trackColor = SurfaceContainer,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                    )
+                    if (exportCurrentDocNo.isNotBlank()) {
+                        Text(
+                            text = "Processing: $exportCurrentDocNo",
+                            fontSize = 12.sp,
+                            color = SlateMuted
+                        )
+                    }
+                }
+            },
+            confirmButton = {}
+        )
     }
 
     // Filter Invoices Bottom Sheet
@@ -1293,7 +1224,7 @@ fun SaleInvoicesScreen(
                 ) {
                     Text(
                         text = docMode.filterTitle,
-                        fontSize = 15.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface
                     )
@@ -1350,12 +1281,11 @@ fun SaleInvoicesScreen(
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable {
                                     selectedStatusTab = key
-                                    currentPage = 1
                                 }
                         ) {
                             Text(
                                 text = label,
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (selected) Color.White else SlateMuted,
                                 textAlign = TextAlign.Center,
@@ -1372,10 +1302,9 @@ fun SaleInvoicesScreen(
                     OutlinedButton(
                         onClick = {
                             selectedStatusTab = "all"
-                            selectedGroup = "All Groups"
-                            selectedPeriod = SalePeriodOptions.first()
+                            selectedGroup = com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL
+                            selectedPeriodKind = TransactionPeriodKind.THIS_MONTH
                             searchQuery = ""
-                            currentPage = 1
                             showFilterSheet = false
                         },
                         shape = RoundedCornerShape(10.dp),
@@ -1384,7 +1313,7 @@ fun SaleInvoicesScreen(
                             .weight(1f)
                             .height(42.dp)
                     ) {
-                        Text("Reset", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = OnSurfaceVariant)
+                        Text("Reset", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = OnSurfaceVariant)
                     }
                     Button(
                         onClick = { showFilterSheet = false },
@@ -1394,7 +1323,7 @@ fun SaleInvoicesScreen(
                             .weight(2f)
                             .height(42.dp)
                     ) {
-                        Text("Apply Filters", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                        Text("Apply Filters", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -1419,7 +1348,7 @@ fun SaleInvoicesScreen(
                     )
                     Text(
                         text = "Receipt ${rec.voucher.voucherNumber}",
-                        fontSize = 15.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface
                     )
@@ -1427,16 +1356,16 @@ fun SaleInvoicesScreen(
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text(rec.voucher.partyName, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = OnSurface)
+                    Text(rec.voucher.partyName, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = OnSurface)
                     Text(
                         text = "${rec.voucher.dateLabel} • GST ${rec.voucher.gstPercent}% • ${rec.groupLabel}",
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         color = SlateLight
                     )
                     HorizontalDivider(color = SurfaceContainer)
-                    Text("${docMode.docSingular} Total: ${formatInr(rec.voucher.amount)}", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = OnSurface)
+                    Text("${docMode.docSingular} Total: ${formatInr(rec.voucher.amount)}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OnSurface)
                     Text("Payment Status: PAID (${rec.footerMeta})", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = ReceivableText)
-                    Text("GSTIN: ${rec.gstin}", fontSize = 11.5.sp, color = SlateMuted)
+                    Text("GSTIN: ${rec.gstin}", fontSize = 12.sp, color = SlateMuted)
                 }
             },
             confirmButton = {
@@ -1476,7 +1405,7 @@ fun SaleInvoicesScreen(
                     )
                     Text(
                         text = docMode.deleteDialogTitle,
-                        fontSize = 15.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface
                     )
@@ -1486,12 +1415,12 @@ fun SaleInvoicesScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "Are you sure you want to permanently delete ${target.voucher.voucherNumber}?",
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         color = OnSurfaceVariant
                     )
                     Text(
                         text = "${target.voucher.partyName} • ${formatInr(target.voucher.amount)}",
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface
                     )
@@ -1542,7 +1471,7 @@ private fun SaleStatusChip(
     ) {
         Text(
             text = label,
-            fontSize = 11.5.sp,
+            fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
             color = if (selected) Color.White else unselectedText,
             modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
@@ -1587,7 +1516,7 @@ private fun HighDensitySaleInvoiceCard(
             ) {
                 Text(
                     text = item.voucher.partyName,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = OnSurface,
                     maxLines = 1,
@@ -1609,7 +1538,7 @@ private fun HighDensitySaleInvoiceCard(
                             ) {
                                 Text(
                                     text = docMode.overdueBadgeLabel,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (docMode.isCreditNote) Primary else PayableText,
                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
@@ -1630,7 +1559,7 @@ private fun HighDensitySaleInvoiceCard(
                             ) {
                                 Text(
                                     text = docMode.partialBadgeLabel,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (docMode.isLedgerNeutral) Primary else OnSurface,
                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
@@ -1650,7 +1579,7 @@ private fun HighDensitySaleInvoiceCard(
                             ) {
                                 Text(
                                     text = docMode.settledBadgeLabel,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = ReceivableText,
                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
@@ -1680,23 +1609,23 @@ private fun HighDensitySaleInvoiceCard(
                 ) {
                     Text(
                         text = item.voucher.voucherNumber,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = OnSurface,
                         maxLines = 1
                     )
-                    Text("•", fontSize = 11.sp, color = SlateLight)
+                    Text("•", fontSize = 12.sp, color = SlateLight)
                     Text(
                         text = item.voucher.dateLabel,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = SlateMuted,
                         maxLines = 1
                     )
                     if ((docMode != SalesDocMode.SALE && docMode != SalesDocMode.PURCHASE) || item.voucher.gstPercent > 0) {
-                        Text("•", fontSize = 11.sp, color = SlateLight)
+                        Text("•", fontSize = 12.sp, color = SlateLight)
                         Text(
                             text = docMode.secondaryTagLabel,
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = Secondary,
                             maxLines = 1
@@ -1712,26 +1641,26 @@ private fun HighDensitySaleInvoiceCard(
                 ) {
                     Text(
                         text = "Tot: ${formatInr(item.voucher.amount, includeDecimals = false)}",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = SlateLight
                     )
                     when {
                         docMode.isLedgerNeutral -> when (item.bucket) {
                             SaleInvoiceBucket.OVERDUE -> Text(
                                 text = docMode.overdueChipLabel,
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = PayableSubText
                             )
                             SaleInvoiceBucket.PARTIAL -> Text(
                                 text = "Open ${docMode.docSingular}",
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Primary
                             )
                             SaleInvoiceBucket.SETTLED -> Text(
                                 text = if (docMode.isPurchase) "Billed ✓" else "Invoiced ✓",
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = ReceivableText
                             )
@@ -1741,19 +1670,19 @@ private fun HighDensitySaleInvoiceCard(
                             when (item.bucket) {
                                 SaleInvoiceBucket.OVERDUE -> Text(
                                     text = "$notePrefix: ${formatInr(item.dueAmount, includeDecimals = false)}",
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Primary
                                 )
                                 SaleInvoiceBucket.PARTIAL -> Text(
                                     text = "$notePrefix: ${formatInr(item.dueAmount, includeDecimals = false)}",
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface
                                 )
                                 SaleInvoiceBucket.SETTLED -> Text(
                                     text = "Settled ✓",
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = ReceivableText
                                 )
@@ -1762,19 +1691,19 @@ private fun HighDensitySaleInvoiceCard(
                         else -> when (item.bucket) {
                             SaleInvoiceBucket.OVERDUE -> Text(
                                 text = "DUE: ${formatInr(item.dueAmount, includeDecimals = false)}",
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = PayableSubText
                             )
                             SaleInvoiceBucket.PARTIAL -> Text(
                                 text = "BAL: ${formatInr(item.dueAmount, includeDecimals = false)}",
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = OnSurface
                             )
                             SaleInvoiceBucket.SETTLED -> Text(
                                 text = "Settled ✓",
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = ReceivableText
                             )
@@ -1865,7 +1794,7 @@ private fun HighDensitySaleInvoiceCard(
                                     docMode.isPurchase -> "Pay Bill"
                                     else -> "Send Reminder"
                                 },
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -1887,7 +1816,7 @@ private fun HighDensitySaleInvoiceCard(
                                     docMode.isPurchase -> "Pay Balance"
                                     else -> "Record Payment"
                                 },
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -1908,7 +1837,7 @@ private fun HighDensitySaleInvoiceCard(
                                     docMode.isCreditNote -> "View Note"
                                     else -> "View Receipt"
                                 },
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = OnSurface,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)

@@ -67,7 +67,7 @@ private fun rememberValuationMethod(settings: com.example.data.FirmSettingsEntit
 
 internal fun computePnlMetrics(uiState: BuildXUiState, filter: ReportFilterState): PnlMetrics {
     val scopedVouchers = uiState.vouchers.filter {
-        !it.isDeleted && !it.status.equals("CANCELLED", true) && matchesPeriod(it.dateLabel, filter.periodPreset)
+        !it.isDeleted && !it.status.equals("CANCELLED", true) && matchesPeriod(it.dateLabel, filter)
     }
 
     val saleVouchers = scopedVouchers.filter { it.voucherType == VoucherType.SALE }
@@ -98,8 +98,8 @@ internal fun computePnlMetrics(uiState: BuildXUiState, filter: ReportFilterState
     val purchaseReturn = debitNotes.sumOf { voucherTaxable(it) }
     val netPurchases = (grossPurchases - purchaseReturn).coerceAtLeast(0.0)
 
-    val dedicatedExpenses = uiState.expenses.filter { !it.isDeleted && matchesPeriod(it.isoDate, filter.periodPreset) }
-    val dedicatedIncomes = uiState.incomes.filter { !it.isDeleted && matchesPeriod(it.isoDate, filter.periodPreset) }
+    val dedicatedExpenses = uiState.expenses.filter { !it.isDeleted && matchesPeriod(it.isoDate, filter) }
+    val dedicatedIncomes = uiState.incomes.filter { !it.isDeleted && matchesPeriod(it.isoDate, filter) }
 
     val outputGst = (saleVouchers.sumOf { voucherGst(it) } - creditNotes.sumOf { voucherGst(it) } + dedicatedIncomes.sumOf { it.gstAmount }).coerceAtLeast(0.0)
     val inputGst = (purchaseVouchers.sumOf { voucherGst(it) } - debitNotes.sumOf { voucherGst(it) } + dedicatedExpenses.sumOf { it.gstAmount }).coerceAtLeast(0.0)
@@ -367,25 +367,24 @@ internal fun ProfitAndLossReportBody(
                     Text(
                         text = "GROSS PROFIT",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.5.sp,
                         color = TxEmeraldDark
                     )
                     Text(
                         text = "Taxable Sales − Net Purchases + Stock Impact",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxEmerald
                     )
                 }
                 Text(
                     text = formatInrExact(m.grossProfit, showSign = true),
                     fontFamily = InterFontFamily,
-                    fontSize = 15.sp,
-                    lineHeight = 18.sp,
+                    fontSize = 16.sp,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = TxEmeraldDark
                 )
@@ -409,17 +408,16 @@ internal fun ProfitAndLossReportBody(
                     Text(
                         text = if (isSurplus) "NET PROFIT (SURPLUS)" else "NET LOSS (DEFICIT)",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.5.sp,
-                        lineHeight = 14.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.5.sp,
                         color = if (isSurplus) TxSkyDark else TxRoseDark
                     )
                     Text(
                         text = String.format(Locale.US, "Net Margin: %.2f%% • FY 2026-27", m.profitMarginPct),
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = if (isSurplus) TxSky else TxRose
                     )
                 }
@@ -427,7 +425,7 @@ internal fun ProfitAndLossReportBody(
                     text = formatInrExact(m.netProfit, showSign = true),
                     fontFamily = InterFontFamily,
                     fontSize = 16.sp,
-                    lineHeight = 19.sp,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = if (isSurplus) TxSkyDark else TxRoseDark
                 )
@@ -477,8 +475,8 @@ private fun PnlAccountingGroupCard(
                 Text(
                     text = sectionTitle,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxInk
                 )
@@ -513,8 +511,8 @@ private fun PnlAccountingGroupCard(
                                 Text(
                                     text = if (line.isCreditPlus) "+" else "−",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = if (line.isCreditPlus) TxEmeraldDark else TxRoseDark
                                 )
@@ -522,8 +520,8 @@ private fun PnlAccountingGroupCard(
                             Text(
                                 text = line.label,
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.5.sp,
-                                lineHeight = 14.5.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = TxInkSub,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -532,8 +530,8 @@ private fun PnlAccountingGroupCard(
                         Text(
                             text = formatInrExact(line.amount),
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
-                            lineHeight = 14.5.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = TxInk
                         )
@@ -552,8 +550,8 @@ private fun PnlAccountingGroupCard(
                 Text(
                     text = subtotalLabel,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxInk
                 )
@@ -561,7 +559,7 @@ private fun PnlAccountingGroupCard(
                     text = formatInrExact(subtotalValue),
                     fontFamily = InterFontFamily,
                     fontSize = 12.sp,
-                    lineHeight = 15.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = subtotalColor
                 )
@@ -632,8 +630,8 @@ internal fun computeBillWiseProfitRows(
             )
         }
         .filter { row ->
-            matchesPeriod(row.dateLabel, filter.periodPreset) &&
-                (filter.partyGroup == "All Groups" || row.partyGroup.equals(filter.partyGroup, true)) &&
+            matchesPeriod(row.dateLabel, filter) &&
+                (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup) || row.partyGroup.equals(filter.partyGroup, true)) &&
                 (filter.partyName == "All Parties" || row.partyName.equals(filter.partyName, true)) &&
                 (filter.paymentMode == "All Modes" || row.mode.equals(filter.paymentMode, true)) &&
                 (filter.paymentStatus == "All Status" || row.status.equals(filter.paymentStatus, true)) &&
@@ -794,8 +792,8 @@ internal fun BillWiseProfitReportBody(
                                 Text(
                                     text = row.docNumber,
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TxSkyDark
                                 )
@@ -814,7 +812,7 @@ internal fun BillWiseProfitReportBody(
                                 text = row.dateLabel,
                                 fontFamily = InterFontFamily,
                                 fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                lineHeight = 14.sp,
                                 color = TxMuted
                             )
                         }
@@ -823,8 +821,8 @@ internal fun BillWiseProfitReportBody(
                             Text(
                                 text = row.partyName,
                                 fontFamily = InterFontFamily,
-                                fontSize = 13.sp,
-                                lineHeight = 16.sp,
+                                fontSize = 14.sp,
+                                lineHeight = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TxInk,
                                 maxLines = 1,
@@ -833,8 +831,8 @@ internal fun BillWiseProfitReportBody(
                             Text(
                                 text = "GSTIN: ${row.partyGstin} • Inv Val ${formatInrWhole(row.invoiceValue)}",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = TxMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -992,8 +990,8 @@ internal fun computeCashFlowSummary(
         )
     }
     val rawEvents = (voucherEvents + dedicatedExpenseEvents + dedicatedIncomeEvents + contraEvents).filter { e ->
-        matchesPeriod(e.dateLabel, filter.periodPreset) &&
-            (filter.partyGroup == "All Groups" || e.partyGroup.equals(filter.partyGroup, true)) &&
+        matchesPeriod(e.dateLabel, filter) &&
+            (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup) || e.partyGroup.equals(filter.partyGroup, true)) &&
             (filter.partyName == "All Parties" || e.partyName.equals(filter.partyName, true)) &&
             (filter.paymentMode == "All Modes" || e.mode.equals(filter.paymentMode, true)) &&
             (filter.flowType == "All Flows" ||
@@ -1164,8 +1162,8 @@ internal fun CashFlowReportBody(
                                 Text(
                                     text = entry.docNumber,
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TxInk
                                 )
@@ -1184,7 +1182,7 @@ internal fun CashFlowReportBody(
                                 text = entry.dateLabel,
                                 fontFamily = InterFontFamily,
                                 fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                lineHeight = 14.sp,
                                 color = TxMuted
                             )
                         }
@@ -1193,7 +1191,7 @@ internal fun CashFlowReportBody(
                             Text(
                                 text = entry.partyName,
                                 fontFamily = InterFontFamily,
-                                fontSize = 12.5.sp,
+                                fontSize = 12.sp,
                                 lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TxInk,
@@ -1204,7 +1202,7 @@ internal fun CashFlowReportBody(
                                 text = entry.description,
                                 fontFamily = InterFontFamily,
                                 fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                lineHeight = 14.sp,
                                 color = TxMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1256,10 +1254,9 @@ internal fun CashFlowReportBody(
                     Text(
                         text = "TOTAL FOR FILTERED PERIOD",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.6.sp,
                         color = TxMutedLight
                     )
                     Row(
@@ -1270,15 +1267,15 @@ internal fun CashFlowReportBody(
                             Text(
                                 text = "Total Inflow",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = TxMutedLight
                             )
                             Text(
                                 text = formatInrExact(cf.totalIn),
                                 fontFamily = InterFontFamily,
                                 fontSize = 12.sp,
-                                lineHeight = 15.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TxEmeraldAccent
                             )
@@ -1287,15 +1284,15 @@ internal fun CashFlowReportBody(
                             Text(
                                 text = "Total Outflow",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = TxMutedLight
                             )
                             Text(
                                 text = formatInrExact(cf.totalOut),
                                 fontFamily = InterFontFamily,
                                 fontSize = 12.sp,
-                                lineHeight = 15.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFFFB7185)
                             )
@@ -1304,15 +1301,15 @@ internal fun CashFlowReportBody(
                             Text(
                                 text = "Closing Bal",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = TxMutedLight
                             )
                             Text(
                                 text = formatInrExact(cf.closingBalance),
                                 fontFamily = InterFontFamily,
                                 fontSize = 12.sp,
-                                lineHeight = 15.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color.White
                             )

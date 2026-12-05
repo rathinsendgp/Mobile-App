@@ -241,17 +241,12 @@ fun Gstr2bReportScreen(
     }
 
     fun triggerWhatsAppShare() {
-        val shareText = buildShareText(buildGstr2bExportPayload(data, activeSection))
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "${data.companyName} — ${activeSection.fullTitle}")
-            putExtra(Intent.EXTRA_TEXT, shareText)
-        }
-        runCatching {
-            context.startActivity(Intent.createChooser(intent, "Share GSTR-2B Report"))
-        }.onFailure {
-            onShowFeedback("No share app available on device")
-        }
+        com.example.ui.screens.reports.shareReportPdfPayload(
+            context = context,
+            fileBaseName = "BuildX_GSTR2B_${activeSection.code}_$periodSlug",
+            payload = buildGstr2bExportPayload(data, activeSection),
+            onFeedback = onShowFeedback
+        )
     }
 
     fun sendSupplierReminder(bill: Gstr2bBillRow) {
@@ -421,7 +416,7 @@ private fun Gstr2bStickyHeader(
                     Text(
                         text = section.fullTitle,
                         fontFamily = InterFontFamily,
-                        fontSize = 14.5.sp,
+                        fontSize = 14.sp,
                         lineHeight = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk,
@@ -431,8 +426,8 @@ private fun Gstr2bStickyHeader(
                     Text(
                         text = "${companyName.uppercase(Locale.getDefault())} • $fyLabel",
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        lineHeight = 12.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -495,8 +490,8 @@ private fun Gstr2bExportChip(
             Text(
                 text = label,
                 fontFamily = InterFontFamily,
-                fontSize = 10.5.sp,
-                lineHeight = 13.5.sp,
+                fontSize = 10.sp,
+                lineHeight = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = fgColor
             )
@@ -558,15 +553,15 @@ internal fun Gstr2bIneligibleItcBody(
                 Text(
                     text = "GSTR-2B / ITC – Ineligible & Blocked ITC",
                     fontFamily = InterFontFamily,
-                    fontSize = 14.5.sp,
-                    lineHeight = 18.5.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxInk
                 )
                 Text(
                     text = "Ineligible and blocked Input Tax Credit register under CGST Section 17(5) and Rules 42 & 43.",
                     fontFamily = InterFontFamily,
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     lineHeight = 14.sp,
                     color = TxMuted
                 )
@@ -628,8 +623,8 @@ internal fun Gstr2bIneligibleItcBody(
                     Text(
                         text = "Zero Ineligible or Blocked ITC Detected",
                         fontFamily = InterFontFamily,
-                        fontSize = 14.5.sp,
-                        lineHeight = 18.5.sp,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk,
                         textAlign = TextAlign.Center
@@ -637,8 +632,8 @@ internal fun Gstr2bIneligibleItcBody(
                     Text(
                         text = "No blocked inward purchase records found. All ${data.eligibleBills.size} inward bill(s) qualify as eligible under Section 16(1). Zero ITC blocked under Section 17(5).",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 15.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMuted,
                         textAlign = TextAlign.Center
                     )
@@ -663,7 +658,7 @@ internal fun Gstr2bIneligibleItcBody(
                                 text = "100% Tax Credit Available for GSTR-3B Table 4(A)(5)",
                                 fontFamily = InterFontFamily,
                                 fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = TxSkyDark
                             )
@@ -689,8 +684,8 @@ internal fun Gstr2bIneligibleItcBody(
                                 Text(
                                     text = "Total Blocked ITC: ${formatInrExact(0.0)}",
                                     fontFamily = FontFamily.Monospace,
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TxInk
                                 )
@@ -705,7 +700,7 @@ internal fun Gstr2bIneligibleItcBody(
                                 text = "CGST: ₹0.00  •  SGST: ₹0.00  •  IGST: ₹0.00",
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                lineHeight = 14.sp,
                                 color = TxMuted
                             )
                         }
@@ -733,7 +728,7 @@ internal fun Gstr2bIneligibleItcBody(
                                 text = "${bill.billNo} • ${bill.supplierName}",
                                 fontFamily = InterFontFamily,
                                 fontSize = 12.sp,
-                                lineHeight = 15.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TxInk,
                                 modifier = Modifier.weight(1f),
@@ -750,8 +745,8 @@ internal fun Gstr2bIneligibleItcBody(
                         Text(
                             text = "${bill.blockedReason} • GSTIN: ${bill.supplierGstin}",
                             fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
-                            lineHeight = 12.5.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxMuted
                         )
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -826,15 +821,15 @@ internal fun Gstr2bReconciliationBody(
                 Text(
                     text = "GSTR-2B / ITC – GSTR-2B Reconciliation",
                     fontFamily = InterFontFamily,
-                    fontSize = 14.5.sp,
-                    lineHeight = 18.5.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxInk
                 )
                 Text(
                     text = "Books vs GSTR-2B auto-drafted portal statement matching algorithm and discrepancy audit.",
                     fontFamily = InterFontFamily,
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     lineHeight = 14.sp,
                     color = TxMuted
                 )
@@ -887,7 +882,7 @@ internal fun Gstr2bReconciliationBody(
                             text = if (data.portalJsonLoaded) "Portal 2B JSON Loaded (${data.portalFileName})" else "Portal Sync Disconnected",
                             fontFamily = InterFontFamily,
                             fontSize = 12.sp,
-                            lineHeight = 15.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxInk
                         )
@@ -931,8 +926,8 @@ internal fun Gstr2bReconciliationBody(
                         Text(
                             text = "+ Import GSTR-2B Portal JSON (.json)",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
-                            lineHeight = 14.5.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
@@ -984,7 +979,7 @@ internal fun Gstr2bReconciliationBody(
                         text = "TOTAL RECONCILIATION SNAPSHOT",
                         fontFamily = InterFontFamily,
                         fontSize = 10.sp,
-                        lineHeight = 13.sp,
+                        lineHeight = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk
                     )
@@ -1041,8 +1036,8 @@ private fun Gstr2bReconBillCard(
                     Text(
                         text = "${bill.billNo}  •  ${bill.dateLabel}",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxSkyDark
                     )
@@ -1050,7 +1045,7 @@ private fun Gstr2bReconBillCard(
                         text = bill.supplierName.uppercase(Locale.getDefault()),
                         fontFamily = InterFontFamily,
                         fontSize = 12.sp,
-                        lineHeight = 15.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk,
                         maxLines = 1,
@@ -1059,8 +1054,8 @@ private fun Gstr2bReconBillCard(
                     Text(
                         text = "GSTIN: ${bill.supplierGstin}",
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        lineHeight = 12.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMuted
                     )
                 }
@@ -1107,8 +1102,8 @@ private fun Gstr2bReconBillCard(
                     Text(
                         text = "Send GSTR-1 Filing Reminder to Supplier",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = TxSkyDark
                     )

@@ -502,7 +502,7 @@ fun AddNewPartyScreen(
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = "Cancel",
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = SlateMuted
                             )
@@ -530,7 +530,7 @@ fun AddNewPartyScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = if (isEditMode) "Update Party" else "Save Party",
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -600,13 +600,13 @@ private fun PartyGroupSetupDialog(
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = "Party Groups Setup",
-                    fontSize = 17.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = Primary
                 )
                 Text(
                     text = "Create, rename, or remove party groups (synced with Windows Host)",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = SlateMuted
                 )
             }
@@ -629,7 +629,7 @@ private fun PartyGroupSetupDialog(
                             newGroupName = it
                             statusError = null
                         },
-                        placeholder = { Text("New group name...", fontSize = 13.sp) },
+                        placeholder = { Text("New group name...", fontSize = 14.sp) },
                         singleLine = true,
                         modifier = Modifier
                             .weight(1f)
@@ -665,7 +665,7 @@ private fun PartyGroupSetupDialog(
                 if (!statusError.isNullOrBlank()) {
                     Text(
                         text = statusError!!,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = Error,
                         fontWeight = FontWeight.Medium
                     )
@@ -757,7 +757,7 @@ private fun PartyGroupSetupDialog(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = group.name,
-                                                fontSize = 13.sp,
+                                                fontSize = 14.sp,
                                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                                 color = if (isSelected) EmeraldText else Primary
                                             )
@@ -822,7 +822,7 @@ private fun PartyBasicInfoTab(
             trailingBadge = {
                 Text(
                     text = "* Required Fields",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Error
                 )
@@ -922,7 +922,7 @@ private fun PartyBasicInfoTab(
                         Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = "Same",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = SlateMuted
                         )
@@ -981,7 +981,7 @@ private fun PartyBasicInfoTab(
                 )
                 Text(
                     text = "Open for active invoicing and dispatch orders",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = EmeraldText.copy(alpha = 0.85f),
                     modifier = Modifier.padding(top = 2.dp)
                 )
@@ -1086,7 +1086,7 @@ private fun PartyOpeningBalanceTab(form: PartyFormState) {
             trailingBadge = {
                 Text(
                     text = "Risk Control",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = SlateMuted
                 )
@@ -1132,7 +1132,7 @@ private fun PartyOpeningBalanceTab(form: PartyFormState) {
             ) {
                 Text(
                     text = "COUNTERPARTY CREDIT STATUS",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = RoseText
                 )
@@ -1241,7 +1241,7 @@ private fun PartyGstTaxTab(
                 ) {
                     Text(
                         text = "Verify GSTIN",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = Primary,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -1355,7 +1355,7 @@ private fun PartyAddressTab(form: PartyFormState) {
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "Same as Billing",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -1386,7 +1386,7 @@ private fun PartyAddressTab(form: PartyFormState) {
                 ) {
                     Text(
                         text = "ACTIVE DISPATCH",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = EmeraldText,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
@@ -1508,7 +1508,6 @@ private fun SectionCardHeader(
                     text = title,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.4.sp,
                     color = titleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1596,7 +1595,7 @@ private fun PartyTextField(
                     cursorBrush = SolidColor(Secondary),
                     textStyle = TextStyle(
                         fontFamily = if (monospace) FontFamily.Monospace else InterFontFamily,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = if (monospace || uppercase) FontWeight.Bold else FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
                     ),
@@ -1652,10 +1651,10 @@ private fun PartyMultiLineField(
                     cursorBrush = SolidColor(Secondary),
                     textStyle = TextStyle(
                         fontFamily = InterFontFamily,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface,
-                        lineHeight = 19.sp
+                        lineHeight = 20.sp
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1750,7 +1749,7 @@ private fun PartyPrefixFieldBox(
                     cursorBrush = SolidColor(Secondary),
                     textStyle = TextStyle(
                         fontFamily = InterFontFamily,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     ),
@@ -1797,7 +1796,7 @@ private fun PartyDropdownField(
                 if (trailingActionText != null && onTrailingActionClick != null) {
                     Text(
                         text = trailingActionText,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = ActionBlue,
                         modifier = Modifier

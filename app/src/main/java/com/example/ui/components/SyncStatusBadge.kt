@@ -41,9 +41,8 @@ fun SyncStatusBadge(
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             color = fg,
             fontFamily = InterFontFamily,
-            fontSize = 9.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
-            letterSpacing = 0.4.sp,
             maxLines = 1
         )
     }

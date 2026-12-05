@@ -341,7 +341,7 @@ fun QuickStockPickerBottomSheet(
                     Icon(Icons.Rounded.QrCodeScanner, contentDescription = null, tint = Secondary)
                     Column {
                         Text("Quick Pick from Stock", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text("${cleanItems.size} items available • Tap SKU to select", fontSize = 11.sp, color = SlateMuted)
+                        Text("${cleanItems.size} items available • Tap SKU to select", fontSize = 12.sp, color = SlateMuted)
                     }
                 }
                 IconButton(onClick = onDismiss) {
@@ -386,14 +386,14 @@ fun QuickStockPickerBottomSheet(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = item.name,
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "HSN: ${item.hsnCode} • ${item.gstRate}% GST • ${item.quantity} ${item.unit}",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = SlateMuted
                                 )
                             }
@@ -403,7 +403,7 @@ fun QuickStockPickerBottomSheet(
                             ) {
                                 Text(
                                     text = formatInr(displayPrice),
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Primary
                                 )
@@ -437,7 +437,7 @@ fun PartyPickerBottomSheet(
     parties: List<PartyEntity>,
     partyGroups: List<PartyGroupEntity> = emptyList(),
     selectedPartyId: Long?,
-    selectedPartyGroup: String = "All Groups",
+    selectedPartyGroup: String = com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL,
     onSelectPartyGroup: (String) -> Unit = {},
     onDismiss: () -> Unit,
     onSelectParty: (PartyEntity) -> Unit
@@ -459,9 +459,16 @@ fun PartyPickerBottomSheet(
                 .sortedWith(String.CASE_INSENSITIVE_ORDER)
                 .toList()
         }
-        LaunchedEffect(selectableGroups, selectedPartyGroup) {
-            if (selectedPartyGroup != "All Groups" && selectableGroups.none { it.equals(selectedPartyGroup, ignoreCase = true) }) {
-                onSelectPartyGroup("All Groups")
+        val normalizedSelectedGroup = if (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedPartyGroup)) {
+            com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL
+        } else {
+            selectedPartyGroup
+        }
+        LaunchedEffect(selectableGroups, normalizedSelectedGroup) {
+            if (!com.example.util.ItemDisplaySanitizer.isAllPartyGroups(normalizedSelectedGroup) &&
+                selectableGroups.none { it.equals(normalizedSelectedGroup, ignoreCase = true) }
+            ) {
+                onSelectPartyGroup(com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL)
             }
         }
         Column(
@@ -501,14 +508,15 @@ fun PartyPickerBottomSheet(
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(selectedPartyGroup, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(normalizedSelectedGroup, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             Icon(Icons.Rounded.ExpandMore, contentDescription = "Select party group", modifier = Modifier.size(16.dp))
                         }
                     }
                     DropdownMenu(expanded = groupMenuExpanded, onDismissRequest = { groupMenuExpanded = false }) {
-                        (listOf("All Groups") + selectableGroups).forEach { group ->
+                        (listOf(com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL) + selectableGroups).forEach { group ->
                             DropdownMenuItem(text = { Text(group) }, onClick = {
                                 onSelectPartyGroup(group)
                                 groupMenuExpanded = false
@@ -528,10 +536,11 @@ fun PartyPickerBottomSheet(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            val filteredParties = remember(parties, pickerQuery, selectedPartyGroup) {
+            val filteredParties = remember(parties, pickerQuery, normalizedSelectedGroup) {
                 val q = pickerQuery.trim()
                 parties.filter { party ->
-                    (selectedPartyGroup == "All Groups" || party.partyGroup.equals(selectedPartyGroup, ignoreCase = true)) &&
+                    (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(normalizedSelectedGroup) ||
+                        party.partyGroup.equals(normalizedSelectedGroup, ignoreCase = true)) &&
                         (q.isEmpty() ||
                         party.name.contains(q, ignoreCase = true) ||
                             party.billingAddress.contains(q, ignoreCase = true) ||
@@ -562,7 +571,7 @@ fun PartyPickerBottomSheet(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = party.name,
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -575,7 +584,7 @@ fun PartyPickerBottomSheet(
                             if (subMeta.isNotBlank()) {
                                 Text(
                                     text = subMeta,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = SlateMuted,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis

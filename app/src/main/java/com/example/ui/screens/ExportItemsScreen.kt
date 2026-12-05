@@ -164,7 +164,7 @@ fun ExportItemsScreen(
             ExportPreviewItem(
                 item = item,
                 category = category,
-                sku = "SKU-BX-${(idx + 1).toString().padStart(3, '0')}"
+                sku = com.example.util.ItemDisplaySanitizer.sanitizeDisplaySku(item.itemCode, item.serverId) ?: "—"
             )
         }
     }
@@ -354,8 +354,8 @@ fun ExportItemsScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             Text(
                                 text = "Export Items",
-                                fontSize = 15.5.sp,
-                                lineHeight = 18.sp,
+                                fontSize = 16.sp,
+                                lineHeight = 20.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = OnSurface,
                                 maxLines = 1,
@@ -367,7 +367,6 @@ fun ExportItemsScreen(
                                 lineHeight = 14.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = OnSurfaceVariant,
-                                letterSpacing = 0.3.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -452,7 +451,7 @@ fun ExportItemsScreen(
                                         Text(
                                             text = "Export Items",
                                             fontSize = 14.sp,
-                                            lineHeight = 17.sp,
+                                            lineHeight = 18.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = OnSurface
                                         )
@@ -473,8 +472,8 @@ fun ExportItemsScreen(
                                                 )
                                                 Text(
                                                     text = "Verified",
-                                                    fontSize = 11.sp,
-                                                    lineHeight = 14.sp,
+                                                    fontSize = 12.sp,
+                                                    lineHeight = 16.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = ExportTertiaryDeep
                                                 )
@@ -483,8 +482,8 @@ fun ExportItemsScreen(
                                     }
                                     Text(
                                         text = "Export your complete Item Master with precise With-GST and Without-GST calculations.",
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 15.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         color = OnSurfaceVariant
                                     )
                                 }
@@ -511,8 +510,8 @@ fun ExportItemsScreen(
                                     )
                                     Text(
                                         text = "All 14 required GST & Inventory attributes are pre-compiled and certified for statutory reporting.",
-                                        fontSize = 10.5.sp,
-                                        lineHeight = 13.5.sp,
+                                        fontSize = 10.sp,
+                                        lineHeight = 14.sp,
                                         color = OnSurfaceVariant
                                     )
                                 }
@@ -543,16 +542,15 @@ fun ExportItemsScreen(
                             ) {
                                 Text(
                                     text = "SELECT EXPORT FORMAT",
-                                    fontSize = 10.5.sp,
-                                    lineHeight = 13.sp,
+                                    fontSize = 10.sp,
+                                    lineHeight = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface,
-                                    letterSpacing = 0.4.sp
                                 )
                                 Text(
                                     text = "Full Tax Master",
-                                    fontSize = 10.5.sp,
-                                    lineHeight = 13.sp,
+                                    fontSize = 10.sp,
+                                    lineHeight = 14.sp,
                                     color = OnSurfaceVariant
                                 )
                             }
@@ -619,8 +617,8 @@ fun ExportItemsScreen(
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = selectedFormat.downloadLabel,
-                                        fontSize = 12.5.sp,
-                                        lineHeight = 15.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White
                                     )
@@ -653,15 +651,15 @@ fun ExportItemsScreen(
                                         ) {
                                             Text(
                                                 text = exportStatusTitle,
-                                                fontSize = 11.sp,
-                                                lineHeight = 13.sp,
+                                                fontSize = 12.sp,
+                                                lineHeight = 16.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = OnSurface
                                             )
                                             Text(
                                                 text = exportStatusDesc,
                                                 fontSize = 10.sp,
-                                                lineHeight = 12.5.sp,
+                                                lineHeight = 14.sp,
                                                 color = OnSurfaceVariant,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -669,7 +667,7 @@ fun ExportItemsScreen(
                                         }
                                         Text(
                                             text = exportStatusPercent,
-                                            fontSize = 10.5.sp,
+                                            fontSize = 10.sp,
                                             lineHeight = 14.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = ExportTertiaryDeep
@@ -717,8 +715,8 @@ fun ExportItemsScreen(
                                     )
                                     Text(
                                         text = "MASTER ITEMS",
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = OnSurfaceVariant,
                                         maxLines = 1,
@@ -727,16 +725,16 @@ fun ExportItemsScreen(
                                 }
                                 Text(
                                     text = stockItems.size.toString(),
-                                    fontSize = 17.sp,
-                                    lineHeight = 20.sp,
+                                    fontSize = 18.sp,
+                                    lineHeight = 22.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface,
                                     modifier = Modifier.padding(vertical = 2.dp)
                                 )
                                 Text(
                                     text = "Full Catalog Active",
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = OnSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -772,8 +770,8 @@ fun ExportItemsScreen(
                                     )
                                     Text(
                                         text = "EXPORT FILE",
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = OnSurfaceVariant,
                                         maxLines = 1,
@@ -782,7 +780,7 @@ fun ExportItemsScreen(
                                 }
                                 Text(
                                     text = selectedFormat.shortLabel,
-                                    fontSize = 12.5.sp,
+                                    fontSize = 12.sp,
                                     lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = ExportPrimaryRoyal,
@@ -792,8 +790,8 @@ fun ExportItemsScreen(
                                 )
                                 Text(
                                     text = selectedFormat.subCaption,
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = OnSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -829,8 +827,8 @@ fun ExportItemsScreen(
                                     )
                                     Text(
                                         text = "TAX AUDIT",
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = OnSurfaceVariant,
                                         maxLines = 1,
@@ -839,16 +837,16 @@ fun ExportItemsScreen(
                                 }
                                 Text(
                                     text = "100%",
-                                    fontSize = 17.sp,
-                                    lineHeight = 20.sp,
+                                    fontSize = 18.sp,
+                                    lineHeight = 22.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = ExportTertiaryDeep,
                                     modifier = Modifier.padding(vertical = 2.dp)
                                 )
                                 Text(
                                     text = "GSTN Compliant",
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = OnSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -885,11 +883,10 @@ fun ExportItemsScreen(
                                 )
                                 Text(
                                     text = "ITEM MASTER PREVIEW",
-                                    fontSize = 11.sp,
-                                    lineHeight = 13.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface,
-                                    letterSpacing = 0.3.sp
                                 )
                                 Text(
                                     text = "(${filteredItems.size} shown / ${stockItems.size} total)",
@@ -921,8 +918,8 @@ fun ExportItemsScreen(
                                         )
                                         Text(
                                             text = "All 14 Required Fields Included in File",
-                                            fontSize = 11.sp,
-                                            lineHeight = 14.sp,
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp,
                                             fontWeight = FontWeight.Medium,
                                             color = OnSurface
                                         )
@@ -930,8 +927,8 @@ fun ExportItemsScreen(
                                 }
                                 Text(
                                     text = "Clean View",
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = OnSurfaceVariant
                                 )
                             }
@@ -966,8 +963,8 @@ fun ExportItemsScreen(
                                             if (searchQuery.isEmpty()) {
                                                 Text(
                                                     text = "Search item or SKU...",
-                                                    fontSize = 11.sp,
-                                                    lineHeight = 13.sp,
+                                                    fontSize = 12.sp,
+                                                    lineHeight = 16.sp,
                                                     color = OnSurfaceVariant,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -979,7 +976,7 @@ fun ExportItemsScreen(
                                                 singleLine = true,
                                                 textStyle = TextStyle(
                                                     fontFamily = InterFontFamily,
-                                                    fontSize = 11.5.sp,
+                                                    fontSize = 12.sp,
                                                     color = OnSurface
                                                 ),
                                                 cursorBrush = SolidColor(ExportSecondaryBlue),
@@ -1024,8 +1021,8 @@ fun ExportItemsScreen(
                                                 } else {
                                                     selectedCategory
                                                 },
-                                                fontSize = 10.5.sp,
-                                                lineHeight = 13.sp,
+                                                fontSize = 10.sp,
+                                                lineHeight = 14.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = OnSurface,
                                                 maxLines = 1,
@@ -1049,7 +1046,7 @@ fun ExportItemsScreen(
                                         DropdownMenuItem(
                                             text = {
                                                 Text(
-                                                    text = "All Categories (${stockItems.size})",
+                                                    text = com.example.util.ItemDisplaySanitizer.ALL_ITEM_CATEGORIES_LABEL,
                                                     fontSize = 12.sp,
                                                     fontWeight = if (selectedCategory == "ALL") FontWeight.Bold else FontWeight.Normal,
                                                     color = if (selectedCategory == "ALL") ExportSecondaryBlue else OnSurface
@@ -1102,15 +1099,15 @@ fun ExportItemsScreen(
                             ) {
                                 Text(
                                     text = "No matching items",
-                                    fontSize = 13.sp,
-                                    lineHeight = 16.sp,
+                                    fontSize = 14.sp,
+                                    lineHeight = 18.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface
                                 )
                                 Text(
                                     text = "Adjust your search or category filter to inspect items.",
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 15.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = OnSurfaceVariant,
                                     textAlign = TextAlign.Center
                                 )
@@ -1177,8 +1174,8 @@ fun ExportItemsScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = selectedFormat.downloadLabel,
-                                fontSize = 12.5.sp,
-                                lineHeight = 15.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
@@ -1187,7 +1184,7 @@ fun ExportItemsScreen(
                     Text(
                         text = "14 columns • Formatted for Tally, Busy & GST Portal",
                         fontSize = 10.sp,
-                        lineHeight = 12.5.sp,
+                        lineHeight = 14.sp,
                         color = OnSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
@@ -1226,8 +1223,8 @@ private fun FormatToggleButton(
             Spacer(modifier = Modifier.width(5.dp))
             Text(
                 text = label,
-                fontSize = 11.5.sp,
-                lineHeight = 14.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = if (selected) Color.White else OnSurfaceVariant
             )
@@ -1255,7 +1252,7 @@ private fun ExportPreviewItemCard(row: ExportPreviewItem) {
             Text(
                 text = row.item.name,
                 fontSize = 12.sp,
-                lineHeight = 15.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = OnSurface,
                 maxLines = 1,
@@ -1271,8 +1268,8 @@ private fun ExportPreviewItemCard(row: ExportPreviewItem) {
                 ) {
                     Text(
                         text = row.category,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = ExportSecondaryBlue,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.5.dp)
@@ -1291,8 +1288,8 @@ private fun ExportPreviewItemCard(row: ExportPreviewItem) {
                             append(row.sku)
                         }
                     },
-                    fontSize = 10.5.sp,
-                    lineHeight = 13.sp,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
                     color = OnSurfaceVariant
                 )
             }

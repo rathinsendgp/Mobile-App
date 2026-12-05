@@ -262,7 +262,7 @@ fun DraftEWayBillModal(
                             )
                             Text(
                                 text = "Draft / New E-Way Bill",
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
@@ -384,7 +384,7 @@ fun DraftEWayBillModal(
                                             ) {
                                                 Text(
                                                     text = "Pick Saved Party",
-                                                    fontSize = 10.5.sp,
+                                                    fontSize = 10.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = EwbModalActionBlue
                                                 )
@@ -766,13 +766,13 @@ fun DraftEWayBillModal(
                             ) {
                                 Text(
                                     text = "Total Invoice / Challan Value:",
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = EwbModalSectionTitle
                                 )
                                 Text(
                                     text = formatInr(totalInvoiceValue).replace("₹ ", "₹"),
-                                    fontSize = 14.5.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = EwbModalSectionTitle
                                 )
@@ -803,7 +803,7 @@ fun DraftEWayBillModal(
                         ) {
                             Text(
                                 text = "Cancel",
-                                fontSize = 12.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -858,7 +858,7 @@ fun DraftEWayBillModal(
                         ) {
                             Text(
                                 text = "Save E-Way Bill",
-                                fontSize = 12.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -920,10 +920,9 @@ private fun EwbFormSectionCard(
             ) {
                 Text(
                     text = title,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = EwbModalSectionTitle,
-                    letterSpacing = 0.35.sp
                 )
                 headerTrailing?.invoke()
             }
@@ -948,7 +947,7 @@ private fun EwbDropdownField(
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             color = EwbModalLabelText,
             maxLines = 1,
@@ -973,7 +972,7 @@ private fun EwbDropdownField(
                 ) {
                     Text(
                         text = selectedValue,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Normal,
                         color = EwbModalSectionTitle,
                         maxLines = 1,
@@ -997,7 +996,7 @@ private fun EwbDropdownField(
                         text = {
                             Text(
                                 text = option,
-                                fontSize = 12.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = if (option == selectedValue) FontWeight.Bold else FontWeight.Normal
                             )
                         },
@@ -1029,7 +1028,7 @@ private fun EwbFormInputField(
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             color = EwbModalLabelText,
             maxLines = 1,
@@ -1069,7 +1068,7 @@ private fun EwbFormInputField(
                     cursorBrush = SolidColor(EwbModalActionBlue),
                     textStyle = TextStyle(
                         fontFamily = InterFontFamily,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = if (boldValue) FontWeight.Bold else FontWeight.Normal,
                         color = MaterialTheme.colorScheme.onSurface
                     ),
@@ -1094,7 +1093,7 @@ private fun EwbDateField(
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             color = EwbModalLabelText,
             maxLines = 1,
@@ -1133,7 +1132,7 @@ private fun EwbDateField(
                         cursorBrush = SolidColor(EwbModalActionBlue),
                         textStyle = TextStyle(
                             fontFamily = InterFontFamily,
-                            fontSize = 12.5.sp,
+                            fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurface
                         ),
                         modifier = Modifier.fillMaxWidth()

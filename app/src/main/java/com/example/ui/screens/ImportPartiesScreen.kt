@@ -249,16 +249,15 @@ fun ImportPartiesScreen(
                     Text(
                         text = "Import Parties",
                         fontSize = 14.sp,
-                        lineHeight = 17.sp,
+                        lineHeight = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface
                     )
                     Text(
                         text = companyName.uppercase(Locale.getDefault()),
-                        fontSize = 10.5.sp,
-                        lineHeight = 13.sp,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
                         color = SlateLight,
-                        letterSpacing = 0.5.sp
                     )
                 }
             }
@@ -304,8 +303,8 @@ fun ImportPartiesScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(
                                     text = "Import Parties from Excel",
-                                    fontSize = 15.sp,
-                                    lineHeight = 19.sp,
+                                    fontSize = 16.sp,
+                                    lineHeight = 20.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface
                                 )
@@ -343,7 +342,7 @@ fun ImportPartiesScreen(
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = "Download Excel Template",
-                                        fontSize = 12.5.sp,
+                                        fontSize = 12.sp,
                                         lineHeight = 16.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = BrandPrimary
@@ -372,8 +371,8 @@ fun ImportPartiesScreen(
                             ) {
                                 Text(
                                     text = "Upload Party Master Excel File (.xlsx, .csv)",
-                                    fontSize = 13.sp,
-                                    lineHeight = 17.sp,
+                                    fontSize = 14.sp,
+                                    lineHeight = 18.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface,
                                     textAlign = TextAlign.Center
@@ -396,7 +395,7 @@ fun ImportPartiesScreen(
                                         }
                                         withStyle(SpanStyle(color = SlateLight)) { append(".") }
                                     },
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     lineHeight = 16.sp,
                                     textAlign = TextAlign.Center
                                 )
@@ -425,8 +424,8 @@ fun ImportPartiesScreen(
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
                                             text = "Select Excel Spreadsheet",
-                                            fontSize = 12.5.sp,
-                                            lineHeight = 15.sp,
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White
                                         )
@@ -435,8 +434,8 @@ fun ImportPartiesScreen(
 
                                 Text(
                                     text = "Tap to browse spreadsheets from device storage or Drive",
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = SlateLight,
                                     textAlign = TextAlign.Center
                                 )
@@ -469,8 +468,8 @@ fun ImportPartiesScreen(
                                                 )
                                                 Text(
                                                     text = "$fileName (${parsedRows.size} rows)",
-                                                    fontSize = 11.5.sp,
-                                                    lineHeight = 14.sp,
+                                                    fontSize = 12.sp,
+                                                    lineHeight = 16.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = ReceivableText,
                                                     maxLines = 1,
@@ -521,15 +520,15 @@ fun ImportPartiesScreen(
                         ) {
                             Text(
                                 text = "Preview Parties (${parsedRows.size})",
-                                fontSize = 12.5.sp,
+                                fontSize = 12.sp,
                                 lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = OnSurface
                             )
                             Text(
                                 text = "$newCount New • $updateCount Match Update",
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Primary
                             )
@@ -582,11 +581,10 @@ fun ImportPartiesScreen(
                                 }
                                 Text(
                                     text = "SPREADSHEET SPECIFICATIONS & SAFE RULES",
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface,
-                                    letterSpacing = 0.3.sp
                                 )
                             }
 
@@ -675,15 +673,15 @@ fun ImportPartiesScreen(
                             ) {
                                 Text(
                                     text = "Need standard header templates?",
-                                    fontSize = 12.5.sp,
+                                    fontSize = 12.sp,
                                     lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface
                                 )
                                 Text(
                                     text = "Download our pre-formatted template with sample GSTINs, state codes, and party classifications.",
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 15.5.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = SlateMuted
                                 )
                                 Row(
@@ -752,8 +750,8 @@ fun ImportPartiesScreen(
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = "Cancel",
-                                fontSize = 12.5.sp,
-                                lineHeight = 15.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = OnSurfaceVariant
                             )
@@ -794,8 +792,8 @@ fun ImportPartiesScreen(
                                 } else {
                                     "Import ${parsedRows.size} Parties"
                                 },
-                                fontSize = 12.5.sp,
-                                lineHeight = 15.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
                                 maxLines = 1
@@ -817,8 +815,8 @@ private fun FormatBadge(text: String) {
     ) {
         Text(
             text = text,
-            fontSize = 10.5.sp,
-            lineHeight = 13.sp,
+            fontSize = 10.sp,
+            lineHeight = 14.sp,
             fontWeight = FontWeight.Bold,
             color = SlateMuted,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -854,7 +852,7 @@ private fun PartySpecRuleCard(
             ) {
                 Text(
                     text = title,
-                    fontSize = 12.5.sp,
+                    fontSize = 12.sp,
                     lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = OnSurface
@@ -867,7 +865,7 @@ private fun PartySpecRuleCard(
                     Text(
                         text = badgeText,
                         fontSize = 10.sp,
-                        lineHeight = 13.sp,
+                        lineHeight = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = badgeTextColor,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -876,8 +874,8 @@ private fun PartySpecRuleCard(
             }
             Text(
                 text = body,
-                fontSize = 11.5.sp,
-                lineHeight = 15.5.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 color = SlateMuted
             )
         }
@@ -915,8 +913,8 @@ private fun PartyTemplateButton(
             Spacer(modifier = Modifier.width(5.dp))
             Text(
                 text = label,
-                fontSize = 11.5.sp,
-                lineHeight = 14.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = OnSurface
             )
@@ -953,7 +951,7 @@ private fun ImportPartyPreviewCard(
                     Text(
                         text = row.name,
                         fontSize = 12.sp,
-                        lineHeight = 15.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface,
                         maxLines = 1,
@@ -967,8 +965,8 @@ private fun ImportPartyPreviewCard(
                     ) {
                         Text(
                             text = if (row.isUpdate) "UPDATE" else "NEW",
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (row.isUpdate) PrimaryContainer else ReceivableText,
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
@@ -980,8 +978,8 @@ private fun ImportPartyPreviewCard(
                         append("${row.partyType} • ${row.category}")
                         if (row.phone.isNotBlank()) append(" • ${row.phone}")
                     },
-                    fontSize = 10.5.sp,
-                    lineHeight = 13.sp,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
                     color = SlateMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -989,7 +987,7 @@ private fun ImportPartyPreviewCard(
                 Text(
                     text = row.address,
                     fontSize = 10.sp,
-                    lineHeight = 13.sp,
+                    lineHeight = 14.sp,
                     color = SlateLight,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

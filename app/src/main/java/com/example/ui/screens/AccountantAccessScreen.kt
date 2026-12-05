@@ -197,8 +197,8 @@ fun AccountantAccessScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         Text(
                             text = "Accountant Access",
-                            fontSize = 13.5.sp,
-                            lineHeight = 16.sp,
+                            fontSize = 14.sp,
+                            lineHeight = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnSurface,
                             maxLines = 1,
@@ -206,8 +206,8 @@ fun AccountantAccessScreen(
                         )
                         Text(
                             text = "BuildX GST Security",
-                            fontSize = 10.5.sp,
-                            lineHeight = 13.sp,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
                             color = SlateLight
                         )
                     }
@@ -235,8 +235,8 @@ fun AccountantAccessScreen(
                             )
                             Text(
                                 text = "RBAC Active",
-                                fontSize = 10.5.sp,
-                                lineHeight = 13.sp,
+                                fontSize = 10.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = ReceivableText
                             )
@@ -264,14 +264,14 @@ fun AccountantAccessScreen(
                             onDismissRequest = { overflowMenuExpanded = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Add Accountant", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold) },
+                                text = { Text("Add Accountant", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
                                 onClick = {
                                     overflowMenuExpanded = false
                                     onAddAccountant()
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Reset Filters", fontSize = 12.5.sp) },
+                                text = { Text("Reset Filters", fontSize = 12.sp) },
                                 onClick = {
                                     overflowMenuExpanded = false
                                     searchQuery = ""
@@ -345,8 +345,8 @@ fun AccountantAccessScreen(
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
                                         text = "Accountant Access",
-                                        fontSize = 15.sp,
-                                        lineHeight = 19.sp,
+                                        fontSize = 16.sp,
+                                        lineHeight = 20.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = OnSurface
                                     )
@@ -383,7 +383,7 @@ fun AccountantAccessScreen(
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = "Add Accountant",
-                                        fontSize = 12.5.sp,
+                                        fontSize = 12.sp,
                                         lineHeight = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White
@@ -418,7 +418,7 @@ fun AccountantAccessScreen(
                                     )
                                     Text(
                                         text = "Registered Accountants (${filteredAccountants.size})",
-                                        fontSize = 12.5.sp,
+                                        fontSize = 12.sp,
                                         lineHeight = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = OnSurface
@@ -426,15 +426,15 @@ fun AccountantAccessScreen(
                                 }
                                 Text(
                                     text = "Quota: Unlimited",
-                                    fontSize = 10.5.sp,
-                                    lineHeight = 13.sp,
+                                    fontSize = 10.sp,
+                                    lineHeight = 14.sp,
                                     color = SlateLight
                                 )
                             }
                             Text(
                                 text = "Manage external auditors, CA firms, and firm assignment boundaries",
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = SlateLight
                             )
                         }
@@ -469,7 +469,7 @@ fun AccountantAccessScreen(
                                         Text(
                                             text = "Search name, CA firm, email...",
                                             fontSize = 12.sp,
-                                            lineHeight = 15.sp,
+                                            lineHeight = 16.sp,
                                             color = SlateLight
                                         )
                                     }
@@ -481,7 +481,7 @@ fun AccountantAccessScreen(
                                         textStyle = TextStyle(
                                             fontFamily = InterFontFamily,
                                             fontSize = 12.sp,
-                                            lineHeight = 15.sp,
+                                            lineHeight = 16.sp,
                                             color = OnSurface
                                         ),
                                         modifier = Modifier
@@ -528,7 +528,7 @@ fun AccountantAccessScreen(
                                             selectedFirmFilter
                                         },
                                         fontSize = 12.sp,
-                                        lineHeight = 15.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = if (selectedFirmFilter != "ALL") FontWeight.SemiBold else FontWeight.Normal,
                                         color = if (selectedFirmFilter != "ALL") Primary else OnSurfaceVariant,
                                         maxLines = 1,
@@ -617,8 +617,8 @@ fun AccountantAccessScreen(
                                 }
                                 Text(
                                     text = if (accountants.isEmpty()) "No Accountants Configured" else "No Matching Accountants",
-                                    fontSize = 13.sp,
-                                    lineHeight = 16.sp,
+                                    fontSize = 14.sp,
+                                    lineHeight = 18.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface
                                 )
@@ -628,7 +628,7 @@ fun AccountantAccessScreen(
                                     } else {
                                         "Try clearing your search keyword or switching the firm filter."
                                     },
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     lineHeight = 16.sp,
                                     color = SlateLight,
                                     textAlign = TextAlign.Center,
@@ -668,7 +668,7 @@ fun AccountantAccessScreen(
                                         Text(
                                             text = if (accountants.isEmpty()) "Add First Accountant" else "Reset Filters",
                                             fontSize = 12.sp,
-                                            lineHeight = 15.sp,
+                                            lineHeight = 16.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White
                                         )
@@ -725,7 +725,7 @@ fun AccountantAccessScreen(
                                     Text(
                                         text = "CA Security Boundaries",
                                         fontSize = 12.sp,
-                                        lineHeight = 15.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = OnSurface
                                     )
@@ -737,7 +737,7 @@ fun AccountantAccessScreen(
                                     Text(
                                         text = "ISO 27001 Ready",
                                         fontSize = 10.sp,
-                                        lineHeight = 13.sp,
+                                        lineHeight = 14.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = Secondary,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -763,15 +763,15 @@ fun AccountantAccessScreen(
             title = {
                 Text(
                     text = "Revoke Accountant Access?",
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     text = "Remove ${target.name} (${target.email})? Their activation token will be immediately invalidated without affecting any accounting vouchers.",
-                    fontSize = 12.5.sp,
-                    lineHeight = 17.sp
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp
                 )
             },
             confirmButton = {
@@ -844,7 +844,7 @@ private fun RegisteredAccountantCard(
                         Text(
                             text = initials,
                             fontSize = 12.sp,
-                            lineHeight = 14.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (record.isSuspended) Error else Primary
                         )
@@ -855,8 +855,8 @@ private fun RegisteredAccountantCard(
                     ) {
                         Text(
                             text = record.name,
-                            fontSize = 12.5.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnSurface,
                             maxLines = 1,
@@ -864,8 +864,8 @@ private fun RegisteredAccountantCard(
                         )
                         Text(
                             text = record.firmName.ifBlank { record.email },
-                            fontSize = 10.5.sp,
-                            lineHeight = 13.sp,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
                             color = SlateLight,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -880,8 +880,8 @@ private fun RegisteredAccountantCard(
                 ) {
                     Text(
                         text = if (record.isSuspended) "SUSPENDED" else "ACTIVE",
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (record.isSuspended) OnErrorContainer else ReceivableText,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.5.dp)
@@ -908,8 +908,8 @@ private fun RegisteredAccountantCard(
                             if (record.phone.isNotBlank()) append(" • ${record.phone}")
                             if (record.icaiMembershipNo.isNotBlank()) append(" • ${record.icaiMembershipNo}")
                         },
-                        fontSize = 10.5.sp,
-                        lineHeight = 13.5.sp,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
                         color = OnSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -922,7 +922,7 @@ private fun RegisteredAccountantCard(
                         Text(
                             text = "Firms: ${record.assignedFirms.joinToString(", ")}",
                             fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Primary,
                             maxLines = 1,
@@ -933,7 +933,7 @@ private fun RegisteredAccountantCard(
                         Text(
                             text = "${record.permissions.size}/9 Modules" + if (hasAdminRestricted) " • Admin" else "",
                             fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (hasAdminRestricted) Error else ReceivableText
                         )
@@ -963,7 +963,7 @@ private fun RegisteredAccountantCard(
                         Text(
                             text = record.activationToken,
                             fontSize = 10.sp,
-                            lineHeight = 12.sp,
+                            lineHeight = 14.sp,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             color = Primary
@@ -995,7 +995,7 @@ private fun RegisteredAccountantCard(
                             horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Icon(Icons.Rounded.Edit, contentDescription = null, tint = OnSurfaceVariant, modifier = Modifier.size(13.dp))
-                            Text("Edit", fontSize = 10.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, color = OnSurfaceVariant)
+                            Text("Edit", fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, color = OnSurfaceVariant)
                         }
                     }
 
@@ -1052,8 +1052,8 @@ private fun SecurityPolicyBullet(text: String) {
         )
         Text(
             text = text,
-            fontSize = 11.sp,
-            lineHeight = 14.5.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             color = SlateMuted
         )
     }

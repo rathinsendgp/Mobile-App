@@ -47,9 +47,12 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.HighlightOff
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -61,6 +64,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -304,7 +308,7 @@ fun EWayBillsScreen(
                         )
                         Text(
                             text = "New E-Way Bill",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
@@ -610,7 +614,7 @@ fun EWayBillsScreen(
                                             cursorBrush = SolidColor(Secondary),
                                             textStyle = TextStyle(
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 12.5.sp,
+                                                fontSize = 12.sp,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             ),
                                             modifier = Modifier
@@ -684,7 +688,7 @@ fun EWayBillsScreen(
                                     ) {
                                         EwbStatusFilter.entries.forEach { option ->
                                             DropdownMenuItem(
-                                                text = { Text(option.label, fontSize = 12.5.sp) },
+                                                text = { Text(option.label, fontSize = 12.sp) },
                                                 onClick = {
                                                     statusFilter = option
                                                     statusMenuExpanded = false
@@ -751,7 +755,7 @@ fun EWayBillsScreen(
                                 }
                                 Text(
                                     text = "No E-Way Bills Found",
-                                    fontSize = 15.sp,
+                                    fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -778,7 +782,7 @@ fun EWayBillsScreen(
                                     ) {
                                         Text(
                                             text = "Select Sale Invoice",
-                                            fontSize = 12.5.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
@@ -794,7 +798,7 @@ fun EWayBillsScreen(
                                     ) {
                                         Text(
                                             text = "Manual Entry",
-                                            fontSize = 12.5.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
@@ -837,12 +841,11 @@ fun EWayBillsScreen(
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = SlateMuted,
-                                        letterSpacing = 0.4.sp
                                     )
                                 }
                                 Text(
                                     text = "${filteredBills.size} record(s)",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = SlateMuted,
                                     modifier = Modifier.padding(end = 6.dp)
@@ -854,12 +857,78 @@ fun EWayBillsScreen(
                     items(filteredBills, key = { it.id }) { ewb ->
                         val meta = remember(ewb.note) { EWayBillMeta.decode(ewb.note) }
                         val checked = ewb.id in selectedIds
+                        val ewbHeaders = listOf("Field", "Details")
+                        val ewbRows = listOf(
+                            listOf("E-Way Bill No", ewb.voucherNumber),
+                            listOf("Status", ewb.status),
+                            listOf("Generated Date", ewb.dateLabel),
+                            listOf("Valid Upto", ewb.timeLabel),
+                            listOf("Document Type & No", "${meta.docType} ${meta.docNumber}"),
+                            listOf("Consignee / Party", ewb.partyName),
+                            listOf("Consignment Value", formatInr(ewb.amount)),
+                            listOf("Destination & PIN", "${meta.destinationPlace.ifBlank { "-" }} (PIN ${meta.toPin})"),
+                            listOf("Distance", "${meta.distanceKm} km"),
+                            listOf("Part-B Mode", meta.transportMode),
+                            listOf("Vehicle Number", meta.vehicleNumber.ifBlank { "Vehicle Pending" })
+                        )
+                        val ewbKpis = listOf(
+                            "E-Way Bill #" to ewb.voucherNumber,
+                            "Consignment Value" to formatInr(ewb.amount),
+                            "Status" to ewb.status,
+                            "Valid Upto" to ewb.timeLabel
+                        )
+                        val safeFile = "EWayBill_${ewb.voucherNumber}"
                         EWayBillCard(
                             voucher = ewb,
                             meta = meta,
                             checked = checked,
                             onToggleChecked = {
                                 selectedIds = if (checked) selectedIds - ewb.id else selectedIds + ewb.id
+                            },
+                            onDownloadPdf = {
+                                WindowsExcelExporter.saveWindowsReportPdfToDownloads(
+                                    context = context,
+                                    fileBaseName = safeFile,
+                                    companyName = companyName,
+                                    title = "E-Way Bill — ${ewb.voucherNumber}",
+                                    subtitle = "${ewb.partyName} • ${meta.docType} ${meta.docNumber}",
+                                    periodLabel = ewb.dateLabel,
+                                    fyLabel = "",
+                                    kpiPairs = ewbKpis,
+                                    headers = ewbHeaders,
+                                    rows = ewbRows,
+                                    footerNote = "Rule 138 CGST E-Way Bill Summary • BUILDxGST"
+                                ).onSuccess { onShowFeedback("Saved $it") }
+                                    .onFailure { onShowFeedback("PDF export failed: ${it.message}") }
+                            },
+                            onPrintBill = {
+                                WindowsExcelExporter.printWindowsReport(
+                                    context = context,
+                                    companyName = companyName,
+                                    title = "E-Way Bill — ${ewb.voucherNumber}",
+                                    subtitle = "${ewb.partyName} • ${meta.docType} ${meta.docNumber}",
+                                    periodLabel = ewb.dateLabel,
+                                    fyLabel = "",
+                                    kpiPairs = ewbKpis,
+                                    headers = ewbHeaders,
+                                    rows = ewbRows,
+                                    footerNote = "Rule 138 CGST E-Way Bill Summary • BUILDxGST"
+                                ).onFailure { onShowFeedback("Print failed: ${it.message}") }
+                            },
+                            onSharePdf = {
+                                WindowsExcelExporter.shareWindowsReportPdf(
+                                    context = context,
+                                    fileBaseName = safeFile,
+                                    companyName = companyName,
+                                    title = "E-Way Bill — ${ewb.voucherNumber}",
+                                    subtitle = "${ewb.partyName} • ${meta.docType} ${meta.docNumber}",
+                                    periodLabel = ewb.dateLabel,
+                                    fyLabel = "",
+                                    kpiPairs = ewbKpis,
+                                    headers = ewbHeaders,
+                                    rows = ewbRows,
+                                    footerNote = "Rule 138 CGST E-Way Bill Summary • BUILDxGST"
+                                ).onFailure { onShowFeedback("Share failed: ${it.message}") }
                             },
                             onUpdatePartB = { partBEditTarget = ewb },
                             onActivateDraft = { onActivateDraft(ewb) },
@@ -904,7 +973,7 @@ fun EWayBillsScreen(
                 if (sourceDocs.isEmpty()) {
                     Text(
                         text = if (isChallan) "No Delivery Challans found." else "No Sale Invoices found.",
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         color = SlateMuted,
                         modifier = Modifier.padding(vertical = 18.dp)
                     )
@@ -937,7 +1006,7 @@ fun EWayBillsScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = "${doc.voucherNumber} • ${doc.partyName}",
-                                            fontSize = 13.sp,
+                                            fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
@@ -945,13 +1014,13 @@ fun EWayBillsScreen(
                                         )
                                         Text(
                                             text = "${doc.dateLabel} • ${doc.status}",
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = SlateMuted
                                         )
                                     }
                                     Text(
                                         text = formatInr(doc.amount),
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Secondary
                                     )
@@ -1097,7 +1166,7 @@ private fun EwbActionChip(
             )
             Text(
                 text = label,
-                fontSize = 11.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = tint,
                 maxLines = 1
@@ -1139,10 +1208,9 @@ private fun EwbKpiCard(
             ) {
                 Text(
                     text = title,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (icon != null) iconTint else SlateMuted,
-                    letterSpacing = 0.3.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -1198,10 +1266,9 @@ private fun EwbBulkExportCard(
             ) {
                 Text(
                     text = "BULK JSON EXPORT",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = SlateMuted,
-                    letterSpacing = 0.3.sp
                 )
                 Icon(
                     imageVector = Icons.Rounded.Download,
@@ -1223,7 +1290,7 @@ private fun EwbBulkExportCard(
                 ) {
                     Text(
                         text = "Export Selected ($selectedCount)",
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = if (selectedCount > 0) EwbBlue else SlateMuted
                     )
@@ -1239,6 +1306,9 @@ private fun EWayBillCard(
     meta: EWayBillMeta,
     checked: Boolean,
     onToggleChecked: () -> Unit,
+    onDownloadPdf: () -> Unit,
+    onPrintBill: () -> Unit,
+    onSharePdf: () -> Unit,
     onUpdatePartB: () -> Unit,
     onActivateDraft: () -> Unit,
     onCopyNicJson: () -> Unit,
@@ -1288,13 +1358,13 @@ private fun EWayBillCard(
                     Column {
                         Text(
                             text = voucher.voucherNumber,
-                            fontSize = 12.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (isDraft) EwbAmberDark else EwbBlue
                         )
                         Text(
                             text = "${voucher.dateLabel} • ${meta.docType} ${meta.docNumber}",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = SlateMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1357,6 +1427,30 @@ private fun EWayBillCard(
                                 )
                             }
                             DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, tint = Secondary, modifier = Modifier.size(17.dp)) },
+                                text = { Text("Download PDF") },
+                                onClick = {
+                                    menuExpanded = false
+                                    onDownloadPdf()
+                                }
+                            )
+                            DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Rounded.Print, contentDescription = null, tint = Primary, modifier = Modifier.size(17.dp)) },
+                                text = { Text("Print E-Way Bill") },
+                                onClick = {
+                                    menuExpanded = false
+                                    onPrintBill()
+                                }
+                            )
+                            DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null, tint = Primary, modifier = Modifier.size(17.dp)) },
+                                text = { Text("Share PDF") },
+                                onClick = {
+                                    menuExpanded = false
+                                    onSharePdf()
+                                }
+                            )
+                            DropdownMenuItem(
                                 leadingIcon = { Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(17.dp)) },
                                 text = { Text("Copy NIC JSON") },
                                 onClick = {
@@ -1395,7 +1489,7 @@ private fun EWayBillCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = voucher.partyName,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -1408,7 +1502,7 @@ private fun EWayBillCard(
                             }
                             append("PIN ${meta.toPin} (${meta.distanceKm} km)")
                         },
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = SlateMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1417,13 +1511,13 @@ private fun EWayBillCard(
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = formatInr(voucher.amount),
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = Primary
                     )
                     Text(
                         text = "Valid: ${voucher.timeLabel}",
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         color = SlateMuted
                     )
                 }
@@ -1438,23 +1532,64 @@ private fun EWayBillCard(
             ) {
                 Text(
                     text = "Part-B: ${meta.transportMode} • ${meta.vehicleNumber.ifBlank { "Vehicle Pending" }}",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = OnSurfaceVariant
+                    color = OnSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
-                if (isDraft) {
-                    Surface(
-                        onClick = onActivateDraft,
-                        shape = CircleShape,
-                        color = EwbEmeraldBg
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    IconButton(
+                        onClick = onDownloadPdf,
+                        modifier = Modifier.size(34.dp).testTag("eway_pdf_${voucher.id}")
                     ) {
-                        Text(
-                            text = "Generate EWB",
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = EwbEmeraldDark,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                        Icon(
+                            imageVector = Icons.Rounded.PictureAsPdf,
+                            contentDescription = "Download E-Way Bill PDF",
+                            tint = Secondary,
+                            modifier = Modifier.size(18.dp)
                         )
+                    }
+                    IconButton(
+                        onClick = onPrintBill,
+                        modifier = Modifier.size(34.dp).testTag("eway_print_${voucher.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Print,
+                            contentDescription = "Print E-Way Bill",
+                            tint = Primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = onSharePdf,
+                        modifier = Modifier.size(34.dp).testTag("eway_share_${voucher.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = "Share E-Way Bill PDF",
+                            tint = Primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    if (isDraft) {
+                        Surface(
+                            onClick = onActivateDraft,
+                            shape = CircleShape,
+                            color = EwbEmeraldBg
+                        ) {
+                            Text(
+                                text = "Generate EWB",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = EwbEmeraldDark,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -1477,7 +1612,7 @@ private fun EwbCompactField(
     ) {
         Text(
             text = label,
-            fontSize = 10.5.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Medium,
             color = SlateMuted,
             maxLines = 1,
@@ -1508,7 +1643,7 @@ private fun EwbCompactField(
                     cursorBrush = SolidColor(Secondary),
                     textStyle = TextStyle(
                         fontFamily = InterFontFamily,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
                     ),

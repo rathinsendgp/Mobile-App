@@ -114,16 +114,16 @@ internal fun Gstr3bFilterControls(
                     Text(
                         text = "FILTER BOX 1 • FY & FILING PERIOD",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxMuted
                     )
                     Text(
                         text = "Monthly / FY Range",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = TxSkyDark
                     )
@@ -175,8 +175,8 @@ internal fun Gstr3bFilterControls(
                     Text(
                         text = "FILTER BOX 2 • RANGE & QUERY SEARCH",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxMuted
                     )
@@ -193,8 +193,8 @@ internal fun Gstr3bFilterControls(
                         Text(
                             text = dateRangeLabel,
                             fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxInkSub
                         )
                     }
@@ -226,8 +226,8 @@ internal fun Gstr3bFilterControls(
                                 Text(
                                     text = "Search section, rate, base or supply line...",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = TxMutedLight,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -239,7 +239,7 @@ internal fun Gstr3bFilterControls(
                                 singleLine = true,
                                 textStyle = TextStyle(
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = TxInk
                                 ),
                                 cursorBrush = SolidColor(TxSky),
@@ -277,8 +277,8 @@ private fun Gstr3bDropdownChip(value: String, testTag: String, onClick: () -> Un
             Text(
                 text = value,
                 fontFamily = InterFontFamily,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = TxInk,
                 maxLines = 1,
@@ -325,7 +325,7 @@ internal fun Gstr3bReturnOverviewButton(onClick: () -> Unit) {
                 text = "Return to GSTR-3B Overview",
                 fontFamily = InterFontFamily,
                 fontSize = 12.sp,
-                lineHeight = 15.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = TxSkyDark
             )
@@ -353,8 +353,8 @@ internal fun Gstr3bTaxHeadBox(
             Text(
                 text = label,
                 fontFamily = InterFontFamily,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 color = TxMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -362,8 +362,8 @@ internal fun Gstr3bTaxHeadBox(
             Text(
                 text = value,
                 fontFamily = FontFamily.Monospace,
-                fontSize = 11.5.sp,
-                lineHeight = 14.5.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = valueColor,
                 maxLines = 1,
@@ -418,10 +418,9 @@ internal fun Gstr3bOverviewBody(
                         Text(
                             text = "GST RETURN SUMMARY",
                             fontFamily = InterFontFamily,
-                            fontSize = 10.5.sp,
-                            lineHeight = 13.5.sp,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.4.sp,
                             color = TxInk
                         )
                     }
@@ -521,7 +520,7 @@ internal fun Gstr3bOverviewBody(
                             text = "GSTR-3B STATUTORY SECTIONS",
                             fontFamily = InterFontFamily,
                             fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxInk
                         )
@@ -529,8 +528,8 @@ internal fun Gstr3bOverviewBody(
                     Text(
                         text = "Tap card to open table",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMutedLight
                     )
                 }
@@ -569,16 +568,16 @@ internal fun Gstr3bOverviewBody(
                                 Text(
                                     text = "All Sections Overview",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 14.5.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TxInk
                                 )
                                 Text(
                                     text = "Consolidated Summary & Net Filing Dues",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = TxMuted
                                 )
                             }
@@ -663,8 +662,8 @@ internal fun Gstr3bOverviewBody(
             Text(
                 text = "CGST Sec 39 Rule 61 Validation • SHA-256 Validated • Return ready for GSTN Portal JSON export",
                 fontFamily = InterFontFamily,
-                fontSize = 11.sp,
-                lineHeight = 13.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 color = TxMuted,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
@@ -704,8 +703,8 @@ private fun Gstr3bSummaryStrip(
                 Text(
                     text = title,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxInkSub,
                     modifier = Modifier.weight(1f)
@@ -721,16 +720,16 @@ private fun Gstr3bSummaryStrip(
                 Text(
                     text = amount,
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 15.sp,
-                    lineHeight = 18.sp,
+                    fontSize = 16.sp,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = amountColor
                 )
                 Text(
                     text = caption,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     color = TxMuted
                 )
             }
@@ -776,8 +775,8 @@ private fun Gstr3bSectionTile(
             Text(
                 text = title,
                 fontFamily = InterFontFamily,
-                fontSize = 11.5.sp,
-                lineHeight = 14.5.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = TxInk,
                 maxLines = 1,
@@ -786,8 +785,8 @@ private fun Gstr3bSectionTile(
             Text(
                 text = line1,
                 fontFamily = InterFontFamily,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 color = TxMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -796,7 +795,7 @@ private fun Gstr3bSectionTile(
                 text = line2,
                 fontFamily = FontFamily.Monospace,
                 fontSize = 10.sp,
-                lineHeight = 13.sp,
+                lineHeight = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = line2Color,
                 maxLines = 1,
@@ -902,8 +901,8 @@ internal fun Gstr3bAllSectionsBody(
                 Text(
                     text = "CBIC Form GSTR-3B Validated • Ready to File Return",
                     fontFamily = InterFontFamily,
-                    fontSize = 10.5.sp,
-                    lineHeight = 13.5.sp,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxEmeraldDark
                 )
@@ -926,8 +925,8 @@ internal fun Gstr3bAllSectionsBody(
                     Text(
                         text = "Create Challan",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.5.sp,
-                        lineHeight = 14.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk
                     )
@@ -950,8 +949,8 @@ internal fun Gstr3bAllSectionsBody(
                     Text(
                         text = "File to Portal",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.5.sp,
-                        lineHeight = 14.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
@@ -994,7 +993,7 @@ private fun Gstr3bDirectoryCard(
             Text(
                 text = title,
                 fontFamily = InterFontFamily,
-                fontSize = 12.5.sp,
+                fontSize = 12.sp,
                 lineHeight = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = TxInk
@@ -1009,7 +1008,7 @@ private fun Gstr3bDirectoryCard(
                     text = metricsLine,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 10.sp,
-                    lineHeight = 13.sp,
+                    lineHeight = 14.sp,
                     color = TxInkSub,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
@@ -1019,8 +1018,8 @@ private fun Gstr3bDirectoryCard(
                 Text(
                     text = "$actionLabel →",
                     fontFamily = InterFontFamily,
-                    fontSize = 10.5.sp,
-                    lineHeight = 13.5.sp,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxSkyDark
                 )
@@ -1052,8 +1051,8 @@ internal fun Gstr3bTable31Body(
                 Text(
                     text = "Table 3.1: Outward Supplies and Inward Supplies Liable to Reverse Charge",
                     fontFamily = InterFontFamily,
-                    fontSize = 12.5.sp,
-                    lineHeight = 16.5.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxInk
                 )
@@ -1069,7 +1068,7 @@ internal fun Gstr3bTable31Body(
                         textColor = TxSkyDark,
                         borderColor = TxSkyBorder
                     )
-                    Text("INR (₹)", fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 14.sp, color = TxMuted)
+                    Text("INR (₹)", fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 16.sp, color = TxMuted)
                 }
             }
         }
@@ -1138,7 +1137,7 @@ internal fun Gstr3bTable31Body(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(imageVector = Icons.Rounded.CheckCircle, contentDescription = null, tint = TxEmerald, modifier = Modifier.size(16.dp))
-                        Text("TOTAL TABLE 3.1", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = TxInk)
+                        Text("TOTAL TABLE 3.1", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxInk)
                     }
                     ReportPillTag(text = "Consolidated", bgColor = TxSurfaceMuted, textColor = TxInkSub)
                 }
@@ -1156,8 +1155,8 @@ internal fun Gstr3bTable31Body(
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Total Taxable Base:", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = TxMuted)
-                        Text(formatInrExact(data.totalTable31Base), fontFamily = FontFamily.Monospace, fontSize = 12.5.sp, lineHeight = 15.5.sp, fontWeight = FontWeight.Bold, color = TxInk)
+                        Text("Total Taxable Base:", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxMuted)
+                        Text(formatInrExact(data.totalTable31Base), fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxInk)
                     }
                 }
 
@@ -1173,8 +1172,8 @@ internal fun Gstr3bTable31Body(
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Total Tax Liability:", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = TxEmeraldDark)
-                        Text(formatInrExact(data.totalOutputTax), fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold, color = TxEmeraldDark)
+                        Text("Total Tax Liability:", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxEmeraldDark)
+                        Text(formatInrExact(data.totalOutputTax), fontFamily = FontFamily.Monospace, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.ExtraBold, color = TxEmeraldDark)
                     }
                 }
 
@@ -1203,7 +1202,7 @@ internal fun Gstr3bTable31Body(
                 text = "CGST Sec 37 & 39 Compliant • Table 3.1 Statutory Return",
                 fontFamily = InterFontFamily,
                 fontSize = 10.sp,
-                lineHeight = 13.sp,
+                lineHeight = 14.sp,
                 color = TxMuted
             )
         }
@@ -1241,16 +1240,16 @@ private fun Gstr3bTable31RowCard(
                 Text(
                     text = code,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.5.sp,
-                    lineHeight = 15.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (highlighted) TxSkyDark else TxInkSub
                 )
                 Text(
                     text = title,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.5.sp,
-                    lineHeight = 15.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = TxInk
                 )
@@ -1273,12 +1272,12 @@ private fun Gstr3bTable31RowCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Total Taxable Val (₹)", fontFamily = InterFontFamily, fontSize = 10.5.sp, lineHeight = 13.5.sp, color = TxMuted)
+                        Text("Total Taxable Val (₹)", fontFamily = InterFontFamily, fontSize = 10.sp, lineHeight = 14.sp, color = TxMuted)
                         Text(
                             text = formatInrExact(taxableValue),
                             fontFamily = FontFamily.Monospace,
-                            fontSize = 12.5.sp,
-                            lineHeight = 15.5.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (taxableValue > 0) TxInk else TxMutedLight
                         )
@@ -1368,16 +1367,16 @@ internal fun Gstr3bTable32Body(
                     Text(
                         text = "No inter-State supplies found",
                         fontFamily = InterFontFamily,
-                        fontSize = 13.sp,
-                        lineHeight = 16.5.sp,
+                        fontSize = 14.sp,
+                        lineHeight = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk
                     )
                     Text(
                         text = "No inter-State supplies made to unregistered persons found for this tax period.",
                         fontFamily = InterFontFamily,
-                        fontSize = 10.5.sp,
-                        lineHeight = 14.5.sp,
+                        fontSize = 10.sp,
+                        lineHeight = 16.sp,
                         color = TxMuted,
                         textAlign = TextAlign.Center
                     )
@@ -1414,7 +1413,7 @@ internal fun Gstr3bTable32Body(
                 ) {
                     Column(modifier = Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(row.placeOfSupply, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = TxInk)
+                            Text(row.placeOfSupply, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxInk)
                             ReportPillTag(text = "${row.entryCount} Entries", bgColor = TxSkyBg, textColor = TxSkyDark)
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1431,7 +1430,7 @@ internal fun Gstr3bTable32Body(
             text = "STATUTORY BREAKDOWN CATEGORIES",
             fontFamily = InterFontFamily,
             fontSize = 10.sp,
-            lineHeight = 13.sp,
+            lineHeight = 14.sp,
             fontWeight = FontWeight.Bold,
             color = TxMuted,
             modifier = Modifier.padding(horizontal = 2.dp)
@@ -1484,8 +1483,8 @@ internal fun Gstr3bTable32Body(
                 Text(
                     text = "Section 39 CBIC Compliance • Form GSTR-3B Table 3.2 Validated",
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
-                    lineHeight = 12.5.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = TxEmeraldDark
                 )
@@ -1532,12 +1531,12 @@ private fun Gstr3bTable32CategoryCard(
                         modifier = Modifier.size(26.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text(index, fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = badgeFg)
+                            Text(index, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = badgeFg)
                         }
                     }
                     Column {
-                        Text(title, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = TxInk)
-                        Text(subtitle, fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 12.5.sp, color = TxMuted)
+                        Text(title, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxInk)
+                        Text(subtitle, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxMuted)
                     }
                 }
                 ReportPillTag(text = "$entries Entries", bgColor = TxSurfaceMuted, textColor = TxInkSub)

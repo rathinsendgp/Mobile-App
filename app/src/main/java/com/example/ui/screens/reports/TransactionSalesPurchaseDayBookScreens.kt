@@ -88,8 +88,8 @@ internal fun computeSalesOrPurchaseRows(
             )
         }
         .filter { row ->
-            matchesPeriod(row.dateLabel, filter.periodPreset) &&
-                (filter.partyGroup == "All Groups" || row.partyGroup.equals(filter.partyGroup, true)) &&
+            matchesPeriod(row.dateLabel, filter) &&
+                (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup) || row.partyGroup.equals(filter.partyGroup, true)) &&
                 (filter.partyName == "All Parties" || row.partyName.equals(filter.partyName, true)) &&
                 (filter.paymentMode == "All Modes" || row.mode.equals(filter.paymentMode, true)) &&
                 (filter.paymentStatus == "All Status" || row.status.equals(filter.paymentStatus, true)) &&
@@ -256,8 +256,8 @@ internal fun SalesReportBody(
                                 Text(
                                     text = row.docNumber,
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TxSkyDark
                                 )
@@ -276,7 +276,7 @@ internal fun SalesReportBody(
                                 text = row.dateLabel,
                                 fontFamily = InterFontFamily,
                                 fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = TxMuted
                             )
@@ -287,8 +287,8 @@ internal fun SalesReportBody(
                             Text(
                                 text = row.partyName,
                                 fontFamily = InterFontFamily,
-                                fontSize = 13.sp,
-                                lineHeight = 16.sp,
+                                fontSize = 14.sp,
+                                lineHeight = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TxInk,
                                 maxLines = 1,
@@ -297,8 +297,8 @@ internal fun SalesReportBody(
                             Text(
                                 text = "GSTIN: ${row.partyGstin} • ${row.partyGroup}",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 12.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = TxMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -450,9 +450,9 @@ internal fun computeDayBookRows(
 
     return (voucherRows + expenseRows + incomeRows)
         .filter { row ->
-            matchesPeriod(row.dateLabel, filter.periodPreset) &&
+            matchesPeriod(row.dateLabel, filter) &&
                 (filter.txType == "All Types" || row.badgeType.equals(filter.txType, true)) &&
-                (filter.partyGroup == "All Groups" || row.partyGroup.equals(filter.partyGroup, true)) &&
+                (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup) || row.partyGroup.equals(filter.partyGroup, true)) &&
                 (filter.partyName == "All Parties" || row.partyName.equals(filter.partyName, true)) &&
                 (filter.paymentMode == "All Modes" || row.modeAndRef.contains(filter.paymentMode, true)) &&
                 (q.isEmpty() ||
@@ -608,8 +608,8 @@ internal fun DayBookReportBody(
                                 Text(
                                     text = row.docNumber,
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TxInkSub
                                 )
@@ -618,7 +618,7 @@ internal fun DayBookReportBody(
                                 text = row.dateLabel,
                                 fontFamily = InterFontFamily,
                                 fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = TxMuted
                             )
@@ -627,8 +627,8 @@ internal fun DayBookReportBody(
                         Text(
                             text = row.partyName,
                             fontFamily = InterFontFamily,
-                            fontSize = 13.sp,
-                            lineHeight = 16.sp,
+                            fontSize = 14.sp,
+                            lineHeight = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxInk,
                             maxLines = 1,

@@ -216,13 +216,13 @@ fun SettingsLanSyncScreen(
                                         text = if (lanState.isPaired) lanState.activeFirmName.ifBlank { "Paired Firm" } else "Not Paired",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
+                                        fontSize = 16.sp,
                                         color = OnSurface
                                     )
                                     Text(
                                         text = if (lanState.isPaired) "${lanState.hostUrl} • Role: $activeRole" else "Pair via QR or Host IP below",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         color = SlateLight
                                     )
                                 }
@@ -247,7 +247,7 @@ fun SettingsLanSyncScreen(
                                         text = lanState.connectionState.name,
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         color = statusColor
                                     )
                                 }
@@ -269,7 +269,7 @@ fun SettingsLanSyncScreen(
                         Text(
                             text = "Last confirmed sync: $lastSyncedLabel",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = SlateMuted
                         )
 
@@ -289,7 +289,7 @@ fun SettingsLanSyncScreen(
                                     Text(
                                         text = "Offline / Stale Stock: Displayed quantities are cached. Host will revalidate stock before accepting offline sales.",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         color = AmberText
                                     )
                                 }
@@ -312,7 +312,7 @@ fun SettingsLanSyncScreen(
                                         text = "SYNC SUCCESS${lanState.lastSyncSummary?.let { " • $it" } ?: ""}",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         color = ReceivableText
                                     )
                                 }
@@ -336,7 +336,7 @@ fun SettingsLanSyncScreen(
                                     Text(
                                         text = displayError,
                                         fontFamily = InterFontFamily,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         color = PayableSubText
                                     )
                                 }
@@ -391,7 +391,7 @@ fun SettingsLanSyncScreen(
                                 text = if (lanState.isPaired) "Re-Pair or Switch Windows Host" else "Pair with Windows Host PC",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 color = OnSurface
                             )
                             OutlinedButton(
@@ -542,7 +542,7 @@ fun SettingsLanSyncScreen(
                                             text = "${conflict.entityType} • ${conflict.errorCode}",
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 12.5.sp,
+                                            fontSize = 12.sp,
                                             color = OnSurface
                                         )
                                         Text(
@@ -556,7 +556,7 @@ fun SettingsLanSyncScreen(
                                                 onClick = { onResolveConflictKeepServer(conflict) },
                                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                                             ) {
-                                                Text("Accept Host Record", fontSize = 11.5.sp)
+                                                Text("Accept Host Record", fontSize = 12.sp)
                                             }
                                             if (conflict.errorCode == "VERSION_CONFLICT") {
                                                 Button(
@@ -564,7 +564,7 @@ fun SettingsLanSyncScreen(
                                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                                     colors = ButtonDefaults.buttonColors(containerColor = Primary)
                                                 ) {
-                                                    Text("Retry Over Latest", fontSize = 11.5.sp)
+                                                    Text("Retry Over Latest", fontSize = 12.sp)
                                                 }
                                             }
                                         }
@@ -612,12 +612,12 @@ fun SettingsLanSyncScreen(
                                     )
                                     Text(
                                         text = op.lastError ?: "Awaiting retry",
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         color = PayableSubText
                                     )
                                     Text(
                                         text = "Attempts: ${op.attemptCount} • Preserved safely in local outbox",
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         color = SlateMuted
                                     )
                                     if (onDiscardFailedOp != null) {
@@ -626,7 +626,7 @@ fun SettingsLanSyncScreen(
                                                 onClick = { onDiscardFailedOp(op) },
                                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
                                             ) {
-                                                Text("Discard & Reconcile", fontSize = 11.sp, color = PayableSubText)
+                                                Text("Discard & Reconcile", fontSize = 12.sp, color = PayableSubText)
                                             }
                                         }
                                     }
@@ -654,13 +654,13 @@ fun SettingsLanSyncScreen(
                                 text = "Local Business Data Reset",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 13.5.sp,
+                                fontSize = 14.sp,
                                 color = OnSurface
                             )
                             Text(
                                 text = "Clears all locally cached parties, items, vouchers, journals, and outbox entries on this phone without modifying the Windows Host.",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 color = SlateMuted
                             )
                             OutlinedButton(
@@ -668,7 +668,7 @@ fun SettingsLanSyncScreen(
                                 border = BorderStroke(1.dp, Color(0xFFFCA5A5)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Reset Local Business Cache", color = Color(0xFFDC2626), fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp)
+                                Text("Reset Local Business Cache", color = Color(0xFFDC2626), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                             }
                         }
                     }
@@ -700,7 +700,7 @@ fun SettingsLanSyncScreen(
                             Text(
                                 text = "Tokens encrypted via Android Keystore (AES-256-GCM). Official GST invoice numbers are always allocated by the Windows Host.",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = SlateLight
                             )
                         }
@@ -750,7 +750,7 @@ private fun LanMetricTile(label: String, value: String, accent: Color) {
         Text(
             text = label,
             fontFamily = InterFontFamily,
-            fontSize = 10.5.sp,
+            fontSize = 10.sp,
             color = SlateLight
         )
     }

@@ -565,16 +565,13 @@ fun BankStatementScreen(
             period = selectedPeriod,
             includeCashAndBank = includeCashAndBank
         )
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "${computed.companyName} — Bank Statement")
-            putExtra(Intent.EXTRA_TEXT, buildShareText(payload))
-        }
-        runCatching {
-            context.startActivity(Intent.createChooser(shareIntent, "Share Bank Statement"))
-        }.onFailure {
-            onShowFeedback("No share app available")
-        }
+        val periodSlug = selectedPeriod.name
+        shareReportPdfPayload(
+            context = context,
+            fileBaseName = "BuildX_Bank_Statement_$periodSlug",
+            payload = payload,
+            onFeedback = onShowFeedback
+        )
     }
 
     Column(
@@ -651,7 +648,7 @@ fun BankStatementScreen(
                                         text = "Verified",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         lineHeight = 14.sp,
                                         color = TxEmeraldDark
                                     )
@@ -662,8 +659,8 @@ fun BankStatementScreen(
                             text = "STATUTORY BANK LEDGER • ${activeAccount.shortBadge} • ${computed.fyLabel}",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -812,13 +809,13 @@ fun BankStatementScreen(
                                                         text = opt.displayLabel,
                                                         fontFamily = InterFontFamily,
                                                         fontWeight = if (opt.id == activeAccount.id) FontWeight.Bold else FontWeight.Medium,
-                                                        fontSize = 12.5.sp,
+                                                        fontSize = 12.sp,
                                                         color = if (opt.id == activeAccount.id) TxTealDark else TxInk
                                                     )
                                                     Text(
                                                         text = "Opening: ${formatInrExact(opt.openingBalance)} • ${opt.branchName}",
                                                         fontFamily = InterFontFamily,
-                                                        fontSize = 11.sp,
+                                                        fontSize = 12.sp,
                                                         color = TxMuted
                                                     )
                                                 }
@@ -853,8 +850,8 @@ fun BankStatementScreen(
                                         text = if (includeCashAndBank) "Cash + Bank" else "Bank Only",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         color = if (includeCashAndBank) TxInkSub else TxTealDark,
                                         maxLines = 1
                                     )
@@ -936,13 +933,13 @@ fun BankStatementScreen(
                                                             text = p.presetKey,
                                                             fontFamily = InterFontFamily,
                                                             fontWeight = if (p == selectedPeriod) FontWeight.Bold else FontWeight.Medium,
-                                                            fontSize = 12.5.sp,
+                                                            fontSize = 12.sp,
                                                             color = if (p == selectedPeriod) TxTealDark else TxInk
                                                         )
                                                         Text(
                                                             text = "${p.startDate} → ${p.endDate}",
                                                             fontFamily = InterFontFamily,
-                                                            fontSize = 11.sp,
+                                                            fontSize = 12.sp,
                                                             color = TxMuted
                                                         )
                                                     }
@@ -976,8 +973,8 @@ fun BankStatementScreen(
                                         text = "Reset",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         color = TxTealDark,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                     )
@@ -1066,7 +1063,7 @@ fun BankStatementScreen(
                                         singleLine = true,
                                         textStyle = TextStyle(
                                             fontFamily = InterFontFamily,
-                                            fontSize = 12.5.sp,
+                                            fontSize = 12.sp,
                                             lineHeight = 16.sp,
                                             color = TxInk
                                         ),
@@ -1169,7 +1166,7 @@ fun BankStatementScreen(
                                             text = "CLOSING BALANCE",
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 10.5.sp,
+                                            fontSize = 10.sp,
                                             lineHeight = 14.sp,
                                             color = TxTealDark,
                                             maxLines = 1,
@@ -1196,7 +1193,7 @@ fun BankStatementScreen(
                                     Text(
                                         text = "Closing As on ${selectedPeriod.endDate}",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         lineHeight = 14.sp,
                                         color = TxInkSub,
                                         maxLines = 1,
@@ -1239,8 +1236,8 @@ fun BankStatementScreen(
                                         text = "LEDGER RECONCILIATION",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 15.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         color = TxEmeraldDark
                                     )
                                 }
@@ -1253,7 +1250,7 @@ fun BankStatementScreen(
                                         text = if (computed.isReconciled) "✓ Reconciled" else "Review",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         lineHeight = 14.sp,
                                         color = TxEmeraldDark,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
@@ -1276,7 +1273,7 @@ fun BankStatementScreen(
                                         text = formatInrExact(computed.openingBalance),
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         lineHeight = 16.sp,
                                         color = TxInk
                                     )
@@ -1284,7 +1281,7 @@ fun BankStatementScreen(
                                         text = "+ ${formatInrExact(computed.totalMoneyIn)}",
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         lineHeight = 16.sp,
                                         color = TxEmerald
                                     )
@@ -1292,7 +1289,7 @@ fun BankStatementScreen(
                                         text = "- ${formatInrExact(computed.totalMoneyOut)}",
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         lineHeight = 16.sp,
                                         color = TxRose
                                     )
@@ -1300,7 +1297,7 @@ fun BankStatementScreen(
                                         text = "=",
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Medium,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         lineHeight = 16.sp,
                                         color = TxMuted
                                     )
@@ -1312,7 +1309,7 @@ fun BankStatementScreen(
                                             text = formatInrExact(computed.closingBalance),
                                             fontFamily = FontFamily.Monospace,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 11.5.sp,
+                                            fontSize = 12.sp,
                                             lineHeight = 16.sp,
                                             color = TxTealDark,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
@@ -1335,8 +1332,8 @@ fun BankStatementScreen(
                                     text = "Mathematical verification match. Zero discrepancy detected.",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Medium,
-                                    fontSize = 11.sp,
-                                    lineHeight = 15.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = TxEmeraldDark
                                 )
                             }
@@ -1376,8 +1373,8 @@ fun BankStatementScreen(
                             text = "Chronological Ledger",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxMuted
                         )
                     }
@@ -1409,14 +1406,14 @@ fun BankStatementScreen(
                                     text = "No matching bank transactions",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 13.5.sp,
+                                    fontSize = 14.sp,
                                     color = TxInk
                                 )
                                 Text(
                                     text = "Try switching to Cash + Bank, clearing your search, or choosing another period.",
                                     fontFamily = InterFontFamily,
                                     fontSize = 12.sp,
-                                    lineHeight = 17.sp,
+                                    lineHeight = 18.sp,
                                     color = TxMuted,
                                     textAlign = TextAlign.Center
                                 )
@@ -1477,8 +1474,8 @@ fun BankStatementScreen(
                                     text = "${computed.allEntries.size} Transactions Reconciled",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Medium,
-                                    fontSize = 11.sp,
-                                    lineHeight = 15.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = TxMuted
                                 )
                             }
@@ -1520,7 +1517,7 @@ fun BankStatementScreen(
                                         text = "NET CLOSING BALANCE",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         lineHeight = 14.sp,
                                         color = TxInkSub
                                     )
@@ -1529,7 +1526,7 @@ fun BankStatementScreen(
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Black,
                                         fontSize = 18.sp,
-                                        lineHeight = 23.sp,
+                                        lineHeight = 24.sp,
                                         color = TxInk
                                     )
                                 }
@@ -1542,8 +1539,8 @@ fun BankStatementScreen(
                                         text = "Reconciled Status",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         color = TxEmeraldDark,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                     )
@@ -1583,8 +1580,8 @@ fun BankStatementScreen(
                                     text = "Statutory Double-Entry Ledger",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Medium,
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 15.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = TxInkSub,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -1603,8 +1600,8 @@ fun BankStatementScreen(
                                     text = "Detailed Statement Audit",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 15.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = TxTealDark
                                 )
                                 Icon(
@@ -1720,7 +1717,7 @@ private fun BankFlowPill(
                         text = countBadge,
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         lineHeight = 14.sp,
                         color = badgeText,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
@@ -1767,7 +1764,7 @@ private fun BankMetricCard(
                     text = label,
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     lineHeight = 14.sp,
                     color = labelColor,
                     maxLines = 1,
@@ -1804,7 +1801,7 @@ private fun BankMetricCard(
             Text(
                 text = subtitle,
                 fontFamily = InterFontFamily,
-                fontSize = 10.5.sp,
+                fontSize = 10.sp,
                 lineHeight = 14.sp,
                 color = TxMuted,
                 maxLines = 1,
@@ -1860,7 +1857,7 @@ private fun BankLedgerEntryCard(
                         text = entry.partyName,
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 13.5.sp,
+                        fontSize = 14.sp,
                         lineHeight = 18.sp,
                         color = TxInk,
                         maxLines = 2,
@@ -1870,8 +1867,8 @@ private fun BankLedgerEntryCard(
                         text = "${entry.dateLabel} • Ref: ${entry.refNumber} • A/C: ${entry.accountShort}",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1880,8 +1877,8 @@ private fun BankLedgerEntryCard(
                         text = entry.narration,
                         fontFamily = InterFontFamily,
                         fontStyle = FontStyle.Italic,
-                        fontSize = 11.5.sp,
-                        lineHeight = 15.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxInkSub,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -1897,7 +1894,7 @@ private fun BankLedgerEntryCard(
                         text = if (entry.isMoneyIn) "Money In" else "Money Out",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         lineHeight = 14.sp,
                         color = flowColor,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
@@ -2034,7 +2031,7 @@ private fun BankStatementAuditSheet(
                     Text(
                         text = "${computed.companyName} • ${period.startDate} to ${period.endDate}",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         color = TxMuted
                     )
                 }
@@ -2047,7 +2044,7 @@ private fun BankStatementAuditSheet(
                         text = if (computed.isReconciled) "✓ Zero Discrepancy" else "Check Ledger",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = TxEmeraldDark,
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                     )
@@ -2071,7 +2068,7 @@ private fun BankStatementAuditSheet(
                         text = "ACCOUNT CREDENTIALS",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         color = TxTealDark
                     )
                     BankSummaryLine("Bank Name:", computed.activeAccount.bankName, TxInk)
@@ -2097,7 +2094,7 @@ private fun BankStatementAuditSheet(
                         text = "CHANNEL-WISE FLOW AUDIT",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         color = TxInkSub
                     )
                     BankSummaryLine("Bank / UPI Inflow:", formatInrExact(computed.bankChannelIn, showSign = true), TxEmerald)
@@ -2137,7 +2134,7 @@ private fun BankStatementAuditSheet(
                         text = "Download Audited PDF Statement",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         color = Color.White
                     )
                 }

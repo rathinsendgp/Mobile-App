@@ -30,8 +30,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -65,7 +63,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -76,13 +73,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.LoyaltyCustomerAccount
@@ -167,23 +161,18 @@ fun LoyaltyPointsScreen(
 
     var selectedTab by remember { mutableStateOf(LoyaltyTab.CUSTOMERS) }
     var searchQuery by remember { mutableStateOf("") }
-    var selectedGroup by remember { mutableStateOf("All Groups") }
+    var selectedGroup by remember { mutableStateOf(com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL) }
     var statusFilter by remember { mutableStateOf(LoyaltyStatusFilter.ACTIVE) }
     var sortMode by remember { mutableStateOf(LoyaltySortMode.DEFAULT) }
     var groupMenuExpanded by remember { mutableStateOf(false) }
     var statusMenuExpanded by remember { mutableStateOf(false) }
 
-    var currentPage by remember { mutableIntStateOf(1) }
-    var pageSize by remember { mutableIntStateOf(20) }
-    var pageSizeExpanded by remember { mutableStateOf(false) }
-
     var showRulebookDialog by remember { mutableStateOf(false) }
     var quickPointsTarget by remember { mutableStateOf<LoyaltyCustomerAccount?>(null) }
 
     val availableGroups = remember(accounts) {
-        listOf("All Groups") + accounts.map { it.partyGroup }.distinct().sorted()
+        com.example.util.ItemDisplaySanitizer.normalizePartyGroupOptions(accounts.map { it.partyGroup })
     }
-    val distinctGroupCount = (availableGroups.size - 1).coerceAtLeast(1)
 
     val withPointsCount = remember(accounts) { accounts.count { it.availablePoints > 0 || it.earnedPoints > 0 } }
     val totalEarned = remember(accounts) { accounts.sumOf { it.earnedPoints } }
@@ -199,21 +188,26 @@ fun LoyaltyPointsScreen(
 
     val filteredAccounts = remember(accounts, searchQuery, selectedGroup, statusFilter, sortMode) {
         val q = searchQuery.trim().lowercase(Locale.getDefault())
-        val base = accounts.filter { acc ->
-            val matchesStatus = when (statusFilter) {
-                LoyaltyStatusFilter.ALL -> true
-                LoyaltyStatusFilter.ACTIVE -> acc.isActive
-                LoyaltyStatusFilter.INACTIVE -> !acc.isActive
+        val base = accounts
+            .asSequence()
+            .distinctBy { it.partyId }
+            .filter { acc ->
+                val matchesStatus = when (statusFilter) {
+                    LoyaltyStatusFilter.ALL -> true
+                    LoyaltyStatusFilter.ACTIVE -> acc.isActive
+                    LoyaltyStatusFilter.INACTIVE -> !acc.isActive
+                }
+                val matchesGroup = com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedGroup) ||
+                    acc.partyGroup.equals(selectedGroup, ignoreCase = true)
+                val matchesQuery = q.isEmpty() ||
+                    acc.partyName.lowercase(Locale.getDefault()).contains(q) ||
+                    acc.area.lowercase(Locale.getDefault()).contains(q) ||
+                    acc.phone.lowercase(Locale.getDefault()).contains(q) ||
+                    acc.gstin.lowercase(Locale.getDefault()).contains(q) ||
+                    acc.partyGroup.lowercase(Locale.getDefault()).contains(q)
+                matchesStatus && matchesGroup && matchesQuery
             }
-            val matchesGroup = selectedGroup == "All Groups" || acc.partyGroup == selectedGroup
-            val matchesQuery = q.isEmpty() ||
-                acc.partyName.lowercase(Locale.getDefault()).contains(q) ||
-                acc.area.lowercase(Locale.getDefault()).contains(q) ||
-                acc.phone.lowercase(Locale.getDefault()).contains(q) ||
-                acc.gstin.lowercase(Locale.getDefault()).contains(q) ||
-                acc.partyGroup.lowercase(Locale.getDefault()).contains(q)
-            matchesStatus && matchesGroup && matchesQuery
-        }
+            .toList()
         when (sortMode) {
             LoyaltySortMode.DEFAULT -> base
             LoyaltySortMode.HIGHEST_POINTS -> base.sortedByDescending { it.availablePoints }
@@ -221,25 +215,97 @@ fun LoyaltyPointsScreen(
         }
     }
 
-    val totalPages = ((filteredAccounts.size - 1).coerceAtLeast(0) / pageSize) + 1
-    val safePage = currentPage.coerceIn(1, totalPages)
-    val startIdx = (safePage - 1) * pageSize
-    val pagedAccounts = remember(filteredAccounts, safePage, pageSize) {
-        if (filteredAccounts.isEmpty()) emptyList()
-        else filteredAccounts.subList(startIdx, (startIdx + pageSize).coerceAtMost(filteredAccounts.size))
+    fun buildLoyaltyStatementData(acc: LoyaltyCustomerAccount): Triple<List<Pair<String, String>>, List<String>, List<List<String>>> {
+        val worth = acc.availablePoints * pointValueInr
+        val kpis = listOf(
+            "Customer" to acc.partyName,
+            "Account Code" to acc.accountCode,
+            "Available Points" to "${acc.availablePoints} pts (${formatInr(worth)})",
+            "Tier / Status" to "${acc.tier} (${if (acc.isActive) "Active" else "Inactive"})"
+        )
+        val headers = listOf("Date", "Type", "Invoice / Ref", "Points", "Notes")
+        val custTxs = allTransactions.filter { it.partyId == acc.partyId }
+        val rows = if (custTxs.isNotEmpty()) {
+            custTxs.map { tx ->
+                listOf(
+                    tx.dateLabel,
+                    tx.type,
+                    tx.title.ifBlank { "-" },
+                    (if (tx.pointsDelta >= 0) "+${tx.pointsDelta}" else "${tx.pointsDelta}"),
+                    tx.referenceNote.ifBlank { "-" }
+                )
+            }
+        } else {
+            listOf(
+                listOf("-", "EARNED TOTAL", acc.accountCode, "+${acc.earnedPoints}", "Lifetime accrued points"),
+                listOf("-", "REDEEMED TOTAL", acc.accountCode, "-${acc.redeemedPoints}", "Lifetime redeemed points"),
+                listOf("-", "CLOSING BALANCE", acc.accountCode, "${acc.availablePoints}", "Worth ${formatInr(worth)}")
+            )
+        }
+        return Triple(kpis, headers, rows)
     }
 
-    fun shareAccountStatement(acc: LoyaltyCustomerAccount) {
+    fun downloadAccountStatementPdf(acc: LoyaltyCustomerAccount) {
+        val (kpis, headers, rows) = buildLoyaltyStatementData(acc)
+        com.example.util.WindowsExcelExporter.saveWindowsReportPdfToDownloads(
+            context = context,
+            fileBaseName = "Loyalty_${acc.accountCode}_${acc.partyName}",
+            companyName = companyName,
+            title = "LOYALTY REWARDS STATEMENT",
+            subtitle = "${acc.partyName} • ${acc.accountCode}",
+            periodLabel = "Account Summary",
+            fyLabel = "FY 2026-27",
+            kpiPairs = kpis,
+            headers = headers,
+            rows = rows,
+            footerNote = "1 pt = ${formatInr(pointValueInr)} • Generated by $companyName"
+        ).onSuccess { path ->
+            onShowFeedback("Downloaded Loyalty PDF: $path")
+        }.onFailure { err ->
+            onShowFeedback("PDF download failed: ${err.message ?: "Unavailable"}")
+        }
+    }
+
+    fun printAccountStatementPdf(acc: LoyaltyCustomerAccount) {
+        val (kpis, headers, rows) = buildLoyaltyStatementData(acc)
+        com.example.util.WindowsExcelExporter.printWindowsReport(
+            context = context,
+            companyName = companyName,
+            title = "LOYALTY REWARDS STATEMENT",
+            subtitle = "${acc.partyName} • ${acc.accountCode}",
+            periodLabel = "Account Summary",
+            fyLabel = "FY 2026-27",
+            kpiPairs = kpis,
+            headers = headers,
+            rows = rows,
+            footerNote = "1 pt = ${formatInr(pointValueInr)} • Generated by $companyName"
+        ).onSuccess {
+            onShowFeedback("Opened print preview for ${acc.partyName}")
+        }.onFailure { err ->
+            onShowFeedback("Print failed: ${err.message ?: "Unavailable"}")
+        }
+    }
+
+    fun shareAccountStatementWhatsAppPdf(acc: LoyaltyCustomerAccount) {
         val worth = acc.availablePoints * pointValueInr
-        val msg = "Loyalty Statement (${acc.accountCode})\n${acc.partyName}\nAvailable: ${acc.availablePoints} pts (${formatInr(worth)})\nEarned: ${acc.earnedPoints} pts • Redeemed: ${acc.redeemedPoints} pts"
-        runCatching {
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, msg)
-            }
-            context.startActivity(Intent.createChooser(intent, "Share Statement"))
-        }.onFailure {
-            onShowFeedback("Statement prepared for ${acc.partyName}")
+        val (kpis, headers, rows) = buildLoyaltyStatementData(acc)
+        val caption = "Hi ${acc.partyName}, your Loyalty Balance is ${acc.availablePoints} pts (worth ${formatInr(worth)}). Statement PDF attached. — $companyName"
+        com.example.util.WindowsExcelExporter.shareWindowsReportPdfOnWhatsApp(
+            context = context,
+            fileBaseName = "Loyalty_${acc.accountCode}_${acc.partyName}",
+            companyName = companyName,
+            title = "LOYALTY REWARDS STATEMENT",
+            subtitle = "${acc.partyName} • ${acc.accountCode}",
+            periodLabel = "Account Summary",
+            fyLabel = "FY 2026-27",
+            kpiPairs = kpis,
+            headers = headers,
+            rows = rows,
+            footerNote = "1 pt = ${formatInr(pointValueInr)} • Generated by $companyName",
+            recipientPhone = acc.phone,
+            extraCaption = caption
+        ).onFailure { err ->
+            onShowFeedback("WhatsApp PDF share failed: ${err.message ?: "Unavailable"}")
         }
     }
 
@@ -268,7 +334,7 @@ fun LoyaltyPointsScreen(
                     filled = true,
                     testTag = "loyalty_top_add_btn",
                     onClick = {
-                        val target = pagedAccounts.firstOrNull() ?: accounts.firstOrNull()
+                        val target = filteredAccounts.firstOrNull() ?: accounts.firstOrNull()
                         if (target != null) {
                             quickPointsTarget = target
                         } else {
@@ -334,7 +400,7 @@ fun LoyaltyPointsScreen(
                                     } else {
                                         "Auto-Accrual Paused"
                                     },
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (engineEnabled) ReceivableText else PayableText
                                 )
@@ -360,7 +426,7 @@ fun LoyaltyPointsScreen(
                                 )
                                 Text(
                                     text = "Rulebook & Rates",
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = OnSurface
                                 )
@@ -374,7 +440,7 @@ fun LoyaltyPointsScreen(
                         ) {
                             Text(
                                 text = "1 pt = ${formatInr(pointValueInr).replace("₹ ", "₹")}",
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Secondary,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -579,7 +645,6 @@ fun LoyaltyPointsScreen(
                                     placeholder = "Search customer, mobile, GSTIN...",
                                     onQueryChange = {
                                         searchQuery = it
-                                        currentPage = 1
                                     },
                                     testTag = "loyalty_search_input"
                                 )
@@ -609,8 +674,12 @@ fun LoyaltyPointsScreen(
                                                     modifier = Modifier.size(14.dp)
                                                 )
                                                 Text(
-                                                    text = if (selectedGroup == "All Groups") "All Groups ($distinctGroupCount)" else selectedGroup,
-                                                    fontSize = 11.5.sp,
+                                                    text = if (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedGroup)) {
+                                                        com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL
+                                                    } else {
+                                                        selectedGroup
+                                                    },
+                                                    fontSize = 12.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = OnSurface,
                                                     maxLines = 1,
@@ -631,10 +700,9 @@ fun LoyaltyPointsScreen(
                                         ) {
                                             availableGroups.forEach { grp ->
                                                 DropdownMenuItem(
-                                                    text = { Text(grp, fontSize = 12.5.sp) },
+                                                    text = { Text(grp, fontSize = 12.sp) },
                                                     onClick = {
                                                         selectedGroup = grp
-                                                        currentPage = 1
                                                         groupMenuExpanded = false
                                                     }
                                                 )
@@ -662,7 +730,7 @@ fun LoyaltyPointsScreen(
                                                 )
                                                 Text(
                                                     text = statusFilter.label,
-                                                    fontSize = 11.5.sp,
+                                                    fontSize = 12.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = OnSurface
                                                 )
@@ -680,10 +748,9 @@ fun LoyaltyPointsScreen(
                                         ) {
                                             LoyaltyStatusFilter.entries.forEach { opt ->
                                                 DropdownMenuItem(
-                                                    text = { Text(opt.label, fontSize = 12.5.sp) },
+                                                    text = { Text(opt.label, fontSize = 12.sp) },
                                                     onClick = {
                                                         statusFilter = opt
-                                                        currentPage = 1
                                                         statusMenuExpanded = false
                                                     }
                                                 )
@@ -720,7 +787,7 @@ fun LoyaltyPointsScreen(
                             }
                         }
 
-                        if (pagedAccounts.isEmpty()) {
+                        if (filteredAccounts.isEmpty()) {
                             item {
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
@@ -750,166 +817,20 @@ fun LoyaltyPointsScreen(
                                 }
                             }
                         } else {
-                            items(pagedAccounts, key = { it.partyId }) { acc ->
+                            items(
+                                items = filteredAccounts,
+                                key = { it.partyId },
+                                contentType = { "loyalty_customer_card" }
+                            ) { acc ->
                                 LoyaltyCustomerCard(
                                     account = acc,
                                     onOpenStatement = { onOpenCustomerDetail(acc.partyId) },
                                     onAddRedeemPoints = { quickPointsTarget = acc },
                                     onToggleActive = { onTogglePartyActive(acc.partyId) },
-                                    onPrintStatement = { shareAccountStatement(acc) },
-                                    onWhatsAppShare = {
-                                        val digits = acc.phone.filter { it.isDigit() }.takeLast(10)
-                                        val msg = Uri.encode("Hi ${acc.partyName}, your Loyalty Balance is ${acc.availablePoints} pts (worth ${formatInr(acc.availablePoints * pointValueInr)}).")
-                                        runCatching {
-                                            context.startActivity(
-                                                Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/91$digits?text=$msg"))
-                                            )
-                                        }.onFailure {
-                                            onShowFeedback("WhatsApp link ready for ${acc.partyName}")
-                                        }
-                                    },
-                                    onPdfDownload = {
-                                        shareAccountStatement(acc)
-                                    }
+                                    onPrintStatement = { printAccountStatementPdf(acc) },
+                                    onWhatsAppShare = { shareAccountStatementWhatsAppPdf(acc) },
+                                    onPdfDownload = { downloadAccountStatementPdf(acc) }
                                 )
-                            }
-
-                            // Pagination Footer
-                            item {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = 4.dp, bottom = 14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        val fromNum = startIdx + 1
-                                        val toNum = (startIdx + pagedAccounts.size).coerceAtMost(filteredAccounts.size)
-                                        Text(
-                                            text = buildAnnotatedString {
-                                                append("Showing ")
-                                                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = OnSurface)) {
-                                                    append("$fromNum to $toNum")
-                                                }
-                                                append(" of ${filteredAccounts.size} customers")
-                                            },
-                                            fontSize = 11.5.sp,
-                                            color = SlateLight
-                                        )
-
-                                        Box {
-                                            Surface(
-                                                onClick = { pageSizeExpanded = true },
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = Color.White,
-                                                border = BorderStroke(1.dp, CardStroke)
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                                ) {
-                                                    Text(
-                                                        text = "Per Page: ",
-                                                        fontSize = 11.sp,
-                                                        color = SlateLight
-                                                    )
-                                                    Text(
-                                                        text = "$pageSize",
-                                                        fontSize = 11.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = OnSurface
-                                                    )
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.ExpandMore,
-                                                        contentDescription = null,
-                                                        tint = SlateMuted,
-                                                        modifier = Modifier.size(14.dp)
-                                                    )
-                                                }
-                                            }
-                                            DropdownMenu(
-                                                expanded = pageSizeExpanded,
-                                                onDismissRequest = { pageSizeExpanded = false }
-                                            ) {
-                                                listOf(10, 20, 50).forEach { sz ->
-                                                    DropdownMenuItem(
-                                                        text = { Text("$sz per page", fontSize = 12.sp) },
-                                                        onClick = {
-                                                            pageSize = sz
-                                                            currentPage = 1
-                                                            pageSizeExpanded = false
-                                                        }
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.Center,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Surface(
-                                            onClick = { if (safePage > 1) currentPage = safePage - 1 },
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = Color.White,
-                                            border = BorderStroke(1.dp, CardStroke),
-                                            modifier = Modifier.size(34.dp)
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Icon(
-                                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                                                    contentDescription = "Previous Page",
-                                                    tint = if (safePage > 1) OnSurface else SlateLight.copy(alpha = 0.4f),
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                            }
-                                        }
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        for (pageNo in 1..totalPages) {
-                                            val active = pageNo == safePage
-                                            Surface(
-                                                onClick = { currentPage = pageNo },
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = if (active) Secondary else Color.White,
-                                                border = BorderStroke(1.dp, if (active) Secondary else CardStroke),
-                                                modifier = Modifier.size(34.dp)
-                                            ) {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    Text(
-                                                        text = "$pageNo",
-                                                        fontSize = 12.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = if (active) Color.White else OnSurface
-                                                    )
-                                                }
-                                            }
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                        }
-                                        Surface(
-                                            onClick = { if (safePage < totalPages) currentPage = safePage + 1 },
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = Color.White,
-                                            border = BorderStroke(1.dp, CardStroke),
-                                            modifier = Modifier.size(34.dp)
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                Icon(
-                                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                                    contentDescription = "Next Page",
-                                                    tint = if (safePage < totalPages) OnSurface else SlateLight.copy(alpha = 0.4f),
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
                             }
                         }
                     }
@@ -999,10 +920,10 @@ fun LoyaltyPointsScreen(
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Column(modifier = Modifier.weight(1f)) {
-                                                    Text(acc.partyName, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = OnSurface)
-                                                    Text("${acc.tier} Tier • ${acc.partyGroup}", fontSize = 11.sp, color = SlateLight)
+                                                    Text(acc.partyName, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = OnSurface)
+                                                    Text("${acc.tier} Tier • ${acc.partyGroup}", fontSize = 12.sp, color = SlateLight)
                                                 }
-                                                Text("${acc.availablePoints} pts", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Secondary)
+                                                Text("${acc.availablePoints} pts", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Secondary)
                                             }
                                         }
                                     }
@@ -1082,7 +1003,6 @@ private fun LoyaltyKpiCard(
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     color = SlateMuted,
-                    letterSpacing = 0.4.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -1111,12 +1031,12 @@ private fun LoyaltyKpiCard(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = valueColor,
-                    lineHeight = 22.sp
+                    lineHeight = 24.sp
                 )
                 if (unit != null) {
                     Text(
                         text = unit,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = if (valueColor == Secondary) Secondary else SlateLight,
                         modifier = Modifier.padding(bottom = 2.dp)
@@ -1125,7 +1045,7 @@ private fun LoyaltyKpiCard(
             }
             Text(
                 text = subtitle,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = subtitleColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -1185,7 +1105,7 @@ private fun LoyaltyCustomerCard(
                     ) {
                         Text(
                             text = account.partyName.firstOrNull()?.uppercase() ?: "C",
-                            fontSize = 15.sp,
+                            fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (hasAvailable) ReceivableSubText else Secondary
                         )
@@ -1211,7 +1131,7 @@ private fun LoyaltyCustomerCard(
                             ) {
                                 Text(
                                     text = account.tier.uppercase(Locale.getDefault()),
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isPremiumTier) AmberText else SkyBadgeText,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
@@ -1220,7 +1140,7 @@ private fun LoyaltyCustomerCard(
                         }
                         Text(
                             text = "${account.area.uppercase(Locale.getDefault())} • Group: ${account.partyGroup}",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = SlateLight,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1235,7 +1155,7 @@ private fun LoyaltyCustomerCard(
                 ) {
                     Text(
                         text = if (account.isActive) "ACTIVE" else "INACTIVE",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (account.isActive) ReceivableText else PayableText,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -1270,7 +1190,7 @@ private fun LoyaltyCustomerCard(
                         )
                         Text(
                             text = account.gstin.ifBlank { "No GSTIN Linked" },
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = if (account.gstin.isNotBlank()) OnSurface else SlateLight,
                             maxLines = 1,
@@ -1289,7 +1209,7 @@ private fun LoyaltyCustomerCard(
                         )
                         Text(
                             text = account.phone,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = SlateMuted
                         )
                     }
@@ -1312,7 +1232,7 @@ private fun LoyaltyCustomerCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("EARNED", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SlateLight)
+                        Text("EARNED", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = SlateLight)
                         Text(
                             text = "${account.earnedPoints} ${if (account.earnedPoints == 1) "pt" else "pts"}",
                             fontSize = 12.sp,
@@ -1332,7 +1252,7 @@ private fun LoyaltyCustomerCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("REDEEMED", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = SlateLight)
+                        Text("REDEEMED", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = SlateLight)
                         Text(
                             text = "${account.redeemedPoints} pts",
                             fontSize = 12.sp,
@@ -1354,7 +1274,7 @@ private fun LoyaltyCustomerCard(
                     ) {
                         Text(
                             text = "AVAIL",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (hasAvailable) Primary else SlateLight
                         )
@@ -1505,7 +1425,7 @@ private fun LoyaltyEmptyFeedCard(message: String) {
             contentAlignment = Alignment.Center,
             modifier = Modifier.padding(28.dp)
         ) {
-            Text(message, fontSize = 13.sp, color = SlateLight)
+            Text(message, fontSize = 14.sp, color = SlateLight)
         }
     }
 }
@@ -1517,8 +1437,8 @@ private fun LoyaltyAnalyticRow(label: String, value: String) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, fontSize = 12.5.sp, color = SlateMuted)
-        Text(value, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = OnSurface)
+        Text(label, fontSize = 12.sp, color = SlateMuted)
+        Text(value, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = OnSurface)
     }
 }
 
@@ -1538,7 +1458,7 @@ private fun LoyaltyRulebookDialog(
         onDismissRequest = onDismiss,
         containerColor = Color.White,
         title = {
-            Text("Loyalty Engine & Rulebook", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = OnSurface)
+            Text("Loyalty Engine & Rulebook", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = OnSurface)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1548,8 +1468,8 @@ private fun LoyaltyRulebookDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Global Loyalty Engine", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = OnSurface)
-                        Text("Auto-accrue points on GST Sale Invoices", fontSize = 11.5.sp, color = SlateLight)
+                        Text("Global Loyalty Engine", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = OnSurface)
+                        Text("Auto-accrue points on GST Sale Invoices", fontSize = 12.sp, color = SlateLight)
                     }
                     Switch(
                         checked = engineEnabled,
@@ -1562,7 +1482,7 @@ private fun LoyaltyRulebookDialog(
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Accrual Percentage (%)", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = SlateMuted)
+                    Text("Accrual Percentage (%)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = SlateMuted)
                     Surface(
                         shape = RoundedCornerShape(8.dp),
                         color = SlateBg,
@@ -1580,7 +1500,7 @@ private fun LoyaltyRulebookDialog(
                                 onValueChange = { pctText = it },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                textStyle = TextStyle(fontFamily = InterFontFamily, fontSize = 13.5.sp, color = OnSurface),
+                                textStyle = TextStyle(fontFamily = InterFontFamily, fontSize = 14.sp, color = OnSurface),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -1588,7 +1508,7 @@ private fun LoyaltyRulebookDialog(
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Point Redemption Value (1 pt = ₹)", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = SlateMuted)
+                    Text("Point Redemption Value (1 pt = ₹)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = SlateMuted)
                     Surface(
                         shape = RoundedCornerShape(8.dp),
                         color = SlateBg,
@@ -1606,7 +1526,7 @@ private fun LoyaltyRulebookDialog(
                                 onValueChange = { valText = it },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                textStyle = TextStyle(fontFamily = InterFontFamily, fontSize = 13.5.sp, color = OnSurface),
+                                textStyle = TextStyle(fontFamily = InterFontFamily, fontSize = 14.sp, color = OnSurface),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }

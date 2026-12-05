@@ -330,7 +330,7 @@ fun SettingsItemScreen(
                                         text = "Item Settings",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
+                                        fontSize = 16.sp,
                                         color = ItmSlate900
                                     )
                                     ItmPillBadge("MASTER", ItmBlue50, ItmBlue700, ItmBlue200)
@@ -338,7 +338,7 @@ fun SettingsItemScreen(
                                 Text(
                                     text = "Inventory catalog, batch tracking & custom attributes",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 10.5.sp,
+                                    fontSize = 10.sp,
                                     color = ItmSlate500,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -390,7 +390,7 @@ fun SettingsItemScreen(
                                     text = if (hasUnsavedChanges) "Unsaved changes" else "All changes saved",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     color = ItmSlate900
                                 )
                             }
@@ -465,7 +465,7 @@ fun SettingsItemScreen(
                                     text = "Enable Item Module",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 12.5.sp,
+                                    fontSize = 12.sp,
                                     color = ItmSlate900
                                 )
                                 ItmPillBadge("Core", ItmBlue50, ItmBlue700, ItmBlue200)
@@ -489,7 +489,7 @@ fun SettingsItemScreen(
                                 text = "What do you sell?",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = ItmSlate700
                             )
                             Spacer(Modifier.height(6.dp))
@@ -524,7 +524,7 @@ fun SettingsItemScreen(
                                             text = option,
                                             fontFamily = InterFontFamily,
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = if (selected) ItmBlue700 else ItmSlate500,
                                             maxLines = 1
                                         )
@@ -626,7 +626,7 @@ fun SettingsItemScreen(
                                             text = "Manage Categories",
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.SemiBold,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = ItmBlue700
                                         )
                                         Icon(
@@ -657,7 +657,7 @@ fun SettingsItemScreen(
                             text = "Pricing Master Fields",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = ItmSlate700
                         )
                         Spacer(Modifier.height(6.dp))
@@ -682,7 +682,7 @@ fun SettingsItemScreen(
                             text = "Batch & Item Tracking Controls",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = ItmSlate700
                         )
                         Spacer(Modifier.height(6.dp))
@@ -781,7 +781,7 @@ fun SettingsItemScreen(
                                             text = "Enable Expiry Alerts & Batch Lock",
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.SemiBold,
-                                            fontSize = 11.5.sp,
+                                            fontSize = 12.sp,
                                             color = ItmSlate900
                                         )
                                     }
@@ -794,7 +794,7 @@ fun SettingsItemScreen(
                                             text = "Alert Before:",
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.Medium,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = ItmSlate700
                                         )
                                         Box(
@@ -825,7 +825,7 @@ fun SettingsItemScreen(
                                         Text(
                                             text = "Days",
                                             fontFamily = InterFontFamily,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = ItmSlate700
                                         )
                                     }
@@ -938,7 +938,7 @@ fun SettingsItemScreen(
                             Text(
                                 text = "Define firm-specific item columns & print flags",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = ItmSlate500,
                                 modifier = Modifier.weight(1f)
                             )
@@ -960,7 +960,7 @@ fun SettingsItemScreen(
                                     "Add Attribute",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = ItmIndigo700
                                 )
                             }
@@ -1000,7 +1000,7 @@ fun SettingsItemScreen(
                                                     text = "#${(idx + 1).toString().padStart(2, '0')}",
                                                     fontFamily = InterFontFamily,
                                                     fontWeight = FontWeight.Bold,
-                                                    fontSize = 10.5.sp,
+                                                    fontSize = 10.sp,
                                                     color = ItmSlate500
                                                 )
                                                 ItmPillBadge(attr.type, ItmIndigo50, ItmIndigo700, ItmIndigo200)
@@ -1068,7 +1068,7 @@ fun SettingsItemScreen(
                                                     text = "Print on Tax Invoice",
                                                     fontFamily = InterFontFamily,
                                                     fontWeight = FontWeight.Medium,
-                                                    fontSize = 11.sp,
+                                                    fontSize = 12.sp,
                                                     color = ItmSlate700
                                                 )
                                             }
@@ -1109,7 +1109,7 @@ fun SettingsItemScreen(
                         text = toastText.orEmpty(),
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         color = Color.White
                     )
                 }
@@ -1127,7 +1127,7 @@ fun SettingsItemScreen(
                     "Manage Item Categories",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     color = ItmSlate900
                 )
             },
@@ -1157,7 +1157,7 @@ fun SettingsItemScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = ItmBlue600),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp)
                         ) {
-                            Text("Add", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                            Text("Add", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }
                     Column(
@@ -1222,7 +1222,7 @@ fun SettingsItemScreen(
                     "Add Custom Attribute",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     color = ItmSlate900
                 )
             },
@@ -1330,7 +1330,7 @@ private fun ItmSectionCard(
                             text = number,
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = Color.White
                         )
                     }
@@ -1338,8 +1338,7 @@ private fun ItmSectionCard(
                         text = title,
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.5.sp,
-                        letterSpacing = 0.4.sp,
+                        fontSize = 12.sp,
                         color = ItmSlate900
                     )
                 }
@@ -1362,7 +1361,7 @@ private fun ItmPillBadge(text: String, bg: Color, fg: Color, border: Color) {
             text = text,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 9.5.sp,
+            fontSize = 10.sp,
             color = fg,
             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
         )
@@ -1439,7 +1438,7 @@ private fun ItmCompactCheckChip(
             text = label,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 11.5.sp,
+            fontSize = 12.sp,
             color = ItmSlate900,
             maxLines = 1
         )
@@ -1533,7 +1532,7 @@ private fun ItmDropdownBox(
             text = label,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             color = ItmSlate700
         )
         Spacer(Modifier.height(4.dp))
@@ -1598,7 +1597,7 @@ private fun ItmDropdownCompact(
                 text = selected,
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 10.5.sp,
+                fontSize = 10.sp,
                 color = ItmAmber700
             )
             Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = ItmAmber700, modifier = Modifier.size(14.dp))

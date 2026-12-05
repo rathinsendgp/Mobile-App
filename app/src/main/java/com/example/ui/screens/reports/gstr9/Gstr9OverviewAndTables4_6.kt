@@ -184,7 +184,7 @@ internal fun Gstr9ReturnOverviewButton(onBackToOverview: () -> Unit) {
                 "Return to GSTR-9 Overview",
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
+                fontSize = 14.sp,
                 color = Color.White
             )
         }
@@ -223,7 +223,7 @@ internal fun Gstr9EmptySearchCard(
             Text(
                 subtitle,
                 fontFamily = InterFontFamily,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = TxMuted,
                 textAlign = TextAlign.Center
             )
@@ -240,7 +240,7 @@ internal fun Gstr9EmptySearchCard(
                     "Reset Filter",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = TxSkyDark,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                 )
@@ -266,7 +266,7 @@ internal fun Gstr9ClauseCodeBadge(
             code,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.ExtraBold,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             color = textColor
         )
     }
@@ -294,7 +294,7 @@ internal fun Gstr9MiniMetricCell(
                 label,
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = TxMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -303,7 +303,7 @@ internal fun Gstr9MiniMetricCell(
                 value,
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = valueColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -349,9 +349,8 @@ internal fun Gstr9OverviewBody(
                 "GST RETURN SUMMARY",
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = TxInk,
-                letterSpacing = 0.6.sp
             )
         }
         Surface(
@@ -443,7 +442,7 @@ internal fun Gstr9OverviewBody(
                         "Net Cash Liability",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = TxMuted
                     )
                     ReportPillTag("Cash Challan", TxSkyBg, TxSkyDark)
@@ -451,7 +450,7 @@ internal fun Gstr9OverviewBody(
                 Text(
                     "Post-ITC adjustment statutory cash outflow",
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = TxInkSub,
                     modifier = Modifier.padding(top = 3.dp)
                 )
@@ -519,7 +518,7 @@ internal fun Gstr9OverviewBody(
                     Text(
                         "Reconciled statutory closure",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = TxMuted
                     )
                 }
@@ -573,15 +572,14 @@ internal fun Gstr9OverviewBody(
                 "GSTR-9 STATUTORY TABLES",
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = TxInk,
-                letterSpacing = 0.6.sp
             )
         }
         Text(
             "Tap card to open table",
             fontFamily = InterFontFamily,
-            fontSize = 10.5.sp,
+            fontSize = 10.sp,
             color = TxMuted
         )
     }
@@ -709,7 +707,7 @@ internal fun Gstr9OverviewBody(
                                 Text(
                                     tile.subtitle,
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = TxMuted,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -718,7 +716,7 @@ internal fun Gstr9OverviewBody(
                                     tile.metricLine,
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 10.5.sp,
+                                    fontSize = 10.sp,
                                     color = tile.metricColor,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -774,7 +772,7 @@ internal fun Gstr9OverviewBody(
                     "Generate Official Portal JSON",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
+                    fontSize = 14.sp
                 )
                 Spacer(Modifier.width(6.dp))
                 Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -813,7 +811,7 @@ private fun Gstr9SummaryKpiCard(
                     title,
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     color = TxMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -834,7 +832,7 @@ private fun Gstr9SummaryKpiCard(
                 Text(
                     subtitle,
                     fontFamily = InterFontFamily,
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     color = TxInkSub,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -871,7 +869,7 @@ private fun Gstr9OverviewFilterCard(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(modifier = Modifier.weight(1f)) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Financial Year", fontFamily = InterFontFamily, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = TxMuted)
+                        Text("Financial Year", fontFamily = InterFontFamily, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = TxMuted)
                         Surface(
                             shape = RoundedCornerShape(10.dp),
                             color = TxSurfaceSoft,
@@ -908,7 +906,7 @@ private fun Gstr9OverviewFilterCard(
 
                 Box(modifier = Modifier.weight(1f)) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Return Period", fontFamily = InterFontFamily, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = TxMuted)
+                        Text("Return Period", fontFamily = InterFontFamily, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = TxMuted)
                         Surface(
                             shape = RoundedCornerShape(10.dp),
                             color = TxSurfaceSoft,
@@ -962,7 +960,7 @@ private fun Gstr9OverviewFilterCard(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Icon(Icons.Rounded.CalendarMonth, contentDescription = null, tint = TxMuted, modifier = Modifier.size(13.dp))
-                    Text(dateRangeLabel, fontFamily = InterFontFamily, fontSize = 11.sp, color = TxInkSub)
+                    Text(dateRangeLabel, fontFamily = InterFontFamily, fontSize = 12.sp, color = TxInkSub)
                 }
                 ReportPillTag(daysCountLabel, TxSurfaceMuted, TxInkSub)
             }
@@ -1007,7 +1005,7 @@ internal fun Gstr9Table4OutwardBody(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(TxSky))
-                    Text("SCOPE & AUDIT BOUNDS", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = TxInk)
+                    Text("SCOPE & AUDIT BOUNDS", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxInk)
                 }
                 ReportPillTag(data.dateRangeLabel, TxSurfaceMuted, TxInkSub)
             }
@@ -1015,13 +1013,13 @@ internal fun Gstr9Table4OutwardBody(
                 Surface(shape = RoundedCornerShape(10.dp), color = TxSurfaceSoft, border = BorderStroke(1.dp, TxBorder), modifier = Modifier.weight(1f)) {
                     Column(modifier = Modifier.padding(10.dp)) {
                         Text("Tax Year Scope", fontFamily = InterFontFamily, fontSize = 10.sp, color = TxMuted)
-                        Text(data.fyLabel, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TxInk, modifier = Modifier.padding(top = 2.dp))
+                        Text(data.fyLabel, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk, modifier = Modifier.padding(top = 2.dp))
                     }
                 }
                 Surface(shape = RoundedCornerShape(10.dp), color = TxSurfaceSoft, border = BorderStroke(1.dp, TxBorder), modifier = Modifier.weight(1f)) {
                     Column(modifier = Modifier.padding(10.dp)) {
                         Text("Aggregation Level", fontFamily = InterFontFamily, fontSize = 10.sp, color = TxMuted)
-                        Text(data.periodLabel, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TxInk, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                        Text(data.periodLabel, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
                     }
                 }
             }
@@ -1048,7 +1046,7 @@ internal fun Gstr9Table4OutwardBody(
                     Icon(Icons.Rounded.AccountBalanceWallet, contentDescription = null, tint = TxSky, modifier = Modifier.size(16.dp))
                 }
                 Text(formatInrExact(data.net4NTaxable), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = TxInk)
-                Text("100% Taxable Base", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, color = TxSkyDark)
+                Text("100% Taxable Base", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, color = TxSkyDark)
             }
         }
         Surface(
@@ -1077,8 +1075,8 @@ internal fun Gstr9Table4OutwardBody(
 
     // Section Label
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text("Statutory Ledger Breakdown", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TxInk)
-        Text("Clause 4A to 4N", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+        Text("Statutory Ledger Breakdown", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
+        Text("Clause 4A to 4N", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
     }
 
     var anyVisible = false
@@ -1117,8 +1115,8 @@ internal fun Gstr9Table4OutwardBody(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Gstr9ClauseCodeBadge("4B", bg = TxSky, textColor = Color.White)
                         Column {
-                            Text("Supplies to Registered Persons", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TxInk)
-                            Text("B2B regular outward taxable supplies", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                            Text("Supplies to Registered Persons", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
+                            Text("B2B regular outward taxable supplies", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                         }
                     }
                     ReportPillTag(
@@ -1145,7 +1143,7 @@ internal fun Gstr9Table4OutwardBody(
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text("INCLUDED INVOICES BREAKDOWN", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 10.sp, color = TxMuted)
-                                Text("Total Tax: ${formatInrExact(data.b2bCgst + data.b2bSgst + data.b2bIgst)}", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 10.5.sp, color = TxSkyDark)
+                                Text("Total Tax: ${formatInrExact(data.b2bCgst + data.b2bSgst + data.b2bIgst)}", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 10.sp, color = TxSkyDark)
                             }
                             data.b2bInvoices.forEach { inv ->
                                 Surface(
@@ -1169,7 +1167,7 @@ internal fun Gstr9Table4OutwardBody(
                                                 Text(
                                                     "Taxable ${formatInrExact(inv.taxableValue)} • C ${formatInrExact(inv.cgst)} / S ${formatInrExact(inv.sgst)}",
                                                     fontFamily = InterFontFamily,
-                                                    fontSize = 10.5.sp,
+                                                    fontSize = 10.sp,
                                                     color = TxMuted,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -1217,8 +1215,8 @@ internal fun Gstr9Table4OutwardBody(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Gstr9ClauseCodeBadge("4H", bg = TxSky, textColor = Color.White)
                         Column {
-                            Text("Sub-total (A to G)", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TxSkyDark)
-                            Text("Gross outward statutory aggregate", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxInkSub)
+                            Text("Sub-total (A to G)", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxSkyDark)
+                            Text("Gross outward statutory aggregate", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxInkSub)
                         }
                     }
                     ReportPillTag("SUB-SUM", TxCard, TxSkyDark)
@@ -1260,7 +1258,7 @@ internal fun Gstr9Table4OutwardBody(
                                 Text("Net Taxable Supplies", fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = TxInk)
                                 Icon(Icons.Rounded.Verified, contentDescription = null, tint = TxSky, modifier = Modifier.size(15.dp))
                             }
-                            Text("Final Computed Base (H - I + J)", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                            Text("Final Computed Base (H - I + J)", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                         }
                     }
                     ReportPillTag("FINAL 4N", TxSkyBg, TxSkyDark)
@@ -1276,13 +1274,13 @@ internal fun Gstr9Table4OutwardBody(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Surface(shape = RoundedCornerShape(10.dp), color = TxSurfaceSoft, border = BorderStroke(1.dp, TxBorder), modifier = Modifier.weight(1f)) {
                         Column(modifier = Modifier.padding(10.dp)) {
-                            Text("Central Tax (CGST)", fontFamily = InterFontFamily, fontSize = 10.5.sp, color = TxMuted)
+                            Text("Central Tax (CGST)", fontFamily = InterFontFamily, fontSize = 10.sp, color = TxMuted)
                             Text(formatInrExact(data.net4NCgst), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxSkyDark, modifier = Modifier.padding(top = 2.dp))
                         }
                     }
                     Surface(shape = RoundedCornerShape(10.dp), color = TxSurfaceSoft, border = BorderStroke(1.dp, TxBorder), modifier = Modifier.weight(1f)) {
                         Column(modifier = Modifier.padding(10.dp)) {
-                            Text("State Tax (SGST)", fontFamily = InterFontFamily, fontSize = 10.5.sp, color = TxMuted)
+                            Text("State Tax (SGST)", fontFamily = InterFontFamily, fontSize = 10.sp, color = TxMuted)
                             Text(formatInrExact(data.net4NSgst), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxSkyDark, modifier = Modifier.padding(top = 2.dp))
                         }
                     }
@@ -1337,8 +1335,8 @@ private fun Gstr9Table4GridClauseCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                     Gstr9ClauseCodeBadge(code, bg = if (isActive) TxSky else TxSurfaceMuted, textColor = if (isActive) Color.White else TxInk)
                     Column {
-                        Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TxInk)
-                        Text(subtitle, fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                        Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
+                        Text(subtitle, fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                     }
                 }
                 ReportPillTag(badgeText, if (isActive) TxSkyBg else TxSurfaceMuted, if (isActive) TxSkyDark else TxMuted)
@@ -1372,8 +1370,8 @@ private fun Gstr9CompactClauseCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                     Gstr9ClauseCodeBadge(code)
                     Column {
-                        Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, color = TxInk)
-                        Text(subtitle, fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                        Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = TxInk)
+                        Text(subtitle, fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                     }
                 }
                 ReportPillTag(if (amount > 0.0) formatInrExact(amount) else "NIL", TxSurfaceMuted, TxMuted)
@@ -1383,7 +1381,7 @@ private fun Gstr9CompactClauseCard(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(valueLabel, fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                    Text(valueLabel, fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                     Text(formatInrExact(amount), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxInk)
                 }
             }
@@ -1438,7 +1436,7 @@ internal fun Gstr9Table6ItcBody(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(TxEmerald))
-                    Text("TABLE 6 STATUS", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = TxEmeraldDark)
+                    Text("TABLE 6 STATUS", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxEmeraldDark)
                 }
                 Surface(shape = RoundedCornerShape(999.dp), color = TxEmeraldBg, border = BorderStroke(1.dp, TxEmeraldBorder)) {
                     Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1449,12 +1447,12 @@ internal fun Gstr9Table6ItcBody(
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
                 Column {
-                    Text("Net ITC Difference (6A - 6O)", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                    Text("Net ITC Difference (6A - 6O)", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                     Text(formatInrExact(data.table6Variance), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, color = TxInk)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text("Variance Tolerance", fontFamily = InterFontFamily, fontSize = 10.sp, color = TxMuted)
-                    Text("Zero Variance (Pass)", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, color = TxEmeraldDark)
+                    Text("Zero Variance (Pass)", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxEmeraldDark)
                 }
             }
         }
@@ -1497,8 +1495,8 @@ internal fun Gstr9Table6ItcBody(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Gstr9ClauseCodeBadge("6B", bg = TxSkyBg, textColor = TxSkyDark)
                         Column {
-                            Text("Inward Supplies (Standard)", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = TxInk)
-                            Text("Excl. imports & RCM; includes SEZ services", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                            Text("Inward Supplies (Standard)", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
+                            Text("Excl. imports & RCM; includes SEZ services", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                         }
                     }
                     ReportPillTag("100% Eligible", TxEmeraldBg, TxEmeraldDark)
@@ -1568,12 +1566,12 @@ internal fun Gstr9Table6ItcBody(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Gstr9ClauseCodeBadge(code)
                         Column {
-                            Text(titles.first, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, color = TxInk)
-                            Text(titles.second, fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                            Text(titles.first, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = TxInk)
+                            Text(titles.second, fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                         }
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(formatInrExact(0.0), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = TxInk)
+                        Text(formatInrExact(0.0), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxInk)
                         Text(status, fontFamily = InterFontFamily, fontSize = 10.sp, color = TxMuted)
                     }
                 }
@@ -1639,8 +1637,8 @@ private fun Gstr9Table6CategorySubCard(
                 Text(totalText, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = totalColor)
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(leftDetail, fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
-                Text(rightDetail, fontFamily = FontFamily.Monospace, fontSize = 10.5.sp, color = TxInkSub)
+                Text(leftDetail, fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
+                Text(rightDetail, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = TxInkSub)
             }
         }
     }
@@ -1674,8 +1672,8 @@ private fun Gstr9ItcTotalCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                     Gstr9ClauseCodeBadge(code, bg = codeBg, textColor = codeColor)
                     Column {
-                        Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = TxInk)
-                        Text(subtitle, fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                        Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
+                        Text(subtitle, fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                     }
                 }
                 ReportPillTag(pillText, pillBg, pillColor)

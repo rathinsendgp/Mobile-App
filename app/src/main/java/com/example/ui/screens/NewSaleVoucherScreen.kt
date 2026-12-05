@@ -201,7 +201,7 @@ fun NewSaleVoucherScreen(
     }
     var origDocNumber by remember(resolvedDocMode, selectedParty?.id) { mutableStateOf("") }
     var origDocMenuExpanded by remember { mutableStateOf(false) }
-    var selectedPartyGroup by remember { mutableStateOf("All Groups") }
+    var selectedPartyGroup by remember { mutableStateOf(com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL) }
     var billingName by remember { mutableStateOf("") }
     var paymentTerms by remember { mutableStateOf("Due On Receipt") }
     var dueDate by remember { mutableStateOf(todaySlash) }
@@ -380,8 +380,10 @@ fun NewSaleVoucherScreen(
             .toList()
     }
     LaunchedEffect(selectablePartyGroups) {
-        if (selectedPartyGroup != "All Groups" && selectablePartyGroups.none { it.equals(selectedPartyGroup, ignoreCase = true) }) {
-            selectedPartyGroup = "All Groups"
+        if (!com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedPartyGroup) &&
+            selectablePartyGroups.none { it.equals(selectedPartyGroup, ignoreCase = true) }
+        ) {
+            selectedPartyGroup = com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL
         }
     }
 
@@ -392,7 +394,8 @@ fun NewSaleVoucherScreen(
             emptyList()
         } else {
             allParties.filter {
-                (selectedPartyGroup == "All Groups" || it.partyGroup.equals(selectedPartyGroup, ignoreCase = true)) &&
+                (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedPartyGroup) ||
+                    it.partyGroup.equals(selectedPartyGroup, ignoreCase = true)) &&
                     (it.name.contains(q, ignoreCase = true) ||
                     it.billingAddress.contains(q, ignoreCase = true) ||
                     it.area.contains(q, ignoreCase = true) ||
@@ -452,7 +455,7 @@ fun NewSaleVoucherScreen(
                             OutlinedTextField(
                                 value = supplierInvoiceNo,
                                 onValueChange = { supplierInvoiceNo = it },
-                                label = { Text("Supplier Inv No.", fontSize = 11.sp) },
+                                label = { Text("Supplier Inv No.", fontSize = 12.sp) },
                                 placeholder = { Text("e.g. SUP-104", fontSize = 12.sp) },
                                 singleLine = true,
                                 modifier = Modifier
@@ -462,7 +465,7 @@ fun NewSaleVoucherScreen(
                             OutlinedTextField(
                                 value = supplierInvoiceDate,
                                 onValueChange = { supplierInvoiceDate = it },
-                                label = { Text("Supplier Inv Date", fontSize = 11.sp) },
+                                label = { Text("Supplier Inv Date", fontSize = 12.sp) },
                                 placeholder = { Text("DD/MM/YYYY", fontSize = 12.sp) },
                                 singleLine = true,
                                 modifier = Modifier
@@ -503,7 +506,7 @@ fun NewSaleVoucherScreen(
                         ) {
                             Text(
                                 text = "Orig Doc #:",
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -538,7 +541,7 @@ fun NewSaleVoucherScreen(
                                             if (selectedParty == null) {
                                                 Text(
                                                     text = if (isDebitNote) "Select Supplier first" else "Select Customer first",
-                                                    fontSize = 13.sp,
+                                                    fontSize = 14.sp,
                                                     color = SlateMuted
                                                 )
                                             } else {
@@ -550,7 +553,7 @@ fun NewSaleVoucherScreen(
                                                             partyOrigDocs.isNotEmpty() -> "Select or enter Orig Inv #"
                                                             else -> "Enter Orig Invoice #"
                                                         },
-                                                        fontSize = 13.sp,
+                                                        fontSize = 14.sp,
                                                         color = SlateMuted
                                                     )
                                                 }
@@ -561,7 +564,7 @@ fun NewSaleVoucherScreen(
                                                     cursorBrush = SolidColor(Secondary),
                                                     textStyle = TextStyle(
                                                         fontFamily = InterFontFamily,
-                                                        fontSize = 13.sp,
+                                                        fontSize = 14.sp,
                                                         fontWeight = FontWeight.SemiBold,
                                                         color = MaterialTheme.colorScheme.onSurface
                                                     ),
@@ -673,7 +676,7 @@ fun NewSaleVoucherScreen(
                                 )
                                 Text(
                                     text = selectedFirm,
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
@@ -733,7 +736,7 @@ fun NewSaleVoucherScreen(
                                 cursorBrush = SolidColor(Secondary),
                                 textStyle = TextStyle(
                                     fontFamily = InterFontFamily,
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 ),
@@ -774,7 +777,7 @@ fun NewSaleVoucherScreen(
                                 )
                                 Text(
                                     text = invoiceDate,
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
@@ -800,7 +803,7 @@ fun NewSaleVoucherScreen(
                                 )
                                 Text(
                                     text = invoiceTime,
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
@@ -854,13 +857,13 @@ fun NewSaleVoucherScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
                                     text = if (isPurchase) "Supplier / Party Details" else "Customer / Party Details",
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
                                     text = "*",
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Error
                                 )
@@ -883,7 +886,7 @@ fun NewSaleVoucherScreen(
                                 ) {
                                     Text(
                                         text = selectedPartyGroup,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = SlateMuted
                                     )
@@ -900,7 +903,7 @@ fun NewSaleVoucherScreen(
                                 expanded = partyGroupMenuExpanded,
                                 onDismissRequest = { partyGroupMenuExpanded = false }
                             ) {
-                                (listOf("All Groups") + selectablePartyGroups).forEach { group ->
+                                (listOf(com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL) + selectablePartyGroups).forEach { group ->
                                     DropdownMenuItem(
                                         text = { Text(group) },
                                         onClick = {
@@ -942,7 +945,7 @@ fun NewSaleVoucherScreen(
                                 if (partySearchText.isEmpty()) {
                                     Text(
                                         text = if (isPurchase) "Search supplier name or mobile..." else "Search customer name or mobile...",
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         color = SlateMuted
                                     )
                                 }
@@ -958,7 +961,7 @@ fun NewSaleVoucherScreen(
                                     cursorBrush = SolidColor(Secondary),
                                     textStyle = TextStyle(
                                         fontFamily = InterFontFamily,
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSurface
                                     ),
@@ -969,7 +972,7 @@ fun NewSaleVoucherScreen(
                             }
                             Text(
                                 text = "Change",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Secondary,
                                 modifier = Modifier
@@ -1019,7 +1022,7 @@ fun NewSaleVoucherScreen(
                                                         separateAddr.takeIf { it.isNotBlank() },
                                                         p.gstin.takeIf { it.isNotBlank() }?.let { "GSTIN: $it" }
                                                     ).joinToString(" • "),
-                                                    fontSize = 10.5.sp,
+                                                    fontSize = 10.sp,
                                                     color = SlateMuted,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -1071,7 +1074,7 @@ fun NewSaleVoucherScreen(
                             )
                             Text(
                                 text = formatInr(activeParty.balance),
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isPayable) PayableText else ReceivableText
                             )
@@ -1082,7 +1085,7 @@ fun NewSaleVoucherScreen(
                         ) {
                             Text(
                                 text = activeParty.partyGroup,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -1096,7 +1099,7 @@ fun NewSaleVoucherScreen(
                     if (partyMetaLine.isNotBlank()) {
                         Text(
                             text = partyMetaLine,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = SlateMuted,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -1130,7 +1133,7 @@ fun NewSaleVoucherScreen(
                                 if (billingName.isEmpty()) {
                                     Text(
                                         text = "Enter alternate billing trading entity...",
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         color = SlateMuted.copy(alpha = 0.75f)
                                     )
                                 }
@@ -1141,7 +1144,7 @@ fun NewSaleVoucherScreen(
                                     cursorBrush = SolidColor(Secondary),
                                     textStyle = TextStyle(
                                         fontFamily = InterFontFamily,
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     ),
@@ -1182,7 +1185,7 @@ fun NewSaleVoucherScreen(
                                     ) {
                                         Text(
                                             text = paymentTerms,
-                                            fontSize = 13.sp,
+                                            fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
@@ -1258,7 +1261,7 @@ fun NewSaleVoucherScreen(
                                     ) {
                                         Text(
                                             text = dueDate,
-                                            fontSize = 13.sp,
+                                            fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
@@ -1288,7 +1291,7 @@ fun NewSaleVoucherScreen(
                         ) {
                             Text(
                                 text = "Billed Items (${lineItems.size})",
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -1361,13 +1364,13 @@ fun NewSaleVoucherScreen(
                     ) {
                         Text(
                             text = "Subtotal (Taxable Value):",
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             color = SlateMuted
                         )
                         Text(
                             text = formatInr(subtotalTaxable),
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -1380,13 +1383,13 @@ fun NewSaleVoucherScreen(
                     ) {
                         Text(
                             text = "Estimated GST (CGST 9% + SGST 9%):",
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             color = SlateMuted
                         )
                         Text(
                             text = formatInr(estimatedGst),
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -1400,7 +1403,7 @@ fun NewSaleVoucherScreen(
                     ) {
                         Text(
                             text = "Overall Discount:",
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             color = SlateMuted
                         )
@@ -1476,9 +1479,8 @@ fun NewSaleVoucherScreen(
                                         isPurchase -> "PAID AMOUNT (₹)"
                                         else -> "RECEIVED AMOUNT (₹)"
                                     },
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.5.sp,
                                     color = SlateMuted
                                 )
                                 Surface(
@@ -1494,7 +1496,7 @@ fun NewSaleVoucherScreen(
                                 ) {
                                     Text(
                                         text = if (resolvedDocMode.isCreditNote) "Full Refund" else "Full Paid",
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Secondary,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -1553,9 +1555,8 @@ fun NewSaleVoucherScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
                                 text = if (resolvedDocMode.isCreditNote) "REFUND / ADJUST MODE" else "PAYMENT TYPE",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.5.sp,
                                 color = SlateMuted
                             )
                             Box(modifier = Modifier.fillMaxWidth()) {
@@ -1588,7 +1589,7 @@ fun NewSaleVoucherScreen(
                                             )
                                             Text(
                                                 text = paymentType,
-                                                fontSize = 13.sp,
+                                                fontSize = 14.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
@@ -1634,9 +1635,8 @@ fun NewSaleVoucherScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = "DESCRIPTION / NOTES",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.5.sp,
                             color = SlateMuted
                         )
                         Surface(
@@ -1669,7 +1669,7 @@ fun NewSaleVoucherScreen(
                                     cursorBrush = SolidColor(Secondary),
                                     textStyle = TextStyle(
                                         fontFamily = InterFontFamily,
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     ),
@@ -1727,7 +1727,7 @@ fun NewSaleVoucherScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Save & New",
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -1759,7 +1759,7 @@ fun NewSaleVoucherScreen(
                             } else {
                                 "Save & Generate"
                             },
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -1816,7 +1816,7 @@ private fun VoucherTypeSegmentButton(
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = label,
-                fontSize = 13.sp,
+                fontSize = 14.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                 color = if (selected) Color.White else SlateMuted,
                 maxLines = 1,
@@ -1861,7 +1861,7 @@ private fun VoucherLineItemRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = item.name,
-                fontSize = 13.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -1869,7 +1869,7 @@ private fun VoucherLineItemRow(
             )
             Text(
                 text = "Qty ${item.quantity} ${item.unit} × ₹${item.rate.toInt()} • ${item.gstPercent}% GST",
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = SlateMuted,
                 modifier = Modifier.padding(top = 2.dp)
@@ -1881,7 +1881,7 @@ private fun VoucherLineItemRow(
         ) {
             Text(
                 text = formatInr(item.lineTotal),
-                fontSize = 13.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = Primary
             )

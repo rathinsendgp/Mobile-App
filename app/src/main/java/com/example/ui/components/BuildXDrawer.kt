@@ -204,7 +204,7 @@ fun BuildXDrawerContent(
                                     ) {
                                         Text(
                                             text = activeCompany.name,
-                                            fontSize = 13.sp,
+                                            fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
@@ -217,7 +217,7 @@ fun BuildXDrawerContent(
                                         ) {
                                             Text(
                                                 text = activeCompany.planBadge,
-                                                fontSize = 11.sp,
+                                                fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = AmberText,
                                                 modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
@@ -226,7 +226,7 @@ fun BuildXDrawerContent(
                                     }
                                     Text(
                                         text = activeCompany.email,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = SlateMuted,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -583,7 +583,7 @@ fun BuildXDrawerContent(
                             )
                             Text(
                                 text = "Report P&L",
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -633,7 +633,7 @@ fun BuildXDrawerContent(
                             )
                             Text(
                                 text = "Sync & Share",
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = Color(0xFF334155)
                             )
@@ -704,7 +704,7 @@ fun BuildXDrawerContent(
                             Column {
                                 Text(
                                     text = "Plans & Pricing",
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = Color(0xFF334155)
                                 )
@@ -857,7 +857,7 @@ private fun DrawerNavRow(
             )
             Text(
                 text = label,
-                fontSize = 13.sp,
+                fontSize = 14.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 color = textColor
             )
@@ -912,7 +912,7 @@ private fun DrawerAccordion(
                 )
                 Text(
                     text = title,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )

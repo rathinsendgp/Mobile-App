@@ -513,8 +513,8 @@ fun CloseFinancialYearScreen(
                             Text(
                                 text = "Close Financial Year",
                                 fontFamily = InterFontFamily,
-                                fontSize = 15.5.sp,
-                                lineHeight = 19.sp,
+                                fontSize = 16.sp,
+                                lineHeight = 20.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = FyOnSurface,
                                 maxLines = 1,
@@ -626,9 +626,8 @@ fun CloseFinancialYearScreen(
                                         text = "STATUTORY PROCEDURE",
                                         fontFamily = InterFontFamily,
                                         fontSize = 10.sp,
-                                        lineHeight = 13.sp,
+                                        lineHeight = 14.sp,
                                         fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.6.sp,
                                         color = FySecondary
                                     )
                                     Surface(
@@ -654,8 +653,8 @@ fun CloseFinancialYearScreen(
                                                     "SELECTED FY: ${selectedFy.badgeLabel}"
                                                 },
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 11.sp,
-                                                lineHeight = 14.sp,
+                                                fontSize = 12.sp,
+                                                lineHeight = 16.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = if (isSelectedFyClosed) FyOnTertiaryFixed else FyOnSecondaryFixed
                                             )
@@ -666,8 +665,8 @@ fun CloseFinancialYearScreen(
                                 Text(
                                     text = "Safely validate accounts, generate mandatory system backup, carry forward opening balances, reset document sequences to 001, and lock historical FY records.",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 15.5.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = FyOnSurfaceVariant
                                 )
 
@@ -698,8 +697,8 @@ fun CloseFinancialYearScreen(
                                                 Text(
                                                     text = company.name,
                                                     fontFamily = InterFontFamily,
-                                                    fontSize = 11.sp,
-                                                    lineHeight = 14.sp,
+                                                    fontSize = 12.sp,
+                                                    lineHeight = 16.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = FyOnSurface,
                                                     maxLines = 1,
@@ -709,7 +708,7 @@ fun CloseFinancialYearScreen(
                                                     text = "GSTIN: ${company.gstin.ifBlank { "UNREGISTERED" }}",
                                                     fontFamily = FontFamily.Monospace,
                                                     fontSize = 10.sp,
-                                                    lineHeight = 13.sp,
+                                                    lineHeight = 14.sp,
                                                     color = FyOnSurfaceVariant,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -753,9 +752,8 @@ fun CloseFinancialYearScreen(
                                     text = "SELECT FINANCIAL YEAR TO CLOSE *",
                                     fontFamily = InterFontFamily,
                                     fontSize = 10.sp,
-                                    lineHeight = 13.sp,
+                                    lineHeight = 14.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    letterSpacing = 0.4.sp,
                                     color = FyOnSurfaceVariant
                                 )
 
@@ -784,7 +782,7 @@ fun CloseFinancialYearScreen(
                                                     selectedFy.titleLabel
                                                 },
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 12.5.sp,
+                                                fontSize = 12.sp,
                                                 lineHeight = 16.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = FyOnSurface,
@@ -816,14 +814,14 @@ fun CloseFinancialYearScreen(
                                                         Text(
                                                             text = if (archived) "${option.code} (Archived / Closed)" else option.titleLabel,
                                                             fontFamily = InterFontFamily,
-                                                            fontSize = 12.5.sp,
+                                                            fontSize = 12.sp,
                                                             fontWeight = if (idx == selectedFyIndex) FontWeight.Bold else FontWeight.Medium,
                                                             color = FyOnSurface
                                                         )
                                                         Text(
                                                             text = option.periodLabel,
                                                             fontFamily = InterFontFamily,
-                                                            fontSize = 10.5.sp,
+                                                            fontSize = 10.sp,
                                                             color = FyOnSurfaceVariant
                                                         )
                                                     }
@@ -850,8 +848,8 @@ fun CloseFinancialYearScreen(
                                     Text(
                                         text = selectedFy.periodLabel,
                                         fontFamily = InterFontFamily,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         color = FyOnSurfaceVariant
                                     )
                                 }
@@ -884,8 +882,8 @@ fun CloseFinancialYearScreen(
                                     Text(
                                         text = "Closing Impact Summary",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 13.sp,
-                                        lineHeight = 17.sp,
+                                        fontSize = 14.sp,
+                                        lineHeight = 18.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = FyOnSurface
                                     )
@@ -913,8 +911,8 @@ fun CloseFinancialYearScreen(
                                         Text(
                                             text = bullet,
                                             fontFamily = InterFontFamily,
-                                            fontSize = 11.5.sp,
-                                            lineHeight = 15.sp,
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp,
                                             color = FyOnSurface
                                         )
                                     }
@@ -946,9 +944,8 @@ fun CloseFinancialYearScreen(
                                             text = "VERIFICATION AUDIT",
                                             fontFamily = InterFontFamily,
                                             fontSize = 10.sp,
-                                            lineHeight = 13.sp,
+                                            lineHeight = 14.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            letterSpacing = 0.5.sp,
                                             color = FyOnSurfaceVariant
                                         )
                                         Text(
@@ -983,8 +980,8 @@ fun CloseFinancialYearScreen(
                                                     else -> "Safe to Close"
                                                 },
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 10.5.sp,
-                                                lineHeight = 13.sp,
+                                                fontSize = 10.sp,
+                                                lineHeight = 14.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = FyOnTertiaryFixed
                                             )
@@ -1028,8 +1025,8 @@ fun CloseFinancialYearScreen(
                                         Text(
                                             text = "$passedCount Verified clean",
                                             fontFamily = InterFontFamily,
-                                            fontSize = 10.5.sp,
-                                            lineHeight = 13.sp,
+                                            fontSize = 10.sp,
+                                            lineHeight = 14.sp,
                                             color = FyOnSurfaceVariant
                                         )
                                         Text(
@@ -1039,8 +1036,8 @@ fun CloseFinancialYearScreen(
                                                 "$warningsCount Non-blocking warning${if (warningsCount > 1) "s" else ""}"
                                             },
                                             fontFamily = InterFontFamily,
-                                            fontSize = 10.5.sp,
-                                            lineHeight = 13.sp,
+                                            fontSize = 10.sp,
+                                            lineHeight = 14.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = if (warningsCount == 0) FyTertiary else FyOnErrorContainer
                                         )
@@ -1072,8 +1069,8 @@ fun CloseFinancialYearScreen(
                                 Text(
                                     text = "Statutory Closing Checklist",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 13.sp,
-                                    lineHeight = 17.sp,
+                                    fontSize = 14.sp,
+                                    lineHeight = 18.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = FyOnSurface
                                 )
@@ -1106,8 +1103,8 @@ fun CloseFinancialYearScreen(
                                 Text(
                                     text = if (isRevalidating) "Checking..." else "Re-Validate",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = FySecondary
                                 )
@@ -1182,7 +1179,7 @@ fun CloseFinancialYearScreen(
                                             Text(
                                                 text = "Standalone FY Backup",
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 12.5.sp,
+                                                fontSize = 12.sp,
                                                 lineHeight = 16.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = FyOnSurface
@@ -1194,8 +1191,8 @@ fun CloseFinancialYearScreen(
                                                     "JSON export before closing"
                                                 },
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 11.sp,
-                                                lineHeight = 14.sp,
+                                                fontSize = 12.sp,
+                                                lineHeight = 16.sp,
                                                 color = if (backupExportedOnce) FyTertiary else FyOnSurfaceVariant,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -1230,8 +1227,8 @@ fun CloseFinancialYearScreen(
                                                 Text(
                                                     text = "Exporting...",
                                                     fontFamily = InterFontFamily,
-                                                    fontSize = 11.sp,
-                                                    lineHeight = 14.sp,
+                                                    fontSize = 12.sp,
+                                                    lineHeight = 16.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = FyPrimary
                                                 )
@@ -1245,8 +1242,8 @@ fun CloseFinancialYearScreen(
                                                 Text(
                                                     text = if (backupExportedOnce) "Exported" else "Export",
                                                     fontFamily = InterFontFamily,
-                                                    fontSize = 11.sp,
-                                                    lineHeight = 14.sp,
+                                                    fontSize = 12.sp,
+                                                    lineHeight = 16.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = if (backupExportedOnce) FyTertiary else FyPrimary
                                                 )
@@ -1268,7 +1265,7 @@ fun CloseFinancialYearScreen(
                                     Text(
                                         text = "SHA-256 checksummed double-entry ledger & audit trails",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         lineHeight = 14.sp,
                                         color = FyOnSurfaceVariant
                                     )
@@ -1317,8 +1314,8 @@ fun CloseFinancialYearScreen(
                                         Text(
                                             text = "${selectedFy.code} Already Sealed & Locked",
                                             fontFamily = InterFontFamily,
-                                            fontSize = 13.5.sp,
-                                            lineHeight = 17.sp,
+                                            fontSize = 14.sp,
+                                            lineHeight = 18.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White
                                         )
@@ -1326,8 +1323,8 @@ fun CloseFinancialYearScreen(
                                         Text(
                                             text = "Proceed to Pre-Close Validation",
                                             fontFamily = InterFontFamily,
-                                            fontSize = 13.5.sp,
-                                            lineHeight = 17.sp,
+                                            fontSize = 14.sp,
+                                            lineHeight = 18.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White
                                         )
@@ -1356,7 +1353,7 @@ fun CloseFinancialYearScreen(
                                 Text(
                                     text = "Step 1 of 3: Pre-Close Verification • No records locked until final master authorization.",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 10.5.sp,
+                                    fontSize = 10.sp,
                                     lineHeight = 14.sp,
                                     color = FyOnSurfaceVariant
                                 )
@@ -1376,8 +1373,8 @@ fun CloseFinancialYearScreen(
                             Text(
                                 text = "Closed & Archived Financial Years Log",
                                 fontFamily = InterFontFamily,
-                                fontSize = 13.sp,
-                                lineHeight = 17.sp,
+                                fontSize = 14.sp,
+                                lineHeight = 18.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = FyOnSurface
                             )
@@ -1389,7 +1386,7 @@ fun CloseFinancialYearScreen(
                                     text = "${closedYears.size} Archive${if (closedYears.size == 1) "" else "s"}",
                                     fontFamily = InterFontFamily,
                                     fontSize = 10.sp,
-                                    lineHeight = 13.sp,
+                                    lineHeight = 14.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = FyOnSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.5.dp)
@@ -1433,7 +1430,7 @@ fun CloseFinancialYearScreen(
                                     Text(
                                         text = "No closed financial years archived yet",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 12.5.sp,
+                                        fontSize = 12.sp,
                                         lineHeight = 16.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = FyOnSurface,
@@ -1442,8 +1439,8 @@ fun CloseFinancialYearScreen(
                                     Text(
                                         text = "Successfully closed fiscal periods will be sealed and listed here with instant rollback and audit logs.",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 11.sp,
-                                        lineHeight = 15.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         color = FyOnSurfaceVariant,
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier.widthIn(max = 280.dp)
@@ -1487,15 +1484,15 @@ fun CloseFinancialYearScreen(
                     Text(
                         text = "Closing a Financial Year performs a 3-step statutory audit and carry-forward procedure:",
                         fontFamily = InterFontFamily,
-                        fontSize = 12.5.sp,
-                        lineHeight = 17.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp,
                         color = FyOnSurfaceVariant
                     )
                     Text(
                         text = "1. Pre-Close Audit: Verifies ledger balance, GST profiles, stock counts, and outbox sync.\n2. Balance Carry-Forward: Snapshots closing stock valuation, receivables, and payables into opening balances for the next FY.\n3. Master Seal & Archive: Locks historical vouchers with a SHA-256 audit hash and resets invoice prefixes to 001.",
                         fontFamily = InterFontFamily,
                         fontSize = 12.sp,
-                        lineHeight = 17.sp,
+                        lineHeight = 18.sp,
                         color = FyOnSurface
                     )
                 }
@@ -1505,7 +1502,7 @@ fun CloseFinancialYearScreen(
                     onClick = { showHelpDialog = false },
                     colors = ButtonDefaults.buttonColors(containerColor = FyPrimary)
                 ) {
-                    Text("Got It", fontFamily = InterFontFamily, fontSize = 12.5.sp)
+                    Text("Got It", fontFamily = InterFontFamily, fontSize = 12.sp)
                 }
             }
         )
@@ -1524,12 +1521,11 @@ fun CloseFinancialYearScreen(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = FySecondary,
-                        letterSpacing = 0.5.sp
                     )
                     Text(
                         text = "Carry-Forward Preview (${selectedFy.code})",
                         fontFamily = InterFontFamily,
-                        fontSize = 15.5.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = FyOnSurface
                     )
@@ -1575,8 +1571,8 @@ fun CloseFinancialYearScreen(
                                 "I confirm opening balances and sequence reset to ${selectedFy.nextPrefix}."
                             },
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = FyOnSurface
                         )
                     }
@@ -1594,7 +1590,7 @@ fun CloseFinancialYearScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = FyPrimary),
                     modifier = Modifier.testTag("wizard_step2_next_button")
                 ) {
-                    Text("Continue to Seal", fontFamily = InterFontFamily, fontSize = 12.5.sp)
+                    Text("Continue to Seal", fontFamily = InterFontFamily, fontSize = 12.sp)
                 }
             }
         )
@@ -1613,12 +1609,11 @@ fun CloseFinancialYearScreen(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = FyError,
-                        letterSpacing = 0.5.sp
                     )
                     Text(
                         text = "Authorize & Seal ${selectedFy.code}",
                         fontFamily = InterFontFamily,
-                        fontSize = 15.5.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = FyOnSurface
                     )
@@ -1670,7 +1665,7 @@ fun CloseFinancialYearScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = FyPrimary),
                     modifier = Modifier.testTag("wizard_authorize_seal_button")
                 ) {
-                    Text("Authorize & Seal FY", fontFamily = InterFontFamily, fontSize = 12.5.sp)
+                    Text("Authorize & Seal FY", fontFamily = InterFontFamily, fontSize = 12.sp)
                 }
             }
         )
@@ -1685,7 +1680,7 @@ fun CloseFinancialYearScreen(
                 Text(
                     text = "${rec.fyCode} • Statutory Audit Seal",
                     fontFamily = InterFontFamily,
-                    fontSize = 15.5.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = FyOnSurface
                 )
@@ -1709,7 +1704,7 @@ fun CloseFinancialYearScreen(
                             Text(
                                 text = "SHA-256 AUDIT DIGEST",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = FySecondary
                             )
@@ -1729,7 +1724,7 @@ fun CloseFinancialYearScreen(
                     onClick = { auditLogTarget = null },
                     colors = ButtonDefaults.buttonColors(containerColor = FyPrimary)
                 ) {
-                    Text("Close", fontFamily = InterFontFamily, fontSize = 12.5.sp)
+                    Text("Close", fontFamily = InterFontFamily, fontSize = 12.sp)
                 }
             }
         )
@@ -1744,7 +1739,7 @@ fun CloseFinancialYearScreen(
                 Text(
                     text = "Rollback ${rec.fyCode}?",
                     fontFamily = InterFontFamily,
-                    fontSize = 15.5.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = FyError
                 )
@@ -1753,8 +1748,8 @@ fun CloseFinancialYearScreen(
                 Text(
                     text = "This will unlock ${rec.fyCode} from the statutory archive so retroactive voucher edits and re-closing can be performed.",
                     fontFamily = InterFontFamily,
-                    fontSize = 12.5.sp,
-                    lineHeight = 17.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
                     color = FyOnSurfaceVariant
                 )
             },
@@ -1771,7 +1766,7 @@ fun CloseFinancialYearScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = FyError)
                 ) {
-                    Text("Confirm Rollback", fontFamily = InterFontFamily, fontSize = 12.5.sp)
+                    Text("Confirm Rollback", fontFamily = InterFontFamily, fontSize = 12.sp)
                 }
             }
         )
@@ -1833,7 +1828,7 @@ private fun StatutoryChecklistCard(
                         text = item.title,
                         fontFamily = InterFontFamily,
                         fontSize = 12.sp,
-                        lineHeight = 15.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = FyOnSurface,
                         maxLines = 1,
@@ -1849,8 +1844,8 @@ private fun StatutoryChecklistCard(
                             Text(
                                 text = item.statusBadge,
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = FyOnErrorContainer,
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -1860,8 +1855,8 @@ private fun StatutoryChecklistCard(
                         Text(
                             text = item.statusBadge,
                             fontFamily = InterFontFamily,
-                            fontSize = 10.5.sp,
-                            lineHeight = 13.sp,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = FyTertiary
                         )
@@ -1871,8 +1866,8 @@ private fun StatutoryChecklistCard(
                 Text(
                     text = item.description,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
-                    lineHeight = 14.5.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     color = FyOnSurfaceVariant
                 )
 
@@ -1894,8 +1889,8 @@ private fun StatutoryChecklistCard(
                             Text(
                                 text = "Review Stock",
                                 fontFamily = InterFontFamily,
-                                fontSize = 10.5.sp,
-                                lineHeight = 13.sp,
+                                fontSize = 10.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = FyPrimary,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
@@ -1904,8 +1899,8 @@ private fun StatutoryChecklistCard(
                         Text(
                             text = "Override warning",
                             fontFamily = InterFontFamily,
-                            fontSize = 10.5.sp,
-                            lineHeight = 13.sp,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Medium,
                             color = FyOutline,
                             modifier = Modifier
@@ -1958,8 +1953,8 @@ private fun StatutoryChecklistCard(
                                         else -> "Reconcile Outbox"
                                     },
                                     fontFamily = InterFontFamily,
-                                    fontSize = 10.5.sp,
-                                    lineHeight = 13.sp,
+                                    fontSize = 10.sp,
+                                    lineHeight = 14.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (outboxReconciled) FyOnTertiaryFixed else Color.White
                                 )
@@ -1973,8 +1968,8 @@ private fun StatutoryChecklistCard(
                                 else -> "Pending push"
                             },
                             fontFamily = InterFontFamily,
-                            fontSize = 10.5.sp,
-                            lineHeight = 13.sp,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
                             fontWeight = if (outboxReconciled) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (outboxReconciled) FyTertiary else FyOnSurfaceVariant
                         )
@@ -2029,16 +2024,16 @@ private fun ArchivedFinancialYearCard(
                         Text(
                             text = record.fyCode,
                             fontFamily = InterFontFamily,
-                            fontSize = 13.sp,
-                            lineHeight = 16.sp,
+                            fontSize = 14.sp,
+                            lineHeight = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = FyOnSurface
                         )
                         Text(
                             text = "Sealed ${record.closedAtLabel} • ${record.vouchersLocked} vouchers",
                             fontFamily = InterFontFamily,
-                            fontSize = 10.5.sp,
-                            lineHeight = 13.5.sp,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
                             color = FyOnSurfaceVariant
                         )
                     }
@@ -2050,8 +2045,8 @@ private fun ArchivedFinancialYearCard(
                     Text(
                         text = "SEALED",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = FyOnTertiaryFixed,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.5.dp)
@@ -2071,31 +2066,31 @@ private fun ArchivedFinancialYearCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column {
-                        Text("Stock C/F", fontFamily = InterFontFamily, fontSize = 11.sp, color = FyOnSurfaceVariant)
+                        Text("Stock C/F", fontFamily = InterFontFamily, fontSize = 12.sp, color = FyOnSurfaceVariant)
                         Text(
                             formatInr(record.closingStockValuation, includeDecimals = false),
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = FyOnSurface
                         )
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Receivables", fontFamily = InterFontFamily, fontSize = 11.sp, color = FyOnSurfaceVariant)
+                        Text("Receivables", fontFamily = InterFontFamily, fontSize = 12.sp, color = FyOnSurfaceVariant)
                         Text(
                             formatInr(record.receivableCarryForward, includeDecimals = false),
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = FyTertiary
                         )
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("Payables", fontFamily = InterFontFamily, fontSize = 11.sp, color = FyOnSurfaceVariant)
+                        Text("Payables", fontFamily = InterFontFamily, fontSize = 12.sp, color = FyOnSurfaceVariant)
                         Text(
                             formatInr(record.payableCarryForward, includeDecimals = false),
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = FyError
                         )
@@ -2125,7 +2120,7 @@ private fun ArchivedFinancialYearCard(
                     Text(
                         text = "Audit Log",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = FyPrimary
                     )
@@ -2149,7 +2144,7 @@ private fun ArchivedFinancialYearCard(
                     Text(
                         text = "Rollback",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = FyError
                     )
@@ -2169,15 +2164,15 @@ private fun SnapshotMetricRow(label: String, value: String) {
         Text(
             text = label,
             fontFamily = InterFontFamily,
-            fontSize = 11.5.sp,
-            lineHeight = 15.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             color = FyOnSurfaceVariant
         )
         Text(
             text = value,
             fontFamily = InterFontFamily,
-            fontSize = 11.5.sp,
-            lineHeight = 15.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             fontWeight = FontWeight.Bold,
             color = FyOnSurface
         )

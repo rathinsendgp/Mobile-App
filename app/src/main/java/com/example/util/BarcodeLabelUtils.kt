@@ -246,24 +246,28 @@ object BarcodeLabelUtils {
             textSize = 7.5f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
+            letterSpacing = 0.02f
         }
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = AndroidColor.parseColor("#0F172A")
             textSize = 8.5f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
+            letterSpacing = 0.02f
         }
         val codePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = AndroidColor.parseColor("#0F172A")
             textSize = 8.5f
             typeface = Typeface.MONOSPACE
             textAlign = Paint.Align.CENTER
+            letterSpacing = 0.02f
         }
         val metaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = AndroidColor.parseColor("#334155")
             textSize = 7.5f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
+            letterSpacing = 0.02f
         }
         val barPaint = Paint().apply {
             color = AndroidColor.BLACK

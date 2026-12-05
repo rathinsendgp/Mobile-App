@@ -257,7 +257,7 @@ fun ConfigureAccountantAccessScreen(
                         Text(
                             text = if (existingRecord == null) "Configure Accountant Access" else "Edit Accountant Access",
                             fontSize = 14.sp,
-                            lineHeight = 17.sp,
+                            lineHeight = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
                             maxLines = 1,
@@ -265,8 +265,8 @@ fun ConfigureAccountantAccessScreen(
                         )
                         Text(
                             text = "Set up credentials, multi-firm assignments, and role-based permissions",
-                            fontSize = 10.5.sp,
-                            lineHeight = 13.sp,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
                             color = Color(0xFFCBD5E1),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -395,7 +395,7 @@ fun ConfigureAccountantAccessScreen(
                                 }
                             },
                             fontSize = 12.sp,
-                            lineHeight = 15.sp
+                            lineHeight = 16.sp
                         )
 
                         FlowRow(
@@ -434,11 +434,10 @@ fun ConfigureAccountantAccessScreen(
                                         )
                                         Text(
                                             text = firm.uppercase(Locale.getDefault()),
-                                            fontSize = 11.sp,
-                                            lineHeight = 14.sp,
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = if (isSelected) Color.White else OnSurfaceVariant,
-                                            letterSpacing = 0.3.sp
                                         )
                                         if (isSelected) {
                                             Icon(
@@ -455,7 +454,7 @@ fun ConfigureAccountantAccessScreen(
 
                         Text(
                             text = "Accountant will only be able to view or edit books for selected firms.",
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             lineHeight = 14.sp,
                             color = SlateLight
                         )
@@ -478,15 +477,15 @@ fun ConfigureAccountantAccessScreen(
                         ) {
                             Text(
                                 text = "Granular Module Permissions",
-                                fontSize = 13.sp,
-                                lineHeight = 16.sp,
+                                fontSize = 14.sp,
+                                lineHeight = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = OnSurface
                             )
                             Text(
                                 text = "Define what this accountant is authorized to view or edit",
-                                fontSize = 10.5.sp,
-                                lineHeight = 13.sp,
+                                fontSize = 10.sp,
+                                lineHeight = 14.sp,
                                 color = SlateLight
                             )
                         }
@@ -497,8 +496,8 @@ fun ConfigureAccountantAccessScreen(
                         ) {
                             Text(
                                 text = "Select All",
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Secondary,
                                 modifier = Modifier
@@ -511,14 +510,14 @@ fun ConfigureAccountantAccessScreen(
                             )
                             Text(
                                 text = "|",
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = SlateBorder
                             )
                             Text(
                                 text = "Reset Defaults",
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = SlateMuted,
                                 modifier = Modifier
@@ -588,7 +587,7 @@ fun ConfigureAccountantAccessScreen(
                         Text(
                             text = "Audit Notes / Internal Memo",
                             fontSize = 12.sp,
-                            lineHeight = 15.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnSurface
                         )
@@ -673,7 +672,7 @@ fun ConfigureAccountantAccessScreen(
                             Text(
                                 text = "Cancel",
                                 fontSize = 12.sp,
-                                lineHeight = 15.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = SlateMuted
                             )
@@ -748,7 +747,7 @@ fun ConfigureAccountantAccessScreen(
                                     "Update Access & Permissions"
                                 },
                                 fontSize = 12.sp,
-                                lineHeight = 15.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
                                 maxLines = 1,
@@ -792,8 +791,8 @@ private fun AccountantFormField(
                     }
                 }
             },
-            fontSize = 11.5.sp,
-            lineHeight = 14.sp
+            fontSize = 12.sp,
+            lineHeight = 16.sp
         )
 
         Surface(
@@ -827,7 +826,7 @@ private fun AccountantFormField(
                         Text(
                             text = placeholder,
                             fontSize = 12.sp,
-                            lineHeight = 15.sp,
+                            lineHeight = 16.sp,
                             color = SlateLight,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -842,7 +841,7 @@ private fun AccountantFormField(
                         textStyle = TextStyle(
                             fontFamily = InterFontFamily,
                             fontSize = 12.sp,
-                            lineHeight = 15.sp,
+                            lineHeight = 16.sp,
                             color = OnSurface
                         ),
                         modifier = Modifier
@@ -856,8 +855,8 @@ private fun AccountantFormField(
         if (!helperText.isNullOrBlank()) {
             Text(
                 text = helperText,
-                fontSize = 10.5.sp,
-                lineHeight = 13.5.sp,
+                fontSize = 10.sp,
+                lineHeight = 14.sp,
                 color = SlateLight
             )
         }
@@ -914,13 +913,13 @@ private fun PermissionOptionCard(
                 Text(
                     text = title,
                     fontSize = 12.sp,
-                    lineHeight = 15.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (isRestricted) PayableText else OnSurface
                 )
                 Text(
                     text = description,
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     lineHeight = 14.sp,
                     color = if (isRestricted) Error.copy(alpha = 0.85f) else SlateLight
                 )

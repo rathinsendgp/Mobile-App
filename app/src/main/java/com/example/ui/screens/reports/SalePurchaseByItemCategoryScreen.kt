@@ -1,6 +1,5 @@
 package com.example.ui.screens.reports
 
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -8,45 +7,26 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.TrendingUp
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.PictureAsPdf
-import androidx.compose.material.icons.rounded.Print
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SearchOff
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material.icons.rounded.TableView
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -63,28 +43,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.data.StockItemEntity
 import com.example.data.VoucherEntity
 import com.example.data.VoucherType
 import com.example.ui.components.lazyColumnScrollbar
 import com.example.ui.components.mouseVerticalDragScroll
 import com.example.ui.theme.InterFontFamily
+import com.example.util.ItemDisplaySanitizer
+import com.example.util.reports.ItemStockReportPdfBuilder
+import com.example.util.reports.TransactionReportPdfEngine
 import com.example.viewmodel.BuildXUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
-import kotlin.math.max
 
 private data class CatSpChildItem(
     val itemName: String,
@@ -125,22 +103,14 @@ private data class CatSpComputed(
 
 private fun computeSalePurchaseByCategory(
     uiState: BuildXUiState,
-    periodLabel: String
+    periodLabel: String,
+    customStartIso: String,
+    customEndIso: String
 ): CatSpComputed {
     val company = uiState.activeCompany
 
-    fun matchesPeriod(v: VoucherEntity): Boolean {
-        if (periodLabel == "FY 2026-27" || periodLabel == "This Month (Nov)" || periodLabel == "This Quarter (Q3)") {
-            return true
-        }
-        val lower = v.dateLabel.lowercase(Locale.getDefault())
-        return when (periodLabel) {
-            "Last Month (Oct)" -> lower.contains("oct") || lower.contains("-10-")
-            "Q1 (Apr–Jun)" -> lower.contains("apr") || lower.contains("may") || lower.contains("jun")
-            "Q2 (Jul–Sep)" -> lower.contains("jul") || lower.contains("aug") || lower.contains("sep")
-            else -> true
-        }
-    }
+    fun matchesVoucherPeriod(v: VoucherEntity): Boolean =
+        matchesItemStockDate(v.isoDate.ifBlank { v.dateLabel }, periodLabel, customStartIso, customEndIso)
 
     data class ItemAcc(
         val itemName: String,
@@ -156,7 +126,6 @@ private fun computeSalePurchaseByCategory(
     val stockByName = uiState.stockItems.associateBy { it.name.lowercase(Locale.getDefault()) }
     val linesByVoucher = uiState.voucherLineItems.groupBy { it.voucherId }
 
-    // Seed every stock item under its category so zero-movement categories/items also appear
     uiState.stockItems.forEach { item ->
         val cat = item.category.takeIf { it.isNotBlank() }
             ?: uiState.itemCategories[item.id]?.takeIf { it.isNotBlank() }
@@ -176,7 +145,7 @@ private fun computeSalePurchaseByCategory(
         !v.isDeleted &&
             !v.status.equals("CANCELLED", ignoreCase = true) &&
             !v.status.equals("VOID", ignoreCase = true) &&
-            matchesPeriod(v)
+            matchesVoucherPeriod(v)
     }
 
     filteredVouchers.forEach { v ->
@@ -200,6 +169,7 @@ private fun computeSalePurchaseByCategory(
                     VoucherType.CREDIT_NOTE -> acc.salesReturns += amt
                     VoucherType.PURCHASE -> acc.totalPurchase += amt
                     VoucherType.DEBIT_NOTE -> acc.purchaseReturns += amt
+                    else -> Unit
                 }
             }
         } else {
@@ -211,6 +181,7 @@ private fun computeSalePurchaseByCategory(
                 VoucherType.CREDIT_NOTE -> acc.salesReturns += amt
                 VoucherType.PURCHASE -> acc.totalPurchase += amt
                 VoucherType.DEBIT_NOTE -> acc.purchaseReturns += amt
+                else -> Unit
             }
         }
     }
@@ -242,9 +213,9 @@ private fun computeSalePurchaseByCategory(
     return CatSpComputed(
         companyName = company.name,
         fyLabel = "FY 2026-27",
-        periodLabel = periodLabel,
+        periodLabel = formatItemStockPeriodBarText(periodLabel, customStartIso, customEndIso),
         rows = rows,
-        categoryOptions = listOf("All Categories (Consolidated)") + catOptions
+        categoryOptions = ItemDisplaySanitizer.normalizeItemCategoryOptions(catOptions)
     )
 }
 
@@ -319,12 +290,13 @@ fun SalePurchaseByItemCategoryScreen(
 ) {
     BackHandler(onBack = onBack)
 
-    var selectedPeriod by remember { mutableStateOf("This Month (Nov)") }
-    var selectedCategory by remember { mutableStateOf("All Categories (Consolidated)") }
+    var selectedPeriod by remember { mutableStateOf("This Month") }
+    var customStartIso by remember { mutableStateOf("") }
+    var customEndIso by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf(ItemDisplaySanitizer.ALL_ITEM_CATEGORIES_LABEL) }
     var sortBySales by remember { mutableStateOf(true) }
     var searchQuery by remember { mutableStateOf("") }
-    var periodMenuOpen by remember { mutableStateOf(false) }
-    var categoryMenuOpen by remember { mutableStateOf(false) }
+    var showFilterSheet by remember { mutableStateOf(false) }
     val expandedCategories = remember { mutableStateMapOf<String, Boolean>() }
 
     val computed = remember(
@@ -333,12 +305,14 @@ fun SalePurchaseByItemCategoryScreen(
         uiState.inactiveItemIds,
         uiState.itemCategories,
         uiState.vouchers,
-        selectedPeriod
+        uiState.voucherLineItems,
+        selectedPeriod,
+        customStartIso,
+        customEndIso
     ) {
-        computeSalePurchaseByCategory(uiState, selectedPeriod)
+        computeSalePurchaseByCategory(uiState, selectedPeriod, customStartIso, customEndIso)
     }
 
-    // Auto-expand the top category on initial load so users immediately see the item-level breakdown
     LaunchedEffect(computed.rows.firstOrNull()?.categoryName) {
         val first = computed.rows.firstOrNull()?.categoryName
         if (first != null && expandedCategories.isEmpty()) {
@@ -349,7 +323,7 @@ fun SalePurchaseByItemCategoryScreen(
     val queryLower = searchQuery.trim().lowercase(Locale.getDefault())
     val filteredRows = remember(computed.rows, selectedCategory, sortBySales, queryLower) {
         val list = computed.rows.filter { r ->
-            val matchesCat = selectedCategory == "All Categories (Consolidated)" ||
+            val matchesCat = ItemDisplaySanitizer.isAllItemCategories(selectedCategory) ||
                 r.categoryName.equals(selectedCategory, ignoreCase = true)
             val matchesSearch = if (queryLower.isEmpty()) {
                 true
@@ -366,20 +340,22 @@ fun SalePurchaseByItemCategoryScreen(
         }
     }
 
-    val totalItemsCount = filteredRows.sumOf { it.itemCount }
-    val totalSales = filteredRows.sumOf { it.totalSales }
     val totalSalesReturns = filteredRows.sumOf { it.salesReturns }
     val totalNetSales = filteredRows.sumOf { it.netSales }
-    val totalPurchase = filteredRows.sumOf { it.totalPurchase }
     val totalPurchaseReturns = filteredRows.sumOf { it.purchaseReturns }
     val totalNetPurchase = filteredRows.sumOf { it.netPurchase }
-    val purchaseReturnRate = if (totalPurchase > 0.0) (totalPurchaseReturns / totalPurchase) * 100.0 else 0.0
 
-    val allExpanded = filteredRows.isNotEmpty() && filteredRows.all { expandedCategories[it.categoryName] == true }
+    val activeFilterCount = listOf(
+        selectedPeriod != "This Month",
+        !ItemDisplaySanitizer.isAllItemCategories(selectedCategory),
+        !sortBySales,
+        searchQuery.isNotBlank()
+    ).count { it }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    val bottomNavInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val periodSlug = selectedPeriod.replace(Regex("[^A-Za-z0-9]+"), "_")
 
     val pdfLauncher = rememberLauncherForActivityResult(
@@ -389,9 +365,17 @@ fun SalePurchaseByItemCategoryScreen(
         scope.launch {
             val res = withContext(Dispatchers.IO) {
                 runCatching {
-                    val payload = buildSalePurchaseByCatExportPayload(computed, filteredRows)
+                    val doc = ItemStockReportPdfBuilder.buildSalePurchaseByCategoryDoc(
+                        uiState = uiState,
+                        periodPreset = selectedPeriod,
+                        customStartIso = customStartIso,
+                        customEndIso = customEndIso,
+                        selectedCategory = selectedCategory,
+                        sortBySales = sortBySales,
+                        searchQuery = searchQuery
+                    )
                     context.contentResolver.openOutputStream(uri)?.use { out ->
-                        writePdfReportToStream(out, payload)
+                        TransactionReportPdfEngine.writeDocumentToStream(context, doc, out)
                     } ?: error("Cannot open PDF stream")
                 }
             }
@@ -410,923 +394,193 @@ fun SalePurchaseByItemCategoryScreen(
                     val payload = buildSalePurchaseByCatExportPayload(computed, filteredRows)
                     context.contentResolver.openOutputStream(uri)?.use { out ->
                         writeXlsxReportToStream(out, payload)
-                    } ?: error("Cannot open CSV stream")
+                    } ?: error("Cannot open Excel stream")
                 }
             }
-            res.onSuccess { onShowFeedback("Sale/Purchase Category Report exported as Excel (CSV)") }
+            res.onSuccess { onShowFeedback("Sale/Purchase Category Report exported as Excel") }
                 .onFailure { onShowFeedback("Excel export failed: ${it.message ?: "Unknown error"}") }
         }
     }
-
-    val periodOptions = listOf(
-        "This Month (Nov)",
-        "Last Month (Oct)",
-        "This Quarter (Q3)",
-        "FY 2026-27"
-    )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(TxBg)
     ) {
-        // Sticky Clean White Header + 4-Action Export Bar
-        Surface(
-            color = TxCard,
-            shadowElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onBack)
-                            .testTag("sale_purchase_cat_back_btn"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back",
-                            tint = TxInk,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Sale/Purchase Report By Item Category",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            lineHeight = 20.sp,
-                            color = TxInk,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        val catWord = if (filteredRows.size == 1) "Active Category" else "Active Categories"
-                        Text(
-                            text = "Item & Stock Report • ${filteredRows.size} $catWord",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
-                            color = TxMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
+        ItemStockReportHeader(
+            title = "Sale / Purchase By Category",
+            companyName = computed.companyName,
+            periodLabel = formatItemStockHeaderPeriodPill(selectedPeriod, customStartIso, customEndIso),
+            onBack = onBack,
+            onExportPdf = {
+                val doc = ItemStockReportPdfBuilder.buildSalePurchaseByCategoryDoc(
+                    uiState = uiState,
+                    periodPreset = selectedPeriod,
+                    customStartIso = customStartIso,
+                    customEndIso = customEndIso,
+                    selectedCategory = selectedCategory,
+                    sortBySales = sortBySales,
+                    searchQuery = searchQuery
+                )
+                pdfLauncher.launch("${doc.fileBaseName}.pdf")
+            },
+            onExportExcel = { excelLauncher.launch("Sale_Purchase_By_Category_$periodSlug.xlsx") },
+            onShare = {
+                val doc = ItemStockReportPdfBuilder.buildSalePurchaseByCategoryDoc(
+                    uiState = uiState,
+                    periodPreset = selectedPeriod,
+                    customStartIso = customStartIso,
+                    customEndIso = customEndIso,
+                    selectedCategory = selectedCategory,
+                    sortBySales = sortBySales,
+                    searchQuery = searchQuery
+                )
+                TransactionReportPdfEngine.shareDocumentPdf(context, doc)
+                    .onFailure { onShowFeedback("Share failed: ${it.message ?: "Unknown error"}") }
+            },
+            onPrint = {
+                val doc = ItemStockReportPdfBuilder.buildSalePurchaseByCategoryDoc(
+                    uiState = uiState,
+                    periodPreset = selectedPeriod,
+                    customStartIso = customStartIso,
+                    customEndIso = customEndIso,
+                    selectedCategory = selectedCategory,
+                    sortBySales = sortBySales,
+                    searchQuery = searchQuery
+                )
+                TransactionReportPdfEngine.printDocument(context, doc)
+                    .onFailure { onShowFeedback("Print failed: ${it.message ?: "Unknown error"}") }
+            },
+            fyLabel = computed.fyLabel
+        )
 
-                // Standardized 4-Action Export Bar
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    CatSpExportChip(
-                        label = "PDF",
-                        icon = Icons.Rounded.PictureAsPdf,
-                        tint = TxRoseDark,
-                        bg = TxRoseBg,
-                        border = TxRoseBorder,
-                        tag = "sale_purchase_cat_pdf_btn",
-                        onClick = { pdfLauncher.launch("Sale_Purchase_By_Category_$periodSlug.pdf") }
-                    )
-                    CatSpExportChip(
-                        label = "Excel",
-                        icon = Icons.Rounded.TableView,
-                        tint = TxEmeraldDark,
-                        bg = TxEmeraldBg,
-                        border = TxEmeraldBorder,
-                        tag = "sale_purchase_cat_excel_btn",
-                        onClick = { excelLauncher.launch("Sale_Purchase_By_Category_$periodSlug.xlsx") }
-                    )
-                    CatSpExportChip(
-                        label = "Share",
-                        icon = Icons.Rounded.Share,
-                        tint = TxEmeraldDark,
-                        bg = TxEmeraldBg,
-                        border = TxEmeraldBorder,
-                        tag = "sale_purchase_cat_share_btn",
-                        onClick = {
-                            val summary = buildString {
-                                appendLine("Sale / Purchase Report By Item Category — ${computed.companyName}")
-                                appendLine("Period: $selectedPeriod | Categories: ${filteredRows.size} | Items: $totalItemsCount")
-                                appendLine("Net Sales Turnover: ${formatInrExact(totalNetSales)} (Returns: ${formatInrExact(totalSalesReturns)})")
-                                append("Net Purchase Volume: ${formatInrExact(totalNetPurchase)} (Returns: ${formatInrExact(totalPurchaseReturns)})")
-                            }
-                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "Sale/Purchase Report By Item Category")
-                                putExtra(Intent.EXTRA_TEXT, summary)
-                            }
-                            runCatching {
-                                context.startActivity(Intent.createChooser(shareIntent, "Share Category Sale/Purchase Report"))
-                            }.onFailure {
-                                onShowFeedback("No share app available")
-                            }
-                        }
-                    )
-                    CatSpExportChip(
-                        label = "Print",
-                        icon = Icons.Rounded.Print,
-                        tint = TxInk,
-                        bg = TxSurfaceSoft,
-                        border = TxBorder,
-                        tag = "sale_purchase_cat_print_btn",
-                        onClick = {
-                            printReportPayload(context, buildSalePurchaseByCatExportPayload(computed, filteredRows), onShowFeedback)
-                        }
-                    )
-                }
-                HorizontalDivider(color = TxBorder, thickness = 1.dp)
-            }
-        }
-
-        // Scrollable Content
-        Box(
+        LazyColumn(
+            state = listState,
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.TopCenter
+                .fillMaxSize()
+                .mouseVerticalDragScroll(listState)
+                .lazyColumnScrollbar(listState)
+                .testTag("sale_purchase_cat_list"),
+            contentPadding = PaddingValues(
+                start = 14.dp,
+                end = 14.dp,
+                top = 12.dp,
+                bottom = bottomNavInset + 24.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 680.dp)
-                    .mouseVerticalDragScroll(listState)
-                    .lazyColumnScrollbar(listState)
-                    .testTag("sale_purchase_cat_list"),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // 1. Top Financial Summary Section
-                item(key = "hero_kpis") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        // Primary Hero Card: Net Sales Turnover
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = TxEmeraldBg,
-                            border = BorderStroke(1.2.dp, TxEmeraldBorder),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Text(
-                                            text = "Net Sales Turnover",
-                                            fontFamily = InterFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 12.sp,
-                                            lineHeight = 16.sp,
-                                            color = TxEmeraldDark
-                                        )
-                                        ReportPillTag("Net Realized", TxCard, TxEmeraldDark)
-                                    }
-                                    Text(
-                                        text = formatInrExact(totalNetSales),
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 22.sp,
-                                        lineHeight = 28.sp,
-                                        color = TxInk
-                                    )
-                                    Text(
-                                        text = "Total billed customer turnover after adjustments",
-                                        fontFamily = InterFontFamily,
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 15.sp,
-                                        color = TxMuted
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(TxCard),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Rounded.TrendingUp,
-                                        contentDescription = null,
-                                        tint = TxEmeraldDark,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                            }
-                        }
+            item {
+                ItemStockFilterBar(
+                    periodText = computed.periodLabel,
+                    activeFilterCount = activeFilterCount,
+                    onOpenFilters = { showFilterSheet = true }
+                )
+            }
 
-                        // Supporting 2-Column Metric Row: Sales Returns & Net Purchase Volume
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = TxCard,
-                                border = BorderStroke(1.dp, TxBorder),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Text(
-                                        text = "Sales Returns",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 15.sp,
-                                        color = TxRoseDark
-                                    )
-                                    Text(
-                                        text = formatInrExact(totalSalesReturns),
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 17.sp,
-                                        lineHeight = 22.sp,
-                                        color = TxRoseDark,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "Total sales returns",
-                                        fontFamily = InterFontFamily,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
-                                        color = TxMuted
-                                    )
-                                }
-                            }
+            item {
+                ItemStockSummaryCard(
+                    title = "Category Trade Summary",
+                    badgeText = "${filteredRows.size} Categories",
+                    tiles = listOf(
+                        ItemStockKpiTile("Net Purchase", formatInrCompactMetric(totalNetPurchase), ItemStockKpiTone.SLATE),
+                        ItemStockKpiTile("Purch Ret", formatInrCompactMetric(totalPurchaseReturns), ItemStockKpiTone.AMBER),
+                        ItemStockKpiTile("Net Sales", formatInrCompactMetric(totalNetSales), ItemStockKpiTone.EMERALD),
+                        ItemStockKpiTile("Sales Ret", formatInrCompactMetric(totalSalesReturns), ItemStockKpiTone.ROSE)
+                    )
+                )
+            }
 
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = TxCard,
-                                border = BorderStroke(1.dp, TxBorder),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Text(
-                                        text = "Net Purchase Volume",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 15.sp,
-                                        color = TxInkSub,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = formatInrExact(totalNetPurchase),
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 17.sp,
-                                        lineHeight = 22.sp,
-                                        color = TxInk,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "Total purchase value",
-                                        fontFamily = InterFontFamily,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
-                                        color = TxMuted
-                                    )
-                                }
-                            }
-                        }
+            item {
+                ReportRegisterSectionTitle(
+                    title = "Detailed Category Register",
+                    rightCaption = "${filteredRows.size} Categories"
+                )
+            }
 
-                        // Full-Width Purchase Returns Card
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = TxCard,
-                            border = BorderStroke(1.dp, TxBorder),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(
-                                        text = "Purchase Returns",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 15.sp,
-                                        color = TxAmberDark
-                                    )
-                                    Text(
-                                        text = formatInrExact(totalPurchaseReturns),
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 17.sp,
-                                        lineHeight = 22.sp,
-                                        color = TxAmberDark
-                                    )
-                                    Text(
-                                        text = "Total purchase returns",
-                                        fontFamily = InterFontFamily,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
-                                        color = TxMuted
-                                    )
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = TxAmberBg,
-                                    border = BorderStroke(1.dp, TxAmberBorder)
-                                ) {
-                                    Text(
-                                        text = String.format(Locale.US, "%.1f%% Return Rate", purchaseReturnRate),
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
-                                        color = TxAmberDark,
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
+            if (filteredRows.isEmpty()) {
+                item {
+                    ReportEmptyCard(
+                        title = "No category sales or purchases match filters",
+                        subtitle = "Try resetting filters or changing the date period."
+                    )
                 }
-
-                // 2. Filter Dropdowns & Search Input
-                item(key = "filter_controls") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            // Category Filter Dropdown
-                            Box(modifier = Modifier.weight(1.15f)) {
-                                val isFiltered = selectedCategory != "All Categories (Consolidated)"
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (isFiltered) TxSkyBg else TxCard,
-                                    border = BorderStroke(1.dp, if (isFiltered) TxSky else TxBorder),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 44.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable { categoryMenuOpen = true }
-                                        .testTag("sale_purchase_cat_category_filter")
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            Icon(
-                                                Icons.Rounded.Category,
-                                                contentDescription = null,
-                                                tint = TxSkyDark,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                            Text(
-                                                text = selectedCategory,
-                                                fontFamily = InterFontFamily,
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontSize = 12.sp,
-                                                lineHeight = 16.sp,
-                                                color = if (isFiltered) TxSkyDark else TxInk,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                        Icon(
-                                            Icons.Rounded.ExpandMore,
-                                            contentDescription = "Filter category",
-                                            tint = TxMuted,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
-                                DropdownMenu(
-                                    expanded = categoryMenuOpen,
-                                    onDismissRequest = { categoryMenuOpen = false }
-                                ) {
-                                    computed.categoryOptions.forEach { cat ->
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(
-                                                    text = cat,
-                                                    fontFamily = InterFontFamily,
-                                                    fontSize = 12.5.sp,
-                                                    fontWeight = if (cat == selectedCategory) FontWeight.Bold else FontWeight.Normal,
-                                                    color = if (cat == selectedCategory) TxSkyDark else TxInk
-                                                )
-                                            },
-                                            onClick = {
-                                                selectedCategory = cat
-                                                categoryMenuOpen = false
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-
-                            // Period Filter Dropdown
-                            Box(modifier = Modifier.weight(0.85f)) {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = TxCard,
-                                    border = BorderStroke(1.dp, TxBorder),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 44.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable { periodMenuOpen = true }
-                                        .testTag("sale_purchase_cat_period_filter")
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            Icon(
-                                                Icons.Rounded.CalendarMonth,
-                                                contentDescription = null,
-                                                tint = TxSkyDark,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                            Text(
-                                                text = selectedPeriod,
-                                                fontFamily = InterFontFamily,
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontSize = 12.sp,
-                                                lineHeight = 16.sp,
-                                                color = TxInk,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                        Icon(
-                                            Icons.Rounded.ExpandMore,
-                                            contentDescription = "Select period",
-                                            tint = TxMuted,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
-                                DropdownMenu(
-                                    expanded = periodMenuOpen,
-                                    onDismissRequest = { periodMenuOpen = false }
-                                ) {
-                                    periodOptions.forEach { opt ->
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(
-                                                    text = opt,
-                                                    fontFamily = InterFontFamily,
-                                                    fontSize = 12.5.sp,
-                                                    fontWeight = if (opt == selectedPeriod) FontWeight.Bold else FontWeight.Normal,
-                                                    color = if (opt == selectedPeriod) TxSkyDark else TxInk
-                                                )
-                                            },
-                                            onClick = {
-                                                selectedPeriod = opt
-                                                periodMenuOpen = false
-                                            }
-                                        )
-                                    }
-                                }
-                            }
+            } else {
+                items(filteredRows, key = { it.categoryName }) { row ->
+                    val isExpanded = expandedCategories[row.categoryName] == true
+                    CatSpCategoryCard(
+                        row = row,
+                        isExpanded = isExpanded,
+                        onToggleExpand = {
+                            expandedCategories[row.categoryName] = !isExpanded
                         }
-
-                        // Search Bar
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = TxCard,
-                            border = BorderStroke(1.dp, TxBorder),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 44.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Search,
-                                    contentDescription = "Search categories",
-                                    tint = TxMuted,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Box(modifier = Modifier.weight(1f)) {
-                                    if (searchQuery.isEmpty()) {
-                                        Text(
-                                            text = "Search Category or Item Name...",
-                                            fontFamily = InterFontFamily,
-                                            fontSize = 13.sp,
-                                            color = TxMutedLight
-                                        )
-                                    }
-                                    BasicTextField(
-                                        value = searchQuery,
-                                        onValueChange = { searchQuery = it },
-                                        singleLine = true,
-                                        textStyle = TextStyle(
-                                            fontFamily = InterFontFamily,
-                                            fontSize = 13.sp,
-                                            color = TxInk
-                                        ),
-                                        cursorBrush = SolidColor(TxSkyDark),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag("sale_purchase_cat_search_input")
-                                    )
-                                }
-                                if (searchQuery.isNotEmpty()) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .clip(CircleShape)
-                                            .clickable { searchQuery = "" }
-                                            .testTag("sale_purchase_cat_search_clear"),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.Close,
-                                            contentDescription = "Clear search",
-                                            tint = TxMuted,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // 3. Category Records Section Header
-                item(key = "records_header") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 2.dp, start = 2.dp, end = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Category Records (${filteredRows.size})",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            lineHeight = 18.sp,
-                            color = TxInk
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = TxCard,
-                            border = BorderStroke(1.dp, TxBorder),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { sortBySales = !sortBySales }
-                                .testTag("sale_purchase_cat_sort_toggle")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    Icons.Rounded.SwapVert,
-                                    contentDescription = "Change sort",
-                                    tint = TxSkyDark,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = if (sortBySales) "Ranked by Turnover" else "Ranked by Purchase",
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 14.sp,
-                                    color = TxInkSub
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // 4. Category Cards or Empty State
-                if (filteredRows.isEmpty()) {
-                    item(key = "empty_categories") {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = TxCard,
-                            border = BorderStroke(1.dp, TxBorder),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    Icons.Rounded.SearchOff,
-                                    contentDescription = null,
-                                    tint = TxMutedLight,
-                                    modifier = Modifier.size(32.dp)
-                                )
-                                Text(
-                                    text = "No matching categories found",
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
-                                    color = TxInk
-                                )
-                                Text(
-                                    text = "Try clearing the search query or selecting All Categories.",
-                                    fontFamily = InterFontFamily,
-                                    fontSize = 12.sp,
-                                    color = TxMuted,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    items(items = filteredRows, key = { it.categoryName }) { row ->
-                        val isExpanded = expandedCategories[row.categoryName] == true
-                        CategorySalePurchaseCard(
-                            row = row,
-                            isExpanded = isExpanded,
-                            onToggleExpand = {
-                                if (isExpanded) {
-                                    expandedCategories.clear()
-                                } else {
-                                    expandedCategories.clear()
-                                    expandedCategories[row.categoryName] = true
-                                }
-                            }
-                        )
-                    }
-                }
-
-                // 5. Report Total Summary Card
-                item(key = "grand_total_summary") {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = TxCard,
-                        border = BorderStroke(1.dp, TxBorder),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            // Summary Header
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Report Total Summary",
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.5.sp,
-                                    lineHeight = 18.sp,
-                                    color = TxInk
-                                )
-                                Text(
-                                    text = "${filteredRows.size} Categories • Complete Ledger",
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
-                                    color = TxMuted
-                                )
-                            }
-
-                            HorizontalDivider(color = TxBorder, thickness = 1.dp)
-
-                            // Ledger Breakdown Rows
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                SummaryLedgerRow("Total Categories", "${filteredRows.size}", TxInk, FontWeight.SemiBold)
-                                SummaryLedgerRow("Total Items", "$totalItemsCount", TxInk, FontWeight.SemiBold)
-                                SummaryLedgerRow("Total Sales", formatInrExact(totalSales), TxInk, FontWeight.SemiBold)
-                                SummaryLedgerRow("Total Sales Returns", "- ${formatInrExact(totalSalesReturns)}", TxRoseDark, FontWeight.SemiBold)
-                                SummaryLedgerRow("Net Sales", formatInrExact(totalNetSales), TxEmeraldDark, FontWeight.Bold)
-
-                                HorizontalDivider(
-                                    color = TxBorder,
-                                    thickness = 1.dp,
-                                    modifier = Modifier.padding(vertical = 2.dp)
-                                )
-
-                                SummaryLedgerRow("Total Purchase", formatInrExact(totalPurchase), TxInk, FontWeight.SemiBold)
-                                SummaryLedgerRow("Total Purchase Returns", "- ${formatInrExact(totalPurchaseReturns)}", TxAmberDark, FontWeight.SemiBold)
-                                SummaryLedgerRow("Net Purchase", formatInrExact(totalNetPurchase), TxInk, FontWeight.Bold)
-                            }
-
-                            HorizontalDivider(color = TxBorder, thickness = 1.dp)
-
-                            // Highlighted Summary Bottom Strip
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(TxSurfaceSoft)
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(
-                                        text = "Net Sales Turnover",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
-                                        color = TxMuted
-                                    )
-                                    Text(
-                                        text = formatInrExact(totalNetSales),
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 19.sp,
-                                        lineHeight = 24.sp,
-                                        color = TxInk
-                                    )
-                                    ReportPillTag("Realized", TxEmeraldBg, TxEmeraldDark)
-                                }
-                                Column(
-                                    horizontalAlignment = Alignment.End,
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Text(
-                                        text = "Net Purchase Volume",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
-                                        color = TxMuted
-                                    )
-                                    Text(
-                                        text = formatInrExact(totalNetPurchase),
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 17.sp,
-                                        lineHeight = 22.sp,
-                                        color = TxInk
-                                    )
-                                    Text(
-                                        text = "Billed Stock Basis",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
-                                        color = TxMuted
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // 6. Footer Audit Basis + Expand/Collapse All Action
-                item(key = "audit_footer") {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = TxCard,
-                        border = BorderStroke(1.dp, TxBorder),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Calculated on Consolidated Ledger Basis",
-                                fontFamily = InterFontFamily,
-                                fontSize = 11.5.sp,
-                                lineHeight = 15.sp,
-                                color = TxMuted,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable {
-                                        val next = !allExpanded
-                                        filteredRows.forEach { expandedCategories[it.categoryName] = next }
-                                    }
-                                    .padding(horizontal = 6.dp, vertical = 4.dp)
-                                    .testTag("sale_purchase_cat_toggle_all_btn"),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                Text(
-                                    text = if (allExpanded) "Compact View" else "Detailed Breakdown",
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 15.sp,
-                                    color = TxSkyDark
-                                )
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                    contentDescription = null,
-                                    tint = TxSkyDark,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                    }
+                    )
                 }
             }
         }
+    }
+
+    if (showFilterSheet) {
+        ItemStockFilterBottomSheet(
+            reportTitle = "Sale / Purchase By Category",
+            subtitle = "Refine date range, category, and sorting",
+            searchPlaceholder = "Search category or item name...",
+            initialSearch = searchQuery,
+            initialPeriodPreset = selectedPeriod,
+            defaultPeriodPreset = "This Month",
+            initialCustomStartIso = customStartIso,
+            initialCustomEndIso = customEndIso,
+            showCategoryFilter = true,
+            availableCategories = computed.categoryOptions,
+            initialCategory = selectedCategory,
+            extraSections = listOf(
+                ItemStockFilterSection(
+                    key = "sort",
+                    label = "SORT CATEGORIES BY",
+                    options = listOf("Highest Sales", "Highest Purchase"),
+                    selected = if (sortBySales) "Highest Sales" else "Highest Purchase",
+                    defaultValue = "Highest Sales"
+                )
+            ),
+            onDismiss = { showFilterSheet = false },
+            onApply = { res ->
+                searchQuery = res.searchQuery
+                selectedPeriod = res.periodPreset
+                customStartIso = res.customStartIso
+                customEndIso = res.customEndIso
+                selectedCategory = res.category
+                sortBySales = (res.extras["sort"] ?: "Highest Sales") == "Highest Sales"
+                showFilterSheet = false
+            }
+        )
     }
 }
 
 @Composable
-private fun CategorySalePurchaseCard(
+private fun CatSpCategoryCard(
     row: CatSpCategoryRow,
     isExpanded: Boolean,
     onToggleExpand: () -> Unit
 ) {
-    val marginLabel = when {
-        row.netSales <= 0.0 -> "0.0% Margin"
-        row.netMarginPct >= 0.0 -> String.format(Locale.US, "+%.1f%%", row.netMarginPct)
-        else -> String.format(Locale.US, "%.1f%%", row.netMarginPct)
-    }
+    val marginPositive = row.netMarginPct >= 0.0
     val marginBg = when {
         row.netSales <= 0.0 -> TxSurfaceSoft
-        row.netMarginPct >= 0.0 -> TxEmeraldBg
+        marginPositive -> TxEmeraldBg
         else -> TxRoseBg
-    }
-    val marginFg = when {
-        row.netSales <= 0.0 -> TxMuted
-        row.netMarginPct >= 0.0 -> TxEmeraldDark
-        else -> TxRoseDark
     }
     val marginBorder = when {
         row.netSales <= 0.0 -> TxBorder
-        row.netMarginPct >= 0.0 -> TxEmeraldBorder
+        marginPositive -> TxEmeraldBorder
         else -> TxRoseBorder
+    }
+    val marginFg = when {
+        row.netSales <= 0.0 -> TxMuted
+        marginPositive -> TxEmeraldDark
+        else -> TxRoseDark
+    }
+    val marginLabel = if (row.netSales > 0.0) {
+        String.format(Locale.US, "%+.1f%%", row.netMarginPct)
+    } else {
+        "No Sales"
     }
 
     Surface(
@@ -1335,16 +589,15 @@ private fun CategorySalePurchaseCard(
         border = BorderStroke(1.dp, TxBorder),
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("sale_purchase_cat_card_${row.categoryName.lowercase(Locale.US).replace(Regex("[^a-z0-9]+"), "_")}")
+            .widthIn(max = 680.dp)
+            .testTag("cat_sp_card_${row.categoryName}")
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Card Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(if (isExpanded) TxSurfaceSoft else TxCard)
                     .clickable(onClick = onToggleExpand)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .padding(12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1356,8 +609,8 @@ private fun CategorySalePurchaseCard(
                         text = row.categoryName,
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 14.5.sp,
-                        lineHeight = 19.sp,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
                         color = TxInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1373,8 +626,8 @@ private fun CategorySalePurchaseCard(
                             text = badgeText,
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = if (row.hasActivity) TxSkyDark else TxMuted,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                         )
@@ -1390,8 +643,8 @@ private fun CategorySalePurchaseCard(
                             text = "Net Margin",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxMuted
                         )
                     }
@@ -1404,8 +657,8 @@ private fun CategorySalePurchaseCard(
                             text = marginLabel,
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = marginFg,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
@@ -1415,7 +668,6 @@ private fun CategorySalePurchaseCard(
 
             HorizontalDivider(color = TxBorder, thickness = 1.dp)
 
-            // 4-Column Primary Metrics Grid + Secondary Summary Row
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1465,7 +717,6 @@ private fun CategorySalePurchaseCard(
                     }
                 }
 
-                // Secondary Purchase Return & Net Purchase Strip
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1477,16 +728,16 @@ private fun CategorySalePurchaseCard(
                         Text(
                             text = "Purch Ret:",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxMuted
                         )
                         Text(
                             text = "-${formatInrExact(row.purchaseReturns)}",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = if (row.purchaseReturns > 0.0) TxAmberDark else TxInkSub
                         )
                     }
@@ -1494,22 +745,21 @@ private fun CategorySalePurchaseCard(
                         Text(
                             text = "Net Purch:",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxMuted
                         )
                         Text(
                             text = formatInrExact(row.netPurchase),
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxInk
                         )
                     }
                 }
 
-                // Compact Expand Button when collapsed
                 if (!isExpanded) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
@@ -1549,7 +799,6 @@ private fun CategorySalePurchaseCard(
                 }
             }
 
-            // Expanded Associated Items Section
             AnimatedVisibility(visible = isExpanded) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     HorizontalDivider(color = TxSkyBorder, thickness = 1.dp)
@@ -1578,8 +827,8 @@ private fun CategorySalePurchaseCard(
                                 text = "Hide Items",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.5.sp,
-                                lineHeight = 15.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = TxSkyDark
                             )
                             Icon(
@@ -1617,8 +866,8 @@ private fun AssociatedItemRow(item: CatSpChildItem) {
             text = item.itemName,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 12.5.sp,
-            lineHeight = 17.sp,
+            fontSize = 12.sp,
+            lineHeight = 18.sp,
             color = TxInk
         )
 
@@ -1643,23 +892,23 @@ private fun AssociatedItemRow(item: CatSpChildItem) {
                             text = "Sales Breakdown",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxMuted
                         )
                         Text(
                             text = "Sales: ${formatInrExact(item.totalSales)}",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxInkSub
                         )
                         Text(
                             text = "Net: ${formatInrExact(item.netSales)}",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxEmeraldDark
                         )
                     }
@@ -1671,23 +920,23 @@ private fun AssociatedItemRow(item: CatSpChildItem) {
                             text = "Purchase Breakdown",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxMuted
                         )
                         Text(
                             text = "Purch: ${formatInrExact(item.totalPurchase)}",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxInkSub
                         )
                         Text(
                             text = "Net: ${formatInrExact(item.netPurchase)}",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxInk
                         )
                     }
@@ -1702,15 +951,15 @@ private fun AssociatedItemRow(item: CatSpChildItem) {
                 Text(
                     text = "Net Sales: ${formatInrExact(0.0)}",
                     fontFamily = InterFontFamily,
-                    fontSize = 11.5.sp,
-                    lineHeight = 15.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     color = TxMuted
                 )
                 Text(
                     text = "Net Purch: ${formatInrExact(0.0)}",
                     fontFamily = InterFontFamily,
-                    fontSize = 11.5.sp,
-                    lineHeight = 15.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     color = TxMuted
                 )
                 Surface(
@@ -1722,8 +971,8 @@ private fun AssociatedItemRow(item: CatSpChildItem) {
                         text = "No Movement",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMuted,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                     )
@@ -1750,8 +999,8 @@ private fun CatMetricColumn(
             text = label,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             color = labelColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1761,85 +1010,12 @@ private fun CatMetricColumn(
             text = value,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 11.5.sp,
-            lineHeight = 15.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             color = valueColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )
-    }
-}
-
-@Composable
-private fun SummaryLedgerRow(
-    label: String,
-    value: String,
-    valueColor: Color,
-    valueWeight: FontWeight
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = "$label:",
-            fontFamily = InterFontFamily,
-            fontSize = 12.5.sp,
-            lineHeight = 16.sp,
-            color = TxInkSub
-        )
-        Text(
-            text = value,
-            fontFamily = InterFontFamily,
-            fontWeight = valueWeight,
-            fontSize = 12.5.sp,
-            lineHeight = 16.sp,
-            color = valueColor
-        )
-    }
-}
-
-@Composable
-private fun CatSpExportChip(
-    label: String,
-    icon: ImageVector,
-    tint: Color,
-    bg: Color,
-    border: Color,
-    tag: String,
-    onClick: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = bg,
-        border = BorderStroke(1.dp, border),
-        modifier = Modifier
-            .heightIn(min = 38.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .testTag(tag)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = tint,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = label,
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                color = tint
-            )
-        }
     }
 }

@@ -452,8 +452,8 @@ fun ReportsHubScreen(
                         Text(
                             text = "Reports",
                             fontFamily = InterFontFamily,
-                            fontSize = 17.5.sp,
-                            lineHeight = 21.sp,
+                            fontSize = 18.sp,
+                            lineHeight = 22.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = RepOnSurface,
                             maxLines = 1,
@@ -462,10 +462,9 @@ fun ReportsHubScreen(
                         Text(
                             text = uiState.activeCompany.name.uppercase(Locale.getDefault()),
                             fontFamily = InterFontFamily,
-                            fontSize = 10.5.sp,
-                            lineHeight = 13.5.sp,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Medium,
-                            letterSpacing = 0.7.sp,
                             color = RepOnSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -528,8 +527,8 @@ fun ReportsHubScreen(
                                         Text(
                                             text = "Search reports, registers, or statements...",
                                             fontFamily = InterFontFamily,
-                                            fontSize = 13.sp,
-                                            lineHeight = 17.sp,
+                                            fontSize = 14.sp,
+                                            lineHeight = 18.sp,
                                             color = RepOnSurfaceVariant,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -541,8 +540,8 @@ fun ReportsHubScreen(
                                         singleLine = true,
                                         textStyle = TextStyle(
                                             fontFamily = InterFontFamily,
-                                            fontSize = 13.sp,
-                                            lineHeight = 17.sp,
+                                            fontSize = 14.sp,
+                                            lineHeight = 18.sp,
                                             color = RepOnSurface
                                         ),
                                         cursorBrush = SolidColor(RepSecondary),
@@ -608,8 +607,8 @@ fun ReportsHubScreen(
                                     Text(
                                         text = "No matching reports found",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 13.5.sp,
-                                        lineHeight = 17.sp,
+                                        fontSize = 14.sp,
+                                        lineHeight = 18.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = RepOnSurface
                                     )
@@ -635,7 +634,7 @@ fun ReportsHubScreen(
                                             text = "Reset Search",
                                             fontFamily = InterFontFamily,
                                             fontSize = 12.sp,
-                                            lineHeight = 15.sp,
+                                            lineHeight = 16.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = Color.White,
                                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
@@ -694,8 +693,8 @@ fun ReportsHubScreen(
                     Text(
                         text = preview.subtitle,
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = RepOnSurfaceVariant
                     )
                 }
@@ -721,15 +720,15 @@ fun ReportsHubScreen(
                                     Text(
                                         text = k,
                                         fontFamily = InterFontFamily,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         color = RepOnSurfaceVariant
                                     )
                                     Text(
                                         text = v,
                                         fontFamily = InterFontFamily,
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 15.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = RepOnSurface
                                     )
@@ -781,8 +780,8 @@ fun ReportsHubScreen(
                                             Text(
                                                 text = row.firstOrNull().orEmpty(),
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 11.5.sp,
-                                                lineHeight = 14.5.sp,
+                                                fontSize = 12.sp,
+                                                lineHeight = 16.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 color = RepOnSurface,
                                                 maxLines = 1,
@@ -793,7 +792,7 @@ fun ReportsHubScreen(
                                                     text = row[1],
                                                     fontFamily = InterFontFamily,
                                                     fontSize = 10.sp,
-                                                    lineHeight = 13.sp,
+                                                    lineHeight = 14.sp,
                                                     color = RepOnSurfaceVariant,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -804,8 +803,8 @@ fun ReportsHubScreen(
                                         Text(
                                             text = row.lastOrNull().orEmpty(),
                                             fontFamily = InterFontFamily,
-                                            fontSize = 11.5.sp,
-                                            lineHeight = 14.5.sp,
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = RepOnSurface
                                         )
@@ -951,8 +950,8 @@ private fun ReportAccordionGroupCard(
                         Text(
                             text = group.title,
                             fontFamily = InterFontFamily,
-                            fontSize = 13.sp,
-                            lineHeight = 16.5.sp,
+                            fontSize = 14.sp,
+                            lineHeight = 18.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = RepOnSurface,
                             maxLines = 1,
@@ -961,8 +960,8 @@ private fun ReportAccordionGroupCard(
                         Text(
                             text = group.subtitle,
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = RepOnSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -983,8 +982,8 @@ private fun ReportAccordionGroupCard(
                         Text(
                             text = group.countBadge,
                             fontFamily = InterFontFamily,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = group.countBadgeText,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.5.dp)
@@ -1115,7 +1114,7 @@ private fun ReportEntryRow(
                                 text = entry.badgeText,
                                 fontFamily = InterFontFamily,
                                 fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = if (entry.isActiveStyle || entry.badgeBg != RepSurfaceHighest) {
                                     FontWeight.SemiBold
                                 } else {
@@ -1142,8 +1141,8 @@ private fun ReportEntryRow(
                 Text(
                     text = entry.description,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.5.sp,
-                    lineHeight = 15.5.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     color = RepOnSurfaceVariant,
                     modifier = Modifier.padding(start = 15.dp)
                 )

@@ -29,8 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apartment
 import androidx.compose.material.icons.rounded.Close
@@ -61,7 +59,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -115,7 +112,6 @@ import com.example.ui.theme.TealTileBg
 import com.example.ui.theme.Tertiary
 import com.example.viewmodel.StaffMember
 import java.util.Locale
-import kotlin.math.ceil
 
 private val StaffRoleOptions = listOf(
     "Admin",
@@ -160,7 +156,6 @@ fun StaffManagementScreen(
     var selectedBranch by remember { mutableStateOf("All") }
     var selectedRole by remember { mutableStateOf("All") }
     var selectedStatus by remember { mutableStateOf("All") }
-    var currentPage by remember { mutableIntStateOf(1) }
 
     var viewingStaff by remember { mutableStateOf<StaffMember?>(null) }
     var editingStaff by remember { mutableStateOf<StaffMember?>(null) }
@@ -184,36 +179,29 @@ fun StaffManagementScreen(
 
     val filteredStaff = remember(staffMembers, searchQuery, selectedBranch, selectedRole, selectedStatus) {
         val q = searchQuery.trim().lowercase(Locale.getDefault())
-        staffMembers.filter { staff ->
-            val branchOk = selectedBranch == "All" ||
-                staff.branch.equals(selectedBranch, ignoreCase = true)
-            val roleOk = selectedRole == "All" ||
-                staff.role.equals(selectedRole, ignoreCase = true)
-            val statusOk = when (selectedStatus) {
-                "Active" -> !staff.isSuspended
-                "Suspended" -> staff.isSuspended
-                else -> true
+        staffMembers
+            .asSequence()
+            .distinctBy { it.id }
+            .filter { staff ->
+                val branchOk = selectedBranch == "All" ||
+                    staff.branch.equals(selectedBranch, ignoreCase = true)
+                val roleOk = selectedRole == "All" ||
+                    staff.role.equals(selectedRole, ignoreCase = true)
+                val statusOk = when (selectedStatus) {
+                    "Active" -> !staff.isSuspended
+                    "Suspended" -> staff.isSuspended
+                    else -> true
+                }
+                val queryOk = q.isEmpty() ||
+                    staff.name.lowercase(Locale.getDefault()).contains(q) ||
+                    staff.emailOrOrg.lowercase(Locale.getDefault()).contains(q) ||
+                    staff.empCode.lowercase(Locale.getDefault()).contains(q) ||
+                    staff.phone.lowercase(Locale.getDefault()).contains(q) ||
+                    staff.role.lowercase(Locale.getDefault()).contains(q) ||
+                    staff.branch.lowercase(Locale.getDefault()).contains(q)
+                branchOk && roleOk && statusOk && queryOk
             }
-            val queryOk = q.isEmpty() ||
-                staff.name.lowercase(Locale.getDefault()).contains(q) ||
-                staff.emailOrOrg.lowercase(Locale.getDefault()).contains(q) ||
-                staff.empCode.lowercase(Locale.getDefault()).contains(q) ||
-                staff.phone.lowercase(Locale.getDefault()).contains(q) ||
-                staff.role.lowercase(Locale.getDefault()).contains(q) ||
-                staff.branch.lowercase(Locale.getDefault()).contains(q)
-            branchOk && roleOk && statusOk && queryOk
-        }
-    }
-
-    val pageSize = 6
-    val totalPages = remember(filteredStaff.size) {
-        ceil(filteredStaff.size.coerceAtLeast(1).toDouble() / pageSize.toDouble()).toInt().coerceAtLeast(1)
-    }
-    val safePage = currentPage.coerceIn(1, totalPages)
-    val startIdx = (safePage - 1) * pageSize
-    val endIdx = (startIdx + pageSize).coerceAtMost(filteredStaff.size)
-    val pageItems = remember(filteredStaff, safePage) {
-        if (filteredStaff.isEmpty()) emptyList() else filteredStaff.subList(startIdx, endIdx)
+            .toList()
     }
 
     fun exportStaffAuditReport() {
@@ -354,7 +342,7 @@ fun StaffManagementScreen(
                                         } else {
                                             "Staff creation, editing & suspension are locked. Existing staff data is preserved."
                                         },
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = SlateMuted
                                     )
                                 }
@@ -392,7 +380,7 @@ fun StaffManagementScreen(
                                         )
                                         Text(
                                             text = "Filter sales & reports by staff user account",
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = SlateMuted
                                         )
                                     }
@@ -409,7 +397,7 @@ fun StaffManagementScreen(
                             } else if (!canToggleUserManagement) {
                                 Text(
                                     text = "Contact your Owner / Admin to turn ON Users & Staff Management.",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = Error
                                 )
@@ -464,7 +452,7 @@ fun StaffManagementScreen(
                                     )
                                     Text(
                                         text = "${staffMembers.size} Registered Accounts",
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = SlateMuted,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -539,10 +527,9 @@ fun StaffManagementScreen(
                                     )
                                     Text(
                                         text = "STAFF & ACCESS OVERVIEW",
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = OnSurface,
-                                        letterSpacing = 0.4.sp
                                     )
                                 }
                                 Surface(
@@ -663,13 +650,12 @@ fun StaffManagementScreen(
                                             value = searchQuery,
                                             onValueChange = {
                                                 searchQuery = it
-                                                currentPage = 1
                                             },
                                             singleLine = true,
                                             cursorBrush = SolidColor(Secondary),
                                             textStyle = TextStyle(
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 12.5.sp,
+                                                fontSize = 12.sp,
                                                 color = OnSurface
                                             ),
                                             modifier = Modifier
@@ -686,7 +672,6 @@ fun StaffManagementScreen(
                                                 .size(16.dp)
                                                 .clickable {
                                                     searchQuery = ""
-                                                    currentPage = 1
                                                 }
                                         )
                                     }
@@ -709,7 +694,6 @@ fun StaffManagementScreen(
                                     options = branchFilterOptions,
                                     onSelect = {
                                         selectedBranch = it
-                                        currentPage = 1
                                     }
                                 )
                                 StaffFilterDropdownPill(
@@ -718,7 +702,6 @@ fun StaffManagementScreen(
                                     options = roleFilterOptions,
                                     onSelect = {
                                         selectedRole = it
-                                        currentPage = 1
                                     }
                                 )
                                 StaffFilterDropdownPill(
@@ -727,7 +710,6 @@ fun StaffManagementScreen(
                                     options = statusFilterOptions,
                                     onSelect = {
                                         selectedStatus = it
-                                        currentPage = 1
                                     }
                                 )
 
@@ -750,7 +732,7 @@ fun StaffManagementScreen(
                                         )
                                         Text(
                                             text = "New User",
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White,
                                             maxLines = 1
@@ -771,8 +753,8 @@ fun StaffManagementScreen(
                     )
                 }
 
-                // 5. Staff Cards List
-                if (pageItems.isEmpty()) {
+                // 5. Staff Cards List (Continuous vertically scrollable list)
+                if (filteredStaff.isEmpty()) {
                     item(key = "empty_staff") {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
@@ -806,7 +788,6 @@ fun StaffManagementScreen(
                                         selectedBranch = "All"
                                         selectedRole = "All"
                                         selectedStatus = "All"
-                                        currentPage = 1
                                     }
                                 ) {
                                     Text("Reset Filters", fontWeight = FontWeight.Bold, color = Secondary)
@@ -815,7 +796,11 @@ fun StaffManagementScreen(
                         }
                     }
                 } else {
-                    items(pageItems, key = { it.id }) { member ->
+                    items(
+                        items = filteredStaff,
+                        key = { it.id },
+                        contentType = { "staff_member_card" }
+                    ) { member ->
                         StaffMemberCard(
                             member = member,
                             onViewClick = { viewingStaff = member },
@@ -825,12 +810,11 @@ fun StaffManagementScreen(
                     }
                 }
 
-                // 6. Compliance & Pagination Summary Footer Card
+                // 6. Compliance Summary Footer Card
                 item(key = "compliance_footer") {
                     val seatsUsed = staffMembers.size
                     val seatLimit = 25
                     val seatsAvailable = (seatLimit - seatsUsed).coerceAtLeast(0)
-                    val showingStart = if (filteredStaff.isEmpty()) 0 else startIdx + 1
 
                     Surface(
                         shape = RoundedCornerShape(12.dp),
@@ -855,14 +839,13 @@ fun StaffManagementScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "GST COMPLIANCE & AUDIT TRAIL",
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = OnSurface,
-                                        letterSpacing = 0.3.sp
                                     )
                                     Text(
                                         text = "Sec 35(1) CGST Rules & Multi-Branch Isolation",
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = SlateMuted,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -876,7 +859,7 @@ fun StaffManagementScreen(
                                 ) {
                                     Text(
                                         text = "Compliant",
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = ReceivableText,
                                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
@@ -947,68 +930,6 @@ fun StaffManagementScreen(
                                     }
                                 }
                             }
-
-                            HorizontalDivider(color = SurfaceContainer)
-
-                            // Pagination Row
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Showing $showingStart to $endIdx of ${filteredStaff.size} staff",
-                                    fontSize = 11.5.sp,
-                                    color = SlateMuted
-                                )
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    val canPrev = safePage > 1
-                                    val canNext = safePage < totalPages
-                                    Surface(
-                                        onClick = { if (canPrev) currentPage = safePage - 1 },
-                                        enabled = canPrev,
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = SurfaceContainerLow,
-                                        border = BorderStroke(1.dp, SlateBorder),
-                                        modifier = Modifier.size(32.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                                                contentDescription = "Previous Page",
-                                                tint = if (canPrev) OnSurface else SlateLight.copy(alpha = 0.45f),
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                    }
-                                    Text(
-                                        text = "Page $safePage of $totalPages",
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = OnSurface
-                                    )
-                                    Surface(
-                                        onClick = { if (canNext) currentPage = safePage + 1 },
-                                        enabled = canNext,
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = SurfaceContainerLow,
-                                        border = BorderStroke(1.dp, SlateBorder),
-                                        modifier = Modifier.size(32.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                                contentDescription = "Next Page",
-                                                tint = if (canNext) OnSurface else SlateLight.copy(alpha = 0.45f),
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
                         }
                     }
                 }
@@ -1066,7 +987,7 @@ fun StaffManagementScreen(
             text = {
                 Text(
                     text = "Remove ${target.name} (${target.empCode}) from $companyName? Their access to GST billing and branches will be revoked immediately.",
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     color = OnSurfaceVariant
                 )
             },
@@ -1143,7 +1064,7 @@ private fun OverviewMetricTile(
         ) {
             Text(
                 text = label,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = labelColor,
                 maxLines = 1,
@@ -1158,7 +1079,7 @@ private fun OverviewMetricTile(
             )
             Text(
                 text = subtext,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = subtextColor,
                 maxLines = 1,
@@ -1190,7 +1111,7 @@ private fun StaffFilterDropdownPill(
             ) {
                 Text(
                     text = label,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
                     color = if (isActive) Primary else OnSurfaceVariant,
                     maxLines = 1
@@ -1311,7 +1232,7 @@ private fun StaffMemberCard(
                     ) {
                         Text(
                             text = initials,
-                            fontSize = 13.5.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = avatarTextColor
                         )
@@ -1323,7 +1244,7 @@ private fun StaffMemberCard(
                         ) {
                             Text(
                                 text = member.name,
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = OnSurface,
                                 maxLines = 1,
@@ -1341,7 +1262,7 @@ private fun StaffMemberCard(
                         }
                         Text(
                             text = "${member.emailOrOrg} • ${member.empCode}",
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = SlateMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1357,7 +1278,7 @@ private fun StaffMemberCard(
                 ) {
                     Text(
                         text = if (member.isSuspended) "Suspended" else member.role,
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = rolePillTextColor,
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
@@ -1454,7 +1375,7 @@ private fun StaffMemberCard(
                 ) {
                     Text(
                         text = if (member.isSuspended) "Locked" else member.statusBadge,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = statusPillText,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -1540,7 +1461,7 @@ private fun StaffDetailRow(
     ) {
         Text(
             text = label,
-            fontSize = 11.5.sp,
+            fontSize = 12.sp,
             color = SlateMuted
         )
         Spacer(modifier = Modifier.width(8.dp))
@@ -1559,7 +1480,7 @@ private fun StaffDetailRow(
             }
             Text(
                 text = value,
-                fontSize = 11.5.sp,
+                fontSize = 12.sp,
                 fontWeight = if (boldValue) FontWeight.SemiBold else FontWeight.Medium,
                 color = valueColor,
                 maxLines = 1,
@@ -1731,7 +1652,7 @@ private fun StaffFormDialog(
                                 defaultAsAuditor -> "Add External Auditor"
                                 else -> "Add New Staff User"
                             },
-                            fontSize = 15.5.sp,
+                            fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnSurface
                         )
@@ -1847,7 +1768,7 @@ private fun StaffFormDialog(
                                     ) {
                                         Text(
                                             text = role,
-                                            fontSize = 12.5.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = OnSurface,
                                             maxLines = 1,
@@ -1870,7 +1791,7 @@ private fun StaffFormDialog(
                             ) {
                                 StaffRoleOptions.forEach { opt ->
                                     DropdownMenuItem(
-                                        text = { Text(opt, fontSize = 12.5.sp) },
+                                        text = { Text(opt, fontSize = 12.sp) },
                                         onClick = {
                                             role = opt
                                             roleMenuExpanded = false
@@ -1897,7 +1818,7 @@ private fun StaffFormDialog(
                                     ) {
                                         Text(
                                             text = branch,
-                                            fontSize = 12.5.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = OnSurface,
                                             maxLines = 1,
@@ -1920,7 +1841,7 @@ private fun StaffFormDialog(
                             ) {
                                 StaffBranchOptions.forEach { opt ->
                                     DropdownMenuItem(
-                                        text = { Text(opt, fontSize = 12.5.sp) },
+                                        text = { Text(opt, fontSize = 12.sp) },
                                         onClick = {
                                             branch = opt
                                             branchMenuExpanded = false
@@ -1964,7 +1885,7 @@ private fun StaffFormDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Verified Account Badge", fontSize = 12.5.sp, color = OnSurface)
+                        Text("Verified Account Badge", fontSize = 12.sp, color = OnSurface)
                         Switch(checked = isVerified, onCheckedChange = { isVerified = it })
                     }
 
@@ -1973,14 +1894,14 @@ private fun StaffFormDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Suspend / Lock Account", fontSize = 12.5.sp, color = if (isSuspended) Error else OnSurface)
+                        Text("Suspend / Lock Account", fontSize = 12.sp, color = if (isSuspended) Error else OnSurface)
                         Switch(checked = isSuspended, onCheckedChange = { isSuspended = it })
                     }
 
                     if (validationError != null) {
                         Text(
                             text = validationError.orEmpty(),
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = Error,
                             fontWeight = FontWeight.SemiBold
                         )

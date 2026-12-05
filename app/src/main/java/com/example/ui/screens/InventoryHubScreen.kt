@@ -514,7 +514,7 @@ private fun InventorySearchBar(
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
-        placeholder = { Text(placeholder, fontSize = 13.sp, color = SlateLight) },
+        placeholder = { Text(placeholder, fontSize = 14.sp, color = SlateLight) },
         leadingIcon = {
             Icon(Icons.Rounded.Search, contentDescription = null, tint = SlateMuted, modifier = Modifier.size(18.dp))
         },
@@ -563,7 +563,7 @@ private fun InventoryFilterChipRow(
             ) {
                 Text(
                     text = label,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = if (active) Color.White else OnSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
@@ -598,7 +598,7 @@ private fun StockSummaryBanner(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "$skuCount SKUs • $totalUnits Total Units",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = Secondary
                 )
@@ -629,15 +629,15 @@ private fun ItemAndStockCard(
                 verticalAlignment = Alignment.Top
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(item.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = OnSurface)
+                    Text(item.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = OnSurface)
                     Text(
                         text = "HSN: ${item.hsnCode} • GST ${item.gstRate}%",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = OnSurfaceVariant
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(formatInr(item.salePrice), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Primary)
+                    Text(formatInr(item.salePrice), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Primary)
                     Text(
                         text = "Per ${item.unit}",
                         fontSize = 10.sp,
@@ -658,7 +658,7 @@ private fun ItemAndStockCard(
                 }
                 Text(
                     text = "Stock: ${item.quantity} ${item.unit} • Val ${formatInr(item.quantity * item.salePrice, includeDecimals = false)}",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = qtyColor
                 )
@@ -677,7 +677,7 @@ private fun ItemAndStockCard(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(Icons.Rounded.Tune, contentDescription = null, tint = Secondary, modifier = Modifier.size(13.dp))
-                        Text("Adjust", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Secondary)
+                        Text("Adjust", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Secondary)
                     }
                 }
             }
@@ -771,8 +771,8 @@ private fun ItemStatusCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(item.name, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = OnSurface)
-                    Text("HSN ${item.hsnCode} • Rate ${formatInr(item.salePrice)}", fontSize = 11.sp, color = SlateMuted)
+                    Text(item.name, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = OnSurface)
+                    Text("HSN ${item.hsnCode} • Rate ${formatInr(item.salePrice)}", fontSize = 12.sp, color = SlateMuted)
                 }
                 Surface(shape = RoundedCornerShape(8.dp), color = badgeBg) {
                     Row(
@@ -802,13 +802,13 @@ private fun ItemStatusCard(
             ) {
                 Text(
                     text = "Available: ${item.quantity} ${item.unit}",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = OnSurfaceVariant
                 )
                 Text(
                     text = "Stock Val: ${formatInr(item.quantity * item.salePrice, includeDecimals = false)}",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = Primary
                 )
@@ -892,8 +892,8 @@ private fun StockAdjustmentCard(record: StockAdjustmentRecord) {
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(record.itemName, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = OnSurface)
-                    Text(record.reason, fontSize = 11.sp, color = OnSurfaceVariant)
+                    Text(record.itemName, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = OnSurface)
+                    Text(record.reason, fontSize = 12.sp, color = OnSurfaceVariant)
                     Text(
                         text = "${record.dateLabel} • Closing: ${record.resultingQty} ${record.unit}",
                         fontSize = 10.sp,
@@ -904,7 +904,7 @@ private fun StockAdjustmentCard(record: StockAdjustmentRecord) {
             Surface(shape = RoundedCornerShape(8.dp), color = badgeBg) {
                 Text(
                     text = qtyLabel,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = badgeText,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
@@ -936,7 +936,7 @@ private fun SerialSummaryCard(
             Column {
                 Text("SERIAL / IMEI REGISTER", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = AmberText)
                 Text("$total Tracked Units", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = OnSurface)
-                Text("$available Available • $sold Sold", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = AmberText)
+                Text("$available Available • $sold Sold", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = AmberText)
             }
             Icon(Icons.Rounded.QrCode2, contentDescription = null, tint = AmberIcon, modifier = Modifier.size(30.dp))
         }
@@ -963,7 +963,7 @@ private fun SerialImeiCard(record: SerialImeiRecord) {
             ) {
                 Text(
                     text = record.serialNumber,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
                     color = Primary
@@ -985,13 +985,13 @@ private fun SerialImeiCard(record: SerialImeiRecord) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Batch: ${record.batchOrModel}", fontSize = 11.sp, color = SlateMuted)
-                Text(record.dateLabel, fontSize = 11.sp, color = SlateMuted)
+                Text("Batch: ${record.batchOrModel}", fontSize = 12.sp, color = SlateMuted)
+                Text(record.dateLabel, fontSize = 12.sp, color = SlateMuted)
             }
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = if (isAvailable) "Location: ${record.partyOrLocation}" else "Assigned: ${record.partyOrLocation}",
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = OnSurfaceVariant
             )
         }
@@ -1036,7 +1036,7 @@ private fun StockAdjustmentDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Adjust Stock", fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+        title = { Text("Adjust Stock", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (allItems.size > 1) {
@@ -1057,7 +1057,7 @@ private fun StockAdjustmentDialog(
                             ) {
                                 Text(
                                     text = item.name.take(18),
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (active) Color.White else Primary,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -1147,7 +1147,7 @@ private fun AddSerialImeiDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Register Serial / IMEI", fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+        title = { Text("Register Serial / IMEI", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -1183,7 +1183,7 @@ private fun AddSerialImeiDialog(
                             border = BorderStroke(1.dp, if (active) Secondary else CardStroke),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(option, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(option, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

@@ -44,7 +44,9 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import android.app.DatePickerDialog
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -62,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.StockItemEntity
+import com.example.util.ItemDisplaySanitizer
 import androidx.compose.material3.OutlinedButton
 import com.example.ui.components.BuildXBottomBarContainer
 import com.example.ui.components.BuildXTopBar
@@ -100,24 +104,9 @@ private val LedgerTealLabel = ReceivableText
 private val LedgerBadgeBg = Color(0xFFDBEAFE)
 private val LedgerOutline = SlateMuted
 
-private val ItemCategoryOptions = listOf(
-    "ALL GROUPS",
-    "PLUM SKINCARE",
-    "DOT & KEY",
-    "MINIMALIST",
-    "COSMETICS"
-)
+private val AdjustmentReasonOptions = ItemDisplaySanitizer.ADJUSTMENT_REASON_OPTIONS
 
-private val AdjustmentReasonOptions = listOf(
-    "Physical Count Reconciliation",
-    "Inventory Audit Discrepancy",
-    "Damaged Goods / In-Transit Loss",
-    "Expired Stock Write-Off",
-    "Free Sample Distribution",
-    "Customer Return Restocking"
-)
-
-private val BatchPrefixOptions = listOf("BATCH-", "LOT-", "DK-", "PLM-")
+private val BatchPrefixOptions = listOf("BATCH-", "LOT-", "MFG-", "STK-")
 
 @Composable
 fun AdjustStockLedgerScreen(
@@ -135,22 +124,29 @@ fun AdjustStockLedgerScreen(
 ) {
     BackHandler(onBack = onClose)
 
+    val context = LocalContext.current
+    val categoryOptions = remember(allItems) {
+        ItemDisplaySanitizer.normalizeItemCategoryOptions(allItems.map { it.category })
+    }
+
     val defaultItem = initialItem ?: allItems.firstOrNull()
     var selectedItem by remember(defaultItem?.id) { mutableStateOf(defaultItem) }
-    var selectedCategory by remember { mutableStateOf("ALL GROUPS") }
+    var selectedCategory by remember { mutableStateOf(ItemDisplaySanitizer.ALL_ITEM_CATEGORIES_LABEL) }
     var searchQuery by remember(defaultItem?.id) { mutableStateOf(defaultItem?.name ?: "") }
     var isAddStock by remember { mutableStateOf(true) }
     var qtyText by remember { mutableStateOf("1") }
     var rateText by remember(defaultItem?.id) {
         mutableStateOf(
-            defaultItem?.let { String.format(Locale.US, "%.0f", (it.salePrice * 0.75).coerceAtLeast(1.0)) } ?: "150"
+            ItemDisplaySanitizer.formatValuationRateInput(
+                ItemDisplaySanitizer.resolveItemValuationRate(defaultItem)
+            )
         )
     }
     var selectedReason by remember { mutableStateOf(AdjustmentReasonOptions.first()) }
     var batchPrefix by remember { mutableStateOf("BATCH-") }
-    var batchNumber by remember { mutableStateOf("BATCH-202610-181") }
-    var mfgDate by remember { mutableStateOf("2026-03-01") }
-    var expiryDate by remember { mutableStateOf("2027-09-01") }
+    var batchNumber by remember(defaultItem?.id) { mutableStateOf("") }
+    var mfgDate by remember(defaultItem?.id) { mutableStateOf("") }
+    var expiryDate by remember(defaultItem?.id) { mutableStateOf("") }
     var remarks by remember { mutableStateOf("") }
 
     var categoryMenuOpen by remember { mutableStateOf(false) }
@@ -161,25 +157,37 @@ fun AdjustStockLedgerScreen(
     val matchingItems = remember(allItems, searchQuery, selectedCategory) {
         val q = searchQuery.trim().lowercase(Locale.getDefault())
         allItems.filter { item ->
-            val catOk = selectedCategory.equals("ALL GROUPS", ignoreCase = true) ||
-                selectedCategory.isBlank() ||
+            val catOk = ItemDisplaySanitizer.isAllItemCategories(selectedCategory) ||
                 item.category.equals(selectedCategory, ignoreCase = true)
+            val cleanSku = ItemDisplaySanitizer.sanitizeDisplaySku(item.itemCode, item.serverId).orEmpty()
             val qOk = q.isEmpty() ||
                 item.name.lowercase(Locale.getDefault()).contains(q) ||
-                item.hsnCode.lowercase(Locale.getDefault()).contains(q)
+                item.hsnCode.lowercase(Locale.getDefault()).contains(q) ||
+                cleanSku.lowercase(Locale.getDefault()).contains(q) ||
+                item.barcode.lowercase(Locale.getDefault()).contains(q)
             catOk && qOk
         }
     }
 
     val activeItem = selectedItem ?: matchingItems.firstOrNull() ?: allItems.firstOrNull()
-    val currentStock = activeItem?.quantity ?: 0
+    LaunchedEffect(activeItem?.id, activeItem?.purchasePrice, activeItem?.salePrice) {
+        rateText = ItemDisplaySanitizer.formatValuationRateInput(
+            ItemDisplaySanitizer.resolveItemValuationRate(activeItem)
+        )
+    }
+
+    val currentStockDouble = activeItem?.let {
+        ItemDisplaySanitizer.resolveStockDouble(it.stockQuantity, it.quantity)
+    } ?: 0.0
+    val currentStockDisplay = ItemDisplaySanitizer.formatQuantityValue(currentStockDouble)
     val unit = activeItem?.unit?.ifBlank { "PCS" } ?: "PCS"
     val parsedQty = (qtyText.toIntOrNull() ?: 0).coerceAtLeast(0)
-    val newStockBalance = if (isAddStock) {
-        currentStock + parsedQty
+    val newStockBalanceDouble = if (isAddStock) {
+        currentStockDouble + parsedQty
     } else {
-        (currentStock - parsedQty).coerceAtLeast(0)
+        (currentStockDouble - parsedQty).coerceAtLeast(0.0)
     }
+    val newStockBalanceDisplay = ItemDisplaySanitizer.formatQuantityValue(newStockBalanceDouble)
 
     Column(
         modifier = Modifier
@@ -223,9 +231,9 @@ fun AdjustStockLedgerScreen(
                         onDismissRequest = { categoryMenuOpen = false },
                         containerColor = Color.White
                     ) {
-                        ItemCategoryOptions.forEach { cat ->
+                        categoryOptions.forEach { cat ->
                             DropdownMenuItem(
-                                text = { Text(cat, fontSize = 13.sp, fontWeight = FontWeight.Medium) },
+                                text = { Text(cat, fontSize = 14.sp, fontWeight = FontWeight.Medium) },
                                 onClick = {
                                     selectedCategory = cat
                                     categoryMenuOpen = false
@@ -270,7 +278,7 @@ fun AdjustStockLedgerScreen(
                                     showSearchDropdown = true
                                 },
                                 singleLine = true,
-                                textStyle = TextStyle(fontSize = 13.sp, color = OnSurface, fontWeight = FontWeight.Medium),
+                                textStyle = TextStyle(fontSize = 14.sp, color = OnSurface, fontWeight = FontWeight.Medium),
                                 cursorBrush = SolidColor(Secondary),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -309,7 +317,9 @@ fun AdjustStockLedgerScreen(
                                         .clickable {
                                             selectedItem = candidate
                                             searchQuery = candidate.name
-                                            rateText = String.format(Locale.US, "%.0f", (candidate.salePrice * 0.75).coerceAtLeast(1.0))
+                                            rateText = ItemDisplaySanitizer.formatValuationRateInput(
+                                                ItemDisplaySanitizer.resolveItemValuationRate(candidate)
+                                            )
                                             showSearchDropdown = false
                                         }
                                         .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -326,9 +336,12 @@ fun AdjustStockLedgerScreen(
                                         modifier = Modifier.weight(1f)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
+                                    val candQty = ItemDisplaySanitizer.formatQuantityValue(
+                                        ItemDisplaySanitizer.resolveStockDouble(candidate.stockQuantity, candidate.quantity)
+                                    )
                                     Text(
-                                        text = "${candidate.quantity} ${candidate.unit}",
-                                        fontSize = 11.sp,
+                                        text = "$candQty ${candidate.unit}",
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Primary
                                     )
@@ -364,7 +377,7 @@ fun AdjustStockLedgerScreen(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnSurface,
-                            lineHeight = 19.sp
+                            lineHeight = 20.sp
                         )
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -372,8 +385,8 @@ fun AdjustStockLedgerScreen(
                         ) {
                             Text("Current Stock:", fontSize = 12.sp, color = OnSurfaceVariant)
                             Text(
-                                text = "$currentStock $unit",
-                                fontSize = 13.sp,
+                                text = "$currentStockDisplay $unit",
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = OnSurface
                             )
@@ -385,7 +398,7 @@ fun AdjustStockLedgerScreen(
                     ) {
                         Text(
                             text = unit.uppercase(Locale.getDefault()),
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = Primary,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
@@ -426,7 +439,7 @@ fun AdjustStockLedgerScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Add Stock (+)",
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isAddStock) LedgerOnMint else OnSurfaceVariant
                             )
@@ -458,7 +471,7 @@ fun AdjustStockLedgerScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Reduce Stock (-)",
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (!isAddStock) PayableText else OnSurfaceVariant
                             )
@@ -492,7 +505,13 @@ fun AdjustStockLedgerScreen(
                     LedgerSuffixNumberField(
                         value = rateText,
                         suffix = "INR",
-                        onValueChange = { rateText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                        keyboardType = KeyboardType.Decimal,
+                        onValueChange = { raw ->
+                            val filtered = raw.filter { ch -> ch.isDigit() || ch == '.' }
+                            if (filtered.count { it == '.' } <= 1) {
+                                rateText = filtered
+                            }
+                        },
                         testTag = "adjust_rate_input"
                     )
                 }
@@ -513,8 +532,17 @@ fun AdjustStockLedgerScreen(
                         containerColor = Color.White
                     ) {
                         AdjustmentReasonOptions.forEach { reason ->
+                            val isSelectedReason = reason == selectedReason
                             DropdownMenuItem(
-                                text = { Text(reason, fontSize = 13.sp) },
+                                text = {
+                                    Text(
+                                        text = reason,
+                                        fontSize = 14.sp,
+                                        fontWeight = if (isSelectedReason) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isSelectedReason) Secondary else OnSurface
+                                    )
+                                },
+                                modifier = Modifier.background(if (isSelectedReason) BlueSoftBg else Color.White),
                                 onClick = {
                                     selectedReason = reason
                                     reasonMenuOpen = false
@@ -580,7 +608,7 @@ fun AdjustStockLedgerScreen(
                     ) {
                         Text(
                             text = "Batch Prefix & Number",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = OnSurfaceVariant
                         )
@@ -605,7 +633,7 @@ fun AdjustStockLedgerScreen(
                             )
                             Text(
                                 text = "Gen New Batch #",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Secondary
                             )
@@ -648,8 +676,10 @@ fun AdjustStockLedgerScreen(
                                         text = { Text(pref, fontSize = 12.sp) },
                                         onClick = {
                                             batchPrefix = pref
-                                            val suffix = batchNumber.substringAfter("-", "202610-181")
-                                            batchNumber = "$pref$suffix"
+                                            if (batchNumber.isNotBlank()) {
+                                                val suffix = batchNumber.substringAfter("-", batchNumber)
+                                                batchNumber = "$pref$suffix"
+                                            }
                                             prefixMenuOpen = false
                                         }
                                     )
@@ -660,6 +690,7 @@ fun AdjustStockLedgerScreen(
                         Surface(
                             shape = RoundedCornerShape(10.dp),
                             color = Color.White,
+                            border = BorderStroke(1.dp, CardStroke),
                             modifier = Modifier
                                 .weight(0.64f)
                                 .height(40.dp)
@@ -670,13 +701,22 @@ fun AdjustStockLedgerScreen(
                                     .padding(horizontal = 10.dp),
                                 contentAlignment = Alignment.CenterStart
                             ) {
+                                if (batchNumber.isEmpty()) {
+                                    Text(
+                                        text = "Optional batch #",
+                                        fontSize = 12.sp,
+                                        color = SlateLight
+                                    )
+                                }
                                 BasicTextField(
                                     value = batchNumber,
                                     onValueChange = { batchNumber = it },
                                     singleLine = true,
                                     textStyle = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = OnSurface),
                                     cursorBrush = SolidColor(Secondary),
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("adjust_batch_input")
                                 )
                             }
                         }
@@ -691,11 +731,25 @@ fun AdjustStockLedgerScreen(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text("Mfg. Date", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = OnSurfaceVariant)
+                            Text("Mfg. Date", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = OnSurfaceVariant)
                             LedgerWhiteDateField(
                                 value = mfgDate,
+                                placeholder = "mm/dd/yyyy",
                                 onValueChange = { mfgDate = it },
-                                trailingIcon = Icons.Rounded.CalendarMonth
+                                trailingIcon = Icons.Rounded.CalendarMonth,
+                                onPickDate = {
+                                    val cal = Calendar.getInstance()
+                                    DatePickerDialog(
+                                        context,
+                                        { _, year, month, dayOfMonth ->
+                                            mfgDate = String.format(Locale.US, "%02d/%02d/%04d", month + 1, dayOfMonth, year)
+                                        },
+                                        cal.get(Calendar.YEAR),
+                                        cal.get(Calendar.MONTH),
+                                        cal.get(Calendar.DAY_OF_MONTH)
+                                    ).show()
+                                },
+                                testTag = "adjust_mfg_date_input"
                             )
                         }
                         Column(
@@ -707,12 +761,26 @@ fun AdjustStockLedgerScreen(
                                 horizontalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 Icon(Icons.Rounded.Schedule, contentDescription = null, tint = LedgerTealLabel, modifier = Modifier.size(13.dp))
-                                Text("Expiry Date", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = LedgerTealLabel)
+                                Text("Expiry Date", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = LedgerTealLabel)
                             }
                             LedgerWhiteDateField(
                                 value = expiryDate,
+                                placeholder = "mm/dd/yyyy",
                                 onValueChange = { expiryDate = it },
-                                trailingIcon = Icons.Rounded.CalendarMonth
+                                trailingIcon = Icons.Rounded.CalendarMonth,
+                                onPickDate = {
+                                    val cal = Calendar.getInstance()
+                                    DatePickerDialog(
+                                        context,
+                                        { _, year, month, dayOfMonth ->
+                                            expiryDate = String.format(Locale.US, "%02d/%02d/%04d", month + 1, dayOfMonth, year)
+                                        },
+                                        cal.get(Calendar.YEAR),
+                                        cal.get(Calendar.MONTH),
+                                        cal.get(Calendar.DAY_OF_MONTH)
+                                    ).show()
+                                },
+                                testTag = "adjust_expiry_date_input"
                             )
                         }
                     }
@@ -723,7 +791,7 @@ fun AdjustStockLedgerScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text("Quick Expiry:", fontSize = 11.sp, color = OnSurfaceVariant)
+                        Text("Quick Expiry:", fontSize = 12.sp, color = OnSurfaceVariant)
                         listOf(
                             "+3M" to 3,
                             "+6M" to 6,
@@ -733,20 +801,22 @@ fun AdjustStockLedgerScreen(
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
                                 color = Color.White,
+                                border = BorderStroke(1.dp, CardStroke),
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
                                     .clickable {
                                         val cal = Calendar.getInstance()
                                         cal.add(Calendar.MONTH, months)
-                                        expiryDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
+                                        expiryDate = SimpleDateFormat("MM/dd/yyyy", Locale.US).format(cal.time)
                                     }
+                                    .testTag("adjust_quick_expiry_${label.lowercase(Locale.US)}")
                             ) {
                                 Text(
                                     text = label,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Secondary,
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
                                 )
                             }
                         }
@@ -777,7 +847,7 @@ fun AdjustStockLedgerScreen(
                             value = remarks,
                             onValueChange = { remarks = it },
                             singleLine = true,
-                            textStyle = TextStyle(fontSize = 13.sp, color = OnSurface),
+                            textStyle = TextStyle(fontSize = 14.sp, color = OnSurface),
                             cursorBrush = SolidColor(Secondary),
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -801,7 +871,7 @@ fun AdjustStockLedgerScreen(
                 ) {
                     Text(
                         text = "New Stock Balance:",
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Primary
                     )
@@ -810,7 +880,7 @@ fun AdjustStockLedgerScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = newStockBalance.toString(),
+                            text = newStockBalanceDisplay,
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
                             color = Primary,
@@ -852,8 +922,13 @@ fun AdjustStockLedgerScreen(
                     val target = activeItem ?: return@Button
                     if (parsedQty > 0) {
                         val delta = if (isAddStock) parsedQty else -parsedQty
-                        val rate = rateText.toDoubleOrNull() ?: target.salePrice
-                        onConfirmAdjustment(target, delta, rate, selectedReason, batchNumber, remarks)
+                        val rate = rateText.toDoubleOrNull() ?: ItemDisplaySanitizer.resolveItemValuationRate(target)
+                        val combinedRemarks = buildList {
+                            if (remarks.isNotBlank()) add(remarks.trim())
+                            if (mfgDate.isNotBlank()) add("Mfg: ${mfgDate.trim()}")
+                            if (expiryDate.isNotBlank()) add("Exp: ${expiryDate.trim()}")
+                        }.joinToString(" • ")
+                        onConfirmAdjustment(target, delta, rate, selectedReason, batchNumber.trim(), combinedRemarks)
                     }
                 },
                 shape = RoundedCornerShape(12.dp),
@@ -931,7 +1006,8 @@ private fun LedgerSuffixNumberField(
     value: String,
     suffix: String,
     onValueChange: (String) -> Unit,
-    testTag: String
+    testTag: String,
+    keyboardType: KeyboardType = KeyboardType.Number
 ) {
     Surface(
         shape = RoundedCornerShape(10.dp),
@@ -952,8 +1028,8 @@ private fun LedgerSuffixNumberField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                textStyle = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = OnSurface),
+                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+                textStyle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = OnSurface),
                 cursorBrush = SolidColor(Secondary),
                 modifier = Modifier
                     .weight(1f)
@@ -972,8 +1048,11 @@ private fun LedgerSuffixNumberField(
 @Composable
 private fun LedgerWhiteDateField(
     value: String,
+    placeholder: String,
     onValueChange: (String) -> Unit,
-    trailingIcon: androidx.compose.ui.graphics.vector.ImageVector
+    trailingIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    onPickDate: () -> Unit,
+    testTag: String
 ) {
     Surface(
         shape = RoundedCornerShape(10.dp),
@@ -990,20 +1069,43 @@ private fun LedgerWhiteDateField(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                textStyle = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium, color = OnSurface),
-                cursorBrush = SolidColor(Secondary),
-                modifier = Modifier.weight(1f)
-            )
-            Icon(
-                imageVector = trailingIcon,
-                contentDescription = null,
-                tint = LedgerOutline,
-                modifier = Modifier.size(16.dp)
-            )
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                if (value.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        fontSize = 12.sp,
+                        color = SlateLight,
+                        maxLines = 1
+                    )
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    textStyle = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium, color = OnSurface),
+                    cursorBrush = SolidColor(Secondary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(testTag)
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable(onClick = onPickDate),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = trailingIcon,
+                    contentDescription = "Select date",
+                    tint = LedgerOutline,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
     }
 }

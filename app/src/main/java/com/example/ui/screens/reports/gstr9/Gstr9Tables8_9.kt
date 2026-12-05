@@ -127,7 +127,7 @@ internal fun Gstr9Table8ReconciliationBody(
                     Text(
                         "Form GSTR-2B matched with Table 6 credit lines",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = TxMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -136,8 +136,8 @@ internal fun Gstr9Table8ReconciliationBody(
                 }
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("NET VARIANCE", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = TxMuted)
-                Text(formatInrExact(data.table8DDifference), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = TxEmeraldDark)
+                Text("NET VARIANCE", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = TxMuted)
+                Text(formatInrExact(data.table8DDifference), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = TxEmeraldDark)
             }
         }
     }
@@ -200,8 +200,8 @@ internal fun Gstr9Table8ReconciliationBody(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Gstr9ClauseCodeBadge("8D", bg = TxEmeraldBg, textColor = TxEmeraldDark)
                         Column {
-                            Text("Difference [8A - (8B + 8C)]", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TxInk)
-                            Text("Formula: 8A - (8B + 8C)", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                            Text("Difference [8A - (8B + 8C)]", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
+                            Text("Formula: 8A - (8B + 8C)", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                         }
                     }
                     Column(horizontalAlignment = Alignment.End) {
@@ -228,7 +228,7 @@ internal fun Gstr9Table8ReconciliationBody(
                             else "Blocked/unavailed credit delta flagged for Table 8F",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = TxEmeraldDark
                         )
                     }
@@ -266,23 +266,23 @@ internal fun Gstr9Table8ReconciliationBody(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Gstr9ClauseCodeBadge("8K", bg = TxRoseBg, textColor = TxRoseDark)
                         Column {
-                            Text("Total ITC to be lapsed in current FY", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TxInk)
-                            Text("Sum total of (8E + 8F + 8J)", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                            Text("Total ITC to be lapsed in current FY", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
+                            Text("Sum total of (8E + 8F + 8J)", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                         }
                     }
-                    Text(formatInrExact(data.itcBlockedIneligible), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = TxInk)
+                    Text(formatInrExact(data.itcBlockedIneligible), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = TxInk)
                 }
                 Surface(shape = RoundedCornerShape(8.dp), color = TxSurfaceSoft, modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Statutory Forfeiture Status", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                        Text("Statutory Forfeiture Status", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                         Text(
                             if (data.itcBlockedIneligible <= 0.01) "Zero Credit Forfeited" else "Blocked Credit Lapsed",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = if (data.itcBlockedIneligible <= 0.01) TxEmeraldDark else TxRoseDark
                         )
                     }
@@ -328,13 +328,13 @@ private fun Gstr9Table8BreakdownCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                     Gstr9ClauseCodeBadge(code, bg = TxSkyBg, textColor = TxSkyDark)
                     Column {
-                        Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TxInk)
-                        Text(subtitle, fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                        Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
+                        Text(subtitle, fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                     }
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text("Total ITC", fontFamily = InterFontFamily, fontSize = 10.sp, color = TxMuted)
-                    Text(formatInrExact(totalValue), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = totalColor)
+                    Text(formatInrExact(totalValue), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = totalColor)
                 }
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -369,8 +369,8 @@ private fun Gstr9Table8SimpleRowCard(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 Gstr9ClauseCodeBadge(code)
                 Column {
-                    Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, color = TxInk)
-                    Text(subtitle, fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                    Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = TxInk)
+                    Text(subtitle, fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                 }
             }
             Text(formatInrExact(amount), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
@@ -432,7 +432,7 @@ internal fun Gstr9Table9TaxPaidBody(
                 Surface(shape = RoundedCornerShape(999.dp), color = TxEmeraldBg, border = BorderStroke(1.dp, TxEmeraldBorder)) {
                     Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = TxEmeraldDark, modifier = Modifier.size(14.dp))
-                        Text("Fully Discharged", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = TxEmeraldDark)
+                        Text("Fully Discharged", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxEmeraldDark)
                     }
                 }
             }
@@ -442,20 +442,20 @@ internal fun Gstr9Table9TaxPaidBody(
                     Column(modifier = Modifier.padding(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Icon(Icons.Rounded.AccountBalanceWallet, contentDescription = null, tint = TxSky, modifier = Modifier.size(14.dp))
-                            Text("Cash (PMT-06)", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, color = TxMuted)
+                            Text("Cash (PMT-06)", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, color = TxMuted)
                         }
                         Text(formatInrExact(data.totalPaidCash), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = TxSkyDark, modifier = Modifier.padding(top = 4.dp))
-                        Text("${String.format(Locale.US, "%.1f", data.cashPercent)}% Settled", fontFamily = InterFontFamily, fontSize = 10.5.sp, color = TxInkSub)
+                        Text("${String.format(Locale.US, "%.1f", data.cashPercent)}% Settled", fontFamily = InterFontFamily, fontSize = 10.sp, color = TxInkSub)
                     }
                 }
                 Surface(shape = RoundedCornerShape(10.dp), color = TxSurfaceSoft, border = BorderStroke(1.dp, TxBorder), modifier = Modifier.weight(1f)) {
                     Column(modifier = Modifier.padding(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = TxEmeraldDark, modifier = Modifier.size(14.dp))
-                            Text("ITC Offset", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, color = TxMuted)
+                            Text("ITC Offset", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, color = TxMuted)
                         }
                         Text(formatInrExact(data.totalPaidItc), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = TxEmeraldDark, modifier = Modifier.padding(top = 4.dp))
-                        Text("${String.format(Locale.US, "%.1f", data.itcPercent)}% Credit", fontFamily = InterFontFamily, fontSize = 10.5.sp, color = TxInkSub)
+                        Text("${String.format(Locale.US, "%.1f", data.itcPercent)}% Credit", fontFamily = InterFontFamily, fontSize = 10.sp, color = TxInkSub)
                     }
                 }
             }
@@ -465,9 +465,9 @@ internal fun Gstr9Table9TaxPaidBody(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(Icons.Rounded.AccountBalance, contentDescription = null, tint = TxMuted, modifier = Modifier.size(14.dp))
-                    Text("Total Payable: ${formatInrExact(data.totalOutputTax)}", fontFamily = InterFontFamily, fontSize = 11.5.sp, color = TxInkSub)
+                    Text("Total Payable: ${formatInrExact(data.totalOutputTax)}", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxInkSub)
                 }
-                Text("Balance Due: ₹0.00", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, color = TxEmeraldDark)
+                Text("Balance Due: ₹0.00", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxEmeraldDark)
             }
         }
     }
@@ -542,13 +542,13 @@ internal fun Gstr9Table9TaxPaidBody(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Percent, contentDescription = null, tint = TxMuted, modifier = Modifier.size(16.dp))
-                            Text("Interest (Sec. 50)", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TxInk)
+                            Text("Interest (Sec. 50)", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
                         }
-                        Text("₹0.00", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TxInk)
+                        Text("₹0.00", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
                     }
                     Row(modifier = Modifier.fillMaxWidth().padding(start = 22.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Payable: ₹0.00 • Cash Paid: ₹0.00", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
-                        Text("No Dues", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, color = TxEmeraldDark)
+                        Text("Payable: ₹0.00 • Cash Paid: ₹0.00", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
+                        Text("No Dues", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, color = TxEmeraldDark)
                     }
                 }
                 HorizontalDivider(color = TxBorder)
@@ -556,13 +556,13 @@ internal fun Gstr9Table9TaxPaidBody(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Gavel, contentDescription = null, tint = TxMuted, modifier = Modifier.size(16.dp))
-                            Text("Late Fee & Penalty", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TxInk)
+                            Text("Late Fee & Penalty", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
                         }
-                        Text("₹0.00", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TxInk)
+                        Text("₹0.00", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
                     }
                     Row(modifier = Modifier.fillMaxWidth().padding(start = 22.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Payable: ₹0.00 • Cash Paid: ₹0.00", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
-                        Text("No Dues", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, color = TxEmeraldDark)
+                        Text("Payable: ₹0.00 • Cash Paid: ₹0.00", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
+                        Text("No Dues", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, color = TxEmeraldDark)
                     }
                 }
             }
@@ -603,7 +603,7 @@ private fun Gstr9Table9TaxHeadCard(
                     Gstr9ClauseCodeBadge(code, bg = TxSkyBg, textColor = TxSkyDark)
                     Column {
                         Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
-                        Text(subtitle, fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                        Text(subtitle, fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                     }
                 }
                 ReportPillTag(if (payable > 0.0) "Fully Paid" else "Nil", if (payable > 0.0) TxSkyBg else TxSurfaceMuted, if (payable > 0.0) TxSkyDark else TxMuted)
@@ -612,14 +612,14 @@ private fun Gstr9Table9TaxHeadCard(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Surface(shape = RoundedCornerShape(10.dp), color = TxSurfaceSoft, border = BorderStroke(1.dp, TxBorder), modifier = Modifier.weight(1f)) {
                     Column(modifier = Modifier.padding(10.dp)) {
-                        Text("Tax Payable", fontFamily = InterFontFamily, fontSize = 10.5.sp, color = TxMuted)
-                        Text(formatInrExact(payable), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TxInk, modifier = Modifier.padding(top = 2.dp))
+                        Text("Tax Payable", fontFamily = InterFontFamily, fontSize = 10.sp, color = TxMuted)
+                        Text(formatInrExact(payable), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TxInk, modifier = Modifier.padding(top = 2.dp))
                     }
                 }
                 Surface(shape = RoundedCornerShape(10.dp), color = TxEmeraldBg, border = BorderStroke(1.dp, TxEmeraldBorder), modifier = Modifier.weight(1f)) {
                     Column(modifier = Modifier.padding(10.dp)) {
-                        Text("Total Discharged", fontFamily = InterFontFamily, fontSize = 10.5.sp, color = TxEmeraldDark)
-                        Text(formatInrExact(paidCash + paidItc), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TxEmeraldDark, modifier = Modifier.padding(top = 2.dp))
+                        Text("Total Discharged", fontFamily = InterFontFamily, fontSize = 10.sp, color = TxEmeraldDark)
+                        Text(formatInrExact(paidCash + paidItc), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TxEmeraldDark, modifier = Modifier.padding(top = 2.dp))
                     }
                 }
             }
@@ -628,14 +628,14 @@ private fun Gstr9Table9TaxHeadCard(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(TxSky))
-                        Text("Paid in Cash (Challan)", fontFamily = InterFontFamily, fontSize = 11.5.sp, color = TxInkSub)
+                        Text("Paid in Cash (Challan)", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxInkSub)
                     }
                     Text(formatInrExact(paidCash), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxInk)
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(TxEmerald))
-                        Text(itcLabel, fontFamily = InterFontFamily, fontSize = 11.5.sp, color = TxInkSub)
+                        Text(itcLabel, fontFamily = InterFontFamily, fontSize = 12.sp, color = TxInkSub)
                     }
                     Text(formatInrExact(paidItc), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxInk)
                 }
@@ -664,8 +664,8 @@ private fun Gstr9Table9CompactTaxCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Gstr9ClauseCodeBadge(code)
                     Column {
-                        Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = TxInk)
-                        Text(subtitle, fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                        Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
+                        Text(subtitle, fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                     }
                 }
                 ReportPillTag(if (payable > 0.0) "Fully Paid" else "Nil Liability", TxSurfaceMuted, TxMuted)

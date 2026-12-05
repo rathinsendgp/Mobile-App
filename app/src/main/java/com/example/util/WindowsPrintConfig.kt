@@ -9,12 +9,11 @@ import org.json.JSONObject
 import java.util.Locale
 
 /**
- * Authoritative Windows-parity Print Settings, Complete 18-Format Certified PDF Layout Library,
- * and All-9-Document-Type mapping ported read-only from Windows EXE:
- *  - src/types/certifiedTemplates.ts
- *  - src/services/printSettingsService.ts
- *  - src/services/canonicalInvoiceDataService.ts
- *  - src/modules/inventory/itemTableCustomizationConstants.ts
+ * Authoritative Android Print Settings model, 18-format Certified PDF Layout Library,
+ * 25-column Item Table customization schema, and 12-document-type mapping.
+ *
+ * Persists per-firm in both `SettingsPrefsStore` (firmKey-scoped SharedPreferences)
+ * and `FirmSettingsEntity.extraSettingsJson["printSettings"]` (Room + LAN Sync).
  */
 data class CertifiedTemplateOption(
     val id: String,
@@ -36,7 +35,8 @@ data class DocumentPrintSpec(
     val isPurchase: Boolean,
     val isTaxStatutoryDoc: Boolean,
     val usesValidUntil: Boolean = false,
-    val showsSavingsBanner: Boolean = false
+    val showsSavingsBanner: Boolean = false,
+    val isPaymentDoc: Boolean = false
 )
 
 data class PrintColumnConfig(
@@ -46,6 +46,25 @@ data class PrintColumnConfig(
     val width: Int,
     val category: String
 )
+
+/**
+ * Firm-level master feature locks from Item Settings (`item_settings`).
+ * Columns whose master feature is OFF are clearly marked `Master OFF` in Column Customization
+ * and excluded from rendered PDF tables so empty tracking columns never clutter invoices.
+ */
+data class PrintColumnMasterLocks(
+    val batchEnabled: Boolean = false,
+    val expiryEnabled: Boolean = false,
+    val mfgDateEnabled: Boolean = true,
+    val modelNoEnabled: Boolean = true,
+    val sizeColorEnabled: Boolean = true
+) {
+    fun isMasterOff(colKey: String): Boolean = when (colKey) {
+        "col_batch" -> !batchEnabled
+        "col_exp" -> !expiryEnabled
+        else -> false
+    }
+}
 
 data class WindowsPrintSettings(
     val printerType: String = "laser",              // "laser" | "thermal"
@@ -73,12 +92,16 @@ data class WindowsPrintSettings(
     val showBankQr: Boolean = true,
     val printTerms: Boolean = true,
     val defaultTermsText: String = DEFAULT_TERMS_TEXT,
-    val printDispatchVerification: Boolean = true,
+    val printDispatchVerification: Boolean = false,
+    val showSignatoryBox: Boolean = true,
     val showRoundOffLine: Boolean = true,
     val showPrevClosingBal: Boolean = false,
     val showDeclaration: Boolean = true,
     val authSignatoryName: String = "Authorized Signatory",
+    val signatoryRole: String = "",
+    val signatoryActive: Boolean = true,
     val signatureImage: String? = null,
+    val signatureFileName: String = "",
     val preparedByName: String = "",
     val checkedByName: String = "",
     val docTitles: Map<String, String> = DEFAULT_DOC_TITLES,
@@ -104,6 +127,9 @@ data class WindowsPrintSettings(
             else -> "80mm"
         }
 
+    val effectiveDecimalPlaces: Int
+        get() = if (displayDecimals) displayDecimalPlaces.coerceIn(1, 4) else 0
+
     val companyNamePt: Float
         get() = when {
             companyNameSize.contains("11") || companyNameSize.startsWith("Small", true) -> 11f
@@ -127,6 +153,10 @@ data class WindowsPrintSettings(
         }
 
     fun resolveDocumentTitle(voucherType: String, isBillOfSupply: Boolean = false): String {
+        val norm = voucherType.trim().uppercase(Locale.US)
+        if (norm == "EXPENSE" || norm == "EXPENSE VOUCHER") {
+            return "EXPENSE VOUCHER"
+        }
         val spec = WindowsPrintCatalog.resolveDocSpec(voucherType, isBillOfSupply)
         val custom = docTitles[spec.titleKey]?.trim()
         return if (!custom.isNullOrBlank()) custom.uppercase(Locale.US) else spec.defaultTitle
@@ -141,8 +171,8 @@ data class WindowsPrintSettings(
                 JSONObject().apply {
                     put("key", c.key)
                     put("title", c.title)
-                    put("show", c.show)
-                    put("width", c.width)
+                    put("show", if (c.key == "col_name") true else c.show)
+                    put("width", c.width.coerceIn(20, 500))
                     put("category", c.category)
                 }
             )
@@ -151,7 +181,6 @@ data class WindowsPrintSettings(
         val pageSizeShort = if (opt.startsWith("A5")) "A5" else "A4"
         val orientShort = if (opt.endsWith("LANDSCAPE")) "landscape" else "portrait"
         return JSONObject().apply {
-            // Canonical Windows GlobalPrintSettings keys
             put("printerType", if (isThermal) "thermal" else "laser")
             put("templateId", templateId)
             put("thermalWidth", effectiveThermalWidth)
@@ -171,6 +200,7 @@ data class WindowsPrintSettings(
             put("showProductImage", showProductImage)
             put("showQuantitySummation", showQuantitySummation)
             put("displayDecimals", displayDecimals)
+            put("displayDecimalPlaces", displayDecimalPlaces.coerceIn(0, 4))
             put("minLineRows", minLineRows.coerceIn(0, 50).toString())
             put("displayTaxSummary", displayTaxSummary)
             put("printAmountInWords", printAmountInWords)
@@ -180,11 +210,15 @@ data class WindowsPrintSettings(
             put("printTerms", printTerms)
             put("defaultTermsText", defaultTermsText)
             put("printDispatchVerification", printDispatchVerification)
+            put("showSignatoryBox", showSignatoryBox)
             put("showRoundOffLine", showRoundOffLine)
             put("showPrevClosingBal", showPrevClosingBal)
             put("showDeclaration", showDeclaration)
             put("authSignatoryName", authSignatoryName)
+            put("signatoryRole", signatoryRole)
+            put("signatoryActive", signatoryActive)
             if (!signatureImage.isNullOrBlank()) put("signatureImage", signatureImage)
+            put("signatureFileName", signatureFileName)
             put("preparedByName", preparedByName)
             put("checkedByName", checkedByName)
             put("docTitle", docTitles["SALE_INVOICE"] ?: "TAX INVOICE")
@@ -192,7 +226,7 @@ data class WindowsPrintSettings(
             put("columns", colsArr)
             put("updatedAt", if (updatedAt > 0L) updatedAt else System.currentTimeMillis())
 
-            // Backward-compatible legacy Android keys so older UI readers remain consistent
+            // Backward-compatible legacy keys so older readers remain consistent
             put("docTheme", WindowsPrintCatalog.findTemplate(templateId).cardName)
             put("topMarginMm", topMarginMm.coerceIn(0, 50))
             put("printCompanyGstin", includeGstin)
@@ -206,8 +240,14 @@ data class WindowsPrintSettings(
         }
     }
 
+    fun saveForFirm(context: Context, firmKey: String) {
+        val safeKey = firmKey.ifBlank { "default" }
+        SettingsPrefsStore.saveJson(context, PREF_KEY_PRINT, toJson(), safeKey)
+    }
+
     companion object {
         const val PREF_KEY_PRINT = "print_settings"
+        const val PREF_KEY_ITEM = "item_settings"
         const val DEFAULT_TERMS_TEXT =
             "1. Goods once sold will not be taken back or exchanged.\n" +
             "2. Interest @ 18% p.a. will be charged if bill is not paid on due date.\n" +
@@ -228,40 +268,73 @@ data class WindowsPrintSettings(
             "PAYMENT_OUT" to "PAYMENT VOUCHER"
         )
 
+        /**
+         * Complete 25-column Item Table schema.
+         * Default visible set matches the 10 crisp GST invoice columns shown across the 5 templates
+         * (Sl. No., Item Name, HSN/SAC, Qty, MRP, Price, Disc %, Taxable Price, GST %, Total),
+         * while all 25 columns can be freely toggled, reordered, and resized.
+         */
         fun defaultPrintColumns(): List<PrintColumnConfig> = listOf(
-            PrintColumnConfig("col_sl", "Sl. No.", true, 45, "Item Information"),
-            PrintColumnConfig("col_name", "Item Name", true, 340, "Item Information"),
-            PrintColumnConfig("col_code", "Item Code", true, 90, "Item Information"),
-            PrintColumnConfig("col_hsn", "HSN / SAC", true, 90, "Item Information"),
-            PrintColumnConfig("col_batch", "Batch No.", true, 90, "Tracking & Batch"),
-            PrintColumnConfig("col_exp", "Exp Date", true, 85, "Tracking & Batch"),
-            PrintColumnConfig("col_mfg", "Mfg Date", true, 85, "Tracking & Batch"),
-            PrintColumnConfig("col_model", "Model No.", true, 95, "Tracking & Batch"),
-            PrintColumnConfig("col_size", "Size / Color", true, 95, "Tracking & Batch"),
-            PrintColumnConfig("col_qty", "Quantity", true, 70, "Quantity & Packaging"),
-            PrintColumnConfig("col_unit", "Unit", true, 65, "Quantity & Packaging"),
-            PrintColumnConfig("col_mrp", "MRP", true, 95, "Quantity & Packaging"),
-            PrintColumnConfig("col_rate", "Price / Unit", true, 95, "Pricing & GST"),
-            PrintColumnConfig("col_disc_pct", "Disc %", true, 75, "Pricing & GST"),
-            PrintColumnConfig("col_disc_amt", "Disc. (₹)", true, 85, "Pricing & GST"),
-            PrintColumnConfig("col_taxable", "Taxable Price", true, 100, "Pricing & GST"),
-            PrintColumnConfig("col_gst_rate", "GST %", true, 75, "Pricing & GST"),
-            PrintColumnConfig("col_cgst_pct", "CGST %", false, 75, "Pricing & GST"),
-            PrintColumnConfig("col_cgst_amt", "CGST Amount (₹)", true, 90, "Pricing & GST"),
-            PrintColumnConfig("col_sgst_pct", "SGST %", false, 75, "Pricing & GST"),
-            PrintColumnConfig("col_sgst_amt", "SGST Amount (₹)", true, 90, "Pricing & GST"),
-            PrintColumnConfig("col_igst_pct", "IGST %", false, 75, "Pricing & GST"),
-            PrintColumnConfig("col_tax_total", "Tax (₹)", true, 90, "Pricing & GST"),
-            PrintColumnConfig("col_total", "Total (₹)", true, 110, "Pricing & GST"),
-            PrintColumnConfig("col_barcode", "Barcode", false, 100, "Quantity & Packaging")
+            PrintColumnConfig("col_sl", "Sl. No.", true, 32, "Item Information"),
+            PrintColumnConfig("col_name", "Item Name", true, 360, "Item Information"),
+            PrintColumnConfig("col_code", "Item Code", false, 85, "Item Information"),
+            PrintColumnConfig("col_hsn", "HSN / SAC", true, 86, "Item Information"),
+            PrintColumnConfig("col_batch", "Batch No.", false, 85, "Tracking & Batch"),
+            PrintColumnConfig("col_exp", "Exp Date", false, 80, "Tracking & Batch"),
+            PrintColumnConfig("col_mfg", "Mfg Date", false, 80, "Tracking & Batch"),
+            PrintColumnConfig("col_model", "Model No.", false, 85, "Tracking & Batch"),
+            PrintColumnConfig("col_size", "Size / Color", false, 85, "Tracking & Batch"),
+            PrintColumnConfig("col_qty", "Quantity", true, 66, "Quantity & Packaging"),
+            PrintColumnConfig("col_unit", "Unit", false, 58, "Quantity & Packaging"),
+            PrintColumnConfig("col_mrp", "MRP", true, 80, "Quantity & Packaging"),
+            PrintColumnConfig("col_rate", "Price / Unit", true, 78, "Pricing & GST"),
+            PrintColumnConfig("col_disc_pct", "Disc %", true, 58, "Pricing & GST"),
+            PrintColumnConfig("col_disc_amt", "Disc. (₹)", false, 80, "Pricing & GST"),
+            PrintColumnConfig("col_taxable", "Taxable Price", true, 92, "Pricing & GST"),
+            PrintColumnConfig("col_gst_rate", "GST %", true, 56, "Pricing & GST"),
+            PrintColumnConfig("col_cgst_pct", "CGST %", false, 68, "Pricing & GST"),
+            PrintColumnConfig("col_cgst_amt", "CGST Amount (₹)", false, 82, "Pricing & GST"),
+            PrintColumnConfig("col_sgst_pct", "SGST %", false, 68, "Pricing & GST"),
+            PrintColumnConfig("col_sgst_amt", "SGST Amount (₹)", false, 82, "Pricing & GST"),
+            PrintColumnConfig("col_igst_pct", "IGST %", false, 68, "Pricing & GST"),
+            PrintColumnConfig("col_tax_total", "Tax (₹)", false, 82, "Pricing & GST"),
+            PrintColumnConfig("col_total", "Total (₹)", true, 96, "Pricing & GST"),
+            PrintColumnConfig("col_barcode", "Barcode", false, 90, "Quantity & Packaging")
         )
+
+        /** Ensures all 25 standard columns exist while preserving user order, visibility, and widths. */
+        fun normalizeColumns(rawCols: List<PrintColumnConfig>): List<PrintColumnConfig> {
+            val defaults = defaultPrintColumns()
+            if (rawCols.isEmpty()) return defaults
+            val defaultByKey = defaults.associateBy { it.key }
+            val seen = LinkedHashSet<String>()
+            val merged = mutableListOf<PrintColumnConfig>()
+            rawCols.forEach { col ->
+                if (col.key in defaultByKey && seen.add(col.key)) {
+                    val def = defaultByKey.getValue(col.key)
+                    merged.add(
+                        col.copy(
+                            title = col.title.ifBlank { def.title },
+                            show = if (col.key == "col_name") true else col.show,
+                            width = col.width.coerceIn(20, 500),
+                            category = col.category.ifBlank { def.category }
+                        )
+                    )
+                }
+            }
+            defaults.forEach { def ->
+                if (def.key !in seen) {
+                    merged.add(def)
+                }
+            }
+            return merged
+        }
 
         fun fromJson(raw: JSONObject?): WindowsPrintSettings {
             if (raw == null) return WindowsPrintSettings()
             val rawPrinter = raw.optString("printerType", "laser").lowercase(Locale.US)
             val isThermalType = rawPrinter.contains("thermal")
 
-            // Resolve templateId from Windows `templateId` OR legacy Android `docTheme`
             val rawTemplate = raw.optString("templateId", "").trim()
             val legacyTheme = raw.optString("docTheme", "").trim()
             val resolvedTemplate = when {
@@ -337,8 +410,8 @@ data class WindowsPrintSettings(
                         PrintColumnConfig(
                             key = key,
                             title = o.optString("title", key),
-                            show = o.optBoolean("show", true),
-                            width = o.optInt("width", 85).coerceIn(35, 500),
+                            show = if (key == "col_name") true else o.optBoolean("show", true),
+                            width = o.optInt("width", 85).coerceIn(20, 500),
                             category = o.optString("category", "Pricing & GST")
                         )
                     )
@@ -377,16 +450,20 @@ data class WindowsPrintSettings(
                 showBankQr = optBoolPair("showBankQr", "printBankQr", true),
                 printTerms = optBoolPair("printTerms", "showTermsAndConditions", true),
                 defaultTermsText = raw.optString("defaultTermsText", DEFAULT_TERMS_TEXT).ifBlank { DEFAULT_TERMS_TEXT },
-                printDispatchVerification = optBoolPair("printDispatchVerification", "showReceiverSignBox", true),
+                printDispatchVerification = optBoolPair("printDispatchVerification", "showReceiverSignBox", false),
+                showSignatoryBox = raw.optBoolean("showSignatoryBox", true),
                 showRoundOffLine = raw.optBoolean("showRoundOffLine", true),
                 showPrevClosingBal = raw.optBoolean("showPrevClosingBal", false),
                 showDeclaration = raw.optBoolean("showDeclaration", true),
                 authSignatoryName = raw.optString("authSignatoryName", raw.optString("signatoryName", "Authorized Signatory")).ifBlank { "Authorized Signatory" },
+                signatoryRole = raw.optString("signatoryRole", ""),
+                signatoryActive = raw.optBoolean("signatoryActive", true),
                 signatureImage = raw.optString("signatureImage", "").takeIf { it.isNotBlank() },
+                signatureFileName = raw.optString("signatureFileName", ""),
                 preparedByName = raw.optString("preparedByName", ""),
                 checkedByName = raw.optString("checkedByName", ""),
                 docTitles = titles,
-                columns = if (cols.isNotEmpty()) cols else defaultPrintColumns(),
+                columns = normalizeColumns(cols),
                 updatedAt = raw.optLong("updatedAt", 0L)
             )
         }
@@ -395,7 +472,7 @@ data class WindowsPrintSettings(
          * Loads authoritative firm-scoped Print Settings:
          * 1. FirmSettingsEntity.extraSettingsJson["printSettings"] (Room / LAN-synced)
          * 2. SettingsPrefsStore (firmKey-scoped SharedPreferences)
-         * 3. Windows defaults
+         * 3. Clean defaults
          */
         fun loadForFirm(
             context: Context,
@@ -410,10 +487,10 @@ data class WindowsPrintSettings(
                 if (!extra.isNullOrBlank()) JSONObject(extra).optJSONObject("printSettings") else null
             }.getOrNull()
             val prefJson = runCatching {
-                SettingsPrefsStore.loadJson(context, PREF_KEY_PRINT, resolvedKey)
+                val loaded = SettingsPrefsStore.loadJson(context, PREF_KEY_PRINT, resolvedKey)
+                if (loaded.length() > 0) loaded else null
             }.getOrNull()
 
-            // Pick the freshest non-null JSON (matching Windows updatedAt tie-breaking)
             val chosen = when {
                 roomJson != null && prefJson != null -> {
                     if (prefJson.optLong("updatedAt", 0L) >= roomJson.optLong("updatedAt", 0L)) prefJson else roomJson
@@ -424,15 +501,52 @@ data class WindowsPrintSettings(
             }
             return fromJson(chosen)
         }
+
+        /**
+         * Reads firm-level Item Settings to determine whether Batch No. and Exp Date
+         * master tracking toggles are ON or OFF.
+         */
+        fun loadMasterColumnLocks(
+            context: Context,
+            firmSettings: FirmSettingsEntity? = null,
+            firmKey: String? = null
+        ): PrintColumnMasterLocks {
+            val resolvedKey = firmKey?.takeIf { it.isNotBlank() }
+                ?: firmSettings?.firmKey?.takeIf { it.isNotBlank() }
+                ?: "default"
+            val itemJson = runCatching {
+                val extra = firmSettings?.extraSettingsJson
+                val fromRoom = if (!extra.isNullOrBlank()) JSONObject(extra).optJSONObject("itemSettings") else null
+                val fromPref = SettingsPrefsStore.loadJson(context, PREF_KEY_ITEM, resolvedKey).takeIf { it.length() > 0 }
+                fromPref ?: fromRoom
+            }.getOrNull()
+
+            if (itemJson == null) {
+                return PrintColumnMasterLocks(
+                    batchEnabled = false,
+                    expiryEnabled = false,
+                    mfgDateEnabled = true,
+                    modelNoEnabled = true,
+                    sizeColorEnabled = true
+                )
+            }
+            return PrintColumnMasterLocks(
+                batchEnabled = itemJson.optBoolean("trackBatchNo", false),
+                expiryEnabled = itemJson.optBoolean("trackExpiryDate", false),
+                mfgDateEnabled = itemJson.optBoolean("trackMfgDate", true),
+                modelNoEnabled = itemJson.optBoolean("trackModelNo", true),
+                sizeColorEnabled = itemJson.optBoolean("trackSizeColor", true)
+            )
+        }
     }
 }
 
 object WindowsPrintCatalog {
 
     /**
-     * Complete 18-format Windows Certified PDF Layout Library (exact port of `src/types/certifiedTemplates.ts`).
+     * Complete 18-format Certified PDF Layout Library:
      * 7 active (`available = true`): 5 Laser + 2 Thermal.
-     * 11 catalog (`available = false`): industry/specialized layouts marked UNAVAILABLE, matching Windows.
+     * 11 specialized catalog entries (`available = false`): clearly marked UNAVAILABLE.
      */
     val CERTIFIED_TEMPLATES: List<CertifiedTemplateOption> = listOf(
         // --- 7 Active Layouts ---
@@ -451,7 +565,7 @@ object WindowsPrintCatalog {
             id = "tally",
             name = "Tally Dual Ledger Classical",
             cardName = "Tally Classical",
-            description = "Familiar dual-bordered accounting ledger layout with Buyer/Consignee & Voucher Metadata grid.",
+            description = "Traditional serif accounting ledger with double outer borders, Rule 46 CGST underlined masthead, and classic line-item grid.",
             category = "GST Standard",
             paperSizes = listOf("A4 Portrait", "A4 Landscape", "A5 Portrait", "A5 Landscape"),
             accentColorHex = 0xFF1E3A8AL,
@@ -461,7 +575,7 @@ object WindowsPrintCatalog {
             id = "landscape",
             name = "Landscape Ledger Wide",
             cardName = "Landscape Ledger",
-            description = "Wide horizontal ledger layout giving generous room for HSN, Batch, Rate, Discount, and split GST columns.",
+            description = "Native landscape 3-column masthead (Supplier | Receiver | Invoice Grid) with wide multi-column room for HSN, Batch, Rate, Discount, and GST.",
             category = "GST Standard",
             paperSizes = listOf("A4 Landscape", "A5 Landscape"),
             accentColorHex = 0xFF0891B2L,
@@ -471,7 +585,7 @@ object WindowsPrintCatalog {
             id = "minimal",
             name = "Minimal Clean Lines",
             cardName = "Minimal Tax",
-            description = "Clean typographic layout with balanced whitespace, crisp dividers, and clear GST summary.",
+            description = "Soft-framed typographic layout with borderless header and metadata strips, generous whitespace, and clear GST summary.",
             category = "Modern & Creative",
             paperSizes = listOf("A4 Portrait", "A4 Landscape", "A5 Portrait", "A5 Landscape"),
             accentColorHex = 0xFF475569L,
@@ -481,7 +595,7 @@ object WindowsPrintCatalog {
             id = "executive",
             name = "Executive Corporate Navy",
             cardName = "Executive Theme",
-            description = "Deep navy corporate header band with structured billing metadata, optional LUT/Export notes, and signatory seal.",
+            description = "Full-bleed deep navy corporate header band, horizontal metadata strip, navy item table header, and corporate seal block.",
             category = "Modern & Creative",
             paperSizes = listOf("A4 Portrait", "A4 Landscape", "A5 Portrait", "A5 Landscape"),
             accentColorHex = 0xFF0B1F3BL,
@@ -508,7 +622,7 @@ object WindowsPrintCatalog {
             accentColorHex = 0xFF65A30DL,
             available = true
         ),
-        // --- 11 Catalog Entries (`available = false`, exact parity with Windows CertifiedFormatsModal) ---
+        // --- 11 Catalog Entries (`available = false`) ---
         CertifiedTemplateOption("pharma", "Pharma & Healthcare Pro", "Pharma Pro", "Batch, Expiry, Mfg Date and Drug License columns for medical distributors.", "Industry Specific", listOf("A4 Portrait", "A5 Landscape"), 0xFF059669L, false),
         CertifiedTemplateOption("fmcg_wholesale", "FMCG & Bulk Wholesale", "FMCG Wholesale", "Case/Box packaging and scheme discount matrix for bulk wholesalers.", "Industry Specific", listOf("A4 Portrait", "A5 Landscape"), 0xFFD97706L, false),
         CertifiedTemplateOption("electronics_serial", "Electronics & Hardware Trace", "Electronics Trace", "IMEI and serial number tracking grid for electronics & hardware dealers.", "Industry Specific", listOf("A4 Portrait", "A5 Portrait"), 0xFF7C3AEDL, false),
@@ -537,35 +651,35 @@ object WindowsPrintCatalog {
         CERTIFIED_TEMPLATES.firstOrNull { it.id == id } ?: CERTIFIED_TEMPLATES.first()
 
     /**
-     * Exact Windows mapping for all 9 Sales & Purchase documents (+ Bill of Supply / Payments).
-     * Mirrors `src/services/canonicalInvoiceDataService.ts:304-420`.
+     * Complete mapping for all 12 supported business documents
+     * (Sale Invoice, Bill of Supply, Purchase Bill, Credit Note, Debit Note,
+     * Sale Order, Purchase Order, Estimate, Proforma, Delivery Challan,
+     * Payment In Receipt, Payment Out Voucher).
      */
     val ALL_NINE_DOCUMENT_SPECS: List<DocumentPrintSpec> = listOf(
         // SALE (6)
-        DocumentPrintSpec(VoucherType.SALE, "SALE_INVOICE", "TAX INVOICE", "Inv No:", isPurchase = false, isTaxStatutoryDoc = true, usesValidUntil = false, showsSavingsBanner = true),
-        DocumentPrintSpec(VoucherType.CREDIT_NOTE, "CREDIT_NOTE", "CREDIT NOTE / SALES RETURN", "Credit Note No:", isPurchase = false, isTaxStatutoryDoc = true),
-        DocumentPrintSpec(VoucherType.ESTIMATE, "ESTIMATE", "ESTIMATES / QUOTATION", "Quotation No:", isPurchase = false, isTaxStatutoryDoc = false, usesValidUntil = true),
+        DocumentPrintSpec(VoucherType.SALE, "SALE_INVOICE", "TAX INVOICE", "Invoice:", isPurchase = false, isTaxStatutoryDoc = true, usesValidUntil = false, showsSavingsBanner = true),
+        DocumentPrintSpec(VoucherType.CREDIT_NOTE, "CREDIT_NOTE", "CREDIT NOTE / SALES RETURN", "Credit Note:", isPurchase = false, isTaxStatutoryDoc = true),
+        DocumentPrintSpec(VoucherType.ESTIMATE, "ESTIMATE", "ESTIMATES / QUOTATION", "Estimate No:", isPurchase = false, isTaxStatutoryDoc = false, usesValidUntil = true),
         DocumentPrintSpec(VoucherType.PROFORMA_INVOICE, "PROFORMA", "PROFORMA INVOICE", "Proforma No:", isPurchase = false, isTaxStatutoryDoc = false, usesValidUntil = true),
         DocumentPrintSpec(VoucherType.DELIVERY_CHALLAN, "DELIVERY_CHALLAN", "DELIVERY CHALLAN", "Challan No:", isPurchase = false, isTaxStatutoryDoc = false),
         DocumentPrintSpec(VoucherType.SALE_ORDER, "SALE_ORDER", "SALE ORDER", "Order No:", isPurchase = false, isTaxStatutoryDoc = false),
         // PURCHASE (3)
         DocumentPrintSpec(VoucherType.PURCHASE_ORDER, "PURCHASE_ORDER", "PURCHASE ORDER", "PO No:", isPurchase = true, isTaxStatutoryDoc = false),
         DocumentPrintSpec(VoucherType.PURCHASE, "PURCHASE_BILL", "PURCHASE BILL", "Bill No:", isPurchase = true, isTaxStatutoryDoc = true),
-        DocumentPrintSpec(VoucherType.DEBIT_NOTE, "DEBIT_NOTE", "DEBIT NOTE / PURCHASE RETURN", "Debit Note No:", isPurchase = true, isTaxStatutoryDoc = true)
+        DocumentPrintSpec(VoucherType.DEBIT_NOTE, "DEBIT_NOTE", "DEBIT NOTE / PURCHASE RETURN", "Debit Note:", isPurchase = true, isTaxStatutoryDoc = true)
+    )
+
+    val ALL_TWELVE_DOCUMENT_SPECS: List<DocumentPrintSpec> = ALL_NINE_DOCUMENT_SPECS + listOf(
+        DocumentPrintSpec(VoucherType.SALE, "BILL_OF_SUPPLY", "BILL OF SUPPLY", "Invoice:", isPurchase = false, isTaxStatutoryDoc = false, showsSavingsBanner = true),
+        DocumentPrintSpec(VoucherType.PAY_IN, "PAYMENT_IN", "PAYMENT RECEIPT", "Receipt No:", isPurchase = false, isTaxStatutoryDoc = false, isPaymentDoc = true),
+        DocumentPrintSpec(VoucherType.PAY_OUT, "PAYMENT_OUT", "PAYMENT VOUCHER", "Voucher No:", isPurchase = true, isTaxStatutoryDoc = false, isPaymentDoc = true)
     )
 
     fun resolveDocSpec(voucherType: String, isBillOfSupply: Boolean = false): DocumentPrintSpec {
         val norm = voucherType.trim().uppercase(Locale.US)
         if ((norm == VoucherType.SALE || norm == "SALE INVOICE" || norm == "TAX INVOICE") && isBillOfSupply) {
-            return DocumentPrintSpec(
-                voucherType = VoucherType.SALE,
-                titleKey = "BILL_OF_SUPPLY",
-                defaultTitle = "BILL OF SUPPLY",
-                docNumberLabel = "Inv No:",
-                isPurchase = false,
-                isTaxStatutoryDoc = false,
-                showsSavingsBanner = true
-            )
+            return ALL_TWELVE_DOCUMENT_SPECS[9]
         }
         return when (norm) {
             VoucherType.SALE, "SALE INVOICE", "TAX INVOICE" -> ALL_NINE_DOCUMENT_SPECS[0]
@@ -577,8 +691,8 @@ object WindowsPrintCatalog {
             VoucherType.PURCHASE_ORDER -> ALL_NINE_DOCUMENT_SPECS[6]
             VoucherType.PURCHASE, "PURCHASE BILL" -> ALL_NINE_DOCUMENT_SPECS[7]
             VoucherType.DEBIT_NOTE, "PURCHASE RETURN" -> ALL_NINE_DOCUMENT_SPECS[8]
-            VoucherType.PAY_IN, "PAYMENT_IN" -> DocumentPrintSpec(VoucherType.PAY_IN, "PAYMENT_IN", "PAYMENT RECEIPT", "Receipt No:", isPurchase = false, isTaxStatutoryDoc = false)
-            VoucherType.PAY_OUT, "PAYMENT_OUT" -> DocumentPrintSpec(VoucherType.PAY_OUT, "PAYMENT_OUT", "PAYMENT VOUCHER", "Voucher No:", isPurchase = true, isTaxStatutoryDoc = false)
+            VoucherType.PAY_IN, "PAYMENT_IN", "PAYMENT IN", "PAYMENT RECEIPT" -> ALL_TWELVE_DOCUMENT_SPECS[10]
+            VoucherType.PAY_OUT, "PAYMENT_OUT", "PAYMENT OUT", "PAYMENT VOUCHER" -> ALL_TWELVE_DOCUMENT_SPECS[11]
             else -> ALL_NINE_DOCUMENT_SPECS[0]
         }
     }

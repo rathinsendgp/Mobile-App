@@ -240,7 +240,7 @@ fun PartyActiveInactiveScreen(
                             )
                             Text(
                                 text = "CGST §35(1)",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Primary
                             )
@@ -443,7 +443,7 @@ fun PartyActiveInactiveScreen(
                                         cursorBrush = SolidColor(Secondary),
                                         textStyle = TextStyle(
                                             fontFamily = InterFontFamily,
-                                            fontSize = 12.5.sp,
+                                            fontSize = 12.sp,
                                             color = OnSurface
                                         ),
                                         modifier = Modifier
@@ -494,11 +494,11 @@ fun PartyActiveInactiveScreen(
                                     ) {
                                         Text(
                                             text = if (selectedGroup == "ALL") {
-                                                "All Groups (${availableGroups.size})"
+                                                com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL
                                             } else {
                                                 selectedGroup
                                             },
-                                            fontSize = 11.5.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = if (selectedGroup != "ALL") Primary else OnSurface,
                                             maxLines = 1,
@@ -521,8 +521,8 @@ fun PartyActiveInactiveScreen(
                                     DropdownMenuItem(
                                         text = {
                                             Text(
-                                                text = "All Groups (${availableGroups.size})",
-                                                fontSize = 12.5.sp,
+                                                text = com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL,
+                                                fontSize = 12.sp,
                                                 fontWeight = if (selectedGroup == "ALL") FontWeight.Bold else FontWeight.Normal,
                                                 color = if (selectedGroup == "ALL") Primary else OnSurface
                                             )
@@ -537,7 +537,7 @@ fun PartyActiveInactiveScreen(
                                             text = {
                                                 Text(
                                                     text = grp,
-                                                    fontSize = 12.5.sp,
+                                                    fontSize = 12.sp,
                                                     fontWeight = if (selectedGroup == grp) FontWeight.Bold else FontWeight.Normal,
                                                     color = if (selectedGroup == grp) Primary else OnSurface
                                                 )
@@ -573,8 +573,8 @@ fun PartyActiveInactiveScreen(
                                     )
                                     Text(
                                         text = "All Parties Directory",
-                                        fontSize = 10.5.sp,
-                                        lineHeight = 13.sp,
+                                        fontSize = 10.sp,
+                                        lineHeight = 14.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = Primary,
                                         maxLines = 1
@@ -623,7 +623,7 @@ fun PartyActiveInactiveScreen(
                                 )
                                 Text(
                                     text = "No active or inactive records match your filter criteria. Try resetting the search keyword or group scope.",
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     color = SlateMuted,
                                     textAlign = TextAlign.Center,
                                     lineHeight = 16.sp
@@ -642,7 +642,7 @@ fun PartyActiveInactiveScreen(
                                 ) {
                                     Text(
                                         text = "Reset All Filters",
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Primary,
                                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
@@ -701,14 +701,14 @@ fun PartyActiveInactiveScreen(
                             ) {
                                 Text(
                                     text = "GST Statutory Audit & Archival",
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface
                                 )
                                 Text(
                                     text = "Deactivation safely blocks new sales and purchase voucher entry while fully preserving historical double-entry ledgers, e-way bills, and GSTR-1 filings as mandated under CGST Rule 56.",
-                                    fontSize = 10.5.sp,
-                                    lineHeight = 14.5.sp,
+                                    fontSize = 10.sp,
+                                    lineHeight = 16.sp,
                                     color = SlateMuted
                                 )
                             }
@@ -788,25 +788,24 @@ private fun PartyStatusKpiCard(
             ) {
                 Text(
                     text = label,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = titleColor,
-                    letterSpacing = 0.4.sp
                 )
                 trailingContent()
             }
             Text(
                 text = value,
-                fontSize = 17.sp,
-                lineHeight = 19.sp,
+                fontSize = 18.sp,
+                lineHeight = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = valueColor
             )
             Text(
                 text = caption,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 color = titleColor.copy(alpha = 0.85f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -854,8 +853,8 @@ private fun PartySegmentedTab(
         ) {
             Text(
                 text = label,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 color = if (selected) Primary else SlateMuted,
                 maxLines = 1,
@@ -934,7 +933,7 @@ private fun PartyActiveInactiveCard(
                         Text(
                             text = initialChar,
                             fontSize = 12.sp,
-                            lineHeight = 14.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = if (isInactive) Error else Primary
                         )
@@ -945,8 +944,8 @@ private fun PartyActiveInactiveCard(
                     ) {
                         Text(
                             text = party.name,
-                            fontSize = 12.5.sp,
-                            lineHeight = 15.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnSurface,
                             maxLines = 1,
@@ -955,7 +954,7 @@ private fun PartyActiveInactiveCard(
                         Text(
                             text = subtitleMeta,
                             fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            lineHeight = 14.sp,
                             color = SlateMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -984,8 +983,8 @@ private fun PartyActiveInactiveCard(
                             )
                             Text(
                                 text = "INACTIVE",
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = OnErrorContainer
                             )
@@ -1010,8 +1009,8 @@ private fun PartyActiveInactiveCard(
                             )
                             Text(
                                 text = "ACTIVE",
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = ReceivableText
                             )
@@ -1043,16 +1042,15 @@ private fun PartyActiveInactiveCard(
                     ) {
                         Text(
                             text = "GROUP",
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = SlateLight,
-                            letterSpacing = 0.4.sp
                         )
                         Text(
                             text = party.partyGroup.uppercase(Locale.getDefault()),
-                            fontSize = 10.5.sp,
-                            lineHeight = 13.sp,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = OnSurface,
                             maxLines = 1,
@@ -1065,16 +1063,15 @@ private fun PartyActiveInactiveCard(
                     ) {
                         Text(
                             text = "BALANCE",
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = SlateLight,
-                            letterSpacing = 0.4.sp
                         )
                         Text(
                             text = balanceLabel,
-                            fontSize = 11.sp,
-                            lineHeight = 13.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace,
                             color = balanceColor
@@ -1112,8 +1109,8 @@ private fun PartyActiveInactiveCard(
                             } else {
                                 "Deactivated on $deactivatedDate. Hidden from new sales vouchers. Historical ledger preserved."
                             },
-                            fontSize = 11.sp,
-                            lineHeight = 12.5.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = PayableText
                         )
                     }
@@ -1139,8 +1136,8 @@ private fun PartyActiveInactiveCard(
                     )
                     Text(
                         text = party.area.ifBlank { "Durgapur, West Bengal" },
-                        fontSize = 10.5.sp,
-                        lineHeight = 13.sp,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
                         color = OnSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1170,8 +1167,8 @@ private fun PartyActiveInactiveCard(
                             )
                             Text(
                                 text = "Activate Party",
-                                fontSize = 10.5.sp,
-                                lineHeight = 13.sp,
+                                fontSize = 10.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
@@ -1200,8 +1197,8 @@ private fun PartyActiveInactiveCard(
                             )
                             Text(
                                 text = "Deactivate Party",
-                                fontSize = 10.5.sp,
-                                lineHeight = 13.sp,
+                                fontSize = 10.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Error
                             )
@@ -1267,7 +1264,7 @@ private fun DeactivatePartyModal(
                         )
                         Text(
                             text = "${party.name} • ${party.area}",
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = SlateMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1304,7 +1301,7 @@ private fun DeactivatePartyModal(
                         }
                         Text(
                             text = "This party will be hidden immediately from new Sales Invoices, Purchase entries, and Debit/Credit Note selectors.",
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             lineHeight = 16.sp,
                             color = PayableText
                         )
@@ -1319,8 +1316,8 @@ private fun DeactivatePartyModal(
                 ) {
                     Text(
                         text = "Ledger Safeguard: All existing vouchers, pending balance ($formattedBalance), and GST audit logs will remain 100% intact.",
-                        fontSize = 11.sp,
-                        lineHeight = 15.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = OnSurfaceVariant,
                         modifier = Modifier.padding(10.dp)
                     )
@@ -1340,7 +1337,7 @@ private fun DeactivatePartyModal(
                     ) {
                         Text(
                             text = "Cancel",
-                            fontSize = 12.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = OnSurface
                         )
@@ -1423,7 +1420,7 @@ private fun ActivatePartyModal(
                         )
                         Text(
                             text = "${party.name} • ${party.area}",
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = SlateMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1460,7 +1457,7 @@ private fun ActivatePartyModal(
                         }
                         Text(
                             text = "This counterparty will reappear immediately in active voucher creation, POS dropdowns, and GSTR transaction workflows.",
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             lineHeight = 16.sp,
                             color = ReceivableText
                         )
@@ -1481,7 +1478,7 @@ private fun ActivatePartyModal(
                     ) {
                         Text(
                             text = "Cancel",
-                            fontSize = 12.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = OnSurface
                         )
@@ -1500,7 +1497,7 @@ private fun ActivatePartyModal(
                     ) {
                         Text(
                             text = "Confirm Reactivation",
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1
                         )

@@ -423,7 +423,7 @@ fun AddItemToSaleScreen(
                                     )
                                     Text(
                                         text = selectedBrand,
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
@@ -481,13 +481,13 @@ fun AddItemToSaleScreen(
                             )
                             Text(
                                 text = "Item Name / SKU",
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "*",
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Error
                             )
@@ -503,7 +503,7 @@ fun AddItemToSaleScreen(
                             ) {
                                 Text(
                                     text = "HSN: $hsnCode",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = SlateMuted,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -569,7 +569,7 @@ fun AddItemToSaleScreen(
                                 if (itemName.isEmpty()) {
                                     Text(
                                         text = "Type or scan item name / SKU",
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         color = SlateMuted.copy(alpha = 0.7f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -582,7 +582,7 @@ fun AddItemToSaleScreen(
                                     cursorBrush = SolidColor(Secondary),
                                     textStyle = TextStyle(
                                         fontFamily = InterFontFamily,
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface
                                     ),
@@ -646,7 +646,7 @@ fun AddItemToSaleScreen(
                             ) {
                                 Text(
                                     text = "Showing $effectiveCount of $totalMatches matching item${if (totalMatches == 1) "" else "s"}",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = SlateMuted,
                                     modifier = Modifier.testTag("add_item_search_count")
@@ -654,7 +654,7 @@ fun AddItemToSaleScreen(
                                 if (effectiveCount < totalMatches) {
                                     Text(
                                         text = "Show All ($totalMatches)",
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Primary,
                                         modifier = Modifier
@@ -743,7 +743,7 @@ fun AddItemToSaleScreen(
                                         ) {
                                             Text(
                                                 text = "Load More (${totalMatches - effectiveCount} more matching items)",
-                                                fontSize = 11.5.sp,
+                                                fontSize = 12.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = Primary,
                                                 textAlign = TextAlign.Center,
@@ -785,7 +785,7 @@ fun AddItemToSaleScreen(
                                 )
                                 Text(
                                     text = "In Stock: $inStockQty pcs",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = SlateMuted
                                 )
@@ -798,7 +798,7 @@ fun AddItemToSaleScreen(
                         ) {
                             Text(
                                 text = "Batch #$batchCode",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = SlateMuted,
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
@@ -811,7 +811,7 @@ fun AddItemToSaleScreen(
                         ) {
                             Text(
                                 text = "Exp: $expiryLabel",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = SlateMuted,
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
@@ -834,13 +834,13 @@ fun AddItemToSaleScreen(
                         ) {
                             Text(
                                 text = "Quantity",
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = SlateMuted
                             )
                             Text(
                                 text = "Step: 1",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Primary
                             )
@@ -893,7 +893,7 @@ fun AddItemToSaleScreen(
                                         Text(
                                             text = "0",
                                             fontFamily = InterFontFamily,
-                                            fontSize = 13.sp,
+                                            fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = SlateMuted.copy(alpha = 0.55f),
                                             textAlign = TextAlign.Center
@@ -912,7 +912,7 @@ fun AddItemToSaleScreen(
                                         cursorBrush = SolidColor(Secondary),
                                         textStyle = TextStyle(
                                             fontFamily = InterFontFamily,
-                                            fontSize = 13.sp,
+                                            fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             textAlign = TextAlign.Center
@@ -954,7 +954,7 @@ fun AddItemToSaleScreen(
                     AddItemSectionCard(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Unit",
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = SlateMuted
                         )
@@ -1041,7 +1041,7 @@ fun AddItemToSaleScreen(
                             )
                             Text(
                                 text = "Pricing Details",
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -1116,7 +1116,7 @@ fun AddItemToSaleScreen(
                         ) {
                             Text(
                                 text = "MRP",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = SlateMuted
                             )
@@ -1140,13 +1140,13 @@ fun AddItemToSaleScreen(
                             ) {
                                 Text(
                                     text = "Rate / Unit",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = SlateMuted
                                 )
                                 Text(
                                     text = if (taxWithInclusive) "Incl." else "Base",
-                                    fontSize = 10.5.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = Primary
                                 )
@@ -1179,7 +1179,7 @@ fun AddItemToSaleScreen(
                         )
                         Text(
                             text = "Trade Discount",
-                            fontSize = 12.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -1196,7 +1196,7 @@ fun AddItemToSaleScreen(
                         ) {
                             Text(
                                 text = "Discount %",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = SlateMuted
                             )
@@ -1224,7 +1224,7 @@ fun AddItemToSaleScreen(
                         ) {
                             Text(
                                 text = "Discount Amount",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = SlateMuted
                             )
@@ -1268,7 +1268,7 @@ fun AddItemToSaleScreen(
                             )
                             Text(
                                 text = "GST Tax Slab",
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -1350,7 +1350,7 @@ fun AddItemToSaleScreen(
                             )
                             Text(
                                 text = formatInr(subtotalBase),
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -1369,7 +1369,7 @@ fun AddItemToSaleScreen(
                             )
                             Text(
                                 text = "- ${formatInr(effectiveDiscountBase)}",
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = ReceivableSubText
                             )
@@ -1389,13 +1389,13 @@ fun AddItemToSaleScreen(
                                 )
                                 Text(
                                     text = "(CGST $halfTaxLabel% + SGST $halfTaxLabel%)",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = SlateMuted.copy(alpha = 0.85f)
                                 )
                             }
                             Text(
                                 text = "+ ${formatInr(taxAmount)}",
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -1413,12 +1413,11 @@ fun AddItemToSaleScreen(
                                     text = "TOTAL ITEM AMOUNT",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.5.sp,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
                                     text = "Rounded Final Price",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = SlateMuted
                                 )
                             }
@@ -1500,7 +1499,7 @@ fun AddItemToSaleScreen(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = if (editingItem == null) "Add to Invoice" else "Update Item",
-                    fontSize = 13.5.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -1576,7 +1575,7 @@ private fun PrefixNumberInputBox(
                 cursorBrush = SolidColor(Secondary),
                 textStyle = TextStyle(
                     fontFamily = InterFontFamily,
-                    fontSize = 12.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 ),
@@ -1618,7 +1617,7 @@ private fun SuffixNumberInputBox(
                 cursorBrush = SolidColor(Secondary),
                 textStyle = TextStyle(
                     fontFamily = InterFontFamily,
-                    fontSize = 12.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 ),

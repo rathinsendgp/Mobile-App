@@ -126,7 +126,6 @@ import kotlinx.coroutines.launch
 
 private val SCREENS_WITH_GLOBAL_BOTTOM_NAV = setOf(
     AppScreen.DASHBOARD,
-    AppScreen.PURCHASE_LIST,
     AppScreen.STOCK_ITEMS,
     AppScreen.ITEM_STATUS,
     AppScreen.SERIAL_IMEI_REGISTER,
@@ -311,7 +310,7 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         onOpenDrawer = { scope.launch { drawerState.open() } },
                         onToggleSearch = { viewModel.toggleDashboardSearch() },
                         onSearchQueryChange = { viewModel.updateDashboardSearch(it) },
-                        onNotificationsClick = { viewModel.showMessage("${uiState.payablePartiesCount} supplier bill due in 3 days") },
+                        onNotificationsClick = { viewModel.showMessage("${uiState.unpaidSupplierBillsCount} supplier ${if (uiState.unpaidSupplierBillsCount == 1) "bill" else "bills"} due") },
                         onShareClick = { viewModel.showMessage("BuildX GST summary ready to share") },
                         onProfileClick = { viewModel.navigateTo(AppScreen.BUSINESS_PROFILE) },
                         onOpenParties = { filter -> viewModel.navigateTo(AppScreen.ALL_PARTIES, filter) },
@@ -420,6 +419,11 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                             PartyDetailsScreen(
                                 party = activeParty,
                                 vouchers = partyVouchers,
+                                companyProfile = uiState.activeCompany,
+                                primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary } ?: uiState.bankAccounts.firstOrNull(),
+                                firmSettings = uiState.activeFirmSettings,
+                                voucherLineItems = uiState.voucherLineItems,
+                                stockItems = uiState.stockItems,
                                 onBack = { viewModel.navigateBackToParties() },
                                 onEditParty = {
                                     viewModel.openEditPartyScreen(activeParty.id)
@@ -461,6 +465,14 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                                 },
                                 onMarkSettled = { target -> viewModel.settleParty(target) },
                                 onDeleteParty = { target -> viewModel.deleteParty(target) },
+                                onDeleteVoucher = { target ->
+                                    when (target.voucherType) {
+                                        VoucherType.PAY_IN -> viewModel.deletePaymentIn(target)
+                                        VoucherType.PAY_OUT -> viewModel.deletePaymentOut(target)
+                                        VoucherType.E_WAY_BILL -> viewModel.deleteEWayBill(target)
+                                        else -> viewModel.deleteSalesDoc(SalesDocMode.fromVoucherType(target.voucherType), target)
+                                    }
+                                },
                                 onShowFeedback = { msg -> viewModel.showMessage(msg) }
                             )
                         } else {
@@ -603,6 +615,8 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         companyProfile = uiState.activeCompany,
                         voucherLineItems = uiState.voucherLineItems,
                         primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary } ?: uiState.bankAccounts.firstOrNull(),
+                        firmSettings = uiState.activeFirmSettings,
+                        stockItems = uiState.stockItems,
                         onBack = { viewModel.navigateBackToDashboard() },
                         onAddSaleClick = {
                             viewModel.openNewSaleVoucherScreen(partyId = null, mode = uiState.activeSalesDocMode)
@@ -645,6 +659,7 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                                 voucherLineItems = uiState.voucherLineItems,
                                 companyProfile = uiState.activeCompany,
                                 primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary } ?: uiState.bankAccounts.firstOrNull(),
+                                firmSettings = uiState.activeFirmSettings,
                                 onBack = { viewModel.navigateBackFromSaleInvoiceDetail() },
                                 onEditInvoice = { inv ->
                                     viewModel.openCreateSaleScreen(
@@ -681,6 +696,8 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                                 companyProfile = uiState.activeCompany,
                                 voucherLineItems = uiState.voucherLineItems,
                                 primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary } ?: uiState.bankAccounts.firstOrNull(),
+                                firmSettings = uiState.activeFirmSettings,
+                                stockItems = uiState.stockItems,
                                 onBack = { viewModel.navigateBackToDashboard() },
                                 onAddSaleClick = {
                                     if (activeDocMode.isPurchase) {
@@ -722,6 +739,8 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         companyProfile = uiState.activeCompany,
                         voucherLineItems = uiState.voucherLineItems,
                         primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary } ?: uiState.bankAccounts.firstOrNull(),
+                        firmSettings = uiState.activeFirmSettings,
+                        stockItems = uiState.stockItems,
                         onBack = { viewModel.navigateBackToDashboard() },
                         onAddSaleClick = {
                             viewModel.openNewEstimateVoucherScreen(partyId = null)
@@ -758,6 +777,7 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                                 voucherLineItems = uiState.voucherLineItems,
                                 companyProfile = uiState.activeCompany,
                                 primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary } ?: uiState.bankAccounts.firstOrNull(),
+                                firmSettings = uiState.activeFirmSettings,
                                 onBack = { viewModel.navigateBackFromEstimateDetail() },
                                 onEditInvoice = { est ->
                                     viewModel.openEditEstimateScreen(
@@ -784,6 +804,8 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                                 companyProfile = uiState.activeCompany,
                                 voucherLineItems = uiState.voucherLineItems,
                                 primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary } ?: uiState.bankAccounts.firstOrNull(),
+                                firmSettings = uiState.activeFirmSettings,
+                                stockItems = uiState.stockItems,
                                 onBack = { viewModel.navigateBackToDashboard() },
                                 onAddSaleClick = {
                                     viewModel.openNewEstimateVoucherScreen(partyId = null)
@@ -918,6 +940,8 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                             companyProfile = uiState.activeCompany,
                             voucherLineItems = uiState.voucherLineItems,
                             primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary } ?: uiState.bankAccounts.firstOrNull(),
+                            firmSettings = uiState.activeFirmSettings,
+                            stockItems = uiState.stockItems,
                             onBack = { viewModel.navigateBackToDashboard() },
                             onAddSaleClick = {
                                 viewModel.openNewPurchaseVoucherScreen(partyId = null, mode = activePurchaseMode)
@@ -945,6 +969,9 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         vouchers = uiState.vouchers,
                         parties = uiState.parties,
                         availableGroups = uiState.availablePartyGroups,
+                        companyProfile = uiState.activeCompany,
+                        primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary } ?: uiState.bankAccounts.firstOrNull(),
+                        firmSettings = uiState.activeFirmSettings,
                         onBack = { viewModel.navigateBackToDashboard() },
                         onAddPaymentInClick = {
                             viewModel.openRecordPaymentInScreen(partyId = null)
@@ -996,6 +1023,9 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         parties = uiState.parties,
                         availableGroups = uiState.availablePartyGroups,
                         isPaymentOut = true,
+                        companyProfile = uiState.activeCompany,
+                        primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary } ?: uiState.bankAccounts.firstOrNull(),
+                        firmSettings = uiState.activeFirmSettings,
                         onBack = { viewModel.navigateBackToDashboard() },
                         onAddPaymentInClick = {
                             viewModel.openRecordPaymentOutScreen(partyId = null)
@@ -1090,6 +1120,7 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                     AppScreen.STOCK_ADJUSTMENT_HISTORY -> StockAdjustmentHistoryScreen(
                         companyName = uiState.activeCompany.name,
                         adjustments = uiState.stockAdjustments,
+                        stockItems = uiState.stockItems,
                         onBack = { viewModel.navigateBackToDashboard() },
                         onNewAdjustmentClick = { viewModel.openAdjustStockLedger(null) },
                         onShowFeedback = { msg -> viewModel.showMessage(msg) }
@@ -1122,6 +1153,7 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         allItems = uiState.stockItems,
                         adjustments = uiState.stockAdjustments,
                         stockMovements = uiState.stockMovements,
+                        vouchers = uiState.vouchers,
                         onBack = { viewModel.navigateBackFromItemDetails() },
                         onSelectItem = { id -> viewModel.selectDetailStockItem(id) },
                         onAdjustClick = {
@@ -1482,6 +1514,10 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         vouchers = uiState.vouchers,
                         dedicatedExpenses = uiState.expenses,
                         canEdit = viewModel.hasPermission("payments.create"),
+                        companyProfile = uiState.activeCompany,
+                        primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary } ?: uiState.bankAccounts.firstOrNull(),
+                        firmSettings = uiState.activeFirmSettings,
+                        onShowFeedback = { msg -> viewModel.showMessage(msg) },
                         onBack = { viewModel.navigateBackToDashboard() },
                         onSaveExpense = { existing, cat, amt, mode, notes ->
                             viewModel.saveExpense(existing, cat, amt, mode, notes)

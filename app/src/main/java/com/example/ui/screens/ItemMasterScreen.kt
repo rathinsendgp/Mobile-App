@@ -151,11 +151,11 @@ fun ItemMasterScreen(
         val dynamicCats = groupedCounts.entries
             .sortedBy { it.key }
             .map { (cat, count) -> cat to "$cat ($count)" }
-        listOf("ALL" to "All Categories (${items.size})") + dynamicCats
+        listOf("ALL" to com.example.util.ItemDisplaySanitizer.ALL_ITEM_CATEGORIES_LABEL) + dynamicCats
     }
 
     val activeCategoryLabel = categoryOptions.firstOrNull { it.first == selectedCategory }?.second
-        ?: "All Categories (${items.size})"
+        ?: com.example.util.ItemDisplaySanitizer.ALL_ITEM_CATEGORIES_LABEL
 
     val filteredItems = remember(items, selectedCategory, searchQuery) {
         val q = searchQuery.trim().lowercase(Locale.getDefault())
@@ -194,8 +194,8 @@ fun ItemMasterScreen(
                             .testTag("item_master_groups_button")
                     ) {
                         Text(
-                            text = "Groups (${savedItemGroups.size})",
-                            fontSize = 11.sp,
+                            text = "Categories (${savedItemGroups.size})",
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
@@ -292,17 +292,15 @@ fun ItemMasterScreen(
             ) {
                 Text(
                     text = "ITEM DETAILS & SKU",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = SlateMuted,
-                    letterSpacing = 0.5.sp
                 )
                 Text(
                     text = "STOCK STATUS",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = SlateMuted,
-                    letterSpacing = 0.5.sp
                 )
             }
             HorizontalDivider(color = CardStroke)
@@ -339,9 +337,9 @@ fun ItemMasterScreen(
                                     .padding(24.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text("No matching items found", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = OnSurface)
+                                Text("No matching items found", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = OnSurface)
                                 Spacer(modifier = Modifier.height(4.dp))
-                                Text("Try another search or tap + Add Item below.", fontSize = 11.sp, color = SlateMuted)
+                                Text("Try another search or tap + Add Item below.", fontSize = 12.sp, color = SlateMuted)
                             }
                         }
                     }
@@ -448,7 +446,7 @@ fun ItemMasterScreen(
             containerColor = Color.White,
             title = {
                 Text(
-                    text = "Product / Item Groups",
+                    text = "Item Categories",
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     color = OnSurface
@@ -464,7 +462,7 @@ fun ItemMasterScreen(
                         OutlinedTextField(
                             value = newGroupName,
                             onValueChange = { newGroupName = it },
-                            label = { Text("New Group Name", fontSize = 12.sp) },
+                            label = { Text("New Category Name", fontSize = 12.sp) },
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
@@ -499,7 +497,7 @@ fun ItemMasterScreen(
                             ) {
                                 Text(
                                     text = grp,
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = OnSurface
                                 )
@@ -589,7 +587,7 @@ private fun ItemMasterRowCard(
                         color = OnSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        lineHeight = 19.sp
+                        lineHeight = 20.sp
                     )
                     Spacer(modifier = Modifier.height(5.dp))
                     Row(
@@ -606,7 +604,7 @@ private fun ItemMasterRowCard(
                         Text(text = "•", fontSize = 12.sp, color = SlateLight)
                         Text(
                             text = formatInr(item.salePrice),
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = ItemMasterBluePrice
                         )
@@ -631,7 +629,7 @@ private fun ItemMasterRowCard(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = statusCaption,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = statusCaptionColor
                 )
@@ -718,9 +716,5 @@ private fun classifyItemCategory(item: StockItemEntity): String {
 }
 
 private fun deriveItemMasterSku(item: StockItemEntity): String {
-    if (item.itemCode.isNotBlank()) return item.itemCode.trim()
-    return when {
-        item.isService || item.unit.equals("SRV", ignoreCase = true) -> "SAC-${item.hsnCode.ifBlank { "99" }}"
-        else -> "SKU-${item.id.toString().padStart(3, '0')}"
-    }
+    return com.example.util.ItemDisplaySanitizer.sanitizeDisplaySku(item.itemCode, item.serverId) ?: "—"
 }

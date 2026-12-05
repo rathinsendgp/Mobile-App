@@ -187,7 +187,7 @@ fun SettingsSubTopBar(
                         text = title,
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
+                        fontSize = 18.sp,
                         color = OnSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -196,7 +196,7 @@ fun SettingsSubTopBar(
                         text = subtitle,
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Normal,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         color = SlateLight,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -251,7 +251,7 @@ fun SettingsStickySaveBar(
                     Text(
                         text = readOnlyHint,
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = AmberText
                     )
@@ -278,7 +278,7 @@ fun SettingsStickySaveBar(
                         text = cancelLabel,
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.5.sp,
+                        fontSize = 14.sp,
                         color = SlateMuted
                     )
                 }
@@ -317,7 +317,7 @@ fun SettingsStickySaveBar(
                         text = saveLabel,
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 13.5.sp
+                        fontSize = 14.sp
                     )
                 }
             }
@@ -382,16 +382,16 @@ fun SettingsCardHeader(
                 text = title,
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.5.sp,
+                fontSize = 14.sp,
                 color = OnSurface
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     color = SlateLight,
-                    lineHeight = 15.sp
+                    lineHeight = 16.sp
                 )
             }
         }
@@ -417,7 +417,7 @@ fun SettingsPillBadge(
             text = text,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 10.5.sp,
+            fontSize = 10.sp,
             color = textColor,
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
         )
@@ -462,7 +462,7 @@ fun SettingsFirmContextPill(
                     text = companyName,
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 12.5.sp,
+                    fontSize = 12.sp,
                     color = OnSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -470,7 +470,7 @@ fun SettingsFirmContextPill(
                 Text(
                     text = if (gstin.isNotBlank()) "GSTIN: $gstin" else "Active Billing Firm",
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = SlateMuted
                 )
             }
@@ -512,7 +512,7 @@ fun SettingsSwitchRow(
                     text = title,
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.5.sp,
+                    fontSize = 14.sp,
                     color = if (enabled) OnSurface else SlateLight
                 )
                 if (!badgeText.isNullOrBlank()) {
@@ -528,9 +528,9 @@ fun SettingsSwitchRow(
                 Text(
                     text = subtitle,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     color = SlateLight,
-                    lineHeight = 15.5.sp
+                    lineHeight = 16.sp
                 )
             }
         }
@@ -589,16 +589,16 @@ fun SettingsCheckboxRow(
                 text = title,
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
+                fontSize = 14.sp,
                 color = if (enabled) OnSurface else SlateLight
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = SlateLight,
-                    lineHeight = 14.5.sp
+                    lineHeight = 16.sp
                 )
             }
         }
@@ -631,7 +631,7 @@ fun SettingsDropdownSelector(
             text = label,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 11.5.sp,
+            fontSize = 12.sp,
             color = SlateMuted
         )
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -655,7 +655,7 @@ fun SettingsDropdownSelector(
                         text = selectedValue,
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         color = if (enabled) OnSurface else SlateLight,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -680,7 +680,7 @@ fun SettingsDropdownSelector(
                             Text(
                                 text = option,
                                 fontFamily = InterFontFamily,
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = if (option == selectedValue) FontWeight.Bold else FontWeight.Normal,
                                 color = if (option == selectedValue) SettingsNavy else OnSurface
                             )
@@ -719,7 +719,7 @@ fun SettingsTextField(
                 text = label,
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 11.5.sp,
+                fontSize = 12.sp,
                 color = SlateMuted
             )
         }
@@ -740,7 +740,7 @@ fun SettingsTextField(
                         text = prefixText,
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         color = SlateMuted,
                         modifier = Modifier.padding(end = 6.dp)
                     )
@@ -750,7 +750,7 @@ fun SettingsTextField(
                         Text(
                             text = placeholder,
                             fontFamily = InterFontFamily,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             color = SlateLight
                         )
                     }
@@ -762,7 +762,7 @@ fun SettingsTextField(
                         minLines = minLines,
                         textStyle = TextStyle(
                             fontFamily = InterFontFamily,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             color = if (enabled) OnSurface else SlateLight
                         ),
@@ -805,14 +805,14 @@ fun SettingsStepperRow(
                 text = title,
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 13.5.sp,
+                fontSize = 14.sp,
                 color = OnSurface
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     color = SlateLight
                 )
             }
@@ -850,7 +850,7 @@ fun SettingsStepperRow(
                     text = if (unitSuffix.isNotEmpty()) "$value $unitSuffix" else value.toString(),
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     color = SettingsNavy,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
                 )
@@ -913,13 +913,13 @@ fun SettingsInfoBanner(
                     text = title,
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 12.5.sp,
+                    fontSize = 12.sp,
                     color = accentColor
                 )
                 Text(
                     text = body,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     color = SlateMuted,
                     lineHeight = 16.sp
                 )
@@ -962,7 +962,7 @@ fun SettingsSegmentedControl(
                             text = option,
                             fontFamily = InterFontFamily,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            fontSize = 12.5.sp,
+                            fontSize = 12.sp,
                             color = if (isSelected) Color.White else SlateMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis

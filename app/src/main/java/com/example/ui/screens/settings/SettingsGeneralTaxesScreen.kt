@@ -414,7 +414,7 @@ fun SettingsGeneralTaxesScreen(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
                                         color = Slate900,
-                                        lineHeight = 16.sp
+                                        lineHeight = 18.sp
                                     )
                                     Text(
                                         text = "Firm configuration, GST rules & app preferences",
@@ -451,7 +451,7 @@ fun SettingsGeneralTaxesScreen(
                                             text = activeCompany.name.uppercase(),
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 9.sp,
+                                            fontSize = 10.sp,
                                             color = Slate800,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
@@ -525,12 +525,12 @@ fun SettingsGeneralTaxesScreen(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
                                         color = Slate900,
-                                        lineHeight = 14.sp
+                                        lineHeight = 16.sp
                                     )
                                     Text(
                                         text = "Auto-sync with cloud ledger",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 9.sp,
+                                        fontSize = 10.sp,
                                         color = Slate500
                                     )
                                 }
@@ -553,7 +553,7 @@ fun SettingsGeneralTaxesScreen(
                                         text = "Cancel",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         color = Slate600
                                     )
                                 }
@@ -575,7 +575,7 @@ fun SettingsGeneralTaxesScreen(
                                         text = "Save Changes",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         color = Color.White
                                     )
                                 }
@@ -692,7 +692,7 @@ fun SettingsGeneralTaxesScreen(
                                                     Text(
                                                         text = "${firm.state.ifBlank { "West Bengal" }} • Books Closing: 31 Mar 2027",
                                                         fontFamily = InterFontFamily,
-                                                        fontSize = 9.sp,
+                                                        fontSize = 10.sp,
                                                         color = Slate500
                                                     )
                                                 }
@@ -747,9 +747,9 @@ fun SettingsGeneralTaxesScreen(
                                             ) {
                                                 if (isActive) {
                                                     Icon(Icons.Rounded.CheckCircle, null, tint = Emerald600, modifier = Modifier.size(12.dp))
-                                                    Text("Cloud Synced (Active)", fontSize = 9.sp, fontWeight = FontWeight.Medium, color = Emerald700)
+                                                    Text("Cloud Synced (Active)", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Emerald700)
                                                 } else {
-                                                    Text("Offline Ledger Ready", fontSize = 9.sp, color = Slate400)
+                                                    Text("Offline Ledger Ready", fontSize = 10.sp, color = Slate400)
                                                 }
                                             }
                                             Row(
@@ -824,7 +824,7 @@ fun SettingsGeneralTaxesScreen(
                                     ) {
                                         Icon(Icons.Rounded.AddCircleOutline, null, tint = Brand700, modifier = Modifier.size(14.dp))
                                         Spacer(Modifier.width(4.dp))
-                                        Text("Add New Firm", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = Brand700)
+                                        Text("Add New Firm", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Brand700)
                                     }
                                 }
                                 Surface(
@@ -842,7 +842,7 @@ fun SettingsGeneralTaxesScreen(
                                     ) {
                                         Icon(Icons.Rounded.Layers, null, tint = Slate500, modifier = Modifier.size(14.dp))
                                         Spacer(Modifier.width(4.dp))
-                                        Text("Add Another Firm", fontSize = 11.5.sp, fontWeight = FontWeight.Medium, color = Slate700)
+                                        Text("Add Another Firm", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Slate700)
                                     }
                                 }
                             }
@@ -894,7 +894,7 @@ fun SettingsGeneralTaxesScreen(
                                             Text(lastBackupLabel, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 10.sp, color = Slate800)
                                         }
                                     }
-                                    Text("PC BACKUP LOCATION", fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = Slate500, letterSpacing = 0.5.sp)
+                                    Text("PC BACKUP LOCATION", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Slate500)
                                     Surface(
                                         shape = RoundedCornerShape(6.dp),
                                         color = Color.White,
@@ -912,7 +912,7 @@ fun SettingsGeneralTaxesScreen(
                                                 Text(
                                                     text = backupPath,
                                                     fontFamily = FontFamily.Monospace,
-                                                    fontSize = 9.5.sp,
+                                                    fontSize = 10.sp,
                                                     color = Slate700,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -930,7 +930,7 @@ fun SettingsGeneralTaxesScreen(
                                             ) {
                                                 Text(
                                                     text = "Choose",
-                                                    fontSize = 9.sp,
+                                                    fontSize = 10.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = Brand700,
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
@@ -1005,7 +1005,7 @@ fun SettingsGeneralTaxesScreen(
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Audit Trail Active", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = Slate800)
+                                    Text("Audit Trail Active", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Slate800)
                                 }
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -1073,7 +1073,7 @@ fun SettingsGeneralTaxesScreen(
                                             ) {
                                                 Text(
                                                     text = dec,
-                                                    fontSize = 10.5.sp,
+                                                    fontSize = 10.sp,
                                                     fontWeight = if (sel) FontWeight.Bold else FontWeight.SemiBold,
                                                     color = if (sel) Brand700 else Slate600,
                                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
@@ -1223,7 +1223,7 @@ fun SettingsGeneralTaxesScreen(
                             modifier = Modifier.padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("SALE — MORE TRANSACTIONS", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Slate500, letterSpacing = 0.5.sp)
+                            Text("SALE — MORE TRANSACTIONS", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Slate500)
                             GtWorkflowRow("Estimates / Quotation", enableEstimates) {
                                 enableEstimates = it; hasUnsavedChanges = true
                             }
@@ -1272,7 +1272,7 @@ fun SettingsGeneralTaxesScreen(
                                                 modifier = Modifier.size(18.dp)
                                             )
                                             Spacer(Modifier.width(6.dp))
-                                            Text("Goods return on Delivery Challan", fontSize = 10.5.sp, fontWeight = FontWeight.Medium, color = Slate600)
+                                            Text("Goods return on Delivery Challan", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Slate600)
                                         }
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
@@ -1285,7 +1285,7 @@ fun SettingsGeneralTaxesScreen(
                                                 modifier = Modifier.size(18.dp)
                                             )
                                             Spacer(Modifier.width(6.dp))
-                                            Text("Print amount in Delivery Challan", fontSize = 10.5.sp, fontWeight = FontWeight.Medium, color = Slate600)
+                                            Text("Print amount in Delivery Challan", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Slate600)
                                         }
                                     }
                                 }
@@ -1295,7 +1295,7 @@ fun SettingsGeneralTaxesScreen(
                             }
 
                             Spacer(Modifier.height(2.dp))
-                            Text("PURCHASE — MORE TRANSACTIONS", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Slate500, letterSpacing = 0.5.sp)
+                            Text("PURCHASE — MORE TRANSACTIONS", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Slate500)
                             GtWorkflowRow("Purchase Order", enablePurchaseOrder) {
                                 enablePurchaseOrder = it; hasUnsavedChanges = true
                             }
@@ -1341,7 +1341,7 @@ fun SettingsGeneralTaxesScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text("Godown management & Stock transfer", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Slate500)
-                                Text("v4.2 Roadmap", fontFamily = FontFamily.Monospace, fontSize = 9.sp, color = Slate400)
+                                Text("v4.2 Roadmap", fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = Slate400)
                             }
                         }
                     }
@@ -1378,17 +1378,17 @@ fun SettingsGeneralTaxesScreen(
                                 Column {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                         Surface(shape = RoundedCornerShape(4.dp), color = Color.White.copy(alpha = 0.14f)) {
-                                            Text("SECTION 2", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = Brand200, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
+                                            Text("SECTION 2", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Brand200, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
                                         }
                                         Text("TAXES & GST SETTINGS", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
                                     }
-                                    Text("HSN codes, Place of Supply, Reverse Charge & Master Tariffs", fontSize = 9.sp, color = Brand100)
+                                    Text("HSN codes, Place of Supply, Reverse Charge & Master Tariffs", fontSize = 10.sp, color = Brand100)
                                 }
                             }
                             Surface(shape = RoundedCornerShape(6.dp), color = Emerald400) {
                                 Text(
                                     text = "CBIC Compliant",
-                                    fontSize = 9.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Slate900,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
@@ -1410,7 +1410,7 @@ fun SettingsGeneralTaxesScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column {
-                                Text("TARGET GST BILLING FIRM", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Slate900)
+                                Text("TARGET GST BILLING FIRM", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Slate900)
                                 Text("Select firm entity to apply the GST & tax rules below", fontSize = 10.sp, color = Slate500)
                             }
                             GtMicroBadge("Active Firm", Emerald50, Emerald700)
@@ -1434,7 +1434,7 @@ fun SettingsGeneralTaxesScreen(
                                     ) {
                                         Text(
                                             text = "${activeCompany.name.uppercase()} (${activeCompany.gstin.ifBlank { "URP" }}) - ${activeCompany.state.ifBlank { "West Bengal" }}",
-                                            fontSize = 11.5.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Slate900,
                                             maxLines = 1,
@@ -1463,8 +1463,8 @@ fun SettingsGeneralTaxesScreen(
                                 modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("State Jurisdiction: ${activeCompany.state.ifBlank { "West Bengal" }}", fontSize = 9.5.sp, fontWeight = FontWeight.Medium, color = Slate600)
-                                Text("Filing: Monthly GSTR-1 & 3B", fontSize = 9.5.sp, fontWeight = FontWeight.Medium, color = Slate600)
+                                Text("State Jurisdiction: ${activeCompany.state.ifBlank { "West Bengal" }}", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Slate600)
+                                Text("Filing: Monthly GSTR-1 & 3B", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Slate600)
                             }
                         }
                     }
@@ -1638,7 +1638,7 @@ fun SettingsGeneralTaxesScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text("Active GST Tariff Brackets:", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Slate600)
-                                Text("OFF / MANUAL: ALLOWED", fontFamily = FontFamily.Monospace, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = Slate500)
+                                Text("OFF / MANUAL: ALLOWED", fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Slate500)
                             }
 
                             // 4x2 Master Tax Rate Grid
@@ -1684,7 +1684,7 @@ fun SettingsGeneralTaxesScreen(
                                                     )
                                                     Text(
                                                         text = tagLabel.uppercase(),
-                                                        fontSize = 8.sp,
+                                                        fontSize = 10.sp,
                                                         fontWeight = if (isBoldCard) FontWeight.Bold else FontWeight.SemiBold,
                                                         color = when {
                                                             rateLabel == "0%" -> Emerald700
@@ -1704,7 +1704,7 @@ fun SettingsGeneralTaxesScreen(
                                                 ) {
                                                     Text(
                                                         text = "DEFAULT",
-                                                        fontSize = 6.5.sp,
+                                                        fontSize = 10.sp,
                                                         fontWeight = FontWeight.Bold,
                                                         color = Color.White,
                                                         modifier = Modifier.padding(horizontal = 3.dp, vertical = 1.dp)
@@ -1769,7 +1769,7 @@ fun SettingsGeneralTaxesScreen(
                     Icon(Icons.Rounded.CheckCircle, null, tint = Emerald400, modifier = Modifier.size(16.dp))
                     Text(
                         text = "Settings & GST configurations updated successfully!",
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         color = Color.White
                     )
@@ -1783,12 +1783,12 @@ fun SettingsGeneralTaxesScreen(
         AlertDialog(
             onDismissRequest = { showAuditRegisterDialog = false },
             containerColor = Color.White,
-            title = { Text("Audit Trail Register", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            title = { Text("Audit Trail Register", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Firm: ${activeCompany.name}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Slate800)
-                    Text("Audit Trail Status: ${if (auditTrailEnabled) "ACTIVE" else "PAUSED"}", fontSize = 11.5.sp, color = Slate600)
-                    Text("All voucher creations, edits, deletions, and tax setting changes are logged in Room & synced with Host SQLite.", fontSize = 11.sp, color = Slate500)
+                    Text("Audit Trail Status: ${if (auditTrailEnabled) "ACTIVE" else "PAUSED"}", fontSize = 12.sp, color = Slate600)
+                    Text("All voucher creations, edits, deletions, and tax setting changes are logged in Room & synced with Host SQLite.", fontSize = 12.sp, color = Slate500)
                 }
             },
             confirmButton = {
@@ -1804,7 +1804,7 @@ fun SettingsGeneralTaxesScreen(
         AlertDialog(
             onDismissRequest = { showResetConfirmDialog = false },
             containerColor = Color.White,
-            title = { Text("Reset General & Tax Settings?", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            title = { Text("Reset General & Tax Settings?", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
             text = { Text("This restores default decimal precision (2), GST billing (ON), and transaction workflow toggles for this firm.", fontSize = 12.sp, color = Slate600) },
             confirmButton = {
                 Button(
@@ -1847,7 +1847,7 @@ fun SettingsGeneralTaxesScreen(
         AlertDialog(
             onDismissRequest = { showEditMasterRatesDialog = false },
             containerColor = Color.White,
-            title = { Text("Configure Master Tax Rates", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            title = { Text("Configure Master Tax Rates", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     masterTaxRates.forEachIndexed { idx, rate ->
@@ -1856,7 +1856,7 @@ fun SettingsGeneralTaxesScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(rate.name, fontSize = 11.5.sp, color = Slate800, modifier = Modifier.weight(1f))
+                            Text(rate.name, fontSize = 12.sp, color = Slate800, modifier = Modifier.weight(1f))
                             Checkbox(
                                 checked = rate.isActive,
                                 onCheckedChange = { checked ->
@@ -1874,14 +1874,14 @@ fun SettingsGeneralTaxesScreen(
                     OutlinedTextField(
                         value = editNewSlabName,
                         onValueChange = { editNewSlabName = it },
-                        label = { Text("Custom Slab Label", fontSize = 11.sp) },
+                        label = { Text("Custom Slab Label", fontSize = 12.sp) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = editNewSlabRate,
                         onValueChange = { editNewSlabRate = it },
-                        label = { Text("GST % (e.g. 3)", fontSize = 11.sp) },
+                        label = { Text("GST % (e.g. 3)", fontSize = 12.sp) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -1968,8 +1968,7 @@ private fun GtCardHeader(
                             text = title,
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.5.sp,
-                            letterSpacing = 0.3.sp,
+                            fontSize = 12.sp,
                             color = Slate900
                         )
                         if (titleBadge != null) {
@@ -2011,7 +2010,7 @@ private fun GtMicroBadge(
             text = text,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 8.sp,
+            fontSize = 10.sp,
             color = fg,
             modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
         )
@@ -2071,7 +2070,7 @@ private fun GtToggleRow(
                 }
             }
             Spacer(Modifier.height(2.dp))
-            Text(subtitle, fontSize = 10.sp, color = Slate500, lineHeight = 13.sp)
+            Text(subtitle, fontSize = 10.sp, color = Slate500, lineHeight = 14.sp)
         }
         GtCompactSwitch(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange)
     }
@@ -2099,8 +2098,8 @@ private fun GtActionTile(
         ) {
             Icon(icon, null, tint = iconTint, modifier = Modifier.size(16.dp))
             Spacer(Modifier.height(3.dp))
-            Text(title, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = Slate800, textAlign = TextAlign.Center, maxLines = 1)
-            Text(subtitle, fontSize = 8.sp, fontWeight = FontWeight.Medium, color = subtitleColor, textAlign = TextAlign.Center, maxLines = 1)
+            Text(title, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Slate800, textAlign = TextAlign.Center, maxLines = 1)
+            Text(subtitle, fontSize = 10.sp, fontWeight = FontWeight.Medium, color = subtitleColor, textAlign = TextAlign.Center, maxLines = 1)
         }
     }
 }
@@ -2135,11 +2134,11 @@ private fun GtWorkflowRow(
                 Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Slate800)
             }
             if (checked) {
-                Text("Visible in Menu", fontSize = 9.sp, fontWeight = FontWeight.Medium, color = Slate500)
+                Text("Visible in Menu", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Slate500)
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     Icon(Icons.Rounded.VisibilityOff, null, tint = Rose500, modifier = Modifier.size(11.dp))
-                    Text("Hidden", fontSize = 9.sp, fontWeight = FontWeight.Medium, color = Rose500)
+                    Text("Hidden", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Rose500)
                 }
             }
         }

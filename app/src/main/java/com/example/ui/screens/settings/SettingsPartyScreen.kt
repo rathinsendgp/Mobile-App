@@ -318,7 +318,7 @@ fun SettingsPartyScreen(
                                         text = "Party Settings",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
+                                        fontSize = 16.sp,
                                         color = PtySlate900
                                     )
                                     PtyPillBadge("MASTER", PtyBlue50, PtyBlue700, PtyBlue200)
@@ -326,7 +326,7 @@ fun SettingsPartyScreen(
                                 Text(
                                     text = "Customer & Vendor governance & custom schema",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 10.5.sp,
+                                    fontSize = 10.sp,
                                     color = PtySlate500,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -382,14 +382,14 @@ fun SettingsPartyScreen(
                                 Text(
                                     text = "Total Party Directory:",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = PtySlate500
                                 )
                                 Text(
                                     text = "$totalPartiesCount Counterparties",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = PtySlate900
                                 )
                             }
@@ -425,7 +425,7 @@ fun SettingsPartyScreen(
                                     text = if (hasUnsavedChanges) "Unsaved changes" else "All changes saved",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     color = PtySlate900
                                 )
                             }
@@ -514,7 +514,7 @@ fun SettingsPartyScreen(
                                             Text(
                                                 "Maintain separate Bill-To and Ship-To addresses for interstate GST dispatches.",
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 10.5.sp,
+                                                fontSize = 10.sp,
                                                 color = PtySlate500
                                             )
                                         }
@@ -552,7 +552,7 @@ fun SettingsPartyScreen(
                                                         "Auto-include Shipping Details in Tax Invoice Header",
                                                         fontFamily = InterFontFamily,
                                                         fontWeight = FontWeight.Medium,
-                                                        fontSize = 11.sp,
+                                                        fontSize = 12.sp,
                                                         color = PtySlate900
                                                     )
                                                 }
@@ -625,7 +625,7 @@ fun SettingsPartyScreen(
                                                     if (creditFreezeEnabled) "Enabled" else "Bypassed",
                                                     fontFamily = InterFontFamily,
                                                     fontWeight = FontWeight.Bold,
-                                                    fontSize = 11.5.sp,
+                                                    fontSize = 12.sp,
                                                     color = PtyAmber700
                                                 )
                                             }
@@ -642,7 +642,7 @@ fun SettingsPartyScreen(
                                                     "7 Days Past Due",
                                                     fontFamily = InterFontFamily,
                                                     fontWeight = FontWeight.Bold,
-                                                    fontSize = 11.5.sp,
+                                                    fontSize = 12.sp,
                                                     color = PtySlate900
                                                 )
                                             }
@@ -694,7 +694,7 @@ fun SettingsPartyScreen(
                                             Text(
                                                 "Remind when overdue past:",
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 11.sp,
+                                                fontSize = 12.sp,
                                                 color = PtySlate700
                                             )
                                             Box(
@@ -716,13 +716,13 @@ fun SettingsPartyScreen(
                                                     textStyle = TextStyle(
                                                         fontFamily = InterFontFamily,
                                                         fontWeight = FontWeight.Bold,
-                                                        fontSize = 11.5.sp,
+                                                        fontSize = 12.sp,
                                                         color = PtySlate900
                                                     ),
                                                     cursorBrush = SolidColor(PtyBlue700)
                                                 )
                                             }
-                                            Text("Days", fontFamily = InterFontFamily, fontSize = 11.sp, color = PtySlate700)
+                                            Text("Days", fontFamily = InterFontFamily, fontSize = 12.sp, color = PtySlate700)
                                         }
                                         OutlinedButton(
                                             onClick = { showTemplateDialog = true },
@@ -732,7 +732,7 @@ fun SettingsPartyScreen(
                                         ) {
                                             Icon(Icons.Rounded.Edit, contentDescription = null, tint = PtyBlue700, modifier = Modifier.size(13.dp))
                                             Spacer(Modifier.width(4.dp))
-                                            Text("Edit Template", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 10.5.sp, color = PtyBlue700)
+                                            Text("Edit Template", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 10.sp, color = PtyBlue700)
                                         }
                                     }
                                 }
@@ -796,7 +796,7 @@ fun SettingsPartyScreen(
                             }
 
                             Spacer(Modifier.height(12.dp))
-                            Text("Calculation Basis", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = PtySlate700)
+                            Text("Calculation Basis", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = PtySlate700)
                             Spacer(Modifier.height(6.dp))
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("Grand Total" to "Incl. GST & Round-Off", "Taxable Subtotal" to "Pre-Tax Value Only").forEach { (title, sub) ->
@@ -817,10 +817,10 @@ fun SettingsPartyScreen(
                                                 title,
                                                 fontFamily = InterFontFamily,
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 11.5.sp,
+                                                fontSize = 12.sp,
                                                 color = if (selected) PtyAmber700 else PtySlate900
                                             )
-                                            Text(sub, fontFamily = InterFontFamily, fontSize = 9.5.sp, color = PtySlate500)
+                                            Text(sub, fontFamily = InterFontFamily, fontSize = 10.sp, color = PtySlate500)
                                         }
                                     }
                                 }
@@ -844,7 +844,7 @@ fun SettingsPartyScreen(
                                             "Reward Simulation Matrix",
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 11.5.sp,
+                                            fontSize = 12.sp,
                                             color = PtySlate900
                                         )
                                         PtyPillBadge("Live Model", PtyEmerald50, PtyEmerald700, PtyEmerald200)
@@ -854,7 +854,7 @@ fun SettingsPartyScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Text("Sample Invoice Spend:", fontFamily = InterFontFamily, fontSize = 11.sp, color = PtySlate700)
+                                        Text("Sample Invoice Spend:", fontFamily = InterFontFamily, fontSize = 12.sp, color = PtySlate700)
                                         Box(
                                             modifier = Modifier
                                                 .width(90.dp)
@@ -864,7 +864,7 @@ fun SettingsPartyScreen(
                                                 .padding(horizontal = 8.dp, vertical = 6.dp)
                                         ) {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Text("₹", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.5.sp, color = PtySlate500)
+                                                Text("₹", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = PtySlate500)
                                                 Spacer(Modifier.width(4.dp))
                                                 BasicTextField(
                                                     value = sampleInvoiceSpend,
@@ -891,7 +891,7 @@ fun SettingsPartyScreen(
                                                     "$simPointsEarned pts (₹${String.format("%.2f", simPointsEarned * ptVal)})",
                                                     fontFamily = InterFontFamily,
                                                     fontWeight = FontWeight.Bold,
-                                                    fontSize = 11.5.sp,
+                                                    fontSize = 12.sp,
                                                     color = PtyEmerald700
                                                 )
                                             }
@@ -903,7 +903,7 @@ fun SettingsPartyScreen(
                                                     "₹${String.format("%.0f", simMaxRedeemInr)} ($simMaxRedeemPts pts)",
                                                     fontFamily = InterFontFamily,
                                                     fontWeight = FontWeight.Bold,
-                                                    fontSize = 11.5.sp,
+                                                    fontSize = 12.sp,
                                                     color = PtyBlue700
                                                 )
                                             }
@@ -975,7 +975,7 @@ fun SettingsPartyScreen(
                                     text = "Configured Fields: ${customFields.size} Defined",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     color = PtySlate700
                                 )
                                 OutlinedButton(
@@ -986,7 +986,7 @@ fun SettingsPartyScreen(
                                 ) {
                                     Icon(Icons.Rounded.Add, contentDescription = null, tint = PtyIndigo700, modifier = Modifier.size(14.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Add Custom Field", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = PtyIndigo700)
+                                    Text("Add Custom Field", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = PtyIndigo700)
                                 }
                             }
 
@@ -1024,7 +1024,7 @@ fun SettingsPartyScreen(
                                                         "#${(idx + 1).toString().padStart(2, '0')}",
                                                         fontFamily = InterFontFamily,
                                                         fontWeight = FontWeight.Bold,
-                                                        fontSize = 10.5.sp,
+                                                        fontSize = 10.sp,
                                                         color = PtySlate500
                                                     )
                                                     PtyPillBadge(field.fieldType, PtyIndigo50, PtyIndigo700, PtyIndigo200)
@@ -1093,7 +1093,7 @@ fun SettingsPartyScreen(
                                                     "Print on Tax Invoice",
                                                     fontFamily = InterFontFamily,
                                                     fontWeight = FontWeight.Medium,
-                                                    fontSize = 11.sp,
+                                                    fontSize = 12.sp,
                                                     color = PtySlate700
                                                 )
                                             }
@@ -1123,7 +1123,7 @@ fun SettingsPartyScreen(
                     horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = PtyEmerald500, modifier = Modifier.size(15.dp))
-                    Text(toastText.orEmpty(), fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 11.5.sp, color = Color.White)
+                    Text(toastText.orEmpty(), fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = Color.White)
                 }
             }
         }
@@ -1135,7 +1135,7 @@ fun SettingsPartyScreen(
             onDismissRequest = { showTemplateDialog = false },
             containerColor = Color.White,
             title = {
-                Text("Payment Reminder Template", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = PtySlate900)
+                Text("Payment Reminder Template", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = PtySlate900)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1199,7 +1199,7 @@ fun SettingsPartyScreen(
             onDismissRequest = { showAddFieldDialog = false },
             containerColor = Color.White,
             title = {
-                Text("Add Custom Party Field", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = PtySlate900)
+                Text("Add Custom Party Field", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = PtySlate900)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1329,14 +1329,13 @@ private fun PtySectionCard(
                             .background(numberBg),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(number, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Color.White)
+                        Text(number, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.White)
                     }
                     Text(
                         text = title,
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        letterSpacing = 0.3.sp,
+                        fontSize = 12.sp,
                         color = PtySlate900,
                         maxLines = 2
                     )
@@ -1360,7 +1359,7 @@ private fun PtyPillBadge(text: String, bg: Color, fg: Color, border: Color) {
             text = text,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 9.5.sp,
+            fontSize = 10.sp,
             color = fg,
             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
         )
@@ -1392,7 +1391,7 @@ private fun PtyGuardrailCard(
             Spacer(Modifier.width(8.dp))
             Column {
                 Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = PtySlate900)
-                Text(subtitle, fontFamily = InterFontFamily, fontSize = 10.5.sp, color = PtySlate500)
+                Text(subtitle, fontFamily = InterFontFamily, fontSize = 10.sp, color = PtySlate500)
             }
         }
     }
@@ -1413,8 +1412,8 @@ private fun PtyMetricInput(
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(9.dp)) {
-            Text(label, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 10.5.sp, color = PtySlate900)
-            Text(helper, fontFamily = InterFontFamily, fontSize = 9.5.sp, color = PtySlate500)
+            Text(label, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 10.sp, color = PtySlate900)
+            Text(helper, fontFamily = InterFontFamily, fontSize = 10.sp, color = PtySlate500)
             Spacer(Modifier.height(5.dp))
             Box(
                 modifier = Modifier

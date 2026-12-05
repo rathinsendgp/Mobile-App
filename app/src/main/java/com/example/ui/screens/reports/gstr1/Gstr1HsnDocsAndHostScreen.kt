@@ -217,17 +217,12 @@ fun Gstr1ReportScreen(
     }
 
     fun triggerWhatsAppShare() {
-        val shareText = buildShareText(buildGstr1ExportPayload(data, activeSection))
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "${data.companyName} — ${activeSection.fullTitle}")
-            putExtra(Intent.EXTRA_TEXT, shareText)
-        }
-        runCatching {
-            context.startActivity(Intent.createChooser(intent, "Share Form GSTR-1"))
-        }.onFailure {
-            onShowFeedback("No share app available on device")
-        }
+        com.example.ui.screens.reports.shareReportPdfPayload(
+            context = context,
+            fileBaseName = "BuildX_GSTR1_${activeSection.code.replace("/", "_")}_$periodSlug",
+            payload = buildGstr1ExportPayload(data, activeSection),
+            onFeedback = onShowFeedback
+        )
     }
 
     Column(
@@ -384,7 +379,7 @@ private fun Gstr1StickyHeader(
                         Text(
                             text = section.fullTitle,
                             fontFamily = InterFontFamily,
-                            fontSize = 14.5.sp,
+                            fontSize = 14.sp,
                             lineHeight = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxInk,
@@ -403,8 +398,8 @@ private fun Gstr1StickyHeader(
                     Text(
                         text = "${companyName.uppercase(Locale.getDefault())} • $gstin",
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        lineHeight = 12.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -434,8 +429,8 @@ private fun Gstr1StickyHeader(
                             Text(
                                 text = "Sale",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
@@ -493,8 +488,8 @@ private fun GstrExportChip(
             Text(
                 text = label,
                 fontFamily = InterFontFamily,
-                fontSize = 10.5.sp,
-                lineHeight = 13.5.sp,
+                fontSize = 10.sp,
+                lineHeight = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = fgColor
             )
@@ -570,8 +565,8 @@ internal fun Gstr1Table12HsnBody(
                             Text(
                                 text = tab,
                                 fontFamily = InterFontFamily,
-                                fontSize = 10.5.sp,
-                                lineHeight = 13.5.sp,
+                                fontSize = 10.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (selected) TxSkyDark else TxInkSub,
                                 maxLines = 1,
@@ -612,16 +607,16 @@ internal fun Gstr1Table12HsnBody(
                         Text(
                             text = "Table 12 vs Table 4A Reconciliation",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxEmeraldDark
                         )
                         Text(
                             text = "Zero variance between outward taxable base & HSN summary",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.sp,
-                            lineHeight = 12.5.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxEmeraldDark.copy(alpha = 0.85f)
                         )
                     }
@@ -698,7 +693,7 @@ private fun Gstr1HsnItemCard(row: Gstr1HsnRow) {
                             text = "HSN ${row.hsnCode}",
                             fontFamily = FontFamily.Monospace,
                             fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxSkyDark,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
@@ -718,8 +713,8 @@ private fun Gstr1HsnItemCard(row: Gstr1HsnRow) {
                 Text(
                     text = formatInrExact(row.grossValue),
                     fontFamily = InterFontFamily,
-                    fontSize = 13.sp,
-                    lineHeight = 16.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 18.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = TxInk
                 )
@@ -730,7 +725,7 @@ private fun Gstr1HsnItemCard(row: Gstr1HsnRow) {
                     text = row.description,
                     fontFamily = InterFontFamily,
                     fontSize = 12.sp,
-                    lineHeight = 15.5.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxInk,
                     maxLines = 1,
@@ -740,7 +735,7 @@ private fun Gstr1HsnItemCard(row: Gstr1HsnRow) {
                     text = "UQC: ${row.uqc}  •  Qty: ${row.quantity}  •  Category: ${row.category}",
                     fontFamily = InterFontFamily,
                     fontSize = 10.sp,
-                    lineHeight = 13.sp,
+                    lineHeight = 14.sp,
                     color = TxMuted
                 )
             }
@@ -775,15 +770,15 @@ private fun Gstr1HsnItemCard(row: Gstr1HsnRow) {
                     text = "Total Statutory Tax",
                     fontFamily = InterFontFamily,
                     fontSize = 10.sp,
-                    lineHeight = 13.sp,
+                    lineHeight = 14.sp,
                     fontWeight = FontWeight.Medium,
                     color = TxMuted
                 )
                 Text(
                     text = formatInrExact(row.totalTax),
                     fontFamily = InterFontFamily,
-                    fontSize = 11.5.sp,
-                    lineHeight = 14.5.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxEmeraldDark
                 )
@@ -795,12 +790,12 @@ private fun Gstr1HsnItemCard(row: Gstr1HsnRow) {
 @Composable
 private fun HsnTaxMiniCol(label: String, value: String, color: Color, modifier: Modifier) {
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = TxMuted, maxLines = 1)
+        Text(label, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxMuted, maxLines = 1)
         Text(
             text = value,
             fontFamily = InterFontFamily,
             fontSize = 10.sp,
-            lineHeight = 13.sp,
+            lineHeight = 14.sp,
             fontWeight = FontWeight.Bold,
             color = color,
             maxLines = 1,
@@ -859,16 +854,16 @@ internal fun Gstr1Table13DocsBody(
                 Text(
                     text = "Table 13 – Documents Issued",
                     fontFamily = InterFontFamily,
-                    fontSize = 15.sp,
-                    lineHeight = 19.sp,
+                    fontSize = 16.sp,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxInk
                 )
                 Text(
                     text = "${data.companyName.uppercase(Locale.getDefault())} • ${data.periodLabel} (${data.dateRangeLabel})",
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    lineHeight = 12.5.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     color = TxMuted
                 )
             }
@@ -928,16 +923,16 @@ internal fun Gstr1Table13DocsBody(
                         Text(
                             text = "Auto-Reconciled • Pass #$auditRunCount",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
-                            lineHeight = 14.5.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxEmeraldDark
                         )
                         Text(
                             text = "Zero duplicate serials or sequence breaks across $totalIssued documents",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.sp,
-                            lineHeight = 12.5.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxEmeraldDark.copy(alpha = 0.85f)
                         )
                     }
@@ -968,8 +963,8 @@ internal fun Gstr1Table13DocsBody(
                         Text(
                             text = "Re-Audit",
                             fontFamily = InterFontFamily,
-                            fontSize = 10.5.sp,
-                            lineHeight = 13.5.sp,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
@@ -1006,7 +1001,7 @@ internal fun Gstr1Table13DocsBody(
                     text = "Return to GSTR-1 Overview",
                     fontFamily = InterFontFamily,
                     fontSize = 12.sp,
-                    lineHeight = 15.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
@@ -1043,15 +1038,15 @@ private fun DocStatCell(
                 text = value,
                 fontFamily = InterFontFamily,
                 fontSize = 14.sp,
-                lineHeight = 17.sp,
+                lineHeight = 18.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = valueColor
             )
             Text(
                 text = label,
                 fontFamily = InterFontFamily,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = TxMuted,
                 maxLines = 1,
@@ -1092,7 +1087,7 @@ private fun Gstr1DocSeriesCard(series: Gstr1DocSeries) {
                     Text(
                         text = series.title,
                         fontFamily = InterFontFamily,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk
@@ -1109,7 +1104,7 @@ private fun Gstr1DocSeriesCard(series: Gstr1DocSeries) {
                 text = "${series.subtitle} • Prefix: ${series.prefix}",
                 fontFamily = InterFontFamily,
                 fontSize = 10.sp,
-                lineHeight = 13.sp,
+                lineHeight = 14.sp,
                 color = TxMuted
             )
 
@@ -1129,16 +1124,16 @@ private fun Gstr1DocSeriesCard(series: Gstr1DocSeries) {
                     Text(
                         text = "SERIAL SPAN",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxMuted
                     )
                     Text(
                         text = "${series.serialFrom}  →  ${series.serialTo}",
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 10.5.sp,
-                        lineHeight = 13.5.sp,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = GstrPrimaryNavy
                     )
@@ -1169,8 +1164,8 @@ private fun SeriesCountPill(label: String, value: String, color: Color, modifier
             modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(label, fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = TxMuted)
-            Text(value, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = color)
+            Text(label, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxMuted)
+            Text(value, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = color)
         }
     }
 }

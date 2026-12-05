@@ -1,6 +1,7 @@
 package com.example.data
 
 import com.example.domain.DateAndSeriesUtils
+import com.example.domain.PartyOutstandingEngine
 import com.example.domain.WindowsDoubleEntryEngine
 import com.example.domain.WindowsInvoiceMathEngine
 import com.example.sync.LanSyncManager
@@ -63,8 +64,15 @@ class BuildXRepository(
     val voucherLineItems: Flow<List<VoucherLineItemEntity>> = activeCompanyIdFlow.flatMapLatest { cid ->
         dao.observeLineItemsByCompany(cid)
     }
+    val voucherAllocations: Flow<List<VoucherAllocationEntity>> = activeCompanyIdFlow.flatMapLatest { cid ->
+        dao.observeAllocationsByCompany(cid)
+    }
     val stockMovements: Flow<List<StockMovementEntity>> = activeCompanyIdFlow.flatMapLatest { cid ->
         dao.observeStockMovementsByCompany(cid)
+    }
+
+    suspend fun reconcileCompanyPartyBalances(companyId: Int = activeCompanyIdFlow.value) {
+        PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, companyId)
     }
     val journalVouchers: Flow<List<JournalVoucherEntity>> = activeCompanyIdFlow.flatMapLatest { cid ->
         dao.observeJournalVouchersByCompany(cid)
@@ -1154,19 +1162,7 @@ class BuildXRepository(
                 )
             }
             postJournalForVoucher(updated)
-            val oldPartyId = existingVoucher.partyId
-            val newPartyId = party?.id ?: oldPartyId
-            if (oldPartyId > 0L && oldPartyId != newPartyId) {
-                val oldParty = dao.getPartyById(oldPartyId)
-                if (oldParty != null && abs(existingVoucher.remainingBalance) > 0.009) {
-                    adjustPartyBalance(oldParty, -existingVoucher.remainingBalance, resolvedDateLabel)
-                }
-                if (party != null && abs(remaining) > 0.009) {
-                    adjustPartyBalance(party, remaining, resolvedDateLabel)
-                }
-            } else if (party != null && abs(deltaRemaining) > 0.009) {
-                adjustPartyBalance(party, deltaRemaining, resolvedDateLabel)
-            }
+            PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
             if (isPaired()) {
                 if (!existingVoucher.serverId.isNullOrBlank()) {
                     throw IllegalStateException("Synced posted sales invoices are immutable on Windows Host. Issue a Credit Note or cancel & recreate.")
@@ -1340,9 +1336,7 @@ class BuildXRepository(
                     localTempRef = tempRef
                 )
             }
-            if (party != null && remaining > 0.009) {
-                adjustPartyBalance(party, remaining, resolvedDateLabel)
-            }
+            PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
         }
     }
 
@@ -1555,19 +1549,7 @@ class BuildXRepository(
                     )
                 }
                 postJournalForVoucher(updated)
-                val oldPartyId = existingVoucher.partyId
-                val newPartyId = party?.id ?: oldPartyId
-                if (oldPartyId > 0L && oldPartyId != newPartyId) {
-                    val oldParty = dao.getPartyById(oldPartyId)
-                    if (oldParty != null && abs(existingVoucher.remainingBalance) > 0.009) {
-                        adjustPartyBalance(oldParty, -balanceSign * existingVoucher.remainingBalance, resolvedDateLabel)
-                    }
-                    if (party != null && abs(remainingCredit) > 0.009) {
-                        adjustPartyBalance(party, balanceSign * remainingCredit, resolvedDateLabel)
-                    }
-                } else if (party != null && abs(deltaRemaining) > 0.009) {
-                    adjustPartyBalance(party, balanceSign * deltaRemaining, resolvedDateLabel)
-                }
+                PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
                 if (paired) {
                     val entityType = if (isDebitNote) "DEBIT_NOTE" else "CREDIT_NOTE"
                     val payload = JSONObject().apply {
@@ -1674,7 +1656,9 @@ class BuildXRepository(
                             companyId = cid,
                             firmId = firmId,
                             totalSettled = cleanTotal,
-                            target = originalDoc
+                            target = originalDoc,
+                            partyId = party?.id ?: originalDoc.partyId,
+                            partyName = resolvedPartyName
                         )
                     }
                 }
@@ -1712,9 +1696,7 @@ class BuildXRepository(
                         localTempRef = tempRef
                     )
                 }
-                if (party != null && remainingCredit > 0.009) {
-                    adjustPartyBalance(party, balanceSign * remainingCredit, resolvedDateLabel)
-                }
+                PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
             }
             return
         }
@@ -2229,13 +2211,7 @@ class BuildXRepository(
         )
         dao.updateVoucher(settled)
         postJournalForVoucher(settled)
-        if (pendingAmt > 0.009 && creditNote.partyId > 0L) {
-            val party = dao.getPartyById(creditNote.partyId)
-            if (party != null) {
-                val delta = if (creditNote.voucherType == VoucherType.CREDIT_NOTE) pendingAmt else -pendingAmt
-                adjustPartyBalance(party, delta, DateAndSeriesUtils.todayDisplayDate())
-            }
-        }
+        PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, creditNote.companyId)
         if (paired && !creditNote.serverId.isNullOrBlank()) {
             val entityType = if (creditNote.voucherType == VoucherType.DEBIT_NOTE) "DEBIT_NOTE" else "CREDIT_NOTE"
             val payload = JSONObject().apply {
@@ -2385,19 +2361,7 @@ class BuildXRepository(
                 )
             }
             postJournalForVoucher(updated)
-            val oldPartyId = existingVoucher.partyId
-            val newPartyId = party?.id ?: oldPartyId
-            if (oldPartyId > 0L && oldPartyId != newPartyId) {
-                val oldParty = dao.getPartyById(oldPartyId)
-                if (oldParty != null && abs(existingVoucher.remainingBalance) > 0.009) {
-                    adjustPartyBalance(oldParty, existingVoucher.remainingBalance, resolvedDateLabel)
-                }
-                if (party != null && abs(remaining) > 0.009) {
-                    adjustPartyBalance(party, -remaining, resolvedDateLabel)
-                }
-            } else if (party != null && abs(deltaRemaining) > 0.009) {
-                adjustPartyBalance(party, -deltaRemaining, resolvedDateLabel)
-            }
+            PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
             if (isPaired()) {
                 val payload = JSONObject().apply {
                     if (!existingVoucher.serverId.isNullOrBlank()) put("id", existingVoucher.serverId)
@@ -2555,9 +2519,7 @@ class BuildXRepository(
                     localTempRef = tempRef
                 )
             }
-            if (party != null && remaining > 0.009) {
-                adjustPartyBalance(party, -remaining, resolvedDateLabel)
-            }
+            PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
         }
     }
 
@@ -2609,14 +2571,16 @@ class BuildXRepository(
         companyId: Int,
         firmId: String,
         totalSettled: Double,
-        target: VoucherEntity?
-    ) {
-        if (totalSettled <= 0.009) return
+        target: VoucherEntity?,
+        partyId: Long = 0L,
+        partyName: String = ""
+    ): Double {
+        if (totalSettled <= 0.009) return 0.0
         val freshTarget = target?.let { dao.getVoucherById(it.id) ?: it }
         val targetVoucherType = when (sourceType) {
             "PAYMENT_IN", "CREDIT_NOTE" -> VoucherType.SALE
             "PAYMENT_OUT", "DEBIT_NOTE" -> VoucherType.PURCHASE
-            else -> freshTarget?.voucherType ?: return
+            else -> freshTarget?.voucherType ?: return totalSettled
         }
 
         val candidates = mutableListOf<VoucherEntity>()
@@ -2624,30 +2588,32 @@ class BuildXRepository(
             candidates.add(freshTarget)
         }
 
-        val partyIdRef = freshTarget?.partyId ?: 0L
-        val partyNameRef = freshTarget?.partyName.orEmpty()
+        val partyIdRef = freshTarget?.partyId?.takeIf { it > 0L } ?: partyId
+        val partyNameRef = freshTarget?.partyName?.ifBlank { partyName } ?: partyName
         if (partyIdRef > 0L || partyNameRef.isNotBlank()) {
             val allOpen = dao.observeVouchersByCompany(companyId).first()
                 .filter { v ->
                     !v.isDeleted &&
+                        !PartyOutstandingEngine.isCancelledOrDeleted(v) &&
                         v.voucherType == targetVoucherType &&
-                        v.remainingBalance > 0.009 &&
+                        PartyOutstandingEngine.effectiveBillRemaining(v) > 0.009 &&
                         v.id != freshTarget?.id &&
                         ((partyIdRef > 0L && v.partyId == partyIdRef) ||
-                            (partyNameRef.isNotBlank() && v.partyName.equals(partyNameRef, ignoreCase = true)))
+                            (partyNameRef.isNotBlank() && v.partyName.trim().equals(partyNameRef.trim(), ignoreCase = true)))
                 }
                 .sortedWith(compareBy<VoucherEntity> { it.isoDate.ifBlank { "9999-99-99" } }.thenBy { it.createdAt })
             candidates.addAll(allOpen)
         }
 
-        if (candidates.isEmpty()) return
+        if (candidates.isEmpty()) return WindowsInvoiceMathEngine.roundMoney(totalSettled)
 
         var remainingToAllocate = totalSettled
         val allocations = mutableListOf<VoucherAllocationEntity>()
 
         for (bill in candidates) {
             if (remainingToAllocate <= 0.009) break
-            val allocated = WindowsInvoiceMathEngine.roundMoney(minOf(remainingToAllocate, bill.remainingBalance))
+            val billDue = PartyOutstandingEngine.effectiveBillRemaining(bill)
+            val allocated = WindowsInvoiceMathEngine.roundMoney(minOf(remainingToAllocate, billDue))
             if (allocated <= 0.009) continue
 
             allocations.add(
@@ -2662,13 +2628,13 @@ class BuildXRepository(
                     allocatedDate = isoDate
                 )
             )
-            val newRemaining = WindowsInvoiceMathEngine.roundMoney((bill.remainingBalance - allocated).coerceAtLeast(0.0))
+            val newRemaining = WindowsInvoiceMathEngine.roundMoney((billDue - allocated).coerceAtLeast(0.0))
             val newStatus = if (newRemaining <= 0.009) "PAID" else "PARTIAL"
             val newNote = if (newRemaining <= 0.009) "Cleared via $paymentDocNo" else "Partial via $paymentDocNo"
             dao.updateVoucher(
                 bill.copy(
                     remainingBalance = newRemaining,
-                    paidAmount = WindowsInvoiceMathEngine.roundMoney(bill.paidAmount + allocated),
+                    paidAmount = WindowsInvoiceMathEngine.roundMoney((bill.amount - newRemaining).coerceAtLeast(0.0)),
                     status = newStatus,
                     note = newNote
                 )
@@ -2679,6 +2645,7 @@ class BuildXRepository(
         if (allocations.isNotEmpty()) {
             dao.insertVoucherAllocations(allocations)
         }
+        return remainingToAllocate
     }
 
     /**
@@ -2720,8 +2687,12 @@ class BuildXRepository(
         reverseStockForVoucher(voucher)
         dao.voidJournalForVoucher(voucher.companyId, voucher.id)
 
-        // Restore linked invoice/bill remainingBalance & status when deleting payment allocations
-        if (voucher.voucherType == VoucherType.PAY_IN || voucher.voucherType == VoucherType.PAY_OUT) {
+        // Restore linked invoice/bill remainingBalance & status when deleting payment or return allocations
+        if (voucher.voucherType == VoucherType.PAY_IN ||
+            voucher.voucherType == VoucherType.PAY_OUT ||
+            voucher.voucherType == VoucherType.CREDIT_NOTE ||
+            voucher.voucherType == VoucherType.DEBIT_NOTE
+        ) {
             restoreVoucherAllocations(voucher)
         }
 
@@ -2757,23 +2728,38 @@ class BuildXRepository(
             dao.deleteVoucher(voucher)
         }
 
-        if (linkedParty != null) {
-            val payGross = if (voucher.paidAmount > 0.0 && abs(voucher.amount - (voucher.paidAmount + voucher.discountAmount)) < 0.02) {
-                abs(voucher.amount)
-            } else {
-                abs(voucher.amount) + abs(voucher.discountAmount)
+        // Reset party balance to opening balance if this deletion removed its last financial voucher,
+        // then run authoritative company-wide reconciliation so balances match exact live vouchers.
+        val resolvedParty = linkedParty
+            ?: (if (voucher.partyId > 0L) dao.getPartyById(voucher.partyId) else null)
+            ?: dao.getPartyByName(voucher.companyId, voucher.partyName.trim())
+        if (resolvedParty != null) {
+            val remainingActive = dao.observeVouchersByCompany(voucher.companyId).first().any { v ->
+                PartyOutstandingEngine.isActiveFinancialVoucher(v) &&
+                    ((v.partyId > 0L && v.partyId == resolvedParty.id) ||
+                        v.partyName.trim().equals(resolvedParty.name.trim(), ignoreCase = true))
             }
-            val delta = when (voucher.voucherType) {
-                VoucherType.SALE, VoucherType.DEBIT_NOTE -> -voucher.remainingBalance
-                VoucherType.PURCHASE, VoucherType.CREDIT_NOTE -> voucher.remainingBalance
-                VoucherType.PAY_IN -> payGross
-                VoucherType.PAY_OUT -> -payGross
-                else -> 0.0
-            }
-            if (abs(delta) > 0.009) {
-                adjustPartyBalance(linkedParty, delta, voucher.dateLabel)
+            if (!remainingActive) {
+                val openAmt = WindowsInvoiceMathEngine.roundMoney(abs(resolvedParty.openingBalance))
+                val openType = when {
+                    openAmt <= 0.009 -> PartyType.SETTLED
+                    resolvedParty.openingBalanceType.equals("TO_PAY", ignoreCase = true) -> PartyType.PAYABLE
+                    else -> PartyType.RECEIVABLE
+                }
+                dao.updateParty(
+                    resolvedParty.copy(
+                        balance = if (openType == PartyType.SETTLED) 0.0 else openAmt,
+                        type = openType,
+                        subtitleNote = if (openType == PartyType.SETTLED) "Settled" else resolvedParty.subtitleNote,
+                        subtitleStyle = if (openType == PartyType.SETTLED) TagStyle.SUCCESS else resolvedParty.subtitleStyle,
+                        hasActiveDot = openType == PartyType.RECEIVABLE,
+                        isVerified = openType == PartyType.SETTLED || resolvedParty.gstin.length == 15,
+                        updatedAt = System.currentTimeMillis()
+                    )
+                )
             }
         }
+        PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, voucher.companyId)
         return null
     }
 
@@ -2892,21 +2878,25 @@ class BuildXRepository(
                 updated.linkedDocNo.isNotBlank() &&
                     (it.voucherNumber.equals(updated.linkedDocNo, true) || it.officialDocNo.equals(updated.linkedDocNo, true))
             }
-            applyPaymentAllocation(updated.id, "PAYMENT_IN", updated.officialDocNo ?: updated.voucherNumber, resolvedIso, cid, firmId, totalSettled, effectiveTarget)
-            val oldPartyId = existingVoucher.partyId
-            val newPartyId = party?.id ?: oldPartyId
-            if (oldPartyId > 0L && oldPartyId != newPartyId) {
-                val oldParty = dao.getPartyById(oldPartyId)
-                val oldSettled = existingVoucher.amount + existingVoucher.discountAmount
-                if (oldParty != null && oldSettled > 0.009) {
-                    adjustPartyBalance(oldParty, oldSettled, resolvedDate)
-                }
-                if (party != null && totalSettled > 0.009) {
-                    adjustPartyBalance(party, -totalSettled, resolvedDate)
-                }
-            } else if (party != null && abs(deltaSettled) > 0.009) {
-                adjustPartyBalance(party = party, deltaSigned = -deltaSettled, dateLabel = resolvedDate)
+            val unallocated = applyPaymentAllocation(
+                sourceVoucherId = updated.id,
+                sourceType = "PAYMENT_IN",
+                paymentDocNo = updated.officialDocNo ?: updated.voucherNumber,
+                isoDate = resolvedIso,
+                companyId = cid,
+                firmId = firmId,
+                totalSettled = totalSettled,
+                target = effectiveTarget,
+                partyId = updated.partyId,
+                partyName = updated.partyName
+            )
+            val finalStatus = when {
+                unallocated >= totalSettled - 0.009 && unallocated > 0.009 -> "ADVANCE"
+                unallocated > 0.009 -> "PARTIAL"
+                else -> "SETTLED"
             }
+            dao.updateVoucher(updated.copy(remainingBalance = unallocated, status = finalStatus))
+            PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
             if (paired) {
                 val payload = JSONObject().apply {
                     if (!existingVoucher.serverId.isNullOrBlank()) put("id", existingVoucher.serverId)
@@ -2966,7 +2956,24 @@ class BuildXRepository(
         )
         val localVoucherId = dao.insertVoucher(toInsert)
         postJournalForVoucher(toInsert.copy(id = localVoucherId))
-        applyPaymentAllocation(localVoucherId, "PAYMENT_IN", displayPayInNo, resolvedIso, cid, firmId, totalSettled, linkedInvoice)
+        val unallocated = applyPaymentAllocation(
+            sourceVoucherId = localVoucherId,
+            sourceType = "PAYMENT_IN",
+            paymentDocNo = displayPayInNo,
+            isoDate = resolvedIso,
+            companyId = cid,
+            firmId = firmId,
+            totalSettled = totalSettled,
+            target = linkedInvoice,
+            partyId = party?.id ?: 0L,
+            partyName = resolvedPartyName
+        )
+        val finalPayInStatus = when {
+            unallocated >= totalSettled - 0.009 && unallocated > 0.009 -> "ADVANCE"
+            unallocated > 0.009 -> "PARTIAL"
+            else -> "SETTLED"
+        }
+        dao.updateVoucher(toInsert.copy(id = localVoucherId, remainingBalance = unallocated, status = finalPayInStatus))
 
         if (paired) {
             val payload = JSONObject().apply {
@@ -3000,13 +3007,7 @@ class BuildXRepository(
             )
         }
 
-        if (party != null) {
-            adjustPartyBalance(
-                party = party,
-                deltaSigned = -totalSettled,
-                dateLabel = resolvedDate
-            )
-        }
+        PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
     }
 
     suspend fun recordPaymentOut(
@@ -3099,21 +3100,28 @@ class BuildXRepository(
             updated.linkedDocNo.isNotBlank() &&
                 (it.voucherNumber.equals(updated.linkedDocNo, true) || it.officialDocNo.equals(updated.linkedDocNo, true))
         }
-        applyPaymentAllocation(updated.id, "PAYMENT_OUT", updated.officialDocNo ?: updated.voucherNumber, resolvedIso, cid, firmId, totalSettled, effectiveTarget)
-            val oldPartyId = existingVoucher.partyId
-            val newPartyId = party?.id ?: oldPartyId
-            if (oldPartyId > 0L && oldPartyId != newPartyId) {
-                val oldParty = dao.getPartyById(oldPartyId)
-                val oldSettled = existingVoucher.amount + existingVoucher.discountAmount
-                if (oldParty != null && oldSettled > 0.009) {
-                    adjustPartyBalance(oldParty, -oldSettled, resolvedDate)
-                }
-                if (party != null && totalSettled > 0.009) {
-                    adjustPartyBalance(party, totalSettled, resolvedDate)
-                }
-            } else if (party != null && abs(deltaSettled) > 0.009) {
-                adjustPartyBalance(party = party, deltaSigned = deltaSettled, dateLabel = resolvedDate)
+        val isExpense = remarks.trim().startsWith("[EXPENSE]", ignoreCase = true)
+        if (!isExpense) {
+            val unallocated = applyPaymentAllocation(
+                sourceVoucherId = updated.id,
+                sourceType = "PAYMENT_OUT",
+                paymentDocNo = updated.officialDocNo ?: updated.voucherNumber,
+                isoDate = resolvedIso,
+                companyId = cid,
+                firmId = firmId,
+                totalSettled = totalSettled,
+                target = effectiveTarget,
+                partyId = updated.partyId,
+                partyName = updated.partyName
+            )
+            val finalStatus = when {
+                unallocated >= totalSettled - 0.009 && unallocated > 0.009 -> "ADVANCE"
+                unallocated > 0.009 -> "PARTIAL"
+                else -> "PAID"
             }
+            dao.updateVoucher(updated.copy(remainingBalance = unallocated, status = finalStatus))
+            PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
+        }
             if (paired) {
                 val payload = JSONObject().apply {
                     if (!existingVoucher.serverId.isNullOrBlank()) put("id", existingVoucher.serverId)
@@ -3173,7 +3181,27 @@ class BuildXRepository(
         )
         val localVoucherId = dao.insertVoucher(toInsert)
         postJournalForVoucher(toInsert.copy(id = localVoucherId))
-        applyPaymentAllocation(localVoucherId, "PAYMENT_OUT", displayPayOutNo, resolvedIso, cid, firmId, totalSettled, linkedBill)
+        val isExpenseVoucher = remarks.trim().startsWith("[EXPENSE]", ignoreCase = true)
+        if (!isExpenseVoucher) {
+            val unallocated = applyPaymentAllocation(
+                sourceVoucherId = localVoucherId,
+                sourceType = "PAYMENT_OUT",
+                paymentDocNo = displayPayOutNo,
+                isoDate = resolvedIso,
+                companyId = cid,
+                firmId = firmId,
+                totalSettled = totalSettled,
+                target = linkedBill,
+                partyId = party?.id ?: 0L,
+                partyName = resolvedPartyName
+            )
+            val finalPayOutStatus = when {
+                unallocated >= totalSettled - 0.009 && unallocated > 0.009 -> "ADVANCE"
+                unallocated > 0.009 -> "PARTIAL"
+                else -> "PAID"
+            }
+            dao.updateVoucher(toInsert.copy(id = localVoucherId, remainingBalance = unallocated, status = finalPayOutStatus))
+        }
 
         if (paired) {
             val payload = JSONObject().apply {
@@ -3207,12 +3235,8 @@ class BuildXRepository(
             )
         }
 
-        if (party != null) {
-            adjustPartyBalance(
-                party = party,
-                deltaSigned = totalSettled,
-                dateLabel = resolvedDate
-            )
+        if (!isExpenseVoucher) {
+            PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
         }
     }
 

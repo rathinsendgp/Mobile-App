@@ -134,7 +134,7 @@ fun PartyDetailBottomSheet(
                     ) {
                         Text(
                             text = initial,
-                            fontSize = 15.sp,
+                            fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = Primary
                         )
@@ -164,7 +164,7 @@ fun PartyDetailBottomSheet(
                                 )
                                 Text(
                                     text = party.phone,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = Secondary,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -197,7 +197,6 @@ fun PartyDetailBottomSheet(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = SlateMuted,
-                            letterSpacing = 0.6.sp
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -213,7 +212,7 @@ fun PartyDetailBottomSheet(
                     ) {
                         Text(
                             text = pillLabel,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = pillText,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -238,7 +237,7 @@ fun PartyDetailBottomSheet(
                 ) {
                     Icon(Icons.Rounded.ArrowDownward, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Pay-In", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Pay-In", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
                 Button(
                     onClick = { onRecordPayOut(party) },
@@ -251,7 +250,7 @@ fun PartyDetailBottomSheet(
                 ) {
                     Icon(Icons.Rounded.ArrowUpward, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Pay-Out", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Pay-Out", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
             }
 
@@ -292,7 +291,7 @@ fun PartyDetailBottomSheet(
                 HorizontalDivider(color = Color(0xFFF1F5F9))
                 Text(
                     text = "Recent Ledger Activity",
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -312,13 +311,13 @@ fun PartyDetailBottomSheet(
                                 )
                                 Text(
                                     text = "${voucher.dateLabel} ${if (voucher.note.isNotBlank()) "• ${voucher.note}" else ""}",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = SlateMuted
                                 )
                             }
                             Text(
                                 text = formatInr(voucher.amount),
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (voucher.voucherType == VoucherType.PAY_OUT || voucher.voucherType == VoucherType.PURCHASE) PayableText else ReceivableText
                             )
@@ -345,8 +344,8 @@ fun AddPartyBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var name by remember { mutableStateOf("") }
-    var area by remember { mutableStateOf("Benachity") }
-    var group by remember { mutableStateOf("Retailers") }
+    var area by remember { mutableStateOf("") }
+    var group by remember { mutableStateOf("General") }
     var phone by remember { mutableStateOf("") }
     var balanceText by remember { mutableStateOf("") }
     var partyType by remember { mutableStateOf(PartyType.RECEIVABLE) }
@@ -683,7 +682,7 @@ fun CreateVoucherBottomSheet(
                             .clickable { dropdownExpanded = true }
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text("Select Party", fontSize = 11.sp, color = SlateMuted)
+                            Text("Select Party", fontSize = 12.sp, color = SlateMuted)
                             Text(
                                 text = selectedParty?.name ?: "Choose Party",
                                 fontSize = 14.sp,

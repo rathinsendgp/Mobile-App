@@ -237,17 +237,12 @@ fun Gstr3bReportScreen(
     }
 
     fun triggerWhatsAppShare() {
-        val shareText = buildShareText(buildGstr3bExportPayload(data, activeSection))
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "${data.companyName} — Form GSTR-3B")
-            putExtra(Intent.EXTRA_TEXT, shareText)
-        }
-        runCatching {
-            context.startActivity(Intent.createChooser(intent, "Share Form GSTR-3B"))
-        }.onFailure {
-            onShowFeedback("No share app available on device")
-        }
+        com.example.ui.screens.reports.shareReportPdfPayload(
+            context = context,
+            fileBaseName = "BuildX_GSTR3B_${activeSection.code}_$periodSlug",
+            payload = buildGstr3bExportPayload(data, activeSection),
+            onFeedback = onShowFeedback
+        )
     }
 
     Column(
@@ -422,8 +417,8 @@ private fun Gstr3bStickyHeader(
                     Text(
                         text = "${companyName.uppercase(Locale.getDefault())} • $gstin",
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        lineHeight = 12.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -448,8 +443,8 @@ private fun Gstr3bStickyHeader(
                             Text(
                                 text = "Challan",
                                 fontFamily = InterFontFamily,
-                                fontSize = 10.5.sp,
-                                lineHeight = 13.5.sp,
+                                fontSize = 10.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
@@ -501,8 +496,8 @@ private fun Gstr3bExportChip(
             Text(
                 text = label,
                 fontFamily = InterFontFamily,
-                fontSize = 10.5.sp,
-                lineHeight = 13.5.sp,
+                fontSize = 10.sp,
+                lineHeight = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = fgColor
             )
@@ -583,7 +578,7 @@ internal fun Gstr3bTable4ItcBody(
                             text = "(A) ITC Available (whether in full or part) – All other ITC",
                             fontFamily = InterFontFamily,
                             fontSize = 12.sp,
-                            lineHeight = 15.5.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxInk
                         )
@@ -605,12 +600,12 @@ internal fun Gstr3bTable4ItcBody(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Total Available ITC:", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = TxMuted)
-                        Text(formatInrExact(data.totalItcAvailable), fontFamily = FontFamily.Monospace, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.ExtraBold, color = TxEmeraldDark)
+                        Text("Total Available ITC:", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxMuted)
+                        Text(formatInrExact(data.totalItcAvailable), fontFamily = FontFamily.Monospace, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.ExtraBold, color = TxEmeraldDark)
                     }
                 }
 
-                Text("TAX HEAD BREAKDOWN", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = TxMutedLight)
+                Text("TAX HEAD BREAKDOWN", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxMutedLight)
 
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Gstr3bTaxHeadBox("Integrated Tax (IGST)", formatInrExact(data.itcAvailIgst), TxInk, Modifier.weight(1f))
@@ -645,7 +640,7 @@ internal fun Gstr3bTable4ItcBody(
                             text = "(B) ITC Reversed under Rule 42 & 43",
                             fontFamily = InterFontFamily,
                             fontSize = 12.sp,
-                            lineHeight = 15.5.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxInk
                         )
@@ -653,7 +648,7 @@ internal fun Gstr3bTable4ItcBody(
                             text = "Reversals on exempt supplies & non-business inputs",
                             fontFamily = InterFontFamily,
                             fontSize = 10.sp,
-                            lineHeight = 13.5.sp,
+                            lineHeight = 14.sp,
                             color = TxMuted
                         )
                     }
@@ -670,8 +665,8 @@ internal fun Gstr3bTable4ItcBody(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Reversed Amount:", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = TxMuted)
-                    Text(formatInrExact(data.itcReversedTotal), fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = TxInkSub)
+                    Text("Reversed Amount:", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxMuted)
+                    Text(formatInrExact(data.itcReversedTotal), fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxInkSub)
                 }
             }
         }
@@ -698,8 +693,8 @@ internal fun Gstr3bTable4ItcBody(
                 Text(
                     text = "(C) Net ITC Available (A – B)",
                     fontFamily = InterFontFamily,
-                    fontSize = 13.sp,
-                    lineHeight = 16.5.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxInk
                 )
@@ -707,7 +702,7 @@ internal fun Gstr3bTable4ItcBody(
                     text = "Net ITC credited to Electronic Credit Ledger for set-off (100% Usable)",
                     fontFamily = InterFontFamily,
                     fontSize = 10.sp,
-                    lineHeight = 13.5.sp,
+                    lineHeight = 14.sp,
                     color = TxEmeraldDark
                 )
                 Surface(
@@ -723,8 +718,8 @@ internal fun Gstr3bTable4ItcBody(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Net Credit Claim:", fontFamily = InterFontFamily, fontSize = 11.5.sp, lineHeight = 14.5.sp, fontWeight = FontWeight.Bold, color = TxInk)
-                        Text(formatInrExact(data.netItcAvailable), fontFamily = FontFamily.Monospace, fontSize = 16.sp, lineHeight = 19.sp, fontWeight = FontWeight.ExtraBold, color = TxEmeraldDark)
+                        Text("Net Credit Claim:", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxInk)
+                        Text(formatInrExact(data.netItcAvailable), fontFamily = FontFamily.Monospace, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.ExtraBold, color = TxEmeraldDark)
                     }
                 }
             }
@@ -743,13 +738,13 @@ internal fun Gstr3bTable4ItcBody(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(imageVector = Icons.Rounded.Info, contentDescription = null, tint = TxSky, modifier = Modifier.size(16.dp))
-                    Text("Reconciliation Note & Verification", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = TxSkyDark)
+                    Text("Reconciliation Note & Verification", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxSkyDark)
                 }
                 Text(
                     text = "Auto-populated from Books Purchase Inward Register (${data.firstInwardBillRef}). Verified against Section 16(2)(aa) conditions.",
                     fontFamily = InterFontFamily,
-                    fontSize = 10.5.sp,
-                    lineHeight = 14.5.sp,
+                    fontSize = 10.sp,
+                    lineHeight = 16.sp,
                     color = TxInkSub
                 )
                 HorizontalDivider(color = TxSurfaceMuted, thickness = 1.dp)
@@ -760,13 +755,13 @@ internal fun Gstr3bTable4ItcBody(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(TxEmerald))
-                        Text("${data.inwardBillCount} Inward Bill(s) in 2B Register", fontFamily = InterFontFamily, fontSize = 10.sp, lineHeight = 13.sp, color = TxMuted)
+                        Text("${data.inwardBillCount} Inward Bill(s) in 2B Register", fontFamily = InterFontFamily, fontSize = 10.sp, lineHeight = 14.sp, color = TxMuted)
                     }
                     Text(
                         text = "View Inward Register →",
                         fontFamily = InterFontFamily,
-                        fontSize = 10.5.sp,
-                        lineHeight = 13.5.sp,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxSkyDark,
                         modifier = Modifier
@@ -793,7 +788,7 @@ internal fun Gstr3bTable4ItcBody(
             ) {
                 Icon(imageVector = Icons.Rounded.VerifiedUser, contentDescription = null, tint = TxEmerald, modifier = Modifier.size(14.dp))
                 Spacer(modifier = Modifier.width(5.dp))
-                Text("Section 16 & Rule 42/43 Certified • Form GSTR-3B Table 4", fontFamily = InterFontFamily, fontSize = 10.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, color = TxInkSub)
+                Text("Section 16 & Rule 42/43 Certified • Form GSTR-3B Table 4", fontFamily = InterFontFamily, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, color = TxInkSub)
             }
         }
 
@@ -826,8 +821,8 @@ internal fun Gstr3bTable61PaymentBody(
                 Text(
                     text = "Payment of Tax – Net Tax Payable in Cash",
                     fontFamily = InterFontFamily,
-                    fontSize = 13.5.sp,
-                    lineHeight = 17.5.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxInk
                 )
@@ -835,7 +830,7 @@ internal fun Gstr3bTable61PaymentBody(
                     text = "Statutory calculation after system Section 49 ITC set-off application",
                     fontFamily = InterFontFamily,
                     fontSize = 10.sp,
-                    lineHeight = 13.5.sp,
+                    lineHeight = 14.sp,
                     color = TxMuted
                 )
             }
@@ -857,7 +852,7 @@ internal fun Gstr3bTable61PaymentBody(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("1. TAX LIABILITY & ITC UTILIZATION", fontFamily = InterFontFamily, fontSize = 10.5.sp, lineHeight = 13.5.sp, fontWeight = FontWeight.Bold, color = TxInk)
+                    Text("1. TAX LIABILITY & ITC UTILIZATION", fontFamily = InterFontFamily, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = TxInk)
                     ReportPillTag(text = "Rules s.49", bgColor = TxSurfaceMuted, textColor = TxInkSub)
                 }
                 HorizontalDivider(color = TxBorder, thickness = 1.dp)
@@ -867,10 +862,10 @@ internal fun Gstr3bTable61PaymentBody(
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
                         Column {
-                            Text("Total Output Tax Liability", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = TxInk)
-                            Text("Table 3.1 + 3.2 Aggregate", fontFamily = InterFontFamily, fontSize = 10.sp, lineHeight = 13.sp, color = TxMuted)
+                            Text("Total Output Tax Liability", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxInk)
+                            Text("Table 3.1 + 3.2 Aggregate", fontFamily = InterFontFamily, fontSize = 10.sp, lineHeight = 14.sp, color = TxMuted)
                         }
-                        Text(formatInrExact(data.totalOutputTax), fontFamily = FontFamily.Monospace, fontSize = 13.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, color = TxInk)
+                        Text(formatInrExact(data.totalOutputTax), fontFamily = FontFamily.Monospace, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = TxInk)
                     }
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -899,10 +894,10 @@ internal fun Gstr3bTable61PaymentBody(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column {
-                                Text("Total ITC Set-off Utilized", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = TxEmeraldDark)
-                                Text("Combined credit applied to liability", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = TxEmeraldDark.copy(alpha = 0.8f))
+                                Text("Total ITC Set-off Utilized", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxEmeraldDark)
+                                Text("Combined credit applied to liability", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxEmeraldDark.copy(alpha = 0.8f))
                             }
-                            Text("-${formatInrExact(data.totalItcUtilised)}", fontFamily = FontFamily.Monospace, fontSize = 12.5.sp, lineHeight = 15.5.sp, fontWeight = FontWeight.ExtraBold, color = TxEmeraldDark)
+                            Text("-${formatInrExact(data.totalItcUtilised)}", fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold, color = TxEmeraldDark)
                         }
                     }
                 }
@@ -925,7 +920,7 @@ internal fun Gstr3bTable61PaymentBody(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("2. CASH LIABILITY BREAKUP", fontFamily = InterFontFamily, fontSize = 10.5.sp, lineHeight = 13.5.sp, fontWeight = FontWeight.Bold, color = TxInk)
+                    Text("2. CASH LIABILITY BREAKUP", fontFamily = InterFontFamily, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = TxInk)
                     ReportPillTag(text = "Electronic Cash Ledger", bgColor = TxSkyBg, textColor = TxSkyDark)
                 }
                 HorizontalDivider(color = TxBorder, thickness = 1.dp)
@@ -954,12 +949,12 @@ internal fun Gstr3bTable61PaymentBody(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column {
-                                Text("NET TAX PAYABLE IN CASH", fontFamily = InterFontFamily, fontSize = 10.5.sp, lineHeight = 13.5.sp, fontWeight = FontWeight.Bold, color = TxSkyDark)
-                                Text("Auto-computed statutory liability", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 12.5.sp, color = TxMuted)
+                                Text("NET TAX PAYABLE IN CASH", fontFamily = InterFontFamily, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = TxSkyDark)
+                                Text("Auto-computed statutory liability", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxMuted)
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(formatInrExact(data.netCashPayable), fontFamily = FontFamily.Monospace, fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.ExtraBold, color = TxInk)
-                                Text("Ready for PMT-06", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = TxSkyDark, fontWeight = FontWeight.SemiBold)
+                                Text("Ready for PMT-06", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxSkyDark, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -989,8 +984,8 @@ internal fun Gstr3bTable61PaymentBody(
                 Text(
                     text = "Generate Cash Challan (PMT-06)",
                     fontFamily = InterFontFamily,
-                    fontSize = 12.5.sp,
-                    lineHeight = 15.5.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
@@ -1031,8 +1026,8 @@ internal fun Gstr3bTable61PaymentBody(
             Text(
                 text = "CBIC Form GSTR-3B Table 6.1 Validated • Statutory Cash Settlement Matrix",
                 fontFamily = InterFontFamily,
-                fontSize = 11.sp,
-                lineHeight = 12.5.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 color = TxMuted
             )
         }
@@ -1049,14 +1044,14 @@ private fun ItcOffsetRow(title: String, rule: String, used: Double, avail: Doubl
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, color = TxInkSub)
-            Text(rule, fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 14.sp, color = TxMutedLight)
+            Text(title, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = TxInkSub)
+            Text(rule, fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 16.sp, color = TxMutedLight)
         }
         Text(
             text = if (used > 0.0) "${formatInrExact(used)} of ${formatInrExact(avail)}" else "—",
             fontFamily = FontFamily.Monospace,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             fontWeight = FontWeight.SemiBold,
             color = if (used > 0.0) TxEmeraldDark else TxMutedLight
         )
@@ -1071,12 +1066,12 @@ private fun CashPayableRow(label: String, formula: String?, amount: Double) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column {
-            Text(label, fontFamily = InterFontFamily, fontSize = 11.5.sp, lineHeight = 14.5.sp, fontWeight = FontWeight.Medium, color = TxInk)
+            Text(label, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = TxInk)
             if (formula != null) {
-                Text(formula, fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 14.sp, color = TxMutedLight)
+                Text(formula, fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 16.sp, color = TxMutedLight)
             }
         }
-        Text(formatInrExact(amount), fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = TxInk)
+        Text(formatInrExact(amount), fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxInk)
     }
 }
 
@@ -1091,8 +1086,8 @@ private fun Gstr3bChallanModal(
         containerColor = TxCard,
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("GST PMT-06 Cash Challan", fontFamily = InterFontFamily, fontSize = 15.5.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, color = TxInk)
-                Text("${data.companyName} • ${data.companyGstin}", fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 13.sp, color = TxMuted)
+                Text("GST PMT-06 Cash Challan", fontFamily = InterFontFamily, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = TxInk)
+                Text("${data.companyName} • ${data.companyGstin}", fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 14.sp, color = TxMuted)
             }
         },
         text = {
@@ -1109,16 +1104,16 @@ private fun Gstr3bChallanModal(
                         ChallanHeadRow("IGST (Major Head 0008)", formatInrExact(data.cashIgst))
                         HorizontalDivider(color = TxBorder, thickness = 1.dp)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Total PMT-06 Deposit", fontFamily = InterFontFamily, fontSize = 11.5.sp, lineHeight = 14.5.sp, fontWeight = FontWeight.Bold, color = TxInk)
-                            Text(formatInrExact(data.netCashPayable), fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold, color = TxSkyDark)
+                            Text("Total PMT-06 Deposit", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxInk)
+                            Text(formatInrExact(data.netCashPayable), fontFamily = FontFamily.Monospace, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.ExtraBold, color = TxSkyDark)
                         }
                     }
                 }
                 Text(
                     text = "Save this draft PMT-06 deposit slip as PDF to generate CPIN on the GST Portal for ${data.periodLabel}.",
                     fontFamily = InterFontFamily,
-                    fontSize = 10.5.sp,
-                    lineHeight = 14.5.sp,
+                    fontSize = 10.sp,
+                    lineHeight = 16.sp,
                     color = TxMuted
                 )
             }
@@ -1136,7 +1131,7 @@ private fun Gstr3bChallanModal(
             ) {
                 Icon(imageVector = Icons.Rounded.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(5.dp))
-                Text("Save PMT-06 PDF", fontFamily = InterFontFamily, fontSize = 11.5.sp)
+                Text("Save PMT-06 PDF", fontFamily = InterFontFamily, fontSize = 12.sp)
             }
         }
     )
@@ -1145,7 +1140,7 @@ private fun Gstr3bChallanModal(
 @Composable
 private fun ChallanHeadRow(label: String, amount: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = TxMuted)
-        Text(amount, fontFamily = FontFamily.Monospace, fontSize = 11.5.sp, lineHeight = 14.5.sp, fontWeight = FontWeight.Bold, color = TxInk)
+        Text(label, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxMuted)
+        Text(amount, fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxInk)
     }
 }

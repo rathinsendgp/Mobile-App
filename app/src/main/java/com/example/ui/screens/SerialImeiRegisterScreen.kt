@@ -381,7 +381,7 @@ fun SerialImeiRegisterScreen(
                                 ) {
                                     Text(
                                         text = "Status: $selectedStatus",
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Primary
                                     )
@@ -436,7 +436,7 @@ fun SerialImeiRegisterScreen(
                                 ) {
                                     Text(
                                         text = if (prodActive) selectedProduct.take(18) else "All Products",
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = if (prodActive) FontWeight.Bold else FontWeight.Medium,
                                         color = if (prodActive) Primary else OnSurfaceVariant,
                                         maxLines = 1
@@ -498,7 +498,7 @@ fun SerialImeiRegisterScreen(
                                 )
                                 Text(
                                     text = "Print",
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = OnSurfaceVariant
                                 )
@@ -528,7 +528,7 @@ fun SerialImeiRegisterScreen(
                                 )
                                 Text(
                                     text = "Excel",
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = ReceivableText
                                 )
@@ -549,14 +549,13 @@ fun SerialImeiRegisterScreen(
                 ) {
                     Text(
                         text = "ACTIVE SERIAL UNITS",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurfaceVariant,
-                        letterSpacing = 0.6.sp
                     )
                     Text(
                         text = "Sorted by: Recent",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = SlateLight
                     )
                 }
@@ -636,7 +635,7 @@ fun SerialImeiRegisterScreen(
             title = {
                 Text(
                     text = if (isRma) "RMA Ticket ${rec.saleInvoice}" else "Invoice ${rec.saleInvoice}",
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = OnSurface
                 )
@@ -645,7 +644,7 @@ fun SerialImeiRegisterScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(
                         text = rec.itemName,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface
                     )
@@ -688,7 +687,7 @@ fun SerialImeiRegisterScreen(
                         ) {
                             Text(
                                 text = if (isSoldOutStatus(rec.status)) "Mark In Stock" else "Mark Sold",
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Primary
                             )
@@ -703,7 +702,7 @@ fun SerialImeiRegisterScreen(
                         ) {
                             Text(
                                 text = "Delete",
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color(0xFFBE123C)
                             )
@@ -769,10 +768,9 @@ private fun SerialKpiCard(
                 ) {
                     Text(
                         text = title,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = titleColor,
-                        letterSpacing = 0.4.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -892,7 +890,7 @@ private fun SerialImeiUnitCard(
                     )
                     Text(
                         text = record.serialNumber,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace,
                         color = OnSurface,
@@ -944,14 +942,14 @@ private fun SerialImeiUnitCard(
                     ) {
                         Text(
                             text = record.itemName,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnSurface,
-                            lineHeight = 17.sp
+                            lineHeight = 18.sp
                         )
                         Text(
                             text = record.variantSku,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = SlateLight,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -988,10 +986,9 @@ private fun SerialImeiUnitCard(
                     ) {
                         Text(
                             text = if (rmaClaimed) "CUSTOMER RETURN" else "PURCHASE / INWARD",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = SlateLight,
-                            letterSpacing = 0.2.sp
                         )
                         Text(
                             text = record.purchaseBill,
@@ -1003,7 +1000,7 @@ private fun SerialImeiUnitCard(
                         )
                         Text(
                             text = record.purchaseMeta,
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             color = SlateLight,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1016,10 +1013,9 @@ private fun SerialImeiUnitCard(
                     ) {
                         Text(
                             text = if (rmaClaimed) "RMA TICKET" else "SALES / OUTWARD",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = SlateLight,
-                            letterSpacing = 0.2.sp
                         )
                         if (inStock) {
                             Row(
@@ -1043,7 +1039,7 @@ private fun SerialImeiUnitCard(
                             }
                             Text(
                                 text = "Available to allocate",
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 color = SlateLight
                             )
                         } else {
@@ -1057,7 +1053,7 @@ private fun SerialImeiUnitCard(
                             )
                             Text(
                                 text = record.saleMeta,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 color = SlateMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1111,7 +1107,7 @@ private fun SerialImeiUnitCard(
                                             append(record.warrantyExpiry)
                                         }
                                     },
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -1147,7 +1143,7 @@ private fun SerialImeiUnitCard(
                             ) {
                                 Text(
                                     text = "Print Label",
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = OnSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
@@ -1164,7 +1160,7 @@ private fun SerialImeiUnitCard(
                             ) {
                                 Text(
                                     text = "+ Add to Sale Bill",
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White,
                                     modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
@@ -1183,7 +1179,7 @@ private fun SerialImeiUnitCard(
                             ) {
                                 Text(
                                     text = "Print Tax Warranty",
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = OnSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -1201,7 +1197,7 @@ private fun SerialImeiUnitCard(
                                 val invShort = record.saleInvoice.substringAfterLast("-").ifBlank { "104" }
                                 Text(
                                     text = "View Invoice #$invShort",
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Primary,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -1220,7 +1216,7 @@ private fun SerialImeiUnitCard(
                             ) {
                                 Text(
                                     text = "Track RMA Status",
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = AmberText,
                                     modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
@@ -1263,7 +1259,7 @@ private fun AddSerialImeiDialog(
         title = {
             Text(
                 text = "Register Serial / IMEI",
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = OnSurface
             )
@@ -1318,14 +1314,14 @@ private fun AddSerialImeiDialog(
                     OutlinedTextField(
                         value = rackOrLocation,
                         onValueChange = { rackOrLocation = it },
-                        label = { Text("Rack / Hub", fontSize = 11.sp) },
+                        label = { Text("Rack / Hub", fontSize = 12.sp) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = warrantyExpiry,
                         onValueChange = { warrantyExpiry = it },
-                        label = { Text("Warranty Till", fontSize = 11.sp) },
+                        label = { Text("Warranty Till", fontSize = 12.sp) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -1344,7 +1340,7 @@ private fun AddSerialImeiDialog(
                         ) {
                             Text(
                                 text = if (st == "RMA CLAIMED") "RMA" else st,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (selected) Color.White else SlateMuted,
                                 modifier = Modifier.padding(vertical = 7.dp),

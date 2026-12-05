@@ -182,10 +182,13 @@ private fun computeSaleSummaryByHsn(
         }
     }
 
-    val allGroups = listOf("All Groups") + uiState.parties.map { it.partyGroup }.filter { it.isNotBlank() }.distinct().sorted()
+    val allGroups = com.example.util.ItemDisplaySanitizer.normalizePartyGroupOptions(
+        uiState.partyGroups.filter { it.isActive && !it.isDeleted }.map { it.name } +
+            uiState.parties.map { it.partyGroup }
+    )
     val sales = uiState.vouchers.filter { v ->
         if (v.voucherType != VoucherType.SALE || !matchesPeriod(v)) return@filter false
-        if (selectedGroup == "All Groups") return@filter true
+        if (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedGroup)) return@filter true
         val pGroup = matchPartyForVoucher(v, uiState.parties)?.partyGroup ?: "General"
         pGroup.equals(selectedGroup, ignoreCase = true)
     }
@@ -381,7 +384,7 @@ fun SaleSummaryByHsnScreen(
     BackHandler(onBack = onBack)
 
     var selectedPeriod by remember { mutableStateOf("Full Year") }
-    var selectedGroup by remember { mutableStateOf("All Groups") }
+    var selectedGroup by remember { mutableStateOf(com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL) }
     var searchQuery by remember { mutableStateOf("") }
     var periodMenuOpen by remember { mutableStateOf(false) }
     var groupMenuOpen by remember { mutableStateOf(false) }
@@ -475,14 +478,12 @@ fun SaleSummaryByHsnScreen(
     fun triggerCsv() = csvLauncher.launch("BuildX_HSN_Summary_$periodSlug.xlsx")
     fun triggerJson() = jsonLauncher.launch("BuildX_HSN_Table12_$periodSlug.json")
     fun triggerWhatsApp() {
-        val text = buildShareText(buildHsnExportPayload(computed, filteredItems))
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "${computed.companyName} — Sale Summary By HSN")
-            putExtra(Intent.EXTRA_TEXT, text)
-        }
-        runCatching { context.startActivity(Intent.createChooser(intent, "Share HSN Summary")) }
-            .onFailure { onShowFeedback("No share app available on device") }
+        shareReportPdfPayload(
+            context = context,
+            fileBaseName = "BuildX_HSN_Summary_$periodSlug",
+            payload = buildHsnExportPayload(computed, filteredItems),
+            onFeedback = onShowFeedback
+        )
     }
 
     val periodOptions = listOf("Full Year", "Nov 2026", "Oct 2026", "Q3 (Oct–Dec)", "Q1 (Apr–Jun)", "Q2 (Jul–Sep)")
@@ -531,7 +532,7 @@ fun SaleSummaryByHsnScreen(
                                 "Sale Summary By HSN",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.ExtraBold,
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 color = TxInk,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -548,7 +549,7 @@ fun SaleSummaryByHsnScreen(
                                 computed.companyName.uppercase(Locale.getDefault()),
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 color = TxInkSub,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -557,7 +558,7 @@ fun SaleSummaryByHsnScreen(
                             Text(
                                 computed.companyGstin,
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 color = TxMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -704,13 +705,13 @@ fun SaleSummaryByHsnScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                             Text(computed.fyLabel, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxInk)
-                                            Text("•", fontSize = 11.sp, color = TxMutedLight)
+                                            Text("•", fontSize = 12.sp, color = TxMutedLight)
                                             Text(computed.periodLabel, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxSkyDark)
                                         }
                                         Text(
                                             computed.dateRangeLabel,
                                             fontFamily = InterFontFamily,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = TxMuted,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -731,7 +732,7 @@ fun SaleSummaryByHsnScreen(
                                             "Change",
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = TxSkyDark,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                         )
@@ -816,7 +817,10 @@ fun SaleSummaryByHsnScreen(
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
                                     color = TxCard,
-                                    border = BorderStroke(1.dp, if (selectedGroup == "All Groups") TxBorder else TxSkyBorder),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedGroup)) TxBorder else TxSkyBorder
+                                    ),
                                     modifier = Modifier
                                         .heightIn(min = 44.dp)
                                         .clip(RoundedCornerShape(12.dp))
@@ -833,8 +837,8 @@ fun SaleSummaryByHsnScreen(
                                             selectedGroup,
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.SemiBold,
-                                            fontSize = 11.sp,
-                                            color = if (selectedGroup == "All Groups") TxInkSub else TxSkyDark,
+                                            fontSize = 12.sp,
+                                            color = if (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedGroup)) TxInkSub else TxSkyDark,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -914,7 +918,7 @@ fun SaleSummaryByHsnScreen(
                                 Text(
                                     "Try clearing your filter or adding sales invoices to populate HSN summary.",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = TxMuted,
                                     textAlign = TextAlign.Center
                                 )
@@ -965,14 +969,14 @@ fun SaleSummaryByHsnScreen(
                                     "CGST Rule 59 & Section 12 Tariff Compliance",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = TxEmeraldDark
                                 )
                             }
                             Text(
                                 "Validated • Read-Only Statutory Ledger",
                                 fontFamily = InterFontFamily,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 color = TxMuted
                             )
                         }
@@ -1007,7 +1011,7 @@ private fun HsnExportChip(
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(14.dp))
-            Text(label, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = tint)
+            Text(label, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = tint)
         }
     }
 }
@@ -1130,7 +1134,7 @@ private fun HsnRegisterItemCard(
                         "${item.category} (${item.skuName})",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         color = TxInk
                     )
                 }
@@ -1140,14 +1144,14 @@ private fun HsnRegisterItemCard(
                         "GROSS VALUE",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = TxMuted
                     )
                     Text(
                         formatInrExact(item.grossValue),
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 17.sp,
+                        fontSize = 18.sp,
                         color = TxInk
                     )
                 }
@@ -1223,7 +1227,7 @@ private fun HsnRegisterItemCard(
                             "View Included Invoices (${item.invoices.size})",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = TxSkyDark
                         )
                     }
@@ -1260,7 +1264,7 @@ private fun HsnRegisterItemCard(
                                         "${inv.invoiceNo} • ${inv.partyName}",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         color = TxInk,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -1300,7 +1304,7 @@ private fun HsnBreakdownCell(
             label,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             color = TxMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

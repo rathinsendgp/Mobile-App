@@ -166,11 +166,13 @@ private fun computeSacReport(
         }
     }
 
-    val allGroups = listOf("All Party Groups") + uiState.parties.map { it.partyGroup }.filter { it.isNotBlank() }.distinct().sorted()
+    val allGroups = com.example.util.ItemDisplaySanitizer.normalizePartyGroupOptions(
+        uiState.partyGroups.map { it.name } + uiState.parties.map { it.partyGroup }
+    )
     val candidateVouchers = uiState.vouchers.filter { v ->
         if (v.voucherType != VoucherType.SALE && v.voucherType != VoucherType.PURCHASE) return@filter false
         if (!matchesPeriod(v)) return@filter false
-        if (selectedGroup != "All Party Groups") {
+        if (!com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedGroup)) {
             val pGroup = matchPartyForVoucher(v, uiState.parties)?.partyGroup ?: "General"
             if (!pGroup.equals(selectedGroup, ignoreCase = true)) return@filter false
         }
@@ -444,14 +446,12 @@ fun SacReportScreen(
     fun triggerCsv() = csvLauncher.launch("BuildX_SAC_Report_$periodSlug.xlsx")
     fun triggerJson() = jsonLauncher.launch("BuildX_SAC_Report_$periodSlug.json")
     fun triggerWhatsApp() {
-        val text = buildShareText(buildSacExportPayload(computed, filteredRows))
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "${computed.companyName} — SAC Report")
-            putExtra(Intent.EXTRA_TEXT, text)
-        }
-        runCatching { context.startActivity(Intent.createChooser(intent, "Share SAC Report")) }
-            .onFailure { onShowFeedback("No share app available on device") }
+        shareReportPdfPayload(
+            context = context,
+            fileBaseName = "BuildX_SAC_Report_$periodSlug",
+            payload = buildSacExportPayload(computed, filteredRows),
+            onFeedback = onShowFeedback
+        )
     }
 
     val periodOptions = listOf("November 2026", "October 2026", "Full Year", "Q3 (Oct–Dec)", "Q1 (Apr–Jun)", "Q2 (Jul–Sep)")
@@ -507,7 +507,7 @@ fun SacReportScreen(
                                 "SAC Report",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.ExtraBold,
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 color = TxInk,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -523,7 +523,7 @@ fun SacReportScreen(
                                 computed.companyName.uppercase(Locale.getDefault()),
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 color = TxInkSub,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -532,7 +532,7 @@ fun SacReportScreen(
                             Text(
                                 computed.companyGstin,
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 color = TxMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -622,7 +622,7 @@ fun SacReportScreen(
                             Text(
                                 "Services billing analysis: SAC code-wise volume, turnover, applicable GST rates, and tax collected.",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 color = TxInkSub,
                                 lineHeight = 16.sp
                             )
@@ -637,7 +637,7 @@ fun SacReportScreen(
                                         "${computed.fyLabel} • ${computed.periodLabel}",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         color = TxSkyDark
                                     )
                                 }
@@ -645,7 +645,7 @@ fun SacReportScreen(
                                     "Chapter 99 SAC",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 10.5.sp,
+                                    fontSize = 10.sp,
                                     color = TxMuted
                                 )
                             }
@@ -737,7 +737,7 @@ fun SacReportScreen(
                                             Text(
                                                 computed.dateRangeLabel,
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 10.5.sp,
+                                                fontSize = 10.sp,
                                                 color = TxMuted,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -758,7 +758,7 @@ fun SacReportScreen(
                                                 "Change",
                                                 fontFamily = InterFontFamily,
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 11.sp,
+                                                fontSize = 12.sp,
                                                 color = TxSkyDark,
                                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                             )
@@ -800,12 +800,12 @@ fun SacReportScreen(
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             Icon(Icons.Rounded.Group, contentDescription = null, tint = TxMuted, modifier = Modifier.size(17.dp))
-                                            val groupLabel = if (selectedGroup == "All Party Groups") {
-                                                "All Party Groups (${(computed.partyGroups.size - 1).coerceAtLeast(0)})"
+                                            val groupLabel = if (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedGroup)) {
+                                                com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL
                                             } else {
                                                 selectedGroup
                                             }
-                                            Text(groupLabel, fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 12.5.sp, color = TxInk)
+                                            Text(groupLabel, fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = TxInk)
                                         }
                                         Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = TxMuted, modifier = Modifier.size(18.dp))
                                     }
@@ -937,7 +937,7 @@ fun SacReportScreen(
                             ) {
                                 Column {
                                     Text("SAC Register Table", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
-                                    Text("Reporting Period: ${computed.periodLabel}", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                                    Text("Reporting Period: ${computed.periodLabel}", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                                 }
                                 ReportPillTag("${filteredRows.size} Records", TxSkyBg, TxSkyDark)
                             }
@@ -982,14 +982,14 @@ fun SacReportScreen(
                                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text(row.sacCode, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = TxSkyDark, modifier = Modifier.width(72.dp))
-                                            Text(row.description, fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = TxInk, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(136.dp))
-                                            Text("${row.unitsCount} ${row.unit}", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxInkSub, modifier = Modifier.width(52.dp))
-                                            Text(formatInrExact(row.taxableValue), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = TxInk, textAlign = TextAlign.End, modifier = Modifier.width(68.dp))
-                                            Text(formatInrExact(row.cgst), fontFamily = InterFontFamily, fontSize = 11.sp, color = TxInkSub, textAlign = TextAlign.End, modifier = Modifier.width(58.dp))
-                                            Text(formatInrExact(row.sgst), fontFamily = InterFontFamily, fontSize = 11.sp, color = TxInkSub, textAlign = TextAlign.End, modifier = Modifier.width(58.dp))
-                                            Text(formatInrExact(row.igst), fontFamily = InterFontFamily, fontSize = 11.sp, color = TxInkSub, textAlign = TextAlign.End, modifier = Modifier.width(58.dp))
-                                            Text(formatInrExact(row.totalValue), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = TxSkyDark, textAlign = TextAlign.End, modifier = Modifier.width(72.dp))
+                                            Text(row.sacCode, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxSkyDark, modifier = Modifier.width(72.dp))
+                                            Text(row.description, fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = TxInk, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(136.dp))
+                                            Text("${row.unitsCount} ${row.unit}", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxInkSub, modifier = Modifier.width(52.dp))
+                                            Text(formatInrExact(row.taxableValue), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = TxInk, textAlign = TextAlign.End, modifier = Modifier.width(68.dp))
+                                            Text(formatInrExact(row.cgst), fontFamily = InterFontFamily, fontSize = 12.sp, color = TxInkSub, textAlign = TextAlign.End, modifier = Modifier.width(58.dp))
+                                            Text(formatInrExact(row.sgst), fontFamily = InterFontFamily, fontSize = 12.sp, color = TxInkSub, textAlign = TextAlign.End, modifier = Modifier.width(58.dp))
+                                            Text(formatInrExact(row.igst), fontFamily = InterFontFamily, fontSize = 12.sp, color = TxInkSub, textAlign = TextAlign.End, modifier = Modifier.width(58.dp))
+                                            Text(formatInrExact(row.totalValue), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxSkyDark, textAlign = TextAlign.End, modifier = Modifier.width(72.dp))
                                         }
                                     }
                                 }
@@ -1024,14 +1024,14 @@ fun SacReportScreen(
                                                 "No Service Transactions Found",
                                                 fontFamily = InterFontFamily,
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 15.sp,
+                                                fontSize = 16.sp,
                                                 color = TxInk,
                                                 textAlign = TextAlign.Center
                                             )
                                             Text(
                                                 "No outward sales or purchase entries contain Chapter 99 SAC items for the selected billing period.",
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 11.5.sp,
+                                                fontSize = 12.sp,
                                                 color = TxMuted,
                                                 textAlign = TextAlign.Center,
                                                 lineHeight = 16.sp
@@ -1054,7 +1054,7 @@ fun SacReportScreen(
                                                     else "Zero Service Invoices Recorded",
                                                     fontFamily = InterFontFamily,
                                                     fontWeight = FontWeight.SemiBold,
-                                                    fontSize = 11.sp,
+                                                    fontSize = 12.sp,
                                                     color = TxInk
                                                 )
                                             }
@@ -1075,7 +1075,7 @@ fun SacReportScreen(
                                                 "Return to Reports Overview",
                                                 fontFamily = InterFontFamily,
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 13.sp
+                                                fontSize = 14.sp
                                             )
                                         }
                                     }
@@ -1113,7 +1113,7 @@ private fun SacExportChip(
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(14.dp))
-            Text(label, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = tint)
+            Text(label, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = tint)
         }
     }
 }
@@ -1143,7 +1143,7 @@ private fun SacMetricCard(
                     label,
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = TxMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1164,7 +1164,7 @@ private fun SacMetricCard(
                 Text(
                     subtitle,
                     fontFamily = InterFontFamily,
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     color = TxMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

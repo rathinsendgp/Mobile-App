@@ -322,6 +322,12 @@ interface BuildXDao {
     // ------------------------------------------------------------------------
     // VOUCHER ALLOCATIONS (Room v5)
     // ------------------------------------------------------------------------
+    @Query("SELECT * FROM voucher_allocations WHERE companyId = :companyId ORDER BY id ASC")
+    fun observeAllocationsByCompany(companyId: Int): Flow<List<VoucherAllocationEntity>>
+
+    @Query("SELECT * FROM voucher_allocations WHERE companyId = :companyId ORDER BY id ASC")
+    suspend fun getAllocationsForCompany(companyId: Int): List<VoucherAllocationEntity>
+
     @Query("SELECT * FROM voucher_allocations WHERE sourceVoucherId = :voucherId ORDER BY id ASC")
     suspend fun getAllocationsForVoucher(voucherId: Long): List<VoucherAllocationEntity>
 

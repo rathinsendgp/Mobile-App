@@ -363,7 +363,7 @@ fun SettingsTransactionScreen(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 14.sp,
                                         color = TxSlate900,
-                                        lineHeight = 16.sp
+                                        lineHeight = 18.sp
                                     )
                                     Text(
                                         text = "Series, taxes & entry visibility",
@@ -440,7 +440,7 @@ fun SettingsTransactionScreen(
                                             text = label,
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.Medium,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = if (active) Color.White else TxSlate600
                                         )
                                     }
@@ -483,14 +483,14 @@ fun SettingsTransactionScreen(
                                         text = if (hasUnsavedChanges) "Unsaved changes" else "Synced",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = TxSlate800,
-                                        lineHeight = 13.sp
+                                        lineHeight = 16.sp
                                     )
                                     Text(
                                         text = "Auto-sync with cloud",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 9.sp,
+                                        fontSize = 10.sp,
                                         color = TxSlate600
                                     )
                                 }
@@ -509,7 +509,7 @@ fun SettingsTransactionScreen(
                                         text = "Cancel",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = TxSlate600,
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                                     )
@@ -530,7 +530,7 @@ fun SettingsTransactionScreen(
                                             text = "Save",
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = Color.White
                                         )
                                     }
@@ -565,13 +565,13 @@ fun SettingsTransactionScreen(
                                     Column {
                                         Text(
                                             text = "1. DOCUMENT ARCHITECTURE & PREFIX MAPPING",
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = TxSlate900
                                         )
                                         Text(
                                             text = "Custom sequential number generators by voucher class for ${companyName.uppercase()}",
-                                            fontSize = 9.sp,
+                                            fontSize = 10.sp,
                                             color = TxSlate500
                                         )
                                     }
@@ -598,9 +598,9 @@ fun SettingsTransactionScreen(
                                                     horizontalArrangement = Arrangement.SpaceBetween,
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
-                                                    Text(spec.label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TxSlate800)
+                                                    Text(spec.label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TxSlate800)
                                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                        Text("PREVIEW", fontSize = 8.sp, fontWeight = FontWeight.SemiBold, color = TxSlate600)
+                                                        Text("PREVIEW", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = TxSlate600)
                                                         Surface(
                                                             shape = RoundedCornerShape(4.dp),
                                                             color = TxBlue50,
@@ -653,7 +653,7 @@ fun SettingsTransactionScreen(
                                                         modifier = Modifier.weight(1f)
                                                     )
                                                     Column(modifier = Modifier.weight(1f)) {
-                                                        Text("DIGITS", fontSize = 8.sp, fontWeight = FontWeight.SemiBold, color = TxSlate600)
+                                                        Text("DIGITS", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = TxSlate600)
                                                         Spacer(Modifier.height(2.dp))
                                                         Box {
                                                             Surface(
@@ -682,7 +682,7 @@ fun SettingsTransactionScreen(
                                                             DropdownMenu(expanded = digitsExpanded, onDismissRequest = { digitsExpanded = false }) {
                                                                 listOf(3 to "3 (001)", 4 to "4 (0001)", 5 to "5 (00001)").forEach { (d, lbl) ->
                                                                     DropdownMenuItem(
-                                                                        text = { Text(lbl, fontSize = 11.sp) },
+                                                                        text = { Text(lbl, fontSize = 12.sp) },
                                                                         onClick = {
                                                                             digitsExpanded = false
                                                                             docConfigs = docConfigs.toMutableMap().apply { put(spec.key, cfg.copy(digits = d)) }
@@ -714,7 +714,7 @@ fun SettingsTransactionScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Text("BILLING OPERATIONAL MODE & WORKFLOW", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = TxSlate900)
+                                            Text("BILLING OPERATIONAL MODE & WORKFLOW", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TxSlate900)
                                             Text("POS checkout vs statutory enterprise accounting flow", fontSize = 10.sp, color = TxSlate500)
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -729,7 +729,7 @@ fun SettingsTransactionScreen(
                                             ) {
                                                 Text(
                                                     text = if (operationalWorkflowOn) "ON" else "OFF",
-                                                    fontSize = 9.sp,
+                                                    fontSize = 10.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = if (operationalWorkflowOn) TxEmerald700 else TxSlate600,
                                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
@@ -742,7 +742,7 @@ fun SettingsTransactionScreen(
                                         text = "Select default entry layout for Sale Invoices. You can also switch between Lite & Full mode directly on invoice entry screens.",
                                         fontSize = 10.sp,
                                         color = TxSlate600,
-                                        lineHeight = 13.sp
+                                        lineHeight = 14.sp
                                     )
                                     Spacer(Modifier.height(8.dp))
                                     // 2-column Lite Sale vs Full Sale Radio Cards
@@ -766,15 +766,15 @@ fun SettingsTransactionScreen(
                                                     horizontalArrangement = Arrangement.SpaceBetween,
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
-                                                    Text("⚡ Lite Sale", fontSize = 11.sp, fontWeight = if (isLite) FontWeight.Bold else FontWeight.SemiBold, color = if (isLite) TxPrimary else TxSlate800)
+                                                    Text("⚡ Lite Sale", fontSize = 12.sp, fontWeight = if (isLite) FontWeight.Bold else FontWeight.SemiBold, color = if (isLite) TxPrimary else TxSlate800)
                                                     TxRadioDot(selected = isLite)
                                                 }
                                                 Spacer(Modifier.height(5.dp))
                                                 Text(
                                                     text = "Fast counter billing: defaults to Cash payment, hides Godown selector, Party Trade Name & Customer PO fields for streamlined entry.",
-                                                    fontSize = 9.sp,
+                                                    fontSize = 10.sp,
                                                     color = TxSlate500,
-                                                    lineHeight = 12.sp
+                                                    lineHeight = 14.sp
                                                 )
                                             }
                                         }
@@ -793,7 +793,7 @@ fun SettingsTransactionScreen(
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
                                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                                        Text("📋 Full Sale", fontSize = 11.sp, fontWeight = if (isFull) FontWeight.Bold else FontWeight.SemiBold, color = if (isFull) TxPrimary else TxSlate800)
+                                                        Text("📋 Full Sale", fontSize = 12.sp, fontWeight = if (isFull) FontWeight.Bold else FontWeight.SemiBold, color = if (isFull) TxPrimary else TxSlate800)
                                                         if (isFull) Icon(Icons.Rounded.CheckCircle, null, tint = TxPrimary, modifier = Modifier.size(12.dp))
                                                     }
                                                     TxRadioDot(selected = isFull)
@@ -801,9 +801,9 @@ fun SettingsTransactionScreen(
                                                 Spacer(Modifier.height(5.dp))
                                                 Text(
                                                     text = "Standard detailed workflow: displays Godown selection, Party Billing Name & Customer PO fields when enabled in settings.",
-                                                    fontSize = 9.sp,
+                                                    fontSize = 10.sp,
                                                     color = TxSlate600,
-                                                    lineHeight = 12.sp
+                                                    lineHeight = 14.sp
                                                 )
                                             }
                                         }
@@ -834,11 +834,11 @@ fun SettingsTransactionScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text("ITEM LINES, TAXES & ROUNDING FORMULA", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TxSlate900)
-                                        Text("Voucher-level computation, margin references & rounding policies", fontSize = 9.sp, color = TxSlate600)
+                                        Text("ITEM LINES, TAXES & ROUNDING FORMULA", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TxSlate900)
+                                        Text("Voucher-level computation, margin references & rounding policies", fontSize = 10.sp, color = TxSlate600)
                                     }
                                     Surface(shape = RoundedCornerShape(4.dp), color = TxBlue50, border = BorderStroke(1.dp, TxBlue200)) {
-                                        Text("Financial", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = TxPrimary, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                        Text("Financial", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TxPrimary, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                                     }
                                 }
                                 HorizontalDivider(color = TxSlate200)
@@ -883,7 +883,7 @@ fun SettingsTransactionScreen(
                                                         modifier = Modifier.size(20.dp)
                                                     )
                                                     Spacer(Modifier.width(6.dp))
-                                                    Text(countColLabel, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TxSlate900)
+                                                    Text(countColLabel, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TxSlate900)
                                                 }
                                                 Text("Change Text", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = TxPrimary)
                                             }
@@ -902,7 +902,7 @@ fun SettingsTransactionScreen(
                                                         value = countColInput,
                                                         onValueChange = { countColInput = it },
                                                         singleLine = true,
-                                                        textStyle = TextStyle(fontSize = 11.sp, color = TxSlate800, fontFamily = InterFontFamily),
+                                                        textStyle = TextStyle(fontSize = 12.sp, color = TxSlate800, fontFamily = InterFontFamily),
                                                         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)
                                                     )
                                                 }
@@ -919,7 +919,7 @@ fun SettingsTransactionScreen(
                                                 ) {
                                                     Text(
                                                         text = "OK",
-                                                        fontSize = 11.sp,
+                                                        fontSize = 12.sp,
                                                         fontWeight = FontWeight.Bold,
                                                         color = Color.White,
                                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -957,7 +957,7 @@ fun SettingsTransactionScreen(
                                                         modifier = Modifier.size(20.dp)
                                                     )
                                                     Spacer(Modifier.width(6.dp))
-                                                    Text("Round Off Total", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TxSlate900)
+                                                    Text("Round Off Total", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TxSlate900)
                                                 }
                                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                                     Text("Method:", fontSize = 10.sp, color = TxSlate600)
@@ -968,11 +968,11 @@ fun SettingsTransactionScreen(
                                                             border = BorderStroke(1.dp, TxSlate300),
                                                             modifier = Modifier.clickable { methodExpanded = true }
                                                         ) {
-                                                            Text(roundOffMethod, fontSize = 10.5.sp, color = TxSlate800, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp))
+                                                            Text(roundOffMethod, fontSize = 10.sp, color = TxSlate800, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp))
                                                         }
                                                         DropdownMenu(expanded = methodExpanded, onDismissRequest = { methodExpanded = false }) {
                                                             listOf("Nearest", "Upward", "Downward").forEach { m ->
-                                                                DropdownMenuItem(text = { Text(m, fontSize = 11.sp) }, onClick = { roundOffMethod = m; methodExpanded = false; hasUnsavedChanges = true })
+                                                                DropdownMenuItem(text = { Text(m, fontSize = 12.sp) }, onClick = { roundOffMethod = m; methodExpanded = false; hasUnsavedChanges = true })
                                                             }
                                                         }
                                                     }
@@ -984,11 +984,11 @@ fun SettingsTransactionScreen(
                                                             border = BorderStroke(1.dp, TxSlate300),
                                                             modifier = Modifier.clickable { toExpanded = true }
                                                         ) {
-                                                            Text(roundOffTo, fontSize = 10.5.sp, color = TxSlate800, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp))
+                                                            Text(roundOffTo, fontSize = 10.sp, color = TxSlate800, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp))
                                                         }
                                                         DropdownMenu(expanded = toExpanded, onDismissRequest = { toExpanded = false }) {
                                                             listOf("1", "0.50", "10", "100").forEach { s ->
-                                                                DropdownMenuItem(text = { Text(s, fontSize = 11.sp) }, onClick = { roundOffTo = s; toExpanded = false; hasUnsavedChanges = true })
+                                                                DropdownMenuItem(text = { Text(s, fontSize = 12.sp) }, onClick = { roundOffTo = s; toExpanded = false; hasUnsavedChanges = true })
                                                             }
                                                         }
                                                     }
@@ -1018,9 +1018,9 @@ fun SettingsTransactionScreen(
                                                         modifier = Modifier.size(20.dp)
                                                     )
                                                     Spacer(Modifier.width(6.dp))
-                                                    Text("Discount During Payments", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TxSlate900)
+                                                    Text("Discount During Payments", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TxSlate900)
                                                 }
-                                                Text("Cash Discount", fontSize = 9.sp, fontWeight = FontWeight.Medium, color = TxSlate600)
+                                                Text("Cash Discount", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = TxSlate600)
                                             }
                                         }
                                         Surface(
@@ -1042,10 +1042,10 @@ fun SettingsTransactionScreen(
                                                         modifier = Modifier.size(20.dp)
                                                     )
                                                     Spacer(Modifier.width(6.dp))
-                                                    Text("Link Payments to Invoices", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TxSlate900)
+                                                    Text("Link Payments to Invoices", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TxSlate900)
                                                 }
                                                 Surface(shape = RoundedCornerShape(4.dp), color = TxEmerald50, border = BorderStroke(1.dp, TxEmerald200)) {
-                                                    Text("FIFO Knock-off", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = TxEmerald700, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                                    Text("FIFO Knock-off", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TxEmerald700, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                                                 }
                                             }
                                         }
@@ -1067,14 +1067,14 @@ fun SettingsTransactionScreen(
                                 Column(modifier = Modifier.padding(9.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                         Icon(Icons.Rounded.Info, null, tint = TxPrimary, modifier = Modifier.size(14.dp))
-                                        Text("Entry Cleanliness Rule", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TxBlue900)
+                                        Text("Entry Cleanliness Rule", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TxBlue900)
                                     }
                                     Spacer(Modifier.height(3.dp))
                                     Text(
                                         text = "Fields disabled below are hidden from the operator sales entry screen for faster billing and checkout. This does NOT impact printed invoice layouts.",
                                         fontSize = 10.sp,
                                         color = TxBlue800,
-                                        lineHeight = 13.sp
+                                        lineHeight = 14.sp
                                     )
                                 }
                             }
@@ -1106,14 +1106,14 @@ fun SettingsTransactionScreen(
                                 Column(modifier = Modifier.padding(9.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                         Icon(Icons.Rounded.FactCheck, null, tint = TxEmerald700, modifier = Modifier.size(14.dp))
-                                        Text("Independent Print Separation", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TxEmerald900)
+                                        Text("Independent Print Separation", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TxEmerald900)
                                     }
                                     Spacer(Modifier.height(3.dp))
                                     Text(
                                         text = "Governs printed thermal/A4 slips and generated PDF invoice exports. Operators can record internal transaction data even if excluded from customer prints.",
                                         fontSize = 10.sp,
                                         color = TxEmerald800,
-                                        lineHeight = 13.sp
+                                        lineHeight = 14.sp
                                     )
                                 }
                             }
@@ -1142,11 +1142,11 @@ fun SettingsTransactionScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text("HEADER METADATA CONTROLS", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TxSlate900)
-                                        Text("Invoice header fields, timestamps and alias structures", fontSize = 9.sp, color = TxSlate500)
+                                        Text("HEADER METADATA CONTROLS", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TxSlate900)
+                                        Text("Invoice header fields, timestamps and alias structures", fontSize = 10.sp, color = TxSlate500)
                                     }
                                     Surface(shape = RoundedCornerShape(4.dp), color = TxBlue50, border = BorderStroke(1.dp, TxBlue200)) {
-                                        Text("Print & Ledger", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = TxBlue900, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                        Text("Print & Ledger", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TxBlue900, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                                     }
                                 }
                                 HorizontalDivider(color = TxSlate200)
@@ -1165,8 +1165,8 @@ fun SettingsTransactionScreen(
                                             )
                                             Spacer(Modifier.width(6.dp))
                                             Column {
-                                                Text("Add Time on Transactions", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TxSlate900)
-                                                Text("Logs precise timestamp on voucher creation and updates", fontSize = 9.sp, color = TxSlate600)
+                                                Text("Add Time on Transactions", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TxSlate900)
+                                                Text("Logs precise timestamp on voucher creation and updates", fontSize = 10.sp, color = TxSlate600)
                                             }
                                         }
                                         TxCompactSwitch(checked = addTimeToVoucher, onCheckedChange = { addTimeToVoucher = it; hasUnsavedChanges = true })
@@ -1189,7 +1189,7 @@ fun SettingsTransactionScreen(
                                         Surface(shape = RoundedCornerShape(4.dp), color = TxEmerald50) {
                                             Text(
                                                 text = if (printTimeOnInvoice) "Active" else "Off",
-                                                fontSize = 9.sp,
+                                                fontSize = 10.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 color = TxEmerald700,
                                                 modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
@@ -1222,11 +1222,11 @@ fun SettingsTransactionScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text("STATUTORY & SECURITY CONTROLS", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TxSlate900)
-                                        Text("Regulatory e-way, audit trails, payment covenants & permissions", fontSize = 9.sp, color = TxSlate500)
+                                        Text("STATUTORY & SECURITY CONTROLS", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TxSlate900)
+                                        Text("Regulatory e-way, audit trails, payment covenants & permissions", fontSize = 10.sp, color = TxSlate500)
                                     }
                                     Surface(shape = RoundedCornerShape(4.dp), color = TxEmerald50, border = BorderStroke(1.dp, TxEmerald200)) {
-                                        Text("Security", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = TxEmerald700, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                        Text("Security", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TxEmerald700, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                                     }
                                 }
                                 HorizontalDivider(color = TxSlate200)
@@ -1238,7 +1238,7 @@ fun SettingsTransactionScreen(
                                         onCheckedChange = { eWayBillMandatory = it; hasUnsavedChanges = true },
                                         trailing = {
                                             Surface(shape = RoundedCornerShape(4.dp), color = TxAmber50, border = BorderStroke(1.dp, TxAmber200)) {
-                                                Text("Mandatory > 50k", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = TxAmber700, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                                Text("Mandatory > 50k", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TxAmber700, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                                             }
                                         }
                                     )
@@ -1250,7 +1250,7 @@ fun SettingsTransactionScreen(
                                         onCheckedChange = { skipInvoicePreview = it; hasUnsavedChanges = true },
                                         trailing = {
                                             Surface(shape = RoundedCornerShape(4.dp), color = TxSlate100) {
-                                                Text("Direct Print", fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = TxSlate600, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                                Text("Direct Print", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = TxSlate600, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                                             }
                                         }
                                     )
@@ -1330,7 +1330,7 @@ fun SettingsTransactionScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(Icons.Rounded.CheckCircle, null, tint = TxEmerald400, modifier = Modifier.size(14.dp))
-                    Text(toastMessage.orEmpty(), fontSize = 11.sp, fontWeight = FontWeight.Medium, color = Color.White)
+                    Text(toastMessage.orEmpty(), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.White)
                 }
             }
         }
@@ -1341,7 +1341,7 @@ fun SettingsTransactionScreen(
         AlertDialog(
             onDismissRequest = { showPaymentTermsModal = false },
             containerColor = Color.White,
-            title = { Text("Default Payment Terms", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            title = { Text("Default Payment Terms", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
             text = {
                 OutlinedTextField(
                     value = defaultPaymentTermsDays,
@@ -1365,7 +1365,7 @@ fun SettingsTransactionScreen(
         AlertDialog(
             onDismissRequest = { showTermsModal = false },
             containerColor = Color.White,
-            title = { Text("Terms & Conditions", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            title = { Text("Terms & Conditions", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
             text = {
                 OutlinedTextField(
                     value = termsText,
@@ -1388,7 +1388,7 @@ fun SettingsTransactionScreen(
         AlertDialog(
             onDismissRequest = { showTransportModal = false },
             containerColor = Color.White,
-            title = { Text("LR / Transporter Defaults", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            title = { Text("LR / Transporter Defaults", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -1438,7 +1438,7 @@ private fun TxMiniInput(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
-        Text(label, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, color = TxSlate600)
+        Text(label, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = TxSlate600)
         Spacer(Modifier.height(2.dp))
         Surface(
             shape = RoundedCornerShape(4.dp),
@@ -1451,7 +1451,7 @@ private fun TxMiniInput(
                 onValueChange = onValueChange,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = if (isNumber) KeyboardType.Number else KeyboardType.Text),
-                textStyle = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, color = TxSlate800, fontFamily = InterFontFamily),
+                textStyle = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = TxSlate800, fontFamily = InterFontFamily),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp)
             )
         }
@@ -1497,8 +1497,8 @@ private fun TxSwitchRow(title: String, subtitle: String, checked: Boolean, onChe
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-            Text(title, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TxSlate900)
-            Text(subtitle, fontSize = 9.sp, color = TxSlate600)
+            Text(title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TxSlate900)
+            Text(subtitle, fontSize = 10.sp, color = TxSlate600)
         }
         TxCompactSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
@@ -1521,8 +1521,8 @@ private fun TxCheckboxRow(title: String, subtitle: String, checked: Boolean, onC
             modifier = Modifier.size(20.dp)
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TxSlate900, lineHeight = 14.sp)
-            Text(subtitle, fontSize = 9.sp, color = TxSlate600, lineHeight = 12.sp)
+            Text(title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TxSlate900, lineHeight = 16.sp)
+            Text(subtitle, fontSize = 10.sp, color = TxSlate600, lineHeight = 14.sp)
         }
     }
 }
@@ -1556,8 +1556,8 @@ private fun TxVisibilityCard(
                 )
                 Spacer(Modifier.width(8.dp))
                 Column {
-                    Text(title, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (checked) TxSlate900 else TxSlate700)
-                    Text(subtitle, fontSize = 9.sp, color = if (checked) TxSlate500 else TxSlate600)
+                    Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (checked) TxSlate900 else TxSlate700)
+                    Text(subtitle, fontSize = 10.sp, color = if (checked) TxSlate500 else TxSlate600)
                 }
             }
             Surface(
@@ -1566,7 +1566,7 @@ private fun TxVisibilityCard(
             ) {
                 Text(
                     text = if (checked) enabledLabel else disabledLabel,
-                    fontSize = 9.sp,
+                    fontSize = 10.sp,
                     fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Medium,
                     color = if (checked) TxEmerald700 else TxSlate500,
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -1592,8 +1592,8 @@ private fun TxCheckboxSwitchRow(title: String, subtitle: String, checked: Boolea
             )
             Spacer(Modifier.width(6.dp))
             Column {
-                Text(title, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TxSlate900)
-                Text(subtitle, fontSize = 9.sp, color = TxSlate600, lineHeight = 12.sp)
+                Text(title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TxSlate900)
+                Text(subtitle, fontSize = 10.sp, color = TxSlate600, lineHeight = 14.sp)
             }
         }
         TxCompactSwitch(checked = checked, onCheckedChange = onCheckedChange)
@@ -1622,8 +1622,8 @@ private fun TxStatutoryRow(
             )
             Spacer(Modifier.width(6.dp))
             Column {
-                Text(title, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TxSlate900)
-                Text(subtitle, fontSize = 9.sp, color = TxSlate600)
+                Text(title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TxSlate900)
+                Text(subtitle, fontSize = 10.sp, color = TxSlate600)
             }
         }
         trailing()

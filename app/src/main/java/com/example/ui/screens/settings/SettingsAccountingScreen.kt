@@ -283,7 +283,7 @@ fun SettingsAccountingScreen(
                                         text = "Accounting Settings",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
+                                        fontSize = 16.sp,
                                         color = AccSlate900,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -293,7 +293,7 @@ fun SettingsAccountingScreen(
                                 Text(
                                     text = "Central ledger & statutory rules",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = AccSlate500,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -369,13 +369,13 @@ fun SettingsAccountingScreen(
                                         text = if (hasUnsavedChanges) "Unsaved changes" else "All changes saved",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = AccSlate900
                                     )
                                     Text(
                                         text = "Auto-sync active",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 9.5.sp,
+                                        fontSize = 10.sp,
                                         color = AccSlate500
                                     )
                                 }
@@ -470,14 +470,14 @@ fun SettingsAccountingScreen(
                                             text = "Central Accounting & Ledger Policy Engine",
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 13.5.sp,
+                                            fontSize = 14.sp,
                                             color = Color.White
                                         )
                                         Spacer(Modifier.height(2.dp))
                                         Text(
                                             text = "$companyName  •  $firmCode",
                                             fontFamily = InterFontFamily,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = Color(0xFFBFDBFE)
                                         )
                                     }
@@ -504,7 +504,7 @@ fun SettingsAccountingScreen(
                                             "Reset",
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.SemiBold,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             color = Color.White
                                         )
                                     }
@@ -530,7 +530,7 @@ fun SettingsAccountingScreen(
                                         text = "Firm-Isolated Policy Active",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Medium,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = Color(0xFFA7F3D0)
                                     )
                                 }
@@ -582,7 +582,7 @@ fun SettingsAccountingScreen(
                                     text = "Financial Year Lock Controls",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 13.5.sp,
+                                    fontSize = 14.sp,
                                     color = AccSlate900
                                 )
                             }
@@ -610,7 +610,7 @@ fun SettingsAccountingScreen(
                                 text = "Lock On or Before Date",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = AccSlate700
                             )
                             Spacer(Modifier.height(5.dp))
@@ -662,7 +662,7 @@ fun SettingsAccountingScreen(
                                         text = "Statutory Cash Ceiling",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 13.5.sp,
+                                        fontSize = 14.sp,
                                         color = AccSlate900
                                     )
                                     AccPillBadge("Sec 269ST", AccEmerald50, AccEmerald700, AccEmerald200)
@@ -696,7 +696,7 @@ fun SettingsAccountingScreen(
                                     text = "Threshold Amount (₹)",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = AccSlate700
                                 )
                                 Text(
@@ -747,7 +747,7 @@ fun SettingsAccountingScreen(
                                 text = "General Ledger & Journal Rules",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 13.5.sp,
+                                fontSize = 14.sp,
                                 color = AccSlate900
                             )
                         }
@@ -811,7 +811,7 @@ fun SettingsAccountingScreen(
                                     text = "BUILDxGST Smart Export",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 13.5.sp,
+                                    fontSize = 14.sp,
                                     color = AccSlate900
                                 )
                             }
@@ -844,7 +844,7 @@ fun SettingsAccountingScreen(
                                     text = "From Date",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = AccSlate700
                                 )
                                 Spacer(Modifier.height(4.dp))
@@ -862,7 +862,7 @@ fun SettingsAccountingScreen(
                                     text = "To Date",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = AccSlate700
                                 )
                                 Spacer(Modifier.height(4.dp))
@@ -916,7 +916,7 @@ fun SettingsAccountingScreen(
                                     "Tally XML Export",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.5.sp
+                                    fontSize = 12.sp
                                 )
                             }
                             Button(
@@ -938,7 +938,7 @@ fun SettingsAccountingScreen(
                                     "Master Excel",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.5.sp
+                                    fontSize = 12.sp
                                 )
                             }
                         }
@@ -968,7 +968,7 @@ fun SettingsAccountingScreen(
                                         text = "Verified Smart Export Integrity",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         color = AccEmerald700
                                     )
                                 }
@@ -981,7 +981,7 @@ fun SettingsAccountingScreen(
                                     Text(
                                         text = "• $bullet",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         color = AccEmerald700.copy(alpha = 0.9f)
                                     )
                                 }
@@ -1021,7 +1021,7 @@ fun SettingsAccountingScreen(
                                     text = "Inventory Valuation & Depreciation",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     color = AccSlate900
                                 )
                             }
@@ -1048,7 +1048,7 @@ fun SettingsAccountingScreen(
                             text = "Standard Asset Depreciation (%)",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = AccSlate700
                         )
                         Spacer(Modifier.height(5.dp))
@@ -1089,15 +1089,15 @@ fun SettingsAccountingScreen(
                                     text = "Active Firm Policy",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     color = AccSlate800
                                 )
                                 Text(
                                     text = "All accounting lock dates, cash ceilings, and valuation rules are persisted exclusively for $companyName and synchronized across LAN/Cloud without impacting other firms.",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 10.5.sp,
+                                    fontSize = 10.sp,
                                     color = AccSlate600,
-                                    lineHeight = 15.sp
+                                    lineHeight = 16.sp
                                 )
                             }
                         }
@@ -1136,7 +1136,7 @@ fun SettingsAccountingScreen(
                         text = toastText.orEmpty(),
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         color = Color.White,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -1173,7 +1173,7 @@ private fun AccPillBadge(text: String, bg: Color, fg: Color, border: Color) {
             text = text,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 9.5.sp,
+            fontSize = 10.sp,
             color = fg,
             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
         )
@@ -1227,7 +1227,7 @@ private fun AccCheckboxRow(
             Text(
                 text = subtitle,
                 fontFamily = InterFontFamily,
-                fontSize = 10.5.sp,
+                fontSize = 10.sp,
                 color = AccSlate500,
                 lineHeight = 14.sp
             )
@@ -1259,7 +1259,7 @@ private fun AccCompactTextField(
                 text = prefix,
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 12.5.sp,
+                fontSize = 12.sp,
                 color = AccSlate600
             )
             Spacer(Modifier.width(6.dp))
@@ -1269,7 +1269,7 @@ private fun AccCompactTextField(
                 Text(
                     text = placeholder,
                     fontFamily = InterFontFamily,
-                    fontSize = 12.5.sp,
+                    fontSize = 12.sp,
                     color = AccSlate400
                 )
             }
@@ -1282,7 +1282,7 @@ private fun AccCompactTextField(
                 textStyle = TextStyle(
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.5.sp,
+                    fontSize = 12.sp,
                     color = AccSlate900
                 ),
                 cursorBrush = SolidColor(AccBlue700),
@@ -1295,7 +1295,7 @@ private fun AccCompactTextField(
                 text = suffix,
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Medium,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = AccSlate500
             )
         }
@@ -1315,7 +1315,7 @@ private fun AccDropdownField(
             text = label,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             color = AccSlate700
         )
         Spacer(Modifier.height(5.dp))

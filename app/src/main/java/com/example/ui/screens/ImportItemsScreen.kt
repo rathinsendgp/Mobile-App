@@ -306,8 +306,8 @@ fun ImportItemsScreen(
                             ) {
                                 Text(
                                     text = "Import Items",
-                                    fontSize = 15.sp,
-                                    lineHeight = 18.sp,
+                                    fontSize = 16.sp,
+                                    lineHeight = 20.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface,
                                     maxLines = 1,
@@ -320,19 +320,18 @@ fun ImportItemsScreen(
                                 ) {
                                     Text(
                                         text = "ITEM MASTER",
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = PrimaryContainer,
-                                        letterSpacing = 0.4.sp,
                                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                                     )
                                 }
                             }
                             Text(
                                 text = companyName.uppercase(Locale.getDefault()),
-                                fontSize = 10.5.sp,
-                                lineHeight = 13.sp,
+                                fontSize = 10.sp,
+                                lineHeight = 14.sp,
                                 color = SlateLight,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -365,21 +364,21 @@ fun ImportItemsScreen(
                             onDismissRequest = { menuExpanded = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Download Excel Template (.xlsx)", fontSize = 12.5.sp) },
+                                text = { Text("Download Excel Template (.xlsx)", fontSize = 12.sp) },
                                 onClick = {
                                     menuExpanded = false
                                     saveXlsxTemplateLauncher.launch("BuildX_Item_Master_Template.xlsx")
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Download CSV Template", fontSize = 12.5.sp) },
+                                text = { Text("Download CSV Template", fontSize = 12.sp) },
                                 onClick = {
                                     menuExpanded = false
                                     saveCsvTemplateLauncher.launch("BuildX_Item_Master_Template.csv")
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Clear Preview Queue", fontSize = 12.5.sp, color = Error) },
+                                text = { Text("Clear Preview Queue", fontSize = 12.sp, color = Error) },
                                 onClick = {
                                     menuExpanded = false
                                     previewRows = emptyList()
@@ -505,15 +504,15 @@ fun ImportItemsScreen(
                                     }
                                     Text(
                                         text = "Upload Excel / CSV Spreadsheet",
-                                        fontSize = 13.sp,
-                                        lineHeight = 16.sp,
+                                        fontSize = 14.sp,
+                                        lineHeight = 18.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = OnSurface
                                     )
                                     Text(
                                         text = "Supports .xlsx, .xls, .csv files",
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         color = SlateLight
                                     )
                                     Spacer(modifier = Modifier.height(3.dp))
@@ -551,7 +550,7 @@ fun ImportItemsScreen(
                                             Text(
                                                 text = "Select & Upload File",
                                                 fontSize = 12.sp,
-                                                lineHeight = 15.sp,
+                                                lineHeight = 16.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = Color.White
                                             )
@@ -587,8 +586,8 @@ fun ImportItemsScreen(
                                                 )
                                                 Text(
                                                     text = loadedName,
-                                                    fontSize = 11.5.sp,
-                                                    lineHeight = 14.sp,
+                                                    fontSize = 12.sp,
+                                                    lineHeight = 16.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = ReceivableText,
                                                     maxLines = 1,
@@ -649,15 +648,15 @@ fun ImportItemsScreen(
                                     Column {
                                         Text(
                                             text = "Fast Barcode / SKU Entry",
-                                            fontSize = 12.5.sp,
-                                            lineHeight = 15.sp,
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = OnSurface
                                         )
                                         Text(
                                             text = "Queue new or updated items rapidly before committing",
-                                            fontSize = 10.5.sp,
-                                            lineHeight = 13.sp,
+                                            fontSize = 10.sp,
+                                            lineHeight = 14.sp,
                                             color = SlateLight
                                         )
                                     }
@@ -721,8 +720,8 @@ fun ImportItemsScreen(
                                         ) {
                                             Text(
                                                 text = "GST $fastGst%",
-                                                fontSize = 11.sp,
-                                                lineHeight = 13.sp,
+                                                fontSize = 12.sp,
+                                                lineHeight = 16.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = Primary
                                             )
@@ -788,7 +787,7 @@ fun ImportItemsScreen(
                                         Text(
                                             text = "Add to Import Queue",
                                             fontSize = 12.sp,
-                                            lineHeight = 15.sp,
+                                            lineHeight = 16.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White
                                         )
@@ -840,7 +839,7 @@ fun ImportItemsScreen(
                                     }
                                     Text(
                                         text = "Import Guidelines & Template",
-                                        fontSize = 12.5.sp,
+                                        fontSize = 12.sp,
                                         lineHeight = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = OnSurface
@@ -919,15 +918,15 @@ fun ImportItemsScreen(
                         ) {
                             Text(
                                 text = "Preview Items for Import",
-                                fontSize = 13.sp,
-                                lineHeight = 16.sp,
+                                fontSize = 14.sp,
+                                lineHeight = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = OnSurface
                             )
                             Text(
                                 text = "$totalCount Total Rows",
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = SlateLight
                             )
                         }
@@ -989,7 +988,7 @@ fun ImportItemsScreen(
                                         Text(
                                             text = "Search preview items or SKU...",
                                             fontSize = 12.sp,
-                                            lineHeight = 15.sp,
+                                            lineHeight = 16.sp,
                                             color = SlateLight
                                         )
                                     }
@@ -1001,7 +1000,7 @@ fun ImportItemsScreen(
                                         textStyle = TextStyle(
                                             fontFamily = InterFontFamily,
                                             fontSize = 12.sp,
-                                            lineHeight = 15.sp,
+                                            lineHeight = 16.sp,
                                             color = OnSurface
                                         ),
                                         modifier = Modifier
@@ -1042,15 +1041,15 @@ fun ImportItemsScreen(
                             ) {
                                 Text(
                                     text = "No items in import preview",
-                                    fontSize = 12.5.sp,
+                                    fontSize = 12.sp,
                                     lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface
                                 )
                                 Text(
                                     text = "Upload an Excel/CSV file above or switch to Barcode Fast to queue items.",
-                                    fontSize = 11.sp,
-                                    lineHeight = 15.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = SlateLight,
                                     textAlign = TextAlign.Center
                                 )
@@ -1069,7 +1068,7 @@ fun ImportItemsScreen(
                     item(key = "summary_footer") {
                         Text(
                             text = "Showing ${filteredRows.size} of $totalCount preview rows • $totalCount item(s) ready to sync",
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             lineHeight = 14.sp,
                             color = SlateLight,
                             textAlign = TextAlign.Center,
@@ -1123,7 +1122,7 @@ fun ImportItemsScreen(
                             Text(
                                 text = "Clear All",
                                 fontSize = 12.sp,
-                                lineHeight = 15.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = OnSurfaceVariant
                             )
@@ -1169,8 +1168,8 @@ fun ImportItemsScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Commit & Import ($totalCount Items)",
-                                fontSize = 12.5.sp,
-                                lineHeight = 15.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
                                 maxLines = 1,
@@ -1219,8 +1218,8 @@ private fun ImportModeTabButton(
             Spacer(modifier = Modifier.width(5.dp))
             Text(
                 text = label,
-                fontSize = 11.5.sp,
-                lineHeight = 14.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 color = if (selected) Color.White else SlateMuted,
                 maxLines = 1,
@@ -1238,8 +1237,8 @@ private fun GuidelineBullet(boldPrefix: String, body: String) {
     ) {
         Text(
             text = "✓",
-            fontSize = 11.5.sp,
-            lineHeight = 15.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             fontWeight = FontWeight.Bold,
             color = ReceivableSubText
         )
@@ -1252,8 +1251,8 @@ private fun GuidelineBullet(boldPrefix: String, body: String) {
                     append(body)
                 }
             },
-            fontSize = 11.5.sp,
-            lineHeight = 15.sp
+            fontSize = 12.sp,
+            lineHeight = 16.sp
         )
     }
 }
@@ -1289,8 +1288,8 @@ private fun TemplateDownloadMiniButton(
             Spacer(modifier = Modifier.width(5.dp))
             Text(
                 text = label,
-                fontSize = 11.5.sp,
-                lineHeight = 14.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = OnSurfaceVariant,
                 maxLines = 1
@@ -1316,8 +1315,8 @@ private fun ImportFilterPill(
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
             color = if (selected) Color.White else accentTextColor,
             modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
@@ -1359,7 +1358,7 @@ private fun ImportItemPreviewCard(
                     Text(
                         text = row.name,
                         fontSize = 12.sp,
-                        lineHeight = 15.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface,
                         maxLines = 1,
@@ -1373,8 +1372,8 @@ private fun ImportItemPreviewCard(
                     ) {
                         Text(
                             text = row.itemType,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = SlateMuted,
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
@@ -1407,7 +1406,7 @@ private fun ImportItemPreviewCard(
                     withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = OnSurfaceVariant)) { append(row.unit) }
                 },
                 fontSize = 10.sp,
-                lineHeight = 13.sp,
+                lineHeight = 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1445,7 +1444,7 @@ private fun ImportItemPreviewCard(
                         withStyle(SpanStyle(color = SlateLight)) { append(" • Stock: ${row.openingStock}") }
                     },
                     fontSize = 10.sp,
-                    lineHeight = 13.sp,
+                    lineHeight = 14.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -1470,8 +1469,8 @@ private fun ImportItemPreviewCard(
                             )
                             Text(
                                 text = "UPDATE",
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = PrimaryContainer
                             )
@@ -1485,8 +1484,8 @@ private fun ImportItemPreviewCard(
                     ) {
                         Text(
                             text = "NEW",
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = ReceivableText,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -1512,15 +1511,15 @@ private fun MetricMiniCol(
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             color = SlateLight,
             maxLines = 1
         )
         Text(
             text = value,
-            fontSize = 10.5.sp,
-            lineHeight = 13.sp,
+            fontSize = 10.sp,
+            lineHeight = 14.sp,
             fontWeight = FontWeight.Bold,
             color = valueColor,
             maxLines = 1,
@@ -1552,8 +1551,8 @@ private fun CompactImportInput(
             if (value.isEmpty()) {
                 Text(
                     text = placeholder,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     color = SlateLight,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1567,8 +1566,8 @@ private fun CompactImportInput(
                 cursorBrush = SolidColor(Secondary),
                 textStyle = TextStyle(
                     fontFamily = InterFontFamily,
-                    fontSize = 11.5.sp,
-                    lineHeight = 14.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     color = OnSurface
                 ),
                 modifier = Modifier.fillMaxWidth()

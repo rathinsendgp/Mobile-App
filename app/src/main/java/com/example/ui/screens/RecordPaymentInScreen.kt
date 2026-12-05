@@ -69,6 +69,7 @@ import com.example.data.PartyType
 import com.example.data.VoucherEntity
 import com.example.data.VoucherType
 import com.example.ui.components.BuildXTopBar
+import com.example.ui.components.VerticalPartySearchSection
 import com.example.ui.components.mouseHorizontalDragScroll
 import com.example.ui.components.mouseVerticalDragScroll
 import com.example.ui.components.verticalColumnScrollbar
@@ -145,7 +146,7 @@ private class PaymentInFormState(
         }
     }
 
-    var selectedGroup by mutableStateOf("All Groups")
+    var selectedGroup by mutableStateOf(com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL)
     var selectedParty by mutableStateOf(defaultParty)
     var searchQuery by mutableStateOf("")
     var phoneText by mutableStateOf(defaultParty?.phone?.removePrefix("+91")?.trim() ?: "")
@@ -285,7 +286,8 @@ fun RecordPaymentInScreen(
     val filteredParties = remember(allParties, form.selectedGroup, form.searchQuery) {
         val q = form.searchQuery.trim().lowercase(Locale.getDefault())
         allParties.filter { p ->
-            val groupMatch = form.selectedGroup == "All Groups" || p.partyGroup == form.selectedGroup
+            val groupMatch = com.example.util.ItemDisplaySanitizer.isAllPartyGroups(form.selectedGroup) ||
+                p.partyGroup.equals(form.selectedGroup, ignoreCase = true)
             val queryMatch = q.isEmpty() ||
                 p.name.lowercase(Locale.getDefault()).contains(q) ||
                 p.area.lowercase(Locale.getDefault()).contains(q) ||
@@ -476,7 +478,7 @@ fun RecordPaymentInScreen(
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = "Cancel",
-                                fontSize = 12.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -509,7 +511,7 @@ fun RecordPaymentInScreen(
                                 isPaymentOut -> "Save Payment Voucher"
                                 else -> "Save Payment Receipt"
                             },
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -552,7 +554,7 @@ private fun PaymentInHeaderCard(
             ) {
                 Text(
                     text = if (isPaymentOut) "PO" else "PI",
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
@@ -565,7 +567,7 @@ private fun PaymentInHeaderCard(
                         isPaymentOut -> "New Payment-Out"
                         else -> "New Payment-In"
                     },
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -623,7 +625,6 @@ private fun PaymentInPartyCard(
                     text = if (isPaymentOut) "SUPPLIER / PARTY SELECTION" else "CUSTOMER / PARTY SELECTION",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.4.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
@@ -639,19 +640,21 @@ private fun PaymentInPartyCard(
             ) {
                 Text(
                     text = "Current Due: ${formatInr(currentDue)}",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = Secondary,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    modifier = Modifier
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                        .testTag("payment_current_due_badge")
                 )
             }
         }
 
         val groupOptions = remember(availableGroups) {
-            if (availableGroups.isEmpty()) listOf("All Groups") else availableGroups
+            com.example.util.ItemDisplaySanitizer.normalizePartyGroupOptions(availableGroups)
         }
-        val groupLabel = if (form.selectedGroup == "All Groups") {
-            "All Groups (${filteredParties.size})"
+        val groupLabel = if (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(form.selectedGroup)) {
+            com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL
         } else {
             form.selectedGroup
         }
@@ -665,11 +668,13 @@ private fun PaymentInPartyCard(
                 selectedDisplay = groupLabel,
                 options = groupOptions,
                 onSelect = { form.selectedGroup = it },
+                testTag = "payment_party_group_dropdown",
                 modifier = Modifier.weight(0.95f)
             )
 
-            val partyDisplay = form.selectedParty?.let { "${it.name} (${it.area})" }
-                ?: if (isPaymentOut) "-- Select Supplier --" else "-- Select Customer --"
+            val partyDisplay = form.selectedParty?.let { party ->
+                if (party.area.isNotBlank()) "${party.name} (${party.area})" else party.name
+            } ?: if (isPaymentOut) "-- Select Supplier --" else "-- Select Customer --"
             PiPartyDropdownField(
                 label = "Direct Party List",
                 selectedDisplay = partyDisplay,
@@ -679,98 +684,22 @@ private fun PaymentInPartyCard(
             )
         }
 
-        // Instant Search Box
-        Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = PiFieldBg,
-            border = BorderStroke(1.dp, SlateBorder),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(36.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Search,
-                    contentDescription = null,
-                    tint = SlateMuted,
-                    modifier = Modifier.size(18.dp)
-                )
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    if (form.searchQuery.isEmpty()) {
-                        Text(
-                            text = if (isPaymentOut) "Type supplier name, group, mobile, or GSTIN..." else "Type customer name, group, mobile, or GSTIN...",
-                            fontSize = 12.sp,
-                            color = SlateMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    BasicTextField(
-                        value = form.searchQuery,
-                        onValueChange = { form.searchQuery = it },
-                        singleLine = true,
-                        cursorBrush = SolidColor(Secondary),
-                        textStyle = TextStyle(
-                            fontFamily = InterFontFamily,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("payment_in_party_search")
-                    )
-                }
-                if (form.searchQuery.isNotEmpty()) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Clear search",
-                        tint = SlateMuted,
-                        modifier = Modifier
-                            .size(18.dp)
-                            .clickable { form.searchQuery = "" }
-                    )
-                }
-            }
-        }
-
-        if (form.searchQuery.isNotBlank() && filteredParties.isNotEmpty()) {
-            val chipScroll = rememberScrollState()
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .mouseHorizontalDragScroll(chipScroll)
-                    .horizontalScroll(chipScroll),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                filteredParties.take(6).forEach { candidate ->
-                    val isSelected = candidate.id == form.selectedParty?.id
-                    Surface(
-                        onClick = {
-                            onSelectParty(candidate)
-                            form.searchQuery = ""
-                        },
-                        shape = CircleShape,
-                        color = if (isSelected) Secondary else SurfaceContainerLow,
-                        border = BorderStroke(1.dp, if (isSelected) Secondary else SlateBorder)
-                    ) {
-                        Text(
-                            text = "${candidate.name} • ${formatInr(candidate.balance, includeDecimals = false)}",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
-                }
-            }
-        }
+        // Reusable Vertical Party Search (shared by Payment-In & Payment-Out — zero horizontal chips)
+        VerticalPartySearchSection(
+            searchQuery = form.searchQuery,
+            onSearchQueryChange = { form.searchQuery = it },
+            filteredParties = filteredParties,
+            selectedPartyId = form.selectedParty?.id,
+            selectedGroup = form.selectedGroup,
+            placeholder = if (isPaymentOut) {
+                "Type supplier name, group, mobile, or GSTIN..."
+            } else {
+                "Type customer name, group, mobile, or GSTIN..."
+            },
+            onSelectParty = onSelectParty,
+            searchFieldTestTag = "payment_in_party_search",
+            resultsListTestTag = "party_search_results_list"
+        )
     }
 }
 
@@ -825,7 +754,6 @@ private fun PaymentInFinancialsCard(
                     text = "PAYMENT & FINANCIALS",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.4.sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
@@ -837,7 +765,7 @@ private fun PaymentInFinancialsCard(
             }
             Text(
                 text = "Live Calculation",
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = OnSurfaceVariant
             )
@@ -931,7 +859,7 @@ private fun PaymentInFinancialsCard(
                 )
                 Text(
                     text = formatInr(originalDue),
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -946,12 +874,12 @@ private fun PaymentInFinancialsCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = if (isPaymentOut) "Paid Amount" else "Received Amount",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = OnSurfaceVariant
                     )
                     Text(
                         text = formatInr(receivedVal),
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -962,12 +890,12 @@ private fun PaymentInFinancialsCard(
                 ) {
                     Text(
                         text = "Settlement Discount",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = OnSurfaceVariant
                     )
                     Text(
                         text = formatInr(discountVal),
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = PiAmberDark
                     )
@@ -989,7 +917,7 @@ private fun PaymentInFinancialsCard(
                 )
                 Text(
                     text = formatInr(totalSettled),
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = Primary
                 )
@@ -1035,7 +963,7 @@ private fun BalanceStatusPill(remainingBalance: Double) {
                     )
                     Text(
                         text = "Fully Settled",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = PiEmeraldDark
                     )
@@ -1061,7 +989,7 @@ private fun BalanceStatusPill(remainingBalance: Double) {
                     )
                     Text(
                         text = "Partial Due: ${formatInr(remainingBalance)}",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = PiAmberDark
                     )
@@ -1087,7 +1015,7 @@ private fun BalanceStatusPill(remainingBalance: Double) {
                     )
                     Text(
                         text = "Advance: ${formatInr(abs(remainingBalance))}",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = PiPurpleDark
                     )
@@ -1109,7 +1037,6 @@ private fun PaymentInSettlementCard(
             text = "SETTLEMENT & ALLOCATION",
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
-            letterSpacing = 0.4.sp,
             color = MaterialTheme.colorScheme.onSurface
         )
         Row(
@@ -1178,9 +1105,8 @@ private fun PaymentInNotesCard(form: PaymentInFormState) {
     PiSectionCard {
         Text(
             text = "NOTES & REMARKS",
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
-            letterSpacing = 0.4.sp,
             color = MaterialTheme.colorScheme.onSurface
         )
         PiTextField(
@@ -1219,7 +1145,7 @@ private fun PiQuickChip(label: String, onClick: () -> Unit) {
     ) {
         Text(
             text = label,
-            fontSize = 10.5.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold,
             color = Primary,
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
@@ -1248,7 +1174,7 @@ private fun PiTextField(
         if (label.isNotEmpty()) {
             Text(
                 text = label,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 color = OnSurfaceVariant,
                 maxLines = 1,
@@ -1288,7 +1214,7 @@ private fun PiTextField(
                         cursorBrush = SolidColor(Secondary),
                         textStyle = TextStyle(
                             fontFamily = InterFontFamily,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = if (boldValue) FontWeight.Bold else FontWeight.Medium,
                             color = valueColor,
                             textAlign = TextAlign.Start
@@ -1316,6 +1242,7 @@ private fun PiDropdownField(
     selectedDisplay: String,
     options: List<String>,
     modifier: Modifier = Modifier,
+    testTag: String? = null,
     onSelect: (String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -1326,7 +1253,7 @@ private fun PiDropdownField(
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             color = OnSurfaceVariant,
             maxLines = 1,
@@ -1341,6 +1268,7 @@ private fun PiDropdownField(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(36.dp)
+                    .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
             ) {
                 Row(
                     modifier = Modifier
@@ -1372,7 +1300,7 @@ private fun PiDropdownField(
             ) {
                 options.forEach { option ->
                     DropdownMenuItem(
-                        text = { Text(option, fontSize = 13.sp) },
+                        text = { Text(option, fontSize = 14.sp) },
                         onClick = {
                             onSelect(option)
                             expanded = false
@@ -1400,7 +1328,7 @@ private fun PiPartyDropdownField(
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             color = OnSurfaceVariant,
             maxLines = 1,
@@ -1449,7 +1377,7 @@ private fun PiPartyDropdownField(
                         text = {
                             Text(
                                 text = "${party.name} (${party.area})",
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium
                             )
                         },
@@ -1483,7 +1411,7 @@ private fun PiInvoiceDropdownField(
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             color = OnSurfaceVariant,
             maxLines = 1,

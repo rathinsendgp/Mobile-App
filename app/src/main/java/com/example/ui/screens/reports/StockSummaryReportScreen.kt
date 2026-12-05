@@ -1,6 +1,5 @@
 package com.example.ui.screens.reports
 
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -8,49 +7,24 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.PictureAsPdf
-import androidx.compose.material.icons.rounded.Print
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SearchOff
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.TableView
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,39 +39,32 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.components.lazyColumnScrollbar
 import com.example.ui.components.mouseVerticalDragScroll
 import com.example.ui.theme.InterFontFamily
+import com.example.util.ItemDisplaySanitizer
+import com.example.util.reports.ItemStockReportPdfBuilder
+import com.example.util.reports.TransactionReportPdfEngine
 import com.example.viewmodel.BuildXUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.NumberFormat
 import java.util.Locale
 
 private val StockAmberBg = Color(0xFFFFFBEB)
-private val StockAmberBorder = Color(0xFFFDE68A)
 private val StockAmberDark = Color(0xFFB45309)
-private val StockAmberDot = Color(0xFFF59E0B)
-private val StockRoseDot = Color(0xFFE11D48)
-private val StockEmeraldDot = Color(0xFF059669)
 
-private enum class StockSummaryTab {
-    ALL,
-    LOW_STOCK,
-    OUT_OF_STOCK,
-    CATEGORIES
+private enum class StockSummaryTab(val label: String) {
+    ALL("All Items"),
+    LOW_STOCK("Low Stock"),
+    OUT_OF_STOCK("Out of Stock"),
+    CATEGORIES("By Category")
 }
 
 private enum class StockHealthState {
@@ -159,15 +126,12 @@ private fun formatStockQty(qty: Int): String {
 
 private fun computeStockSummary(
     uiState: BuildXUiState,
-    periodLabel: String
+    periodLabel: String,
+    customStartIso: String,
+    customEndIso: String
 ): StockSummaryComputed {
     val company = uiState.activeCompany
-    val periodDisplay = when (periodLabel) {
-        "This Month (Nov)" -> "This Month (Nov 01 - Nov 30)"
-        "Last Month (Oct)" -> "Last Month (Oct 01 - Oct 31)"
-        "This Quarter (Q3)" -> "This Quarter (Oct 01 - Dec 31)"
-        else -> "FY 2026-27 (Apr 01 - Mar 31)"
-    }
+    val periodDisplay = formatItemStockPeriodBarText(periodLabel, customStartIso, customEndIso)
 
     val activeItems = uiState.stockItems.filter { it.isActive && it.id !in uiState.inactiveItemIds && !it.isService }
     val valuationMethod = runCatching {
@@ -190,7 +154,6 @@ private fun computeStockSummary(
         val reorder = (if (item.minStockAlert > 0.0) item.minStockAlert.toInt() else (uiState.itemLowStockAlerts[item.id] ?: 10)).coerceAtLeast(1)
         val barcode = item.barcode.ifBlank { uiState.itemBarcodes[item.id].orEmpty() }
         val unit = item.unit.ifBlank { "PCS" }.uppercase(Locale.US)
-        // Windows stockValuationEngine parity: value stock at FIFO/Weighted Avg cost (fallback purchasePrice, then salePrice)
         val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
         val stockValue = fifoResult[item.id]?.closingValue ?: (item.stockQuantity.coerceAtLeast(0.0) * unitCost)
         val health = when {
@@ -233,7 +196,7 @@ private fun computeStockSummary(
         periodLabel = periodLabel,
         periodDisplay = periodDisplay,
         rows = rows,
-        categories = listOf("All Categories") + distinctCategories,
+        categories = ItemDisplaySanitizer.normalizeItemCategoryOptions(distinctCategories),
         categoryBreakdown = categoryBreakdown
     )
 }
@@ -286,12 +249,13 @@ fun StockSummaryReportScreen(
 ) {
     BackHandler(onBack = onBack)
 
-    var selectedPeriod by remember { mutableStateOf("This Month (Nov)") }
-    var selectedCategory by remember { mutableStateOf("All Categories") }
+    var selectedPeriod by remember { mutableStateOf("This Month") }
+    var customStartIso by remember { mutableStateOf("") }
+    var customEndIso by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf(ItemDisplaySanitizer.ALL_ITEM_CATEGORIES_LABEL) }
     var searchQuery by remember { mutableStateOf("") }
     var activeTab by remember { mutableStateOf(StockSummaryTab.ALL) }
-    var periodMenuOpen by remember { mutableStateOf(false) }
-    var categoryMenuOpen by remember { mutableStateOf(false) }
+    var showFilterSheet by remember { mutableStateOf(false) }
     val expandedItems = remember { mutableStateMapOf<Long, Boolean>() }
 
     val computed = remember(
@@ -301,13 +265,16 @@ fun StockSummaryReportScreen(
         uiState.itemCategories,
         uiState.itemLowStockAlerts,
         uiState.itemBarcodes,
-        selectedPeriod
+        uiState.stockMovements,
+        selectedPeriod,
+        customStartIso,
+        customEndIso
     ) {
-        computeStockSummary(uiState, selectedPeriod)
+        computeStockSummary(uiState, selectedPeriod, customStartIso, customEndIso)
     }
 
     val categoryScopedRows = remember(computed.rows, selectedCategory) {
-        if (selectedCategory == "All Categories") computed.rows
+        if (ItemDisplaySanitizer.isAllItemCategories(selectedCategory)) computed.rows
         else computed.rows.filter { it.category.equals(selectedCategory, ignoreCase = true) }
     }
 
@@ -330,10 +297,16 @@ fun StockSummaryReportScreen(
     }
 
     val activeFilterCount = listOf(
-        selectedCategory != "All Categories",
+        selectedPeriod != "This Month",
+        !ItemDisplaySanitizer.isAllItemCategories(selectedCategory),
         activeTab != StockSummaryTab.ALL,
         searchQuery.isNotBlank()
     ).count { it }
+
+    val visibleQty = filteredRows.sumOf { it.quantity }
+    val visibleValuation = filteredRows.sumOf { it.stockValue }
+    val visibleInStock = filteredRows.count { it.health == StockHealthState.IN_STOCK }
+    val visibleLowOrOut = filteredRows.count { it.health != StockHealthState.IN_STOCK }
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -348,9 +321,17 @@ fun StockSummaryReportScreen(
         scope.launch {
             val res = withContext(Dispatchers.IO) {
                 runCatching {
-                    val payload = buildStockSummaryExportPayload(computed, filteredRows, selectedCategory)
+                    val doc = ItemStockReportPdfBuilder.buildStockSummaryDoc(
+                        uiState = uiState,
+                        periodPreset = selectedPeriod,
+                        customStartIso = customStartIso,
+                        customEndIso = customEndIso,
+                        selectedCategory = selectedCategory,
+                        statusTab = activeTab.label,
+                        searchQuery = searchQuery
+                    )
                     context.contentResolver.openOutputStream(uri)?.use { out ->
-                        writePdfReportToStream(out, payload)
+                        TransactionReportPdfEngine.writeDocumentToStream(context, doc, out)
                     } ?: error("Cannot open PDF stream")
                 }
             }
@@ -369,149 +350,66 @@ fun StockSummaryReportScreen(
                     val payload = buildStockSummaryExportPayload(computed, filteredRows, selectedCategory)
                     context.contentResolver.openOutputStream(uri)?.use { out ->
                         writeXlsxReportToStream(out, payload)
-                    } ?: error("Cannot open CSV stream")
+                    } ?: error("Cannot open Excel stream")
                 }
             }
-            res.onSuccess { onShowFeedback("Stock Summary Excel (CSV) exported") }
+            res.onSuccess { onShowFeedback("Stock Summary Excel exported") }
                 .onFailure { onShowFeedback("Excel export failed: ${it.message ?: "Unknown error"}") }
         }
     }
-
-    val periodOptions = listOf(
-        "This Month (Nov)",
-        "Last Month (Oct)",
-        "This Quarter (Q3)",
-        "FY 2026-27"
-    )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(TxBg)
     ) {
-        // Sticky Clean White Header + Export Action Bar
-        Surface(
-            color = TxCard,
-            shadowElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onBack)
-                            .testTag("stock_summary_back_btn"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back",
-                            tint = TxInk,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Stock Summary",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp,
-                            color = TxInk,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${computed.companyName} • ${computed.fyLabel}",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp,
-                            color = TxMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    ReportPillTag("${computed.totalItems} Items", TxSkyBg, TxSkyDark)
-                }
+        ItemStockReportHeader(
+            title = "Stock Summary",
+            companyName = computed.companyName,
+            periodLabel = formatItemStockHeaderPeriodPill(selectedPeriod, customStartIso, customEndIso),
+            onBack = onBack,
+            onExportPdf = {
+                val doc = ItemStockReportPdfBuilder.buildStockSummaryDoc(
+                    uiState = uiState,
+                    periodPreset = selectedPeriod,
+                    customStartIso = customStartIso,
+                    customEndIso = customEndIso,
+                    selectedCategory = selectedCategory,
+                    statusTab = activeTab.label,
+                    searchQuery = searchQuery
+                )
+                pdfLauncher.launch("${doc.fileBaseName}.pdf")
+            },
+            onExportExcel = { excelLauncher.launch("BuildX_Stock_Summary_$periodSlug.xlsx") },
+            onShare = {
+                val doc = ItemStockReportPdfBuilder.buildStockSummaryDoc(
+                    uiState = uiState,
+                    periodPreset = selectedPeriod,
+                    customStartIso = customStartIso,
+                    customEndIso = customEndIso,
+                    selectedCategory = selectedCategory,
+                    statusTab = activeTab.label,
+                    searchQuery = searchQuery
+                )
+                TransactionReportPdfEngine.shareDocumentPdf(context, doc)
+                    .onFailure { onShowFeedback("Share failed: ${it.message ?: "Unknown error"}") }
+            },
+            onPrint = {
+                val doc = ItemStockReportPdfBuilder.buildStockSummaryDoc(
+                    uiState = uiState,
+                    periodPreset = selectedPeriod,
+                    customStartIso = customStartIso,
+                    customEndIso = customEndIso,
+                    selectedCategory = selectedCategory,
+                    statusTab = activeTab.label,
+                    searchQuery = searchQuery
+                )
+                TransactionReportPdfEngine.printDocument(context, doc)
+                    .onFailure { onShowFeedback("Print failed: ${it.message ?: "Unknown error"}") }
+            },
+            fyLabel = computed.fyLabel
+        )
 
-                // Export Action Bar
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    StockActionChip(
-                        label = "PDF",
-                        icon = Icons.Rounded.PictureAsPdf,
-                        tint = TxRoseDark,
-                        bg = TxRoseBg,
-                        border = Color(0xFFFECACA),
-                        tag = "stock_summary_pdf_btn",
-                        onClick = { pdfLauncher.launch("BuildX_Stock_Summary_$periodSlug.pdf") }
-                    )
-                    StockActionChip(
-                        label = "Excel",
-                        icon = Icons.Rounded.TableView,
-                        tint = TxEmeraldDark,
-                        bg = TxEmeraldBg,
-                        border = TxEmeraldBorder,
-                        tag = "stock_summary_excel_btn",
-                        onClick = { excelLauncher.launch("BuildX_Stock_Summary_$periodSlug.xlsx") }
-                    )
-                    StockActionChip(
-                        label = "Share",
-                        icon = Icons.Rounded.Share,
-                        tint = Color(0xFF15803D),
-                        bg = Color(0xFFF0FDF4),
-                        border = Color(0xFFBBF7D0),
-                        tag = "stock_summary_whatsapp_btn",
-                        onClick = {
-                            val summary = buildString {
-                                appendLine("Stock Summary — ${computed.companyName}")
-                                appendLine("Period: ${computed.periodDisplay}")
-                                appendLine("Total Items: ${filteredRows.size} | Total Qty: ${formatStockQty(filteredRows.sumOf { it.quantity })}")
-                                appendLine("Stock Valuation: ${formatInrExact(filteredRows.sumOf { it.stockValue })}")
-                                append("In Stock: ${computed.inStockCount} | Low Stock: ${computed.lowStockCount} | Out of Stock: ${computed.outOfStockCount}")
-                            }
-                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "Stock Summary Report")
-                                putExtra(Intent.EXTRA_TEXT, summary)
-                            }
-                            runCatching { context.startActivity(Intent.createChooser(shareIntent, "Share Stock Summary")) }
-                                .onFailure { onShowFeedback("No share app available") }
-                        }
-                    )
-                    StockActionChip(
-                        label = "Print",
-                        icon = Icons.Rounded.Print,
-                        tint = TxInk,
-                        bg = TxSurfaceSoft,
-                        border = TxBorder,
-                        tag = "stock_summary_print_btn",
-                        onClick = {
-                            printReportPayload(context, buildStockSummaryExportPayload(computed, filteredRows, selectedCategory), onShowFeedback)
-                        }
-                    )
-                }
-                HorizontalDivider(color = TxBorder, thickness = 1.dp)
-            }
-        }
-
-        // Scrollable Content
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -519,767 +417,123 @@ fun StockSummaryReportScreen(
                 .mouseVerticalDragScroll(listState)
                 .lazyColumnScrollbar(listState),
             contentPadding = PaddingValues(
-                start = 12.dp,
-                end = 12.dp,
+                start = 14.dp,
+                end = 14.dp,
                 top = 12.dp,
                 bottom = bottomNavInset + 24.dp
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Top Controls & KPI Matrix
             item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 680.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    // Period Bar
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = TxCard,
-                        border = BorderStroke(1.dp, TxBorder),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
+                ItemStockFilterBar(
+                    periodText = computed.periodDisplay,
+                    activeFilterCount = activeFilterCount,
+                    onOpenFilters = { showFilterSheet = true }
+                )
+            }
+
+            item {
+                ItemStockSummaryCard(
+                    title = "Stock Valuation Summary",
+                    badgeText = "${filteredRows.size} Items",
+                    tiles = listOf(
+                        ItemStockKpiTile("Total Qty", "${formatStockQty(visibleQty)}", ItemStockKpiTone.SLATE),
+                        ItemStockKpiTile("Valuation", formatInrCompactMetric(visibleValuation), ItemStockKpiTone.AMBER),
+                        ItemStockKpiTile("In Stock", "$visibleInStock", ItemStockKpiTone.EMERALD),
+                        ItemStockKpiTile("Low / Out", "$visibleLowOrOut", ItemStockKpiTone.ROSE)
+                    )
+                )
+            }
+
+            item {
+                ReportRegisterSectionTitle(
+                    title = if (activeTab == StockSummaryTab.CATEGORIES) "Category Valuation Register" else "Detailed Stock Register",
+                    rightCaption = if (activeTab == StockSummaryTab.CATEGORIES) {
+                        "${computed.categoryBreakdown.size} Categories"
+                    } else {
+                        "${filteredRows.size} Items"
+                    }
+                )
+            }
+
+            if (activeTab == StockSummaryTab.CATEGORIES) {
+                if (computed.categoryBreakdown.isEmpty()) {
+                    item {
+                        ReportEmptyCard(
+                            title = "No stock categories match filters",
+                            subtitle = "Try resetting filters or changing the date period."
+                        )
+                    }
+                } else {
+                    items(computed.categoryBreakdown, key = { "cat_${it.name}" }) { cat ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = TxCard,
+                            border = BorderStroke(1.dp, TxBorder),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 9.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                                .widthIn(max = 680.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    selectedCategory = cat.name
+                                    activeTab = StockSummaryTab.ALL
+                                }
+                                .testTag("stock_category_card_${cat.name}")
                         ) {
                             Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    Icons.Rounded.CalendarMonth,
-                                    contentDescription = null,
-                                    tint = TxSkyDark,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                                Text(
-                                    text = "Period: ${computed.periodDisplay}",
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.5.sp,
-                                    color = TxInk,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable {
-                                        if (activeFilterCount > 0) {
-                                            selectedCategory = "All Categories"
-                                            activeTab = StockSummaryTab.ALL
-                                            searchQuery = ""
-                                            onShowFeedback("Stock filters cleared")
-                                        } else {
-                                            periodMenuOpen = true
-                                        }
-                                    }
-                                    .padding(horizontal = 6.dp, vertical = 3.dp)
-                                    .testTag("stock_summary_filters_btn")
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Tune,
-                                    contentDescription = null,
-                                    tint = TxSkyDark,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = if (activeFilterCount > 0) "Reset ($activeFilterCount)" else "Filters",
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp,
-                                    color = TxSkyDark
-                                )
-                            }
-                        }
-                    }
-
-                    // Stock Summary Overview KPI Matrix (Clean White Card)
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = TxCard,
-                        border = BorderStroke(1.dp, TxBorder),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                    .fillMaxWidth()
+                                    .padding(13.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = cat.name,
+                                        fontFamily = InterFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        color = TxInk
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        ReportPillTag("${cat.itemCount} Items", TxSurfaceSoft, TxMuted)
+                                        ReportPillTag("${formatStockQty(cat.totalQty)} PCS", TxEmeraldBg, TxEmeraldDark)
+                                        if (cat.lowOrOutCount > 0) {
+                                            ReportPillTag("${cat.lowOrOutCount} Alerts", StockAmberBg, StockAmberDark)
+                                        }
+                                    }
+                                }
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(30.dp)
-                                            .clip(RoundedCornerShape(9.dp))
-                                            .background(TxSkyBg),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.Inventory2,
-                                            contentDescription = null,
-                                            tint = TxSkyDark,
-                                            modifier = Modifier.size(17.dp)
-                                        )
-                                    }
                                     Text(
-                                        text = "STOCK SUMMARY OVERVIEW",
+                                        text = formatInrExact(cat.totalValue),
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 12.sp,
-                                        letterSpacing = 0.4.sp,
-                                        color = TxInk
+                                        fontSize = 14.sp,
+                                        color = TxSkyDark
                                     )
-                                }
-                                ReportPillTag("${computed.totalItems} Items", TxSkyBg, TxSkyDark)
-                            }
-
-                            HorizontalDivider(color = TxBorder, thickness = 1.dp)
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                // Total Quantity
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = TxSurfaceSoft,
-                                    border = BorderStroke(1.dp, TxBorder),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(11.dp),
-                                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                                    ) {
-                                        Text(
-                                            text = "TOTAL QUANTITY",
-                                            fontFamily = InterFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp,
-                                            color = TxMuted
-                                        )
-                                        Row(
-                                            verticalAlignment = Alignment.Bottom,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Text(
-                                                text = formatStockQty(computed.totalQty),
-                                                fontFamily = InterFontFamily,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 17.sp,
-                                                color = TxInk
-                                            )
-                                            Text(
-                                                text = "PCS",
-                                                fontFamily = InterFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 10.sp,
-                                                color = TxMuted,
-                                                modifier = Modifier.padding(bottom = 2.dp)
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // Stock Valuation
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = TxSurfaceSoft,
-                                    border = BorderStroke(1.dp, TxBorder),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(11.dp),
-                                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                                    ) {
-                                        Text(
-                                            text = "STOCK VALUATION",
-                                            fontFamily = InterFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp,
-                                            color = TxMuted
-                                        )
-                                        Text(
-                                            text = formatInrExact(computed.totalValuation),
-                                            fontFamily = InterFontFamily,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 16.sp,
-                                            color = TxSkyDark,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                // In Stock
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = TxEmeraldBg,
-                                    border = BorderStroke(1.dp, TxEmeraldBorder),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(11.dp),
-                                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                text = "IN STOCK",
-                                                fontFamily = InterFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 11.sp,
-                                                color = TxEmeraldDark
-                                            )
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(7.dp)
-                                                    .clip(CircleShape)
-                                                    .background(StockEmeraldDot)
-                                            )
-                                        }
-                                        Row(
-                                            verticalAlignment = Alignment.Bottom,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Text(
-                                                text = "${computed.inStockCount}",
-                                                fontFamily = InterFontFamily,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 16.sp,
-                                                color = TxEmeraldDark
-                                            )
-                                            Text(
-                                                text = "Items",
-                                                fontFamily = InterFontFamily,
-                                                fontWeight = FontWeight.Medium,
-                                                fontSize = 10.sp,
-                                                color = TxEmeraldDark,
-                                                modifier = Modifier.padding(bottom = 1.dp)
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // Low / Reorder
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = StockAmberBg,
-                                    border = BorderStroke(1.dp, StockAmberBorder),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(11.dp),
-                                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                text = "LOW / REORDER",
-                                                fontFamily = InterFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 11.sp,
-                                                color = StockAmberDark
-                                            )
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(7.dp)
-                                                    .clip(CircleShape)
-                                                    .background(StockAmberDot)
-                                            )
-                                        }
-                                        Row(
-                                            verticalAlignment = Alignment.Bottom,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Text(
-                                                text = "${computed.lowStockCount}",
-                                                fontFamily = InterFontFamily,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 16.sp,
-                                                color = StockAmberDark
-                                            )
-                                            Text(
-                                                text = "Items",
-                                                fontFamily = InterFontFamily,
-                                                fontWeight = FontWeight.Medium,
-                                                fontSize = 10.sp,
-                                                color = StockAmberDark,
-                                                modifier = Modifier.padding(bottom = 1.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Date & Category Dropdown Row
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        // Date / Period Dropdown
-                        Box(modifier = Modifier.weight(1f)) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = TxCard,
-                                border = BorderStroke(1.dp, TxBorder),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { periodMenuOpen = true }
-                                    .testTag("stock_summary_period_dropdown")
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 10.dp, vertical = 9.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.CalendarMonth,
-                                            contentDescription = null,
-                                            tint = TxSkyDark,
-                                            modifier = Modifier.size(17.dp)
-                                        )
-                                        Column {
-                                            Text(
-                                                text = "DATE / PERIOD",
-                                                fontFamily = InterFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 11.sp,
-                                                color = TxMuted
-                                            )
-                                            Text(
-                                                text = selectedPeriod,
-                                                fontFamily = InterFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 11.5.sp,
-                                                color = TxInk,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
                                     Icon(
-                                        Icons.Rounded.ExpandMore,
+                                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                                         contentDescription = null,
                                         tint = TxMuted,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
-                            }
-                            DropdownMenu(
-                                expanded = periodMenuOpen,
-                                onDismissRequest = { periodMenuOpen = false }
-                            ) {
-                                periodOptions.forEach { opt ->
-                                    DropdownMenuItem(
-                                        text = { Text(opt, fontFamily = InterFontFamily, fontSize = 12.sp) },
-                                        onClick = {
-                                            selectedPeriod = opt
-                                            periodMenuOpen = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
-
-                        // Product Category Dropdown
-                        Box(modifier = Modifier.weight(1f)) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = TxCard,
-                                border = BorderStroke(1.dp, if (selectedCategory != "All Categories") TxSkyBorder else TxBorder),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { categoryMenuOpen = true }
-                                    .testTag("stock_summary_category_dropdown")
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 10.dp, vertical = 9.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.Category,
-                                            contentDescription = null,
-                                            tint = TxSkyDark,
-                                            modifier = Modifier.size(17.dp)
-                                        )
-                                        Column {
-                                            Text(
-                                                text = "PRODUCT CATEGORY",
-                                                fontFamily = InterFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 11.sp,
-                                                color = TxMuted
-                                            )
-                                            val catText = if (selectedCategory == "All Categories") {
-                                                "All (${(computed.categories.size - 1).coerceAtLeast(0)})"
-                                            } else selectedCategory
-                                            Text(
-                                                text = catText,
-                                                fontFamily = InterFontFamily,
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 11.5.sp,
-                                                color = TxInk,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                    Icon(
-                                        Icons.Rounded.ExpandMore,
-                                        contentDescription = null,
-                                        tint = TxMuted,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                            DropdownMenu(
-                                expanded = categoryMenuOpen,
-                                onDismissRequest = { categoryMenuOpen = false }
-                            ) {
-                                computed.categories.forEach { cat ->
-                                    DropdownMenuItem(
-                                        text = { Text(cat, fontFamily = InterFontFamily, fontSize = 12.sp) },
-                                        onClick = {
-                                            selectedCategory = cat
-                                            if (activeTab == StockSummaryTab.CATEGORIES) {
-                                                activeTab = StockSummaryTab.ALL
-                                            }
-                                            categoryMenuOpen = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    // Search Bar
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = TxCard,
-                        border = BorderStroke(1.dp, TxBorder),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 44.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                Icons.Rounded.Search,
-                                contentDescription = null,
-                                tint = TxMuted,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Box(modifier = Modifier.weight(1f)) {
-                                if (searchQuery.isEmpty()) {
-                                    Text(
-                                        text = "Search Item Name, HSN, or Category...",
-                                        fontFamily = InterFontFamily,
-                                        fontSize = 12.sp,
-                                        color = TxMuted,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                BasicTextField(
-                                    value = searchQuery,
-                                    onValueChange = { searchQuery = it },
-                                    singleLine = true,
-                                    textStyle = TextStyle(
-                                        fontFamily = InterFontFamily,
-                                        fontSize = 12.5.sp,
-                                        color = TxInk
-                                    ),
-                                    cursorBrush = SolidColor(TxSky),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("stock_summary_search_input")
-                                )
-                            }
-                            if (searchQuery.isNotEmpty()) {
-                                Icon(
-                                    Icons.Rounded.Close,
-                                    contentDescription = "Clear search",
-                                    tint = TxMuted,
-                                    modifier = Modifier
-                                        .size(16.dp)
-                                        .clickable { searchQuery = "" }
-                                )
-                            }
-                        }
-                    }
-
-                    // Filter Pills Strip (Clean Light Pills)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        StockFilterPill(
-                            label = "All Items (${categoryScopedRows.size})",
-                            isActive = activeTab == StockSummaryTab.ALL,
-                            dotColor = null,
-                            leadingIcon = null,
-                            tag = "stock_tab_all",
-                            onClick = { activeTab = StockSummaryTab.ALL }
-                        )
-                        StockFilterPill(
-                            label = "Low Stock (${categoryScopedRows.count { it.health == StockHealthState.LOW_STOCK }})",
-                            isActive = activeTab == StockSummaryTab.LOW_STOCK,
-                            dotColor = StockAmberDot,
-                            leadingIcon = null,
-                            tag = "stock_tab_low",
-                            onClick = { activeTab = StockSummaryTab.LOW_STOCK }
-                        )
-                        StockFilterPill(
-                            label = "Out of Stock (${categoryScopedRows.count { it.health == StockHealthState.ZERO_STOCK || it.health == StockHealthState.NEGATIVE_STOCK }})",
-                            isActive = activeTab == StockSummaryTab.OUT_OF_STOCK,
-                            dotColor = StockRoseDot,
-                            leadingIcon = null,
-                            tag = "stock_tab_out",
-                            onClick = { activeTab = StockSummaryTab.OUT_OF_STOCK }
-                        )
-                        StockFilterPill(
-                            label = "Categories (${computed.categoryBreakdown.size})",
-                            isActive = activeTab == StockSummaryTab.CATEGORIES,
-                            dotColor = null,
-                            leadingIcon = Icons.Rounded.Category,
-                            tag = "stock_tab_categories",
-                            onClick = { activeTab = StockSummaryTab.CATEGORIES }
-                        )
-                    }
-
-                    // Register Section Header
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 2.dp, vertical = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = if (activeTab == StockSummaryTab.CATEGORIES) "CATEGORY VALUATION" else "ITEM REGISTER",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 11.5.sp,
-                                letterSpacing = 0.5.sp,
-                                color = TxInk
-                            )
-                            Text(
-                                text = if (activeTab == StockSummaryTab.CATEGORIES) {
-                                    "(${computed.categoryBreakdown.size} Groups)"
-                                } else {
-                                    "(${filteredRows.size} Items)"
-                                },
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 11.sp,
-                                color = TxMuted
-                            )
-                        }
-                        Text(
-                            text = formatInrExact(filteredRows.sumOf { it.stockValue }),
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.5.sp,
-                            color = TxSkyDark
-                        )
-                    }
-                }
-            }
-
-            // Category View or Item Cards
-            if (activeTab == StockSummaryTab.CATEGORIES) {
-                items(computed.categoryBreakdown, key = { "cat_${it.name}" }) { cat ->
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = TxCard,
-                        border = BorderStroke(1.dp, TxBorder),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 680.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable {
-                                selectedCategory = cat.name
-                                activeTab = StockSummaryTab.ALL
-                            }
-                            .testTag("stock_category_card_${cat.name}")
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(13.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = cat.name,
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.5.sp,
-                                    color = TxInk
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    ReportPillTag("${cat.itemCount} Items", TxSurfaceSoft, TxMuted)
-                                    ReportPillTag("${formatStockQty(cat.totalQty)} PCS", TxEmeraldBg, TxEmeraldDark)
-                                    if (cat.lowOrOutCount > 0) {
-                                        ReportPillTag("${cat.lowOrOutCount} Alerts", StockAmberBg, StockAmberDark)
-                                    }
-                                }
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = formatInrExact(cat.totalValue),
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 13.5.sp,
-                                    color = TxSkyDark
-                                )
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                    contentDescription = null,
-                                    tint = TxMuted,
-                                    modifier = Modifier.size(18.dp)
-                                )
                             }
                         }
                     }
                 }
             } else if (filteredRows.isEmpty()) {
                 item {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = TxCard,
-                        border = BorderStroke(1.dp, TxBorder),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 680.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 28.dp, horizontal = 16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(TxSurfaceSoft),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    Icons.Rounded.SearchOff,
-                                    contentDescription = null,
-                                    tint = TxMuted,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                            Text(
-                                text = "No Stock Items Found",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                                color = TxInk
-                            )
-                            Text(
-                                text = "Try clearing your category filter, status tab, or search term.",
-                                fontFamily = InterFontFamily,
-                                fontSize = 11.5.sp,
-                                color = TxMuted,
-                                textAlign = TextAlign.Center
-                            )
-                            if (activeFilterCount > 0) {
-                                Surface(
-                                    shape = RoundedCornerShape(9.dp),
-                                    color = TxSkyBg,
-                                    border = BorderStroke(1.dp, TxSkyBorder),
-                                    modifier = Modifier
-                                        .padding(top = 4.dp)
-                                        .clip(RoundedCornerShape(9.dp))
-                                        .clickable {
-                                            selectedCategory = "All Categories"
-                                            activeTab = StockSummaryTab.ALL
-                                            searchQuery = ""
-                                        }
-                                        .testTag("stock_summary_reset_empty_btn")
-                                ) {
-                                    Text(
-                                        text = "Reset Filters",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.5.sp,
-                                        color = TxSkyDark,
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    ReportEmptyCard(
+                        title = "No stock items match filters",
+                        subtitle = "Try resetting filters or changing the date period."
+                    )
                 }
             } else {
                 items(filteredRows, key = { it.id }) { row ->
@@ -1298,89 +552,43 @@ fun StockSummaryReportScreen(
                     )
                 }
             }
-
-            // Bottom Footer Summary + Return Button
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 680.dp)
-                        .padding(top = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = TxSkyBg,
-                        border = BorderStroke(1.dp, TxSkyBorder),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(13.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    text = "VISIBLE STOCK VALUATION",
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp,
-                                    color = TxSkyDark
-                                )
-                                Text(
-                                    text = "${filteredRows.size} Items • ${formatStockQty(filteredRows.sumOf { it.quantity })} Units",
-                                    fontFamily = InterFontFamily,
-                                    fontSize = 11.5.sp,
-                                    color = TxMuted
-                                )
-                            }
-                            Text(
-                                text = formatInrExact(filteredRows.sumOf { it.stockValue }),
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 16.sp,
-                                color = TxSkyDark
-                            )
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = TxCard,
-                        border = BorderStroke(1.dp, TxBorder),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable(onClick = onBack)
-                            .testTag("stock_summary_return_btn")
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = null,
-                                tint = TxSkyDark,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.size(8.dp))
-                            Text(
-                                text = "Return to Reports Overview",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = TxSkyDark
-                            )
-                        }
-                    }
-                }
-            }
         }
+    }
+
+    if (showFilterSheet) {
+        ItemStockFilterBottomSheet(
+            reportTitle = "Stock Summary",
+            subtitle = "Refine period, category, and stock status scope",
+            searchPlaceholder = "Search item name, HSN, category, barcode...",
+            initialSearch = searchQuery,
+            initialPeriodPreset = selectedPeriod,
+            defaultPeriodPreset = "This Month",
+            initialCustomStartIso = customStartIso,
+            initialCustomEndIso = customEndIso,
+            showCategoryFilter = true,
+            availableCategories = computed.categories,
+            initialCategory = selectedCategory,
+            extraSections = listOf(
+                ItemStockFilterSection(
+                    key = "status",
+                    label = "STOCK STATUS VIEW",
+                    options = StockSummaryTab.entries.map { it.label },
+                    selected = activeTab.label,
+                    defaultValue = StockSummaryTab.ALL.label
+                )
+            ),
+            onDismiss = { showFilterSheet = false },
+            onApply = { res ->
+                searchQuery = res.searchQuery
+                selectedPeriod = res.periodPreset
+                customStartIso = res.customStartIso
+                customEndIso = res.customEndIso
+                selectedCategory = res.category
+                val statusLabel = res.extras["status"] ?: StockSummaryTab.ALL.label
+                activeTab = StockSummaryTab.entries.firstOrNull { it.label == statusLabel } ?: StockSummaryTab.ALL
+                showFilterSheet = false
+            }
+        )
     }
 }
 
@@ -1427,7 +635,7 @@ private fun StockSummaryItemCard(
                 text = row.name,
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 13.5.sp,
+                fontSize = 14.sp,
                 lineHeight = 18.sp,
                 color = TxInk
             )
@@ -1444,7 +652,7 @@ private fun StockSummaryItemCard(
                     Text(
                         text = "Current Stock:",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         color = TxMuted
                     )
                     Surface(
@@ -1455,7 +663,7 @@ private fun StockSummaryItemCard(
                             text = "${row.quantity} ${row.unit}",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = qtyPillText,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
@@ -1469,14 +677,14 @@ private fun StockSummaryItemCard(
                     Text(
                         text = "Stock Value:",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         color = TxMuted
                     )
                     Text(
                         text = formatInrExact(row.stockValue),
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         color = valueTextColor
                     )
                 }
@@ -1501,14 +709,14 @@ private fun StockSummaryItemCard(
                                 text = "Category: ${row.category}",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = TxInk
                             )
                             Text(
                                 text = "Rate: ${formatInrExact(row.salePrice)} / ${row.unit}",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = TxSkyDark
                             )
                         }
@@ -1519,13 +727,13 @@ private fun StockSummaryItemCard(
                             Text(
                                 text = "HSN: ${row.hsnCode} • GST: ${row.gstRate}%",
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 color = TxMuted
                             )
                             Text(
                                 text = "Reorder Alert: ≤ ${row.reorderLevel}",
                                 fontFamily = InterFontFamily,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 color = TxMuted
                             )
                         }
@@ -1533,106 +741,13 @@ private fun StockSummaryItemCard(
                             Text(
                                 text = "Barcode: ${row.barcode}",
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 color = TxMuted
                             )
                         }
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun StockFilterPill(
-    label: String,
-    isActive: Boolean,
-    dotColor: Color?,
-    leadingIcon: ImageVector?,
-    tag: String,
-    onClick: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = if (isActive) TxSkyBg else TxCard,
-        border = BorderStroke(1.dp, if (isActive) TxSkyBorder else TxBorder),
-        modifier = Modifier
-            .heightIn(min = 34.dp)
-            .clip(RoundedCornerShape(999.dp))
-            .clickable(onClick = onClick)
-            .testTag(tag)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            if (dotColor != null) {
-                Box(
-                    modifier = Modifier
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(dotColor)
-                )
-            }
-            if (leadingIcon != null) {
-                Icon(
-                    imageVector = leadingIcon,
-                    contentDescription = null,
-                    tint = if (isActive) TxSkyDark else TxMuted,
-                    modifier = Modifier.size(14.dp)
-                )
-            }
-            Text(
-                text = label,
-                fontFamily = InterFontFamily,
-                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                fontSize = 11.5.sp,
-                color = if (isActive) TxSkyDark else TxInk
-            )
-        }
-    }
-}
-
-@Composable
-private fun StockActionChip(
-    label: String,
-    icon: ImageVector,
-    tint: Color,
-    bg: Color,
-    border: Color,
-    tag: String,
-    onClick: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = bg,
-        border = BorderStroke(1.dp, border),
-        modifier = Modifier
-            .heightIn(min = 36.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .testTag(tag)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = tint,
-                modifier = Modifier.size(15.dp)
-            )
-            Text(
-                text = label,
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.5.sp,
-                color = tint
-            )
         }
     }
 }

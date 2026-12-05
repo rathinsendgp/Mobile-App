@@ -221,7 +221,6 @@ fun DashboardScreen(
                                     color = OnSurface,
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold,
-                                    letterSpacing = (-0.2).sp
                                 )
                                 Text(
                                     text = "${uiState.activeCompany.name} • FY 2026-27",
@@ -324,7 +323,7 @@ fun DashboardScreen(
                     ) {
                         Text(
                             text = "Search Results ($totalMatches)",
-                            fontSize = 13.5.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnSurface
                         )
@@ -386,7 +385,7 @@ fun DashboardScreen(
                         item(key = "search_parties_hdr") {
                             Text(
                                 text = "Parties (${matchedParties.size})",
-                                fontSize = 12.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = SlateMuted,
                                 modifier = Modifier
@@ -406,7 +405,7 @@ fun DashboardScreen(
                         item(key = "search_vouchers_hdr") {
                             Text(
                                 text = "Transactions & Invoices (${displayedVouchers.size})",
-                                fontSize = 12.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = SlateMuted,
                                 modifier = Modifier
@@ -426,7 +425,7 @@ fun DashboardScreen(
                         item(key = "search_items_hdr") {
                             Text(
                                 text = "Stock Items (${matchedItems.size})",
-                                fontSize = 12.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = SlateMuted,
                                 modifier = Modifier
@@ -512,14 +511,14 @@ fun DashboardScreen(
                             ) {
                                 Text(
                                     text = "CASH & BANK",
-                                    fontSize = 9.5.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = SlateMuted,
                                     maxLines = 1
                                 )
                                 Text(
                                     text = formatInr(totalCashBank, includeDecimals = false),
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Primary,
                                     maxLines = 1,
@@ -542,14 +541,14 @@ fun DashboardScreen(
                             ) {
                                 Text(
                                     text = "TOTAL SALES",
-                                    fontSize = 9.5.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = SlateMuted,
                                     maxLines = 1
                                 )
                                 Text(
                                     text = formatInr(totalSalesAmt, includeDecimals = false),
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = ReceivableText,
                                     maxLines = 1,
@@ -572,14 +571,14 @@ fun DashboardScreen(
                             ) {
                                 Text(
                                     text = "LOW STOCK",
-                                    fontSize = 9.5.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = SlateMuted,
                                     maxLines = 1
                                 )
                                 Text(
                                     text = "$lowStockCount item${if (lowStockCount == 1) "" else "s"}",
-                                    fontSize = 13.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (lowStockCount > 0) Error else ReceivableText,
                                     maxLines = 1,
@@ -773,7 +772,7 @@ private fun SummaryMetricCard(
                 )
                 Text(
                     text = footerText,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = accentTint,
                     maxLines = 1,
@@ -842,7 +841,7 @@ private fun QuickModuleCard(
             Column {
                 Text(
                     text = title,
-                    fontSize = 14.5.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -915,7 +914,7 @@ private fun RecentVoucherRow(
                 ) {
                     Text(
                         text = voucher.status,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = badgeText,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -989,7 +988,7 @@ private fun SearchPartyRow(
                 ) {
                     Text(
                         text = statusLabel,
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = badgeText,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -1052,7 +1051,7 @@ private fun SearchStockItemRow(
                 ) {
                     Text(
                         text = "GST ${item.gstRate}%",
-                        fontSize = 10.5.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = SkyBadgeText,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)

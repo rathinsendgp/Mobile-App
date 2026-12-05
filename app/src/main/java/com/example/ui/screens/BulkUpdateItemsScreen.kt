@@ -174,8 +174,15 @@ fun BulkUpdateItemsScreen(
     var selectedField by remember { mutableStateOf(BulkItemUpdateField.GST_RATE) }
     var fieldDropdownExpanded by remember { mutableStateOf(false) }
 
+    val defaultRealCategory = remember(stockItems, itemCategories) {
+        stockItems.firstNotNullOfOrNull { item ->
+            item.category.trim().takeIf { it.isNotEmpty() }
+                ?: itemCategories[item.id]?.trim()?.takeIf { it.isNotEmpty() }
+        } ?: "General"
+    }
+
     // Dynamic parameter values for each of the 7 operations
-    var selectedCategoryValue by remember { mutableStateOf("DOT & KEY") }
+    var selectedCategoryValue by remember(defaultRealCategory) { mutableStateOf(defaultRealCategory) }
     var categoryDropdownExpanded by remember { mutableStateOf(false) }
     var isAddingCustomCategory by remember { mutableStateOf(false) }
     var customCategoryInput by remember { mutableStateOf("") }
@@ -208,12 +215,12 @@ fun BulkUpdateItemsScreen(
 
     val rowModels = remember(stockItems, inactiveItemIds, itemCategories, itemLowStockAlerts, itemDiscounts) {
         stockItems.mapIndexed { idx, item ->
-            val category = itemCategories[item.id]
-                ?.takeIf { it.isNotBlank() }
-                ?: SpreadsheetImportHelper.inferBrandFromName(item.name).uppercase(Locale.getDefault())
+            val category = item.category.trim()
+                .ifBlank { itemCategories[item.id]?.trim().orEmpty() }
+                .ifBlank { if (item.isService) "Services" else "General" }
             BulkItemRowModel(
                 item = item,
-                sku = "SKU-BX-${(idx + 1).toString().padStart(3, '0')}",
+                sku = com.example.util.ItemDisplaySanitizer.sanitizeDisplaySku(item.itemCode, item.serverId) ?: "—",
                 category = category,
                 isInactive = item.id in inactiveItemIds,
                 lowStockAlert = itemLowStockAlerts[item.id] ?: 10,
@@ -231,7 +238,11 @@ fun BulkUpdateItemsScreen(
     }
 
     val availableCategoryOptions = remember(categoryCounts) {
-        (listOf("DOT & KEY", "PLUM", "LOUIS", "GENERAL") + categoryCounts.keys).distinct()
+        (categoryCounts.keys + listOf("General"))
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase(Locale.getDefault()) }
+            .sortedWith(String.CASE_INSENSITIVE_ORDER)
     }
 
     val filteredRows = remember(rowModels, searchQuery, selectedCategoryFilter) {
@@ -348,8 +359,8 @@ fun BulkUpdateItemsScreen(
                                     )
                                     Text(
                                         text = "CGST",
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = BulkOnTertiaryFixed
                                     )
@@ -358,8 +369,8 @@ fun BulkUpdateItemsScreen(
                         }
                         Text(
                             text = "${companyName.uppercase(Locale.getDefault())} • FY 2026-27",
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = OnSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -440,10 +451,9 @@ fun BulkUpdateItemsScreen(
                                     Text(
                                         text = "BULK OPERATIONS",
                                         fontSize = 10.sp,
-                                        lineHeight = 12.sp,
+                                        lineHeight = 14.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = BulkOnSecondaryFixed,
-                                        letterSpacing = 0.4.sp
                                     )
                                 }
                             }
@@ -460,8 +470,8 @@ fun BulkUpdateItemsScreen(
                                 )
                                 Text(
                                     text = "${stockItems.size} Master Items",
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = OnSurfaceVariant
                                 )
@@ -501,14 +511,14 @@ fun BulkUpdateItemsScreen(
                                 ) {
                                     Text(
                                         text = "Protected Fields Guard",
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = OnSurface
                                     )
                                     Text(
                                         text = "Item Name, SKU, and Current Physical Stock are strictly locked against bulk changes to ensure statutory audit integrity.",
-                                        fontSize = 10.5.sp,
+                                        fontSize = 10.sp,
                                         lineHeight = 14.sp,
                                         color = OnSurfaceVariant
                                     )
@@ -551,8 +561,8 @@ fun BulkUpdateItemsScreen(
                                     )
                                     Text(
                                         text = "Bulk Edit Parameters",
-                                        fontSize = 12.5.sp,
-                                        lineHeight = 15.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = OnSurface
                                     )
@@ -563,8 +573,8 @@ fun BulkUpdateItemsScreen(
                                 ) {
                                     Text(
                                         text = "Step 1 of 2",
-                                        fontSize = 10.5.sp,
-                                        lineHeight = 13.sp,
+                                        fontSize = 10.sp,
+                                        lineHeight = 14.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = OnSurfaceVariant,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
@@ -596,7 +606,7 @@ fun BulkUpdateItemsScreen(
                                             Text(
                                                 text = selectedField.indexLabel,
                                                 fontSize = 12.sp,
-                                                lineHeight = 15.sp,
+                                                lineHeight = 16.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 color = OnSurface,
                                                 maxLines = 1,
@@ -670,7 +680,7 @@ fun BulkUpdateItemsScreen(
                                                     Text(
                                                         text = if (isAddingCustomCategory) "+ Add New Category" else selectedCategoryValue,
                                                         fontSize = 12.sp,
-                                                        lineHeight = 15.sp,
+                                                        lineHeight = 16.sp,
                                                         color = OnSurface,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
@@ -741,7 +751,7 @@ fun BulkUpdateItemsScreen(
                                                         Text(
                                                             text = "Enter new category / brand name...",
                                                             fontSize = 12.sp,
-                                                            lineHeight = 15.sp,
+                                                            lineHeight = 16.sp,
                                                             color = SlateMuted
                                                         )
                                                     }
@@ -787,7 +797,7 @@ fun BulkUpdateItemsScreen(
                                                     Text(
                                                         text = selectedLabel,
                                                         fontSize = 12.sp,
-                                                        lineHeight = 15.sp,
+                                                        lineHeight = 16.sp,
                                                         color = OnSurface
                                                     )
                                                     Icon(
@@ -846,7 +856,7 @@ fun BulkUpdateItemsScreen(
                                                     Text(
                                                         text = selectedLabel,
                                                         fontSize = 12.sp,
-                                                        lineHeight = 15.sp,
+                                                        lineHeight = 16.sp,
                                                         color = OnSurface
                                                     )
                                                     Icon(
@@ -911,7 +921,7 @@ fun BulkUpdateItemsScreen(
                                                     Text(
                                                         text = "ACTIVE",
                                                         fontSize = 12.sp,
-                                                        lineHeight = 14.sp,
+                                                        lineHeight = 16.sp,
                                                         fontWeight = FontWeight.Bold,
                                                         color = if (selectedStatusActive) Color.White else OnSurfaceVariant
                                                     )
@@ -941,7 +951,7 @@ fun BulkUpdateItemsScreen(
                                                     Text(
                                                         text = "INACTIVE",
                                                         fontSize = 12.sp,
-                                                        lineHeight = 14.sp,
+                                                        lineHeight = 16.sp,
                                                         fontWeight = FontWeight.Bold,
                                                         color = if (!selectedStatusActive) Color.White else OnSurfaceVariant
                                                     )
@@ -977,7 +987,7 @@ fun BulkUpdateItemsScreen(
                                                         Text(
                                                             text = "Alert threshold (e.g. 15)",
                                                             fontSize = 12.sp,
-                                                            lineHeight = 15.sp,
+                                                            lineHeight = 16.sp,
                                                             color = SlateMuted
                                                         )
                                                     }
@@ -1001,8 +1011,8 @@ fun BulkUpdateItemsScreen(
                                                 }
                                                 Text(
                                                     text = "PCS",
-                                                    fontSize = 11.sp,
-                                                    lineHeight = 14.sp,
+                                                    fontSize = 12.sp,
+                                                    lineHeight = 16.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = OnSurfaceVariant
                                                 )
@@ -1032,8 +1042,8 @@ fun BulkUpdateItemsScreen(
                                                 )
                                                 Text(
                                                     text = "Selected items will undergo soft-deletion / archival with ledger transaction histories preserved.",
-                                                    fontSize = 11.sp,
-                                                    lineHeight = 14.5.sp,
+                                                    fontSize = 12.sp,
+                                                    lineHeight = 16.sp,
                                                     color = OnErrorContainer
                                                 )
                                             }
@@ -1067,7 +1077,7 @@ fun BulkUpdateItemsScreen(
                                                         Text(
                                                             text = "Discount percentage (e.g. 5)",
                                                             fontSize = 12.sp,
-                                                            lineHeight = 15.sp,
+                                                            lineHeight = 16.sp,
                                                             color = SlateMuted
                                                         )
                                                     }
@@ -1094,8 +1104,8 @@ fun BulkUpdateItemsScreen(
                                                 }
                                                 Text(
                                                     text = "% OFF",
-                                                    fontSize = 11.sp,
-                                                    lineHeight = 14.sp,
+                                                    fontSize = 12.sp,
+                                                    lineHeight = 16.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = OnSurfaceVariant
                                                 )
@@ -1131,8 +1141,8 @@ fun BulkUpdateItemsScreen(
                                         ) {
                                             Text(
                                                 text = selectedIds.size.toString(),
-                                                fontSize = 11.sp,
-                                                lineHeight = 13.sp,
+                                                fontSize = 12.sp,
+                                                lineHeight = 16.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = Color.White
                                             )
@@ -1140,15 +1150,15 @@ fun BulkUpdateItemsScreen(
                                         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                             Text(
                                                 text = "Items Selected",
-                                                fontSize = 11.5.sp,
-                                                lineHeight = 14.sp,
+                                                fontSize = 12.sp,
+                                                lineHeight = 16.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = OnSurface
                                             )
                                             Text(
                                                 text = "${selectedIds.size} of ${stockItems.size} master",
                                                 fontSize = 10.sp,
-                                                lineHeight = 12.sp,
+                                                lineHeight = 14.sp,
                                                 color = OnSurfaceVariant
                                             )
                                         }
@@ -1178,8 +1188,8 @@ fun BulkUpdateItemsScreen(
                                         ) {
                                             Text(
                                                 text = "Preview (${selectedIds.size} Items)",
-                                                fontSize = 11.5.sp,
-                                                lineHeight = 14.sp,
+                                                fontSize = 12.sp,
+                                                lineHeight = 16.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = Color.White
                                             )
@@ -1231,7 +1241,7 @@ fun BulkUpdateItemsScreen(
                                             Text(
                                                 text = "Search item name or SKU...",
                                                 fontSize = 12.sp,
-                                                lineHeight = 15.sp,
+                                                lineHeight = 16.sp,
                                                 color = OnSurfaceVariant.copy(alpha = 0.6f),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -1282,12 +1292,12 @@ fun BulkUpdateItemsScreen(
                                     ) {
                                         Text(
                                             text = if (selectedCategoryFilter == "ALL") {
-                                                "All (${categoryCounts.size})"
+                                                com.example.util.ItemDisplaySanitizer.ALL_ITEM_CATEGORIES_LABEL
                                             } else {
-                                                "$selectedCategoryFilter (${categoryCounts[selectedCategoryFilter] ?: 0})"
+                                                selectedCategoryFilter
                                             },
-                                            fontSize = 11.5.sp,
-                                            lineHeight = 14.sp,
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = OnSurface,
                                             maxLines = 1
@@ -1309,7 +1319,7 @@ fun BulkUpdateItemsScreen(
                                     DropdownMenuItem(
                                         text = {
                                             Text(
-                                                text = "All (${categoryCounts.size})",
+                                                text = com.example.util.ItemDisplaySanitizer.ALL_ITEM_CATEGORIES_LABEL,
                                                 fontSize = 12.sp,
                                                 fontWeight = if (selectedCategoryFilter == "ALL") FontWeight.Bold else FontWeight.Normal,
                                                 color = if (selectedCategoryFilter == "ALL") BulkSecondaryBlue else OnSurface
@@ -1386,7 +1396,7 @@ fun BulkUpdateItemsScreen(
                                     Text(
                                         text = "Select All Filtered",
                                         fontSize = 12.sp,
-                                        lineHeight = 14.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = OnSurface
                                     )
@@ -1399,8 +1409,8 @@ fun BulkUpdateItemsScreen(
                                 ) {
                                     Text(
                                         text = "Invert",
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = BulkSecondaryBlue,
                                         modifier = Modifier
@@ -1420,8 +1430,8 @@ fun BulkUpdateItemsScreen(
                                     )
                                     Text(
                                         text = "Clear",
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = Error,
                                         modifier = Modifier
@@ -1454,15 +1464,15 @@ fun BulkUpdateItemsScreen(
                             ) {
                                 Text(
                                     text = "No matching items found",
-                                    fontSize = 13.sp,
-                                    lineHeight = 16.sp,
+                                    fontSize = 14.sp,
+                                    lineHeight = 18.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface
                                 )
                                 Text(
                                     text = "Try adjusting your search query or category filter.",
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 15.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = OnSurfaceVariant
                                 )
                             }
@@ -1533,8 +1543,8 @@ private fun RequiredFieldLabel(text: String) {
                 append("*")
             }
         },
-        fontSize = 11.5.sp,
-        lineHeight = 14.sp,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
         fontWeight = FontWeight.SemiBold,
         color = OnSurface
     )
@@ -1620,8 +1630,8 @@ private fun BulkInventoryItemCard(
                         ) {
                             Text(
                                 text = model.category,
-                                fontSize = 11.sp,
-                                lineHeight = 12.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = BulkOnSecondaryFixed,
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.5.dp)
@@ -1633,8 +1643,8 @@ private fun BulkInventoryItemCard(
                         ) {
                             Text(
                                 text = statusText,
-                                fontSize = 11.sp,
-                                lineHeight = 12.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = statusColor,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.5.dp)
@@ -1644,7 +1654,7 @@ private fun BulkInventoryItemCard(
 
                     Text(
                         text = item.name,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         lineHeight = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = OnSurface,
@@ -1659,14 +1669,14 @@ private fun BulkInventoryItemCard(
                         Text(
                             text = "SKU: ${model.sku}",
                             fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            lineHeight = 14.sp,
                             color = OnSurfaceVariant
                         )
                         if (model.discountPercent > 0.0) {
                             Text(
                                 text = "• ${formatPercent(model.discountPercent)}% OFF",
                                 fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = ReceivableText
                             )
@@ -1675,7 +1685,7 @@ private fun BulkInventoryItemCard(
                             Text(
                                 text = "• Alert ≤ ${model.lowStockAlert}",
                                 fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                lineHeight = 14.sp,
                                 color = BulkSecondaryBlue
                             )
                         }
@@ -1733,14 +1743,14 @@ private fun MetricCell(
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
-            lineHeight = 12.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             color = OnSurfaceVariant
         )
         Text(
             text = value,
-            fontSize = 11.5.sp,
-            lineHeight = 14.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             fontWeight = FontWeight.Bold,
             color = valueColor,
             maxLines = 1,
@@ -1828,15 +1838,15 @@ private fun BulkPreviewModalDialog(
                                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                     Text(
                                         text = "Preview Proposed Changes",
-                                        fontSize = 15.sp,
-                                        lineHeight = 19.sp,
+                                        fontSize = 16.sp,
+                                        lineHeight = 20.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = OnSurface
                                     )
                                     Text(
                                         text = "Statutory CGST Validation • Step 2 of 2",
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         color = OnSurfaceVariant
                                     )
                                 }
@@ -1889,14 +1899,14 @@ private fun BulkPreviewModalDialog(
                                 ) {
                                     Text(
                                         text = "Target Parameter",
-                                        fontSize = 10.5.sp,
-                                        lineHeight = 13.sp,
+                                        fontSize = 10.sp,
+                                        lineHeight = 14.sp,
                                         color = OnSurfaceVariant
                                     )
                                     Text(
                                         text = selectedField.displayLabel,
-                                        fontSize = 13.sp,
-                                        lineHeight = 17.sp,
+                                        fontSize = 14.sp,
+                                        lineHeight = 18.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = OnSurface
                                     )
@@ -1907,8 +1917,8 @@ private fun BulkPreviewModalDialog(
                                 ) {
                                     Text(
                                         text = newSummaryBadge,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -1922,7 +1932,7 @@ private fun BulkPreviewModalDialog(
                             Text(
                                 text = "Item-Level Discrepancy Reconciliation (${selectedModels.size})",
                                 fontSize = 12.sp,
-                                lineHeight = 15.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = OnSurface
                             )
@@ -1985,8 +1995,8 @@ private fun BulkPreviewModalDialog(
                                         ) {
                                             Text(
                                                 text = model.item.name,
-                                                fontSize = 11.5.sp,
-                                                lineHeight = 14.sp,
+                                                fontSize = 12.sp,
+                                                lineHeight = 16.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = OnSurface,
                                                 maxLines = 1,
@@ -1997,7 +2007,7 @@ private fun BulkPreviewModalDialog(
                                             Text(
                                                 text = model.sku,
                                                 fontSize = 10.sp,
-                                                lineHeight = 12.sp,
+                                                lineHeight = 14.sp,
                                                 color = OnSurfaceVariant
                                             )
                                         }
@@ -2012,8 +2022,8 @@ private fun BulkPreviewModalDialog(
                                             ) {
                                                 Text(
                                                     text = "Old: $oldLabel",
-                                                    fontSize = 10.5.sp,
-                                                    lineHeight = 13.sp,
+                                                    fontSize = 10.sp,
+                                                    lineHeight = 14.sp,
                                                     color = OnSurfaceVariant,
                                                     textDecoration = if (!isUnchanged) TextDecoration.LineThrough else TextDecoration.None,
                                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -2041,8 +2051,8 @@ private fun BulkPreviewModalDialog(
                                             ) {
                                                 Text(
                                                     text = if (isUnchanged) "$newLabel (Unchanged)" else "New: $newLabel",
-                                                    fontSize = 10.5.sp,
-                                                    lineHeight = 13.sp,
+                                                    fontSize = 10.sp,
+                                                    lineHeight = 14.sp,
                                                     fontWeight = if (isUnchanged) FontWeight.Medium else FontWeight.Bold,
                                                     color = newPillText,
                                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
@@ -2078,8 +2088,8 @@ private fun BulkPreviewModalDialog(
                                 )
                                 Text(
                                     text = "CGST statutory tax reconciliation verified. No locked ledger records, SKU identifiers, or physical batch counts have been modified.",
-                                    fontSize = 11.sp,
-                                    lineHeight = 15.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = ReceivableText
                                 )
                             }
@@ -2115,7 +2125,7 @@ private fun BulkPreviewModalDialog(
                                     Text(
                                         text = "Back / Edit",
                                         fontSize = 12.sp,
-                                        lineHeight = 15.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = OnSurface
                                     )
@@ -2145,7 +2155,7 @@ private fun BulkPreviewModalDialog(
                                     Text(
                                         text = "Confirm & Apply",
                                         fontSize = 12.sp,
-                                        lineHeight = 15.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White
                                     )

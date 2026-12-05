@@ -12,16 +12,23 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.BankAccountEntity
+import com.example.data.FirmSettingsEntity
 import com.example.data.VoucherEntity
 import com.example.data.VoucherType
 import com.example.ui.components.BuildXTopBar
@@ -29,18 +36,43 @@ import com.example.ui.components.SyncStatusBadge
 import com.example.ui.theme.InterFontFamily
 import com.example.ui.theme.Primary
 import com.example.ui.theme.Surface as PageSurface
+import com.example.util.InvoicePdfPrinter
+import com.example.util.WindowsPrintSettings
+import com.example.viewmodel.CompanyProfile
 import java.util.Locale
 
 @Composable
 fun ExpensesScreen(
     vouchers: List<VoucherEntity>,
     dedicatedExpenses: List<com.example.data.ExpenseEntity> = emptyList(),
+    companyProfile: CompanyProfile? = null,
+    primaryBank: BankAccountEntity? = null,
+    firmSettings: FirmSettingsEntity? = null,
     canEdit: Boolean = true,
     onBack: () -> Unit,
     onSaveExpense: (existing: VoucherEntity?, category: String, amount: Double, mode: String, notes: String) -> Unit,
-    onDeleteExpense: (VoucherEntity) -> Unit
+    onDeleteExpense: (VoucherEntity) -> Unit,
+    onShowFeedback: (String) -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
+
+    val context = LocalContext.current
+    val resolvedCompanyName = companyProfile?.name?.takeIf { it.isNotBlank() } ?: "BUILDxGST Enterprise"
+    val resolvedCompanyGstin = companyProfile?.gstin.orEmpty()
+    val expensePdfMeta = remember(companyProfile) {
+        val addr = listOfNotNull(
+            companyProfile?.fullAddress?.takeIf { it.isNotBlank() },
+            companyProfile?.city?.takeIf { it.isNotBlank() },
+            companyProfile?.pincode?.takeIf { it.isNotBlank() }
+        ).joinToString(", ")
+        InvoicePdfPrinter.InvoicePartyMeta(
+            companyAddress = addr,
+            companyPhone = companyProfile?.phone.orEmpty(),
+            companyEmail = companyProfile?.email.orEmpty(),
+            companyPan = companyProfile?.pan.orEmpty(),
+            companyState = companyProfile?.state.orEmpty()
+        )
+    }
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedModeFilter by remember { mutableStateOf("ALL") }
@@ -125,7 +157,7 @@ fun ExpensesScreen(
                             Text(
                                 text = "TOTAL EXPENSES",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color(0xFF64748B)
                             )
@@ -157,7 +189,7 @@ fun ExpensesScreen(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Search category, note or voucher no...", fontSize = 13.sp) },
+                        placeholder = { Text("Search category, note or voucher no...", fontSize = 14.sp) },
                         singleLine = true,
                         shape = RoundedCornerShape(10.dp)
                     )
@@ -167,7 +199,7 @@ fun ExpensesScreen(
                             FilterChip(
                                 selected = selectedModeFilter == mode,
                                 onClick = { selectedModeFilter = mode },
-                                label = { Text(mode, fontSize = 11.sp, fontFamily = InterFontFamily) }
+                                label = { Text(mode, fontSize = 12.sp, fontFamily = InterFontFamily) }
                             )
                         }
                     }
@@ -228,7 +260,7 @@ fun ExpensesScreen(
                                     Text(
                                         text = "${exp.officialDocNo ?: exp.voucherNumber} • ${exp.dateLabel} • ${exp.paymentMode.ifBlank { "CASH" }}",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         color = Color(0xFF64748B)
                                     )
                                     if (cleanNote.isNotBlank()) {
@@ -246,23 +278,88 @@ fun ExpensesScreen(
                                         text = "₹${String.format(Locale.US, "%,.2f", exp.amount)}",
                                         fontFamily = InterFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
+                                        fontSize = 16.sp,
                                         color = Color(0xFFB91C1C)
                                     )
-                                    if (canEdit) {
-                                        Row {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(
+                                            onClick = {
+                                                InvoicePdfPrinter.savePdfToDownloads(
+                                                    context = context,
+                                                    companyName = resolvedCompanyName,
+                                                    companyGstin = resolvedCompanyGstin,
+                                                    docTitle = "EXPENSE VOUCHER",
+                                                    voucher = exp,
+                                                    lineItems = emptyList(),
+                                                    primaryBank = primaryBank,
+                                                    meta = expensePdfMeta,
+                                                    printSettings = null,
+                                                    firmSettings = firmSettings
+                                                ).onSuccess { path ->
+                                                    onShowFeedback("Downloaded PDF: $path")
+                                                }.onFailure { err ->
+                                                    onShowFeedback("PDF download failed: ${err.message ?: "Unavailable"}")
+                                                }
+                                            },
+                                            modifier = Modifier.size(30.dp).testTag("expense_pdf_${exp.id}")
+                                        ) {
+                                            Icon(Icons.Rounded.PictureAsPdf, contentDescription = "Download PDF", tint = Primary, modifier = Modifier.size(16.dp))
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                InvoicePdfPrinter.printVoucher(
+                                                    context = context,
+                                                    companyName = resolvedCompanyName,
+                                                    companyGstin = resolvedCompanyGstin,
+                                                    docTitle = "EXPENSE VOUCHER",
+                                                    voucher = exp,
+                                                    lineItems = emptyList(),
+                                                    primaryBank = primaryBank,
+                                                    meta = expensePdfMeta,
+                                                    printSettings = null,
+                                                    firmSettings = firmSettings
+                                                ).onFailure { err ->
+                                                    onShowFeedback("Print failed: ${err.message ?: "Unavailable"}")
+                                                }
+                                            },
+                                            modifier = Modifier.size(30.dp).testTag("expense_print_${exp.id}")
+                                        ) {
+                                            Icon(Icons.Rounded.Print, contentDescription = "Print", tint = Color(0xFF475569), modifier = Modifier.size(16.dp))
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                InvoicePdfPrinter.shareVoucherPdf(
+                                                    context = context,
+                                                    companyName = resolvedCompanyName,
+                                                    companyGstin = resolvedCompanyGstin,
+                                                    docTitle = "EXPENSE VOUCHER",
+                                                    voucher = exp,
+                                                    lineItems = emptyList(),
+                                                    primaryBank = primaryBank,
+                                                    meta = expensePdfMeta,
+                                                    printSettings = null,
+                                                    firmSettings = firmSettings
+                                                ).onFailure { err ->
+                                                    onShowFeedback("PDF share failed: ${err.message ?: "Unavailable"}")
+                                                }
+                                            },
+                                            modifier = Modifier.size(30.dp).testTag("expense_share_${exp.id}")
+                                        ) {
+                                            Icon(Icons.Rounded.Share, contentDescription = "Share PDF", tint = Color(0xFF475569), modifier = Modifier.size(16.dp))
+                                        }
+                                        if (canEdit) {
                                             IconButton(
                                                 onClick = {
                                                     editingExpense = exp
                                                     showAddEditDialog = true
                                                 },
-                                                modifier = Modifier.size(32.dp)
+                                                modifier = Modifier.size(30.dp)
                                             ) {
                                                 Icon(Icons.Rounded.Edit, contentDescription = "Edit", tint = Color(0xFF475569), modifier = Modifier.size(16.dp))
                                             }
                                             IconButton(
                                                 onClick = { deletingExpense = exp },
-                                                modifier = Modifier.size(32.dp)
+                                                modifier = Modifier.size(30.dp)
                                             ) {
                                                 Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = Color(0xFFDC2626), modifier = Modifier.size(16.dp))
                                             }

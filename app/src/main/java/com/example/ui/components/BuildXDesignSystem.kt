@@ -121,7 +121,7 @@ fun BuildXTopBar(
                     ) {
                         Text(
                             text = title,
-                            fontSize = 17.sp,
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = OnSurface,
                             maxLines = 1,
@@ -150,7 +150,7 @@ fun BuildXTopBar(
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
                                 text = companyName,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = SlateMuted,
                                 maxLines = 1,
@@ -158,7 +158,7 @@ fun BuildXTopBar(
                             )
                             Text(
                                 text = fiscalYear,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = SlateLight,
                                 maxLines = 1
@@ -302,7 +302,7 @@ fun BuildXSearchBar(
                 if (query.isEmpty()) {
                     Text(
                         text = placeholder,
-                        fontSize = 13.5.sp,
+                        fontSize = 14.sp,
                         color = SlateLight,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -313,7 +313,7 @@ fun BuildXSearchBar(
                     onValueChange = onQueryChange,
                     singleLine = true,
                     textStyle = TextStyle(
-                        fontSize = 13.5.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         color = OnSurface
                     ),
@@ -432,7 +432,7 @@ fun BuildXSectionCard(
                     }
                     Text(
                         text = title,
-                        fontSize = 13.5.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface
                     )
@@ -440,7 +440,7 @@ fun BuildXSectionCard(
 
                 Text(
                     text = sectionBadge,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = SlateMuted
                 )
@@ -503,14 +503,14 @@ fun BuildXSignLedgerRow(
                 ) {
                     Text(
                         text = if (isPositive) "+" else "-",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isPositive) ReceivableSubText else PayableSubText
                     )
                 }
                 Text(
                     text = label,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     color = SlateMuted,
                     maxLines = 1,
@@ -520,7 +520,7 @@ fun BuildXSignLedgerRow(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = amountText,
-                fontSize = 13.sp,
+                fontSize = 14.sp,
                 fontWeight = if (isZeroMuted) FontWeight.Medium else FontWeight.Bold,
                 color = if (isZeroMuted) SlateLight else amountColor
             )

@@ -152,13 +152,13 @@ fun VerifyMyDataScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Verify My Data",
-                        fontSize = 17.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = Primary
                     )
                     Text(
                         text = "$companyName • Read-only integrity audit",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = SlateMuted
                     )
                 }
@@ -208,12 +208,12 @@ fun VerifyMyDataScreen(
                         HorizontalDivider(color = SlateBorder)
                         Text(
                             text = "Scanned ${report.checkedParties} parties, ${report.checkedItems} items, ${report.checkedVouchers} vouchers, ${report.checkedJournals} active journals • $timestampLabel",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = SlateMuted
                         )
                         Text(
                             text = "Verification is strictly read-only and never modifies or deletes your records.",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = SlateMuted,
                             fontWeight = FontWeight.Medium
                         )
@@ -252,7 +252,7 @@ private fun AuditStatPill(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(text = count.toString(), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = fg)
-            Text(text = label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = fg)
+            Text(text = label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = fg)
         }
     }
 }
@@ -296,13 +296,13 @@ private fun AuditCheckCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = check.title,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = Primary
                     )
                     Text(
                         text = check.summary,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = SlateMuted
                     )
                 }
@@ -328,7 +328,7 @@ private fun AuditCheckCard(
                     check.details.forEach { detail ->
                         Text(
                             text = "• $detail",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = Primary
                         )
                     }

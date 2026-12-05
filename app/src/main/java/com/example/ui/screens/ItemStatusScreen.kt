@@ -452,7 +452,7 @@ fun ItemStatusScreen(
                             } else {
                                 "Showing 1-${filteredItems.size} of $totalCount"
                             },
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = SlateLight
                         )
@@ -556,7 +556,6 @@ private fun StatusKpiCard(
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     color = titleColor,
-                    letterSpacing = 0.4.sp
                 )
                 Box(
                     modifier = Modifier
@@ -575,7 +574,7 @@ private fun StatusKpiCard(
             }
             Text(
                 text = "$count",
-                fontSize = 19.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Black,
                 color = countColor
             )
@@ -611,7 +610,6 @@ private fun StatusFilterDropdown(
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             color = SlateLight,
-            letterSpacing = 0.4.sp,
             modifier = Modifier.padding(start = 2.dp)
         )
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -725,10 +723,10 @@ private fun ItemStatusCard(
                 ) {
                     Text(
                         text = item.name,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface,
-                        lineHeight = 17.sp,
+                        lineHeight = 18.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -784,10 +782,9 @@ private fun ItemStatusCard(
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = "SALE PRICE & STOCK",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = SlateLight,
-                        letterSpacing = 0.3.sp
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -806,7 +803,7 @@ private fun ItemStatusCard(
                             ) {
                                 Text(
                                     text = "${item.quantity} ${item.unit}",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = AmberText,
                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
@@ -815,7 +812,7 @@ private fun ItemStatusCard(
                         } else {
                             Text(
                                 text = "${item.quantity} ${item.unit}",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = SlateLight
                             )
@@ -849,7 +846,6 @@ private fun ItemStatusCard(
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isActive) ReceivableText else SlateMuted,
-                                letterSpacing = 0.3.sp
                             )
                         }
                     }
@@ -877,7 +873,7 @@ private fun ItemStatusCard(
                             )
                             Text(
                                 text = if (isActive) "Deactivate" else "Activate",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (isActive) PayableSubText else ReceivableText
                             )
@@ -890,32 +886,15 @@ private fun ItemStatusCard(
 }
 
 private fun deriveStatusBrandCategory(item: StockItemEntity): String {
-    val upper = item.name.uppercase(Locale.getDefault())
-    return when {
-        upper.contains("DOT & KEY") -> "DOT & KEY"
-        upper.contains("LOUIS") -> "LOUIS"
-        upper.contains("PLUM") -> "PLUM"
-        item.unit.equals("SRV", ignoreCase = true) || upper.contains("SERVICE") -> "SERVICES"
-        else -> "GENERAL"
+    val realCategory = item.category.trim()
+    if (realCategory.isNotEmpty()) return realCategory
+    return if (item.isService || item.unit.equals("SRV", ignoreCase = true)) {
+        "Services"
+    } else {
+        "General"
     }
 }
 
 private fun deriveStatusSku(item: StockItemEntity): String {
-    val lower = item.name.lowercase(Locale.getDefault())
-    return when {
-        lower.contains("rice water serum 10ml") -> "SKU-JQ-001"
-        lower.contains("rice water serum 15ml") -> "SKU-SM-002"
-        lower.contains("rice water serum 20ml") -> "SKU-MI-013"
-        lower.contains("rice water serum 30ml") -> "SRV-IT-101"
-        lower.contains("10% vitamin c glow serum 10ml") -> "SKU-MI-003"
-        lower.contains("10% vitamin c glow serum 30ml") -> "SKU-MI-004"
-        lower.contains("15% vitamin c serum 10ml") -> "SKU-MI-005"
-        lower.contains("15% vitamin c serum 20ml") -> "SKU-MI-006"
-        lower.contains("toner 200ml") -> "SKU-MI-007"
-        lower.contains("toner 80ml") -> "SKU-MI-008"
-        lower.contains("face wash 100ml") -> "SKU-MI-009"
-        lower.contains("face mask 60gm") -> "SKU-MI-010"
-        item.unit.equals("SRV", ignoreCase = true) -> "SAC-${item.hsnCode}"
-        else -> "SKU-BX-${item.id.toString().padStart(3, '0')}"
-    }
+    return com.example.util.ItemDisplaySanitizer.sanitizeDisplaySku(item.itemCode, item.serverId) ?: "—"
 }

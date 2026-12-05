@@ -26,11 +26,13 @@ import com.example.data.SalesDocMode
 import com.example.data.StockItemEntity
 import com.example.data.StockMovementEntity
 import com.example.data.SyncConflictEntity
+import com.example.data.VoucherAllocationEntity
 import com.example.data.VoucherEntity
 import com.example.data.VoucherLineItemEntity
 import com.example.data.VoucherType
 import com.example.domain.AndroidRbacGuard
 import com.example.domain.DateAndSeriesUtils
+import com.example.domain.PartyOutstandingEngine
 import com.example.domain.WindowsInvoiceMathEngine
 import com.example.sync.LanSyncManager
 import com.example.sync.LanSyncUiState
@@ -281,7 +283,7 @@ data class BuildXUiState(
     val stockItems: List<StockItemEntity> = emptyList(),
     val partySearchQuery: String = "",
     val partyFilter: PartyFilter = PartyFilter.ALL,
-    val selectedPartyGroup: String = "All Groups",
+    val selectedPartyGroup: String = com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL,
     val selectedPartyDetailId: Long? = null,
     val editingSaleVoucherId: Long? = null,
     val showQuickCreate: Boolean = false,
@@ -293,10 +295,11 @@ data class BuildXUiState(
     val dashboardSearchQuery: String = "",
     val snackbarMessage: String? = null,
     // Pre-computed derived fields (computed once off the UI thread)
-    val availablePartyGroups: List<String> = listOf("All Groups"),
+    val availablePartyGroups: List<String> = listOf(com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL),
     val receivablePartiesCount: Int = 0,
     val payablePartiesCount: Int = 0,
     val settledPartiesCount: Int = 0,
+    val unpaidSupplierBillsCount: Int = 0,
     val totalReceivable: Double = 0.0,
     val totalPayable: Double = 0.0,
     val filteredParties: List<PartyEntity> = emptyList(),
@@ -367,7 +370,7 @@ private data class LocalUiControls(
     val companyIndex: Int = 0,
     val partySearchQuery: String = "",
     val partyFilter: PartyFilter = PartyFilter.ALL,
-    val selectedPartyGroup: String = "All Groups",
+    val selectedPartyGroup: String = com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL,
     val selectedPartyDetailId: Long? = null,
     val editingPartyId: Long? = null,
     val editingSaleVoucherId: Long? = null,
@@ -436,10 +439,11 @@ private data class RepoDataSnapshot(
     val voucherById: Map<Long, VoucherEntity> = emptyMap(),
     val stockItemById: Map<Long, StockItemEntity> = emptyMap(),
     val defaultStockItem: StockItemEntity? = null,
-    val availablePartyGroups: List<String> = listOf("All Groups"),
+    val availablePartyGroups: List<String> = listOf(com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL),
     val receivablePartiesCount: Int = 0,
     val payablePartiesCount: Int = 0,
     val settledPartiesCount: Int = 0,
+    val unpaidSupplierBillsCount: Int = 0,
     val totalReceivable: Double = 0.0,
     val totalPayable: Double = 0.0,
     val customerParties: List<PartyEntity> = emptyList(),
@@ -538,11 +542,19 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         V9AccountingBundle(contras, mjs, exps, incs, banks)
     }
 
+    private data class FirmMetaBundle(
+        val firmCache: FirmCacheEntity?,
+        val partyGroups: List<PartyGroupEntity>,
+        val v9: V9AccountingBundle,
+        val allocations: List<VoucherAllocationEntity>
+    )
+
     private val firmMetaFlow = combine(
         activeFirmCacheFlow,
         repository.partyGroups,
-        v9AccountingFlow
-    ) { firmCache, groups, v9 -> Triple(firmCache, groups, v9) }
+        v9AccountingFlow,
+        repository.voucherAllocations
+    ) { firmCache, groups, v9, allocations -> FirmMetaBundle(firmCache, groups, v9, allocations) }
 
     private val repoSnapshot: StateFlow<RepoDataSnapshot> = combine(
         repository.parties,
@@ -550,12 +562,21 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         repository.stockItems,
         v5LedgerFlow,
         firmMetaFlow
-    ) { parties, vouchers, stockItems, v5, (firmCache, partyGroups, v9) ->
-        var recCount = 0
-        var payCount = 0
-        var setCount = 0
-        var recTotal = 0.0
-        var payTotal = 0.0
+    ) { rawParties, vouchers, stockItems, v5, meta ->
+        val firmCache = meta.firmCache
+        val partyGroups = meta.partyGroups
+        val v9 = meta.v9
+        val reconciled = PartyOutstandingEngine.reconcileParties(
+            parties = rawParties,
+            vouchers = vouchers,
+            allocations = meta.allocations
+        )
+        val parties = reconciled.parties
+        val recCount = reconciled.receivablePartiesCount
+        val payCount = reconciled.payablePartiesCount
+        val setCount = reconciled.settledPartiesCount
+        val recTotal = reconciled.totalReceivable
+        val payTotal = reconciled.totalPayable
         val groupNamesByNormalizedValue = LinkedHashMap<String, String>()
         for (grp in partyGroups) {
             if (grp.isActive && !grp.isDeleted && grp.name.isNotBlank()) {
@@ -568,17 +589,6 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
 
         for (party in parties) {
             partyById[party.id] = party
-            when (party.type) {
-                PartyType.RECEIVABLE -> {
-                    recCount++
-                    recTotal += party.balance
-                }
-                PartyType.PAYABLE -> {
-                    payCount++
-                    payTotal += party.balance
-                }
-                PartyType.SETTLED -> setCount++
-            }
             if (party.type != PartyType.PAYABLE && !party.partyGroup.equals("Suppliers", ignoreCase = true)) {
                 customerParties.add(party)
             }
@@ -636,10 +646,11 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             voucherById = voucherById,
             stockItemById = stockItemById,
             defaultStockItem = stockItems.firstOrNull(),
-            availablePartyGroups = listOf("All Groups") + groupNamesByNormalizedValue.values.sortedWith(String.CASE_INSENSITIVE_ORDER),
+            availablePartyGroups = com.example.util.ItemDisplaySanitizer.normalizePartyGroupOptions(groupNamesByNormalizedValue.values),
             receivablePartiesCount = recCount,
             payablePartiesCount = payCount,
             settledPartiesCount = setCount,
+            unpaidSupplierBillsCount = reconciled.unpaidSupplierBillsCount,
             totalReceivable = recTotal,
             totalPayable = payTotal,
             customerParties = customerParties,
@@ -669,8 +680,15 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         controls
     ) { snap, ctrl ->
         val selectedPartyGroup = ctrl.selectedPartyGroup.takeIf { selected ->
-            selected == "All Groups" || snap.availablePartyGroups.any { it.equals(selected, ignoreCase = true) }
-        } ?: "All Groups"
+            com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selected) ||
+                snap.availablePartyGroups.any { it.equals(selected, ignoreCase = true) }
+        }?.let { selected ->
+            if (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selected)) {
+                com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL
+            } else {
+                selected
+            }
+        } ?: com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL
         val filtered = if (
             snap.parties === cachedFilterPartiesSrc &&
             ctrl.partyFilter == cachedPartyFilter &&
@@ -682,7 +700,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             val q = ctrl.partySearchQuery.trim().lowercase(Locale.getDefault())
             val out = if (
                 ctrl.partyFilter == PartyFilter.ALL &&
-                selectedPartyGroup == "All Groups" &&
+                com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedPartyGroup) &&
                 q.isEmpty()
             ) {
                 snap.parties
@@ -696,7 +714,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                         PartyFilter.SETTLED -> party.type == PartyType.SETTLED
                     }
                     if (!matchesFilter) continue
-                    if (selectedPartyGroup != "All Groups" && !party.partyGroup.equals(selectedPartyGroup, ignoreCase = true)) continue
+                    if (!com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedPartyGroup) && !party.partyGroup.equals(selectedPartyGroup, ignoreCase = true)) continue
                     if (q.isEmpty() ||
                         party.name.lowercase(Locale.getDefault()).contains(q) ||
                         party.area.lowercase(Locale.getDefault()).contains(q) ||
@@ -830,6 +848,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             receivablePartiesCount = snap.receivablePartiesCount,
             payablePartiesCount = snap.payablePartiesCount,
             settledPartiesCount = snap.settledPartiesCount,
+            unpaidSupplierBillsCount = snap.unpaidSupplierBillsCount,
             totalReceivable = snap.totalReceivable,
             totalPayable = snap.totalPayable,
             filteredParties = filtered,
@@ -888,6 +907,15 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
+            if (com.example.data.CleanResetCoordinator.shouldRunOneTimeCleanWipe(application)) {
+                runCatching {
+                    lanSyncManager.resetLocalBusinessData(clearPairing = true)
+                    profilePrefs.edit().clear().commit()
+                    java.io.File(application.cacheDir, "shared_pdfs").deleteRecursively()
+                }
+                com.example.data.CleanResetCoordinator.markOneTimeCleanWipeDone(application)
+            }
+
             val loadedCompanies = loadPersistedCompanies()
             val loadedStaff = loadPersistedStaffMembers()
             val loadedInactiveParties = loadPersistedInactivePartyDates()
@@ -909,6 +937,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 .coerceIn(0, (loadedCompanies.size - 1).coerceAtLeast(0))
             val activeFirmId = loadedCompanies.getOrNull(savedCompanyIdx)?.id ?: 0
             repository.setActiveCompanyId(activeFirmId)
+            repository.reconcileCompanyPartyBalances(activeFirmId)
             refreshActiveFirmKey()
 
             controls.update {
@@ -4505,7 +4534,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         item: StockItemEntity,
         deltaQty: Int,
         reason: String,
-        valuationRate: Double = item.salePrice,
+        valuationRate: Double = com.example.util.ItemDisplaySanitizer.resolveItemValuationRate(item),
         batchNumber: String = "",
         remarks: String = "",
         navigateBackAfter: Boolean = false
@@ -4517,6 +4546,12 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             val nowTime = SimpleDateFormat("hh:mm a", Locale.ENGLISH).format(Date())
             val fullReason = reason.trim().ifBlank { if (deltaQty > 0) "Physical Count Reconciliation" else "Manual Stock-Out" }
             val nextNo = (controls.value.stockAdjustments.size + 1).toString().padStart(3, '0')
+            val resolvedRate = if (valuationRate > 0.0) {
+                valuationRate
+            } else {
+                com.example.util.ItemDisplaySanitizer.resolveItemValuationRate(item)
+            }
+            val cleanSku = com.example.util.ItemDisplaySanitizer.sanitizeDisplaySku(item.itemCode, item.serverId).orEmpty()
             val record = StockAdjustmentRecord(
                 id = System.currentTimeMillis(),
                 itemId = item.id,
@@ -4527,10 +4562,10 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 resultingQty = resultingQty,
                 reason = fullReason,
                 dateLabel = today,
-                valuationRate = if (valuationRate > 0.0) valuationRate else item.salePrice,
-                batchNumber = batchNumber.trim().ifBlank { "BATCH-202610 • 10/27" },
+                valuationRate = resolvedRate,
+                batchNumber = batchNumber.trim(),
                 remarks = remarks.trim(),
-                sku = "SKU-BX-${item.id.toString().padStart(3, '0')}",
+                sku = cleanSku,
                 timeLabel = nowTime,
                 voucherNumber = "#ADJ-2026-$nextNo",
                 adjustedBy = "Admin (Store Manager)"

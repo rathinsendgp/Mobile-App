@@ -223,17 +223,12 @@ fun Gstr9ReportScreen(
     }
 
     fun triggerWhatsApp() {
-        val text = buildShareText(buildGstr9ExportPayload(data, activeSection))
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "${data.companyName} — ${activeSection.fullTitle}")
-            putExtra(Intent.EXTRA_TEXT, text)
-        }
-        runCatching {
-            context.startActivity(Intent.createChooser(intent, "Share ${activeSection.fullTitle}"))
-        }.onFailure {
-            onShowFeedback("No share app available on device")
-        }
+        com.example.ui.screens.reports.shareReportPdfPayload(
+            context = context,
+            fileBaseName = "BuildX_GSTR9_${activeSection.code}_$fySlug",
+            payload = buildGstr9ExportPayload(data, activeSection),
+            onFeedback = onShowFeedback
+        )
     }
 
     Column(
@@ -404,7 +399,7 @@ private fun Gstr9StickyHeader(
                             activeSection.fullTitle,
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 15.sp,
+                            fontSize = 16.sp,
                             color = TxInk,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -421,7 +416,7 @@ private fun Gstr9StickyHeader(
                             companyName.uppercase(Locale.getDefault()),
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             color = TxInkSub,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -430,7 +425,7 @@ private fun Gstr9StickyHeader(
                         Text(
                             companyGstin,
                             fontFamily = FontFamily.Monospace,
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             color = TxMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -440,7 +435,7 @@ private fun Gstr9StickyHeader(
                             fyLabel,
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             color = TxSkyDark
                         )
                     }
@@ -491,7 +486,7 @@ private fun Gstr9ExportChip(
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(14.dp))
-            Text(label, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = tint)
+            Text(label, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = tint)
         }
     }
 }
@@ -531,7 +526,7 @@ internal fun Gstr9Table17HsnOutwardBody(
                     "Real-time HSN Validator active • Tariff Sync v2.4",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = TxSkyDark,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -552,7 +547,7 @@ internal fun Gstr9Table17HsnOutwardBody(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Icon(Icons.Rounded.Tune, contentDescription = null, tint = TxSky, modifier = Modifier.size(15.dp))
-                    Text("${data.fyLabel} • Annual Return (Full Year)", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, color = TxInk)
+                    Text("${data.fyLabel} • Annual Return (Full Year)", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = TxInk)
                 }
                 ReportPillTag("TABLE 17", TxSkyBg, TxSkyDark)
             }
@@ -580,7 +575,7 @@ internal fun Gstr9Table17HsnOutwardBody(
                     }
                     Column {
                         Text("HSN Outward Aggregate", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
-                        Text("Statutory summary across all outwards", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                        Text("Statutory summary across all outwards", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                     }
                 }
                 ReportPillTag("${data.hsnOutwardRows.size} Records", TxSkyBg, TxSkyDark)
@@ -590,8 +585,8 @@ internal fun Gstr9Table17HsnOutwardBody(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Surface(shape = RoundedCornerShape(10.dp), color = TxSurfaceSoft, border = BorderStroke(1.dp, TxBorder), modifier = Modifier.weight(1f)) {
                     Column(modifier = Modifier.padding(10.dp)) {
-                        Text("DISTINCT CODES", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = TxMuted)
-                        Text("${data.hsnOutwardRows.size} HSN/SAC", fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = TxInk, modifier = Modifier.padding(top = 3.dp))
+                        Text("DISTINCT CODES", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxMuted)
+                        Text("${data.hsnOutwardRows.size} HSN/SAC", fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = TxInk, modifier = Modifier.padding(top = 3.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.padding(top = 2.dp)) {
                             Icon(Icons.Rounded.DoneAll, contentDescription = null, tint = TxSkyDark, modifier = Modifier.size(13.dp))
                             Text("100% 8-digit", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, color = TxSkyDark)
@@ -600,8 +595,8 @@ internal fun Gstr9Table17HsnOutwardBody(
                 }
                 Surface(shape = RoundedCornerShape(10.dp), color = TxSurfaceSoft, border = BorderStroke(1.dp, TxBorder), modifier = Modifier.weight(1f)) {
                     Column(modifier = Modifier.padding(10.dp)) {
-                        Text("TOTAL VOLUME", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = TxMuted)
-                        Text("${data.hsnOutwardQty} PCS", fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = TxInk, modifier = Modifier.padding(top = 3.dp))
+                        Text("TOTAL VOLUME", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxMuted)
+                        Text("${data.hsnOutwardQty} PCS", fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = TxInk, modifier = Modifier.padding(top = 3.dp))
                         Text("UQC: Pieces (NOS)", fontFamily = InterFontFamily, fontSize = 10.sp, color = TxMuted, modifier = Modifier.padding(top = 2.dp))
                     }
                 }
@@ -610,15 +605,15 @@ internal fun Gstr9Table17HsnOutwardBody(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Surface(shape = RoundedCornerShape(10.dp), color = TxSkyBg, border = BorderStroke(1.dp, TxSkyBorder), modifier = Modifier.weight(1f)) {
                     Column(modifier = Modifier.padding(10.dp)) {
-                        Text("TAXABLE BASE", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = TxSkyDark)
-                        Text(formatInrExact(data.hsnOutwardTaxable), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = TxSkyDark, modifier = Modifier.padding(top = 3.dp))
+                        Text("TAXABLE BASE", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxSkyDark)
+                        Text(formatInrExact(data.hsnOutwardTaxable), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = TxSkyDark, modifier = Modifier.padding(top = 3.dp))
                         Text("Assessed Outward", fontFamily = InterFontFamily, fontSize = 10.sp, color = TxInkSub)
                     }
                 }
                 Surface(shape = RoundedCornerShape(10.dp), color = TxEmeraldBg, border = BorderStroke(1.dp, TxEmeraldBorder), modifier = Modifier.weight(1f)) {
                     Column(modifier = Modifier.padding(10.dp)) {
-                        Text("TOTAL TAX", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = TxEmeraldDark)
-                        Text(formatInrExact(data.hsnOutwardTax), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = TxEmeraldDark, modifier = Modifier.padding(top = 3.dp))
+                        Text("TOTAL TAX", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxEmeraldDark)
+                        Text(formatInrExact(data.hsnOutwardTax), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = TxEmeraldDark, modifier = Modifier.padding(top = 3.dp))
                         Text("CGST + SGST + IGST", fontFamily = InterFontFamily, fontSize = 10.sp, color = TxInkSub)
                     }
                 }
@@ -651,13 +646,13 @@ internal fun Gstr9Table17HsnOutwardBody(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("100% Reconciled", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TxInk)
+                    Text("100% Reconciled", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
                     ReportPillTag("Table 4 = Table 17", TxEmeraldBg, TxEmeraldDark)
                 }
                 Text(
                     "HSN Base matches Table 4 Outward Taxable Value at ${formatInrExact(data.hsnOutwardTaxable)}. Zero variance detected.",
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = TxMuted,
                     modifier = Modifier.padding(top = 2.dp)
                 )
@@ -675,9 +670,9 @@ internal fun Gstr9Table17HsnOutwardBody(
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Icon(Icons.Rounded.FormatListBulleted, contentDescription = null, tint = TxSky, modifier = Modifier.size(16.dp))
-            Text("HSN Outward Items (${filtered.size})", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TxInk)
+            Text("HSN Outward Items (${filtered.size})", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk)
         }
-        Text("Rule 59 Compliant", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+        Text("Rule 59 Compliant", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
     }
 
     if (filtered.isEmpty()) {
@@ -704,10 +699,10 @@ internal fun Gstr9Table17HsnOutwardBody(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(row.formattedHsn, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = TxSkyDark)
+                                Text(row.formattedHsn, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = TxSkyDark)
                                 ReportPillTag("GST ${row.gstRate}%", TxSkyBg, TxSkyDark)
                             }
-                            Text(row.category, fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted, modifier = Modifier.padding(top = 2.dp))
+                            Text(row.category, fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted, modifier = Modifier.padding(top = 2.dp))
                         }
                         Surface(
                             shape = RoundedCornerShape(8.dp),
@@ -786,8 +781,8 @@ private fun Gstr9KeyValPill(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(label, fontFamily = InterFontFamily, fontSize = 10.5.sp, color = TxMuted)
-            Text(value, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = valueColor)
+            Text(label, fontFamily = InterFontFamily, fontSize = 10.sp, color = TxMuted)
+            Text(value, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = valueColor)
         }
     }
 }
@@ -816,7 +811,7 @@ internal fun Gstr9Table18HsnInwardBody(
                 ReportPillTag("${data.fyLabel} • Full Year", TxSkyBg, TxSkyDark)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Icon(Icons.Rounded.Verified, contentDescription = null, tint = TxEmeraldDark, modifier = Modifier.size(14.dp))
-                    Text("Sec 44 Compliant", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 10.5.sp, color = TxEmeraldDark)
+                    Text("Sec 44 Compliant", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 10.sp, color = TxEmeraldDark)
                 }
             }
             Gstr9SearchInputBox(
@@ -833,21 +828,21 @@ internal fun Gstr9Table18HsnInwardBody(
         Surface(shape = RoundedCornerShape(12.dp), color = TxCard, border = BorderStroke(1.dp, TxBorder), modifier = Modifier.weight(1f)) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("INWARD VOUCHERS", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = TxMuted)
+                    Text("INWARD VOUCHERS", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxMuted)
                     Icon(Icons.Rounded.ReceiptLong, contentDescription = null, tint = TxSky, modifier = Modifier.size(15.dp))
                 }
                 Text("${data.hsnInwardRows.size} Bills", fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = TxInk)
-                Text("${data.hsnInwardDistinctCount} HSN Code(s)", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, color = TxSkyDark)
+                Text("${data.hsnInwardDistinctCount} HSN Code(s)", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, color = TxSkyDark)
             }
         }
         Surface(shape = RoundedCornerShape(12.dp), color = TxCard, border = BorderStroke(1.dp, TxBorder), modifier = Modifier.weight(1f)) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("TAXABLE VALUE", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = TxMuted)
+                    Text("TAXABLE VALUE", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxMuted)
                     Icon(Icons.Rounded.Payments, contentDescription = null, tint = TxSkyDark, modifier = Modifier.size(15.dp))
                 }
                 Text(formatInrExact(data.hsnInwardTaxable), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = TxInk)
-                Text("100% Taxable Base", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, color = TxEmeraldDark)
+                Text("100% Taxable Base", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, color = TxEmeraldDark)
             }
         }
     }
@@ -894,12 +889,12 @@ internal fun Gstr9Table18HsnInwardBody(
             Column(modifier = Modifier.weight(1f)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Table 6 & GSTR-2B Auto-Reconciled", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxInk)
-                    Text("${data.table8MatchPercent}% Match", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = TxEmeraldDark)
+                    Text("${data.table8MatchPercent}% Match", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxEmeraldDark)
                 }
                 Text(
                     "Eligible inward credit of ${formatInrExact(data.totalItcAvailed)} matched against GSTR-2B statements.",
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = TxMuted,
                     modifier = Modifier.padding(top = 2.dp)
                 )
@@ -917,8 +912,8 @@ internal fun Gstr9Table18HsnInwardBody(
     }
 
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text("DETAILED INWARD RECORDS (${filtered.size})", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = TxMuted)
-        Text("HSN 8-Digit Format", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = TxSkyDark)
+        Text("DETAILED INWARD RECORDS (${filtered.size})", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxMuted)
+        Text("HSN 8-Digit Format", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = TxSkyDark)
     }
 
     if (filtered.isEmpty()) {
@@ -944,9 +939,9 @@ internal fun Gstr9Table18HsnInwardBody(
                                 Icon(Icons.Rounded.Storefront, contentDescription = null, tint = TxSkyDark, modifier = Modifier.size(18.dp))
                             }
                             Column {
-                                Text(row.supplierName, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = TxInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("Trade Name: ${row.tradeName}", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
-                                Text(row.gstin, fontFamily = FontFamily.Monospace, fontSize = 10.5.sp, color = TxInkSub, modifier = Modifier.padding(top = 1.dp))
+                                Text(row.supplierName, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TxInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("Trade Name: ${row.tradeName}", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
+                                Text(row.gstin, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = TxInkSub, modifier = Modifier.padding(top = 1.dp))
                             }
                         }
                         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -960,7 +955,7 @@ internal fun Gstr9Table18HsnInwardBody(
                         Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
                                 Text("Bill / Invoice No.", fontFamily = InterFontFamily, fontSize = 10.sp, color = TxMuted)
-                                Text(row.billNo, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 12.5.sp, color = TxSkyDark)
+                                Text(row.billNo, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxSkyDark)
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text("Bill Date", fontFamily = InterFontFamily, fontSize = 10.sp, color = TxMuted)
@@ -973,21 +968,21 @@ internal fun Gstr9Table18HsnInwardBody(
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text("HSN / SAC:", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                                Text("HSN / SAC:", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                                 Text(row.formattedHsn, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxInk)
                             }
                             ReportPillTag("GST ${row.gstRate}%", TxSkyBg, TxSkyDark)
                         }
-                        Text("Description: ${row.description}", fontFamily = InterFontFamily, fontSize = 11.5.sp, color = TxInkSub)
-                        Text("UQC: ${row.uqc}  •  Quantity: ${row.quantity}.00 ${row.uqc}", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
+                        Text("Description: ${row.description}", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxInkSub)
+                        Text("UQC: ${row.uqc}  •  Quantity: ${row.quantity}.00 ${row.uqc}", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                     }
 
                     // Tax Breakdown Matrix
                     Surface(shape = RoundedCornerShape(10.dp), color = TxSurfaceSoft, border = BorderStroke(1.dp, TxBorder), modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Taxable Value", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
-                                Text(formatInrExact(row.taxableValue), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = TxInk)
+                                Text("Taxable Value", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
+                                Text(formatInrExact(row.taxableValue), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = TxInk)
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Gstr9MiniMetricCell("CGST", formatInrExact(row.cgst), TxInk, TxCard, Modifier.weight(1f))
@@ -1010,13 +1005,13 @@ internal fun Gstr9Table18HsnInwardBody(
                                 if (row.isEligible) "Eligible • Input Goods" else "Blocked • Sec 17(5)",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = if (row.isEligible) TxEmeraldDark else TxRoseDark
                             )
                         }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Total ITC:", fontFamily = InterFontFamily, fontSize = 11.sp, color = TxMuted)
-                            Text(formatInrExact(row.totalItc), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp, color = TxSkyDark)
+                            Text("Total ITC:", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
+                            Text(formatInrExact(row.totalItc), fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = TxSkyDark)
                         }
                     }
                 }

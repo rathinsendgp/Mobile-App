@@ -91,7 +91,7 @@ internal fun computePartyReportByItemRows(
         !v.isDeleted &&
             !v.status.equals("CANCELLED", ignoreCase = true) &&
             !v.status.equals("VOID", ignoreCase = true) &&
-            matchesPeriod(v.dateLabel, filter.periodPreset)
+            matchesPeriod(v.dateLabel, filter)
     }
     val voucherById = activeVouchers.associateBy { it.id }
     val stockById = uiState.stockItems.associateBy { it.id }
@@ -133,7 +133,7 @@ internal fun computePartyReportByItemRows(
                             partyName = pName,
                             partyGroup = pGroup,
                             itemName = line.itemName,
-                            sku = stock?.itemCode?.ifBlank { "SKU-${stock.id}" } ?: "-",
+                            sku = com.example.util.ItemDisplaySanitizer.sanitizeDisplaySku(stock?.itemCode, stock?.serverId) ?: "-",
                             hsn = line.hsnCode.ifBlank { stock?.hsnCode.orEmpty() }.ifBlank { "-" },
                             category = stock?.category?.ifBlank { uiState.itemCategories[stock.id].orEmpty() }
                                 ?.ifBlank { pGroup } ?: pGroup,
@@ -199,7 +199,7 @@ internal fun computePartyReportByItemRows(
             avgNetRate = avgRate
         )
     }.filter { row ->
-        (filter.partyGroup == "All Groups" || row.partyGroup.equals(filter.partyGroup, true)) &&
+        (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup) || row.partyGroup.equals(filter.partyGroup, true)) &&
             (filter.partyName == "All Parties" || row.partyName.equals(filter.partyName, true)) &&
             (q.isEmpty() ||
                 row.partyName.lowercase(Locale.getDefault()).contains(q) ||
@@ -303,9 +303,8 @@ internal fun PartyReportByItemBody(
                             text = "PARTY ITEM SALES SUMMARY",
                             fontFamily = InterFontFamily,
                             fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.5.sp,
                             color = TxInk
                         )
                     }
@@ -420,8 +419,8 @@ internal fun PartyReportByItemBody(
                                         Text(
                                             text = "${row.index}",
                                             fontFamily = InterFontFamily,
-                                            fontSize = 11.sp,
-                                            lineHeight = 14.sp,
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = TxInkSub
                                         )
@@ -430,7 +429,7 @@ internal fun PartyReportByItemBody(
                                 Text(
                                     text = row.partyName.uppercase(Locale.getDefault()),
                                     fontFamily = InterFontFamily,
-                                    fontSize = 12.5.sp,
+                                    fontSize = 12.sp,
                                     lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TxInk,
@@ -450,8 +449,8 @@ internal fun PartyReportByItemBody(
                             Text(
                                 text = "Customer Account • Inward Sales Supply",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 12.5.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = TxMuted,
                                 modifier = Modifier.padding(start = 24.dp)
                             )
@@ -477,8 +476,8 @@ internal fun PartyReportByItemBody(
                                         Text(
                                             text = "ITEM NAME",
                                             fontFamily = InterFontFamily,
-                                            fontSize = 11.sp,
-                                            lineHeight = 14.sp,
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = TxMutedLight
                                         )
@@ -486,7 +485,7 @@ internal fun PartyReportByItemBody(
                                             text = row.itemName,
                                             fontFamily = InterFontFamily,
                                             fontSize = 12.sp,
-                                            lineHeight = 15.5.sp,
+                                            lineHeight = 16.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = TxInk,
                                             maxLines = 2,
@@ -506,8 +505,8 @@ internal fun PartyReportByItemBody(
                                     Text(
                                         text = "SKU: ${row.sku}  •  HSN: ${row.hsn}  •  Cat: ${row.category}",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 11.sp,
-                                        lineHeight = 12.5.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         color = TxMuted,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -574,8 +573,8 @@ internal fun PartyReportByItemBody(
                                 Text(
                                     text = "Avg Net Rate: ${formatInrExact(row.avgNetRate)} / ${row.unit}",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 10.5.sp,
-                                    lineHeight = 13.5.sp,
+                                    fontSize = 10.sp,
+                                    lineHeight = 14.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = TxInkSub
                                 )
@@ -634,7 +633,7 @@ internal fun PartyReportByItemBody(
                                 text = "GRAND TOTAL ITEM SUMMARY",
                                 fontFamily = InterFontFamily,
                                 fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TxInk
                             )
@@ -671,14 +670,14 @@ internal fun PartyReportByItemBody(
                             text = "Gross Qty: $grossQty PCS • Return: $returnQty PCS",
                             fontFamily = InterFontFamily,
                             fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            lineHeight = 14.sp,
                             color = TxInkSub
                         )
                         Text(
                             text = "Net Billed: $netQty PCS",
                             fontFamily = InterFontFamily,
                             fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxEmeraldDark
                         )
@@ -728,16 +727,16 @@ internal fun PartyItemColumnsBottomSheet(
                     Text(
                         text = "Custom Columns",
                         fontFamily = InterFontFamily,
-                        fontSize = 15.sp,
-                        lineHeight = 19.sp,
+                        fontSize = 16.sp,
+                        lineHeight = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk
                     )
                     Text(
                         text = "Toggle visible data parameters on item cards",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMuted
                     )
                 }
@@ -823,7 +822,7 @@ private fun ColumnToggleRow(
                 text = label,
                 fontFamily = InterFontFamily,
                 fontSize = 12.sp,
-                lineHeight = 15.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.Medium,
                 color = TxInk
             )
@@ -863,7 +862,7 @@ internal fun computeSalePurchaseByPartyRows(
         !v.isDeleted &&
             !v.status.equals("CANCELLED", ignoreCase = true) &&
             !v.status.equals("VOID", ignoreCase = true) &&
-            matchesPeriod(v.dateLabel, filter.periodPreset)
+            matchesPeriod(v.dateLabel, filter)
     }
 
     val map = linkedMapOf<String, MutableList<com.example.data.VoucherEntity>>()
@@ -895,7 +894,7 @@ internal fun computeSalePurchaseByPartyRows(
             txCount = list.size
         )
     }.filter { row ->
-        (filter.partyGroup == "All Groups" || row.partyGroup.equals(filter.partyGroup, true)) &&
+        (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup) || row.partyGroup.equals(filter.partyGroup, true)) &&
             (filter.partyName == "All Parties" || row.partyName.equals(filter.partyName, true)) &&
             (q.isEmpty() ||
                 row.partyName.lowercase(Locale.getDefault()).contains(q) ||
@@ -989,9 +988,8 @@ internal fun SalePurchaseByPartyBody(
                             text = "SALE PURCHASE SUMMARY",
                             fontFamily = InterFontFamily,
                             fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.5.sp,
                             color = TxInk
                         )
                     }
@@ -1037,8 +1035,8 @@ internal fun SalePurchaseByPartyBody(
                     Text(
                         text = "Avg Net Turnover: ${formatInrExact(avgNetTurnover)}",
                         fontFamily = InterFontFamily,
-                        fontSize = 10.5.sp,
-                        lineHeight = 13.5.sp,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = TxInkSub
                     )
@@ -1090,7 +1088,7 @@ internal fun SalePurchaseByPartyBody(
                                 Text(
                                     text = row.partyName.uppercase(Locale.getDefault()),
                                     fontFamily = InterFontFamily,
-                                    fontSize = 12.5.sp,
+                                    fontSize = 12.sp,
                                     lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TxInk,
@@ -1109,7 +1107,7 @@ internal fun SalePurchaseByPartyBody(
                                 text = "GSTIN: ${row.gstin} • Ph: ${row.phone}",
                                 fontFamily = InterFontFamily,
                                 fontSize = 10.sp,
-                                lineHeight = 13.sp,
+                                lineHeight = 14.sp,
                                 color = TxMuted
                             )
                         }
@@ -1222,7 +1220,7 @@ internal fun computeSalePurchaseByGroupRows(
             )
         }
         .filter { row ->
-            (filter.partyGroup == "All Groups" || row.groupName.equals(filter.partyGroup, true)) &&
+            (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup) || row.groupName.equals(filter.partyGroup, true)) &&
                 (q.isEmpty() || row.groupName.lowercase(Locale.getDefault()).contains(q))
         }
 
@@ -1320,10 +1318,9 @@ internal fun SalePurchaseByGroupBody(
                         Text(
                             text = "PARTY GROUP SALES & PURCHASE SUMMARY",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.sp,
-                            lineHeight = 12.5.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.4.sp,
                             color = TxInk,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1372,8 +1369,8 @@ internal fun SalePurchaseByGroupBody(
                     Text(
                         text = "Avg Group Turnover: ${formatInrExact(avgGroupTurnover)}",
                         fontFamily = InterFontFamily,
-                        fontSize = 10.5.sp,
-                        lineHeight = 13.5.sp,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = TxInkSub
                     )
@@ -1391,7 +1388,11 @@ internal fun SalePurchaseByGroupBody(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             ActiveContextStrip(
                 label = "ACTIVE SCOPE:",
-                value = if (filter.partyGroup == "All Groups") "All Classification Groups" else filter.partyGroup,
+                value = if (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup)) {
+                    com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL
+                } else {
+                    filter.partyGroup
+                },
                 trailing = "${rows.size} Groups Evaluated"
             )
             Row(
@@ -1404,14 +1405,14 @@ internal fun SalePurchaseByGroupBody(
                     text = "Covering $totalParties unique parties across $totalTxns transactions",
                     fontFamily = InterFontFamily,
                     fontSize = 10.sp,
-                    lineHeight = 13.sp,
+                    lineHeight = 14.sp,
                     color = TxMuted
                 )
                 Text(
                     text = "INR (₹)",
                     fontFamily = InterFontFamily,
                     fontSize = 10.sp,
-                    lineHeight = 13.sp,
+                    lineHeight = 14.sp,
                     color = TxMutedLight
                 )
             }
@@ -1470,7 +1471,7 @@ internal fun SalePurchaseByGroupBody(
                                     Text(
                                         text = row.groupName.uppercase(Locale.getDefault()),
                                         fontFamily = InterFontFamily,
-                                        fontSize = 12.5.sp,
+                                        fontSize = 12.sp,
                                         lineHeight = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = TxInk,
@@ -1489,7 +1490,7 @@ internal fun SalePurchaseByGroupBody(
                                     text = "${row.partyCount} Counterpart${if (row.partyCount == 1) "" else "s"} • ${row.invoiceCount} Recorded Invoice${if (row.invoiceCount == 1) "" else "s"}",
                                     fontFamily = InterFontFamily,
                                     fontSize = 10.sp,
-                                    lineHeight = 13.sp,
+                                    lineHeight = 14.sp,
                                     color = TxMuted
                                 )
                             }
@@ -1520,8 +1521,8 @@ internal fun SalePurchaseByGroupBody(
                                         Text(
                                             text = "OUTWARD SALES",
                                             fontFamily = InterFontFamily,
-                                            fontSize = 11.sp,
-                                            lineHeight = 14.sp,
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = TxInkSub
                                         )
@@ -1558,8 +1559,8 @@ internal fun SalePurchaseByGroupBody(
                                         Text(
                                             text = "INWARD PURCHASE",
                                             fontFamily = InterFontFamily,
-                                            fontSize = 11.sp,
-                                            lineHeight = 14.sp,
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = TxInkSub
                                         )
@@ -1597,7 +1598,7 @@ internal fun SalePurchaseByGroupBody(
                                     text = "Trading Balance: ${formatInrExact(row.tradingBalance, showSign = true)} ${if (surplus) "Net Surplus" else "Net Outflow"}",
                                     fontFamily = InterFontFamily,
                                     fontSize = 10.sp,
-                                    lineHeight = 13.sp,
+                                    lineHeight = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (surplus) TxEmeraldDark else TxRoseDark,
                                     maxLines = 1,
@@ -1607,8 +1608,8 @@ internal fun SalePurchaseByGroupBody(
                                 Text(
                                     text = "100% Tracked",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = TxSkyDark
                                 )
@@ -1678,7 +1679,7 @@ private fun ActiveContextStrip(
                     text = "$label $value",
                     fontFamily = InterFontFamily,
                     fontSize = 10.sp,
-                    lineHeight = 13.sp,
+                    lineHeight = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxInkSub,
                     maxLines = 1,
@@ -1689,8 +1690,8 @@ private fun ActiveContextStrip(
             Text(
                 text = trailing,
                 fontFamily = InterFontFamily,
-                fontSize = 11.sp,
-                lineHeight = 12.5.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.Medium,
                 color = TxMuted
             )
@@ -1714,7 +1715,7 @@ private fun KeyValLine(
             text = label,
             fontFamily = InterFontFamily,
             fontSize = 10.sp,
-            lineHeight = 13.sp,
+            lineHeight = 14.sp,
             fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium,
             color = TxMuted,
             maxLines = 1,
@@ -1723,8 +1724,8 @@ private fun KeyValLine(
         Text(
             text = value,
             fontFamily = InterFontFamily,
-            fontSize = 10.5.sp,
-            lineHeight = 13.5.sp,
+            fontSize = 10.sp,
+            lineHeight = 14.sp,
             fontWeight = if (bold) FontWeight.Bold else FontWeight.SemiBold,
             color = valueColor,
             maxLines = 1
@@ -1780,8 +1781,8 @@ private fun GrandTotalSalePurchaseCard(
                     Text(
                         text = "GRAND TOTAL SUMMARY",
                         fontFamily = InterFontFamily,
-                        fontSize = 10.5.sp,
-                        lineHeight = 13.5.sp,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk
                     )
@@ -1803,9 +1804,9 @@ private fun GrandTotalSalePurchaseCard(
                         .padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Text("GROSS SALES", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = TxMuted)
-                    Text(formatInrExact(grossSales), fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = TxInk)
-                    Text("Credit Note: ${formatInrExact(creditNote)}", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = TxRoseDark)
+                    Text("GROSS SALES", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxMuted)
+                    Text(formatInrExact(grossSales), fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxInk)
+                    Text("Credit Note: ${formatInrExact(creditNote)}", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxRoseDark)
                 }
                 Column(
                     modifier = Modifier
@@ -1815,9 +1816,9 @@ private fun GrandTotalSalePurchaseCard(
                         .padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Text("GROSS PURCHASE", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = TxMuted)
-                    Text(formatInrExact(grossPurchase), fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = TxInk)
-                    Text("Debit Note: ${formatInrExact(debitNote)}", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = TxAmberDark)
+                    Text("GROSS PURCHASE", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxMuted)
+                    Text(formatInrExact(grossPurchase), fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxInk)
+                    Text("Debit Note: ${formatInrExact(debitNote)}", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxAmberDark)
                 }
             }
 
@@ -1835,12 +1836,12 @@ private fun GrandTotalSalePurchaseCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("TOTAL NET SALES", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = TxMuted)
-                        Text(formatInrExact(netSales), fontFamily = InterFontFamily, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold, color = TxEmeraldDark)
+                        Text("TOTAL NET SALES", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxMuted)
+                        Text(formatInrExact(netSales), fontFamily = InterFontFamily, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.ExtraBold, color = TxEmeraldDark)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("TOTAL NET PURCHASE", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = TxMuted)
-                        Text(formatInrExact(netPurchase), fontFamily = InterFontFamily, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold, color = TxInk)
+                        Text("TOTAL NET PURCHASE", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxMuted)
+                        Text(formatInrExact(netPurchase), fontFamily = InterFontFamily, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.ExtraBold, color = TxInk)
                     }
                 }
             }
@@ -1880,8 +1881,8 @@ private fun RulesFooterCard(
                 Text(
                     text = title,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxInk
                 )
@@ -1889,8 +1890,8 @@ private fun RulesFooterCard(
             Text(
                 text = formula,
                 fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
-                lineHeight = 13.5.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 color = TxMuted
             )
             HorizontalDivider(color = TxBorder.copy(alpha = 0.6f), thickness = 1.dp)
@@ -1898,8 +1899,8 @@ private fun RulesFooterCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(leftMeta, fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = TxMutedLight)
-                Text(rightMeta, fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = TxMutedLight)
+                Text(leftMeta, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxMutedLight)
+                Text(rightMeta, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxMutedLight)
             }
         }
     }

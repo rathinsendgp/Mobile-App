@@ -129,10 +129,9 @@ internal fun Gstr1OverviewBody(
                         Text(
                             text = "GST RETURN SUMMARY",
                             fontFamily = InterFontFamily,
-                            fontSize = 10.5.sp,
-                            lineHeight = 13.5.sp,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.5.sp,
                             color = TxInk
                         )
                     }
@@ -244,8 +243,8 @@ internal fun Gstr1OverviewBody(
                                 Text(
                                     text = "Total Output GST",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = TxInk
                                 )
@@ -257,8 +256,8 @@ internal fun Gstr1OverviewBody(
                                     Text(
                                         text = "Liability",
                                         fontFamily = FontFamily.Monospace,
-                                        fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = TxAmber,
                                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
@@ -268,8 +267,8 @@ internal fun Gstr1OverviewBody(
                             Text(
                                 text = "CGST + SGST + IGST Payable",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = TxMuted
                             )
                         }
@@ -277,16 +276,16 @@ internal fun Gstr1OverviewBody(
                             Text(
                                 text = formatInrExact(data.totalOutputGst),
                                 fontFamily = InterFontFamily,
-                                fontSize = 15.5.sp,
-                                lineHeight = 18.5.sp,
+                                fontSize = 16.sp,
+                                lineHeight = 20.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = TxEmeraldDark
                             )
                             Text(
                                 text = "Net Statutory Dues",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = TxMuted
                             )
                         }
@@ -327,8 +326,8 @@ internal fun Gstr1OverviewBody(
                         Text(
                             text = "FILTER BOX 1 • FY & FILING PERIOD",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxMuted
                         )
@@ -336,8 +335,8 @@ internal fun Gstr1OverviewBody(
                     Text(
                         text = "Monthly Return",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = TxMutedLight
                     )
@@ -426,8 +425,8 @@ internal fun Gstr1OverviewBody(
                         Text(
                             text = "FILTER BOX 2 • RANGE & QUERY SEARCH",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxMuted
                         )
@@ -435,8 +434,8 @@ internal fun Gstr1OverviewBody(
                     Text(
                         text = "Active: ${selectedPeriod.substringBefore(" ")}",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = TxEmerald
                     )
@@ -471,8 +470,8 @@ internal fun Gstr1OverviewBody(
                             Text(
                                 text = data.dateRangeLabel,
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TxInk
                             )
@@ -512,8 +511,8 @@ internal fun Gstr1OverviewBody(
                                 Text(
                                     text = "Search Invoice #, Party Name, or GSTIN...",
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 14.5.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     color = TxMutedLight
                                 )
                             }
@@ -523,7 +522,7 @@ internal fun Gstr1OverviewBody(
                                 singleLine = true,
                                 textStyle = TextStyle(
                                     fontFamily = InterFontFamily,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     color = TxInk
                                 ),
                                 cursorBrush = SolidColor(TxSky),
@@ -569,8 +568,8 @@ internal fun Gstr1OverviewBody(
                         Text(
                             text = "SECTION BOX 1 • INVOICES & RETURNS",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxInkSub
                         )
@@ -578,8 +577,8 @@ internal fun Gstr1OverviewBody(
                     Text(
                         text = "Tap to Open Table",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMutedLight
                     )
                 }
@@ -669,8 +668,8 @@ internal fun Gstr1OverviewBody(
                         Text(
                             text = "SECTION BOX 2 • SUMMARIES & DOCUMENTS",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxInkSub
                         )
@@ -678,8 +677,8 @@ internal fun Gstr1OverviewBody(
                     Text(
                         text = "Statutory Schedules",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMutedLight
                     )
                 }
@@ -769,8 +768,8 @@ internal fun Gstr1OverviewBody(
                         Text(
                             text = "CGST Sec 37 Rule 59 Validation",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxInk
                         )
@@ -785,8 +784,8 @@ internal fun Gstr1OverviewBody(
                 Text(
                     text = "All outward supplies reconciled against GSTR-3B liability matrix. Formatted for direct upload to GSTN Portal via offline JSON utility.",
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
-                    lineHeight = 13.5.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     color = TxMuted
                 )
             }
@@ -824,8 +823,8 @@ private fun GstrSummaryKpiTile(
                 Text(
                     text = title,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Medium,
                     color = TxMuted,
                     maxLines = 1,
@@ -841,8 +840,8 @@ private fun GstrSummaryKpiTile(
                     Text(
                         text = badge,
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = badgeFg,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
@@ -852,8 +851,8 @@ private fun GstrSummaryKpiTile(
             Text(
                 text = value,
                 fontFamily = InterFontFamily,
-                fontSize = 12.5.sp,
-                lineHeight = 15.5.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = valueColor,
                 maxLines = 1,
@@ -862,8 +861,8 @@ private fun GstrSummaryKpiTile(
             Text(
                 text = caption,
                 fontFamily = InterFontFamily,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 color = TxMutedLight,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -883,8 +882,8 @@ private fun GstrDropdownField(
         Text(
             text = label,
             fontFamily = InterFontFamily,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             fontWeight = FontWeight.Bold,
             color = TxMuted
         )
@@ -908,8 +907,8 @@ private fun GstrDropdownField(
                 Text(
                     text = value,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = TxInk,
                     maxLines = 1,
@@ -960,8 +959,8 @@ private fun GstrSectionTile(
                 Text(
                     text = title,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = if (highlighted) TxSkyDark else TxInk,
                     maxLines = 1,
@@ -976,8 +975,8 @@ private fun GstrSectionTile(
                     Text(
                         text = "$count",
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = badgeFg,
                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
@@ -987,8 +986,8 @@ private fun GstrSectionTile(
             Text(
                 text = subtitle,
                 fontFamily = InterFontFamily,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 color = if (highlighted) TxInkSub else TxMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -1029,8 +1028,8 @@ internal fun Gstr1OverviewInvoiceCard(
                     Text(
                         text = invoice.invoiceNo,
                         fontFamily = InterFontFamily,
-                        fontSize = 12.5.sp,
-                        lineHeight = 15.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk
                     )
@@ -1045,7 +1044,7 @@ internal fun Gstr1OverviewInvoiceCard(
                     text = invoice.dateLabel,
                     fontFamily = InterFontFamily,
                     fontSize = 10.sp,
-                    lineHeight = 13.sp,
+                    lineHeight = 14.sp,
                     color = TxMuted
                 )
             }
@@ -1056,8 +1055,8 @@ internal fun Gstr1OverviewInvoiceCard(
                 Text(
                     text = "RECIPIENT PARTY NAME",
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxMutedLight
                 )
@@ -1065,7 +1064,7 @@ internal fun Gstr1OverviewInvoiceCard(
                     text = "${invoice.partyName.uppercase(Locale.getDefault())} (${invoice.partyGroup.uppercase(Locale.getDefault())})",
                     fontFamily = InterFontFamily,
                     fontSize = 12.sp,
-                    lineHeight = 15.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxInk,
                     maxLines = 1,
@@ -1080,7 +1079,7 @@ internal fun Gstr1OverviewInvoiceCard(
                         text = "GSTIN: ${invoice.gstin}",
                         fontFamily = FontFamily.Monospace,
                         fontSize = 10.sp,
-                        lineHeight = 13.sp,
+                        lineHeight = 14.sp,
                         color = TxInkSub
                     )
                     ReportPillTag(
@@ -1119,8 +1118,8 @@ internal fun Gstr1OverviewInvoiceCard(
                 Text(
                     text = "Total GST: ${formatInrExact(invoice.totalGst)}  •  Total: ${formatInrExact(invoice.invoiceValue)}",
                     fontFamily = InterFontFamily,
-                    fontSize = 10.5.sp,
-                    lineHeight = 13.5.sp,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = TxInkSub,
                     maxLines = 1,
@@ -1144,7 +1143,7 @@ internal fun Gstr1OverviewInvoiceCard(
                             text = "View",
                             fontFamily = InterFontFamily,
                             fontSize = 10.sp,
-                            lineHeight = 12.5.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxInkSub
                         )
@@ -1167,8 +1166,8 @@ private fun TaxMiniCol(label: String, value: String, valueColor: Color, modifier
         Text(
             text = label,
             fontFamily = InterFontFamily,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             color = TxMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -1176,8 +1175,8 @@ private fun TaxMiniCol(label: String, value: String, valueColor: Color, modifier
         Text(
             text = value,
             fontFamily = InterFontFamily,
-            fontSize = 10.5.sp,
-            lineHeight = 13.5.sp,
+            fontSize = 10.sp,
+            lineHeight = 14.sp,
             fontWeight = FontWeight.Bold,
             color = valueColor,
             maxLines = 1,

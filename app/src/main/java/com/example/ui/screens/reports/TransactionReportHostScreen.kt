@@ -275,6 +275,14 @@ fun TransactionReportScreen(
         TransactionReportType.SALE_PURCHASE_BY_GROUP -> buildSalePurchaseByGroupExport(uiState, filterState)
     }
 
+    fun currentReportDocument(): com.example.util.reports.WindowsTransactionReportDocument =
+        com.example.util.reports.TransactionReportPdfBuilder.buildForReportType(
+            reportType = reportType,
+            uiState = uiState,
+            filter = filterState,
+            fallbackPayload = currentExportPayload()
+        )
+
     val pdfExportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/pdf")
     ) { uri ->
@@ -282,9 +290,9 @@ fun TransactionReportScreen(
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val payload = currentExportPayload()
+                    val doc = currentReportDocument()
                     context.contentResolver.openOutputStream(uri)?.use { out ->
-                        writePdfReportToStream(out, payload)
+                        com.example.util.reports.TransactionReportPdfEngine.writeDocumentToStream(context, doc, out)
                     } ?: error("Unable to open PDF output stream")
                 }
             }
@@ -318,7 +326,8 @@ fun TransactionReportScreen(
     }
 
     fun triggerPdfExport() {
-        pdfExportLauncher.launch("BuildX_${reportType.fileSlug}_FY2627.pdf")
+        val doc = currentReportDocument()
+        pdfExportLauncher.launch("${doc.fileBaseName}.pdf")
     }
 
     fun triggerExcelExport() {
@@ -326,16 +335,14 @@ fun TransactionReportScreen(
     }
 
     fun triggerWhatsAppShare() {
-        val shareText = buildShareText(currentExportPayload())
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "${uiState.activeCompany.name} — ${reportType.title}")
-            putExtra(Intent.EXTRA_TEXT, shareText)
-        }
-        runCatching {
-            context.startActivity(Intent.createChooser(intent, "Share ${reportType.title}"))
-        }.onFailure {
-            onShowFeedback("No share app available on device")
+        val payload = currentExportPayload()
+        val doc = currentReportDocument()
+        com.example.util.reports.TransactionReportPdfEngine.shareDocumentPdf(
+            context = context,
+            document = doc,
+            extraCaption = buildShareText(payload)
+        ).onFailure { err ->
+            onShowFeedback("PDF share failed: ${err.message ?: "No share app available"}")
         }
     }
 
@@ -353,7 +360,10 @@ fun TransactionReportScreen(
             onExportPdf = ::triggerPdfExport,
             onShareWhatsApp = ::triggerWhatsAppShare,
             onPrint = {
-                printReportPayload(context, currentExportPayload(), onShowFeedback)
+                val doc = currentReportDocument()
+                com.example.util.reports.TransactionReportPdfEngine.printDocument(context, doc)
+                    .onSuccess { onShowFeedback("Opened print preview for ${reportType.title}") }
+                    .onFailure { err -> onShowFeedback("Print failed: ${err.message ?: "Print service unavailable"}") }
             },
             onExportExcel = ::triggerExcelExport
         )

@@ -141,8 +141,8 @@ internal fun Gstr2bPeriodAndSearchCard(
                             Text(
                                 text = selectedFy,
                                 fontFamily = InterFontFamily,
-                                fontSize = 10.5.sp,
-                                lineHeight = 13.5.sp,
+                                fontSize = 10.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = TxInk
                             )
@@ -185,8 +185,8 @@ internal fun Gstr2bPeriodAndSearchCard(
                             Text(
                                 text = selectedPeriod,
                                 fontFamily = InterFontFamily,
-                                fontSize = 10.5.sp,
-                                lineHeight = 13.5.sp,
+                                fontSize = 10.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TxSkyDark
                             )
@@ -214,8 +214,8 @@ internal fun Gstr2bPeriodAndSearchCard(
                 Text(
                     text = dateRangeLabel,
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    lineHeight = 12.5.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     color = TxMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -249,8 +249,8 @@ internal fun Gstr2bPeriodAndSearchCard(
                             Text(
                                 text = searchPlaceholder,
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.5.sp,
-                                lineHeight = 14.5.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = TxMutedLight,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -262,7 +262,7 @@ internal fun Gstr2bPeriodAndSearchCard(
                             singleLine = true,
                             textStyle = TextStyle(
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 color = TxInk
                             ),
                             cursorBrush = SolidColor(TxSky),
@@ -323,8 +323,8 @@ internal fun Gstr2bKpiRibbon(
                 Text(
                     text = leftLabel,
                     fontFamily = InterFontFamily,
-                    fontSize = 10.5.sp,
-                    lineHeight = 13.5.sp,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = TxInk,
                     maxLines = 1,
@@ -337,12 +337,12 @@ internal fun Gstr2bKpiRibbon(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(rightMetric1Label, fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = TxMuted)
-                    Text(rightMetric1Value, fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = TxInk)
+                    Text(rightMetric1Label, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxMuted)
+                    Text(rightMetric1Value, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxInk)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(rightMetric2Label, fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = TxMuted)
-                    Text(rightMetric2Value, fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = rightMetric2Color)
+                    Text(rightMetric2Label, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxMuted)
+                    Text(rightMetric2Value, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = rightMetric2Color)
                 }
             }
         }
@@ -379,7 +379,7 @@ internal fun Gstr2bReturnOverviewButton(onClick: () -> Unit) {
                 text = "Return to GSTR-2B Overview",
                 fontFamily = InterFontFamily,
                 fontSize = 12.sp,
-                lineHeight = 15.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = TxSkyDark
             )
@@ -455,8 +455,8 @@ internal fun Gstr2bOverviewBody(
                         Text(
                             text = "Rule 36(4) Inward ITC Limit",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
-                            lineHeight = 14.5.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxInk
                         )
@@ -511,17 +511,16 @@ internal fun Gstr2bOverviewBody(
                             text = "SECTION BOX • STATUTORY MODULES",
                             fontFamily = InterFontFamily,
                             fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.4.sp,
                             color = TxInk
                         )
                     }
                     Text(
                         text = "Statutory Schedules",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMutedLight
                     )
                 }
@@ -615,8 +614,8 @@ internal fun Gstr2bOverviewBody(
                     Text(
                         text = "Eligible ITC Pool:",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Medium,
                         color = TxMuted
                     )
@@ -624,7 +623,7 @@ internal fun Gstr2bOverviewBody(
                         text = formatInrExact(data.eligibleItc),
                         fontFamily = FontFamily.Monospace,
                         fontSize = 12.sp,
-                        lineHeight = 15.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxEmeraldDark
                     )
@@ -636,15 +635,15 @@ internal fun Gstr2bOverviewBody(
                     Text(
                         text = "Taxable:",
                         fontFamily = InterFontFamily,
-                        fontSize = 10.5.sp,
-                        lineHeight = 13.5.sp,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
                         color = TxMuted
                     )
                     Text(
                         text = formatInrExact(data.eligibleTaxable),
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk
                     )
@@ -681,7 +680,7 @@ internal fun Gstr2bOverviewBody(
                         text = "CGST Sec 16(2)(aa) & Rule 36(4) Ready",
                         fontFamily = InterFontFamily,
                         fontSize = 10.sp,
-                        lineHeight = 13.sp,
+                        lineHeight = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = TxInkSub
                     )
@@ -732,8 +731,8 @@ private fun Gstr2bModuleTile(
                 Text(
                     text = title,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.5.sp,
-                    lineHeight = 14.5.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxInk,
                     maxLines = 2,
@@ -749,8 +748,8 @@ private fun Gstr2bModuleTile(
                     Text(
                         text = badgeText,
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = badgeFg,
                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
@@ -760,8 +759,8 @@ private fun Gstr2bModuleTile(
             Text(
                 text = subtitle,
                 fontFamily = InterFontFamily,
-                fontSize = 11.sp,
-                lineHeight = 12.5.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 color = TxMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -769,8 +768,8 @@ private fun Gstr2bModuleTile(
             Text(
                 text = metricLine,
                 fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
-                lineHeight = 12.5.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = metricColor,
                 maxLines = 1,
@@ -836,7 +835,7 @@ internal fun Gstr2bInwardRegisterBody(
                         text = "${filtered.size} Purchase Bill${if (filtered.size == 1) "" else "s"}",
                         fontFamily = InterFontFamily,
                         fontSize = 10.sp,
-                        lineHeight = 13.sp,
+                        lineHeight = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = TxSkyDark
                     )
@@ -844,8 +843,8 @@ internal fun Gstr2bInwardRegisterBody(
                 Text(
                     text = "GSTR-2B / ITC – Inward ITC Register",
                     fontFamily = InterFontFamily,
-                    fontSize = 14.5.sp,
-                    lineHeight = 18.5.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxInk
                 )
@@ -874,8 +873,8 @@ internal fun Gstr2bInwardRegisterBody(
                     Text(
                         text = "Statutory Compliance Note • Rule 36(4)",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk
                     )
@@ -943,7 +942,7 @@ internal fun Gstr2bInwardRegisterBody(
                         text = "TOTAL REGISTER SUMMARY",
                         fontFamily = InterFontFamily,
                         fontSize = 10.sp,
-                        lineHeight = 13.sp,
+                        lineHeight = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk
                     )
@@ -962,8 +961,8 @@ internal fun Gstr2bInwardRegisterBody(
                         modifier = Modifier.weight(1f)
                     ) {
                         Column(modifier = Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("Total Taxable Value", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = TxMuted)
-                            Text(formatInrExact(taxableSum), fontFamily = InterFontFamily, fontSize = 13.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, color = TxInk)
+                            Text("Total Taxable Value", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxMuted)
+                            Text(formatInrExact(taxableSum), fontFamily = InterFontFamily, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = TxInk)
                         }
                     }
                     Surface(
@@ -973,8 +972,8 @@ internal fun Gstr2bInwardRegisterBody(
                         modifier = Modifier.weight(1f)
                     ) {
                         Column(modifier = Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("Total Tax Credit (ITC)", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = TxEmeraldDark)
-                            Text(formatInrExact(itcSum), fontFamily = InterFontFamily, fontSize = 13.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, color = TxEmeraldDark)
+                            Text("Total Tax Credit (ITC)", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxEmeraldDark)
+                            Text(formatInrExact(itcSum), fontFamily = InterFontFamily, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, color = TxEmeraldDark)
                         }
                     }
                 }
@@ -982,9 +981,9 @@ internal fun Gstr2bInwardRegisterBody(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("CGST: ${formatInrExact(cgstSum)}", fontFamily = InterFontFamily, fontSize = 10.5.sp, lineHeight = 13.5.sp, fontWeight = FontWeight.SemiBold, color = TxInkSub)
-                    Text("SGST: ${formatInrExact(sgstSum)}", fontFamily = InterFontFamily, fontSize = 10.5.sp, lineHeight = 13.5.sp, fontWeight = FontWeight.SemiBold, color = TxInkSub)
-                    Text("IGST: ${formatInrExact(igstSum)}", fontFamily = InterFontFamily, fontSize = 10.5.sp, lineHeight = 13.5.sp, fontWeight = FontWeight.SemiBold, color = TxIndigoDark)
+                    Text("CGST: ${formatInrExact(cgstSum)}", fontFamily = InterFontFamily, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, color = TxInkSub)
+                    Text("SGST: ${formatInrExact(sgstSum)}", fontFamily = InterFontFamily, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, color = TxInkSub)
+                    Text("IGST: ${formatInrExact(igstSum)}", fontFamily = InterFontFamily, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, color = TxIndigoDark)
                 }
             }
         }
@@ -1036,15 +1035,15 @@ private fun Gstr2bBillCard(bill: Gstr2bBillRow) {
                             text = "Bill # ${bill.billNo}",
                             fontFamily = InterFontFamily,
                             fontSize = 12.sp,
-                            lineHeight = 15.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxInk
                         )
                         Text(
                             text = "Dated ${bill.dateLabel}",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.sp,
-                            lineHeight = 12.5.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxMuted
                         )
                     }
@@ -1070,8 +1069,8 @@ private fun Gstr2bBillCard(bill: Gstr2bBillRow) {
                     Text(
                         text = bill.supplierName.uppercase(Locale.getDefault()),
                         fontFamily = InterFontFamily,
-                        fontSize = 11.5.sp,
-                        lineHeight = 14.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk,
                         maxLines = 1,
@@ -1086,7 +1085,7 @@ private fun Gstr2bBillCard(bill: Gstr2bBillRow) {
                             text = "GSTIN: ${bill.supplierGstin}",
                             fontFamily = FontFamily.Monospace,
                             fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            lineHeight = 14.sp,
                             color = TxInkSub
                         )
                         ReportPillTag(
@@ -1131,15 +1130,15 @@ private fun Gstr2bBillCard(bill: Gstr2bBillRow) {
                             text = "Valid B2B Inward ITC",
                             fontFamily = InterFontFamily,
                             fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            lineHeight = 14.sp,
                             color = TxMuted
                         )
                     }
                     Text(
                         text = "100% Assessed • Total ${formatInrExact(bill.totalItc)}",
                         fontFamily = InterFontFamily,
-                        fontSize = 10.5.sp,
-                        lineHeight = 13.5.sp,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxSkyDark
                     )
@@ -1210,15 +1209,15 @@ internal fun Gstr2bSupplierSummaryBody(
                 Text(
                     text = "GSTR-2B / ITC – Supplier-wise Summary",
                     fontFamily = InterFontFamily,
-                    fontSize = 14.5.sp,
-                    lineHeight = 18.5.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxInk
                 )
                 Text(
                     text = "Supplier-wise consolidated inward supplies and input tax credit accumulation.",
                     fontFamily = InterFontFamily,
-                    fontSize = 10.5.sp,
+                    fontSize = 10.sp,
                     lineHeight = 14.sp,
                     color = TxMuted
                 )
@@ -1277,7 +1276,7 @@ internal fun Gstr2bSupplierSummaryBody(
                         text = "PERIOD CUMULATIVE TOTALS",
                         fontFamily = InterFontFamily,
                         fontSize = 10.sp,
-                        lineHeight = 13.sp,
+                        lineHeight = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk
                     )
@@ -1285,7 +1284,7 @@ internal fun Gstr2bSupplierSummaryBody(
                         text = selectedFy,
                         fontFamily = InterFontFamily,
                         fontSize = 10.sp,
-                        lineHeight = 13.sp,
+                        lineHeight = 14.sp,
                         color = TxMuted
                     )
                 }
@@ -1302,8 +1301,8 @@ internal fun Gstr2bSupplierSummaryBody(
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Total Inward Purchases", fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = TxMuted)
-                        Text(formatInrExact(inwardTotal), fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = TxInk)
+                        Text("Total Inward Purchases", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxMuted)
+                        Text(formatInrExact(inwardTotal), fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxInk)
                     }
                 }
 
@@ -1320,8 +1319,8 @@ internal fun Gstr2bSupplierSummaryBody(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Total Available ITC", fontFamily = InterFontFamily, fontSize = 11.5.sp, lineHeight = 14.5.sp, fontWeight = FontWeight.Bold, color = TxInk)
-                    Text(formatInrExact(itcTotal), fontFamily = InterFontFamily, fontSize = 14.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.ExtraBold, color = TxEmeraldDark)
+                    Text("Total Available ITC", fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = TxInk)
+                    Text(formatInrExact(itcTotal), fontFamily = InterFontFamily, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.ExtraBold, color = TxEmeraldDark)
                 }
             }
         }
@@ -1356,8 +1355,8 @@ private fun Gstr2bSupplierCard(supplier: Gstr2bSupplierRow) {
                         Text(
                             text = supplier.initials,
                             fontFamily = InterFontFamily,
-                            fontSize = 12.5.sp,
-                            lineHeight = 15.5.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxSkyDark
                         )
@@ -1368,7 +1367,7 @@ private fun Gstr2bSupplierCard(supplier: Gstr2bSupplierRow) {
                         text = supplier.supplierName.uppercase(Locale.getDefault()),
                         fontFamily = InterFontFamily,
                         fontSize = 12.sp,
-                        lineHeight = 15.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk,
                         maxLines = 1,
@@ -1378,15 +1377,15 @@ private fun Gstr2bSupplierCard(supplier: Gstr2bSupplierRow) {
                         text = "${supplier.category}  •  ${supplier.billCount} Inward Bill${if (supplier.billCount == 1) "" else "s"}",
                         fontFamily = InterFontFamily,
                         fontSize = 10.sp,
-                        lineHeight = 13.sp,
+                        lineHeight = 14.sp,
                         color = TxSkyDark,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
                         text = supplier.gstin,
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        lineHeight = 12.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         color = TxMuted
                     )
                 }
@@ -1406,7 +1405,7 @@ private fun Gstr2bSupplierCard(supplier: Gstr2bSupplierRow) {
                     text = "Eligible - Valid B2B Inward",
                     fontFamily = InterFontFamily,
                     fontSize = 10.sp,
-                    lineHeight = 13.sp,
+                    lineHeight = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = TxEmeraldDark
                 )
@@ -1426,12 +1425,12 @@ private fun Gstr2bSupplierCard(supplier: Gstr2bSupplierRow) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Tax Accumulation:", fontFamily = InterFontFamily, fontSize = 10.5.sp, lineHeight = 13.5.sp, color = TxMuted)
+                Text("Tax Accumulation:", fontFamily = InterFontFamily, fontSize = 10.sp, lineHeight = 14.sp, color = TxMuted)
                 Text(
                     text = "${formatInrExact(supplier.totalItc)} (Eligible ITC)",
                     fontFamily = InterFontFamily,
                     fontSize = 12.sp,
-                    lineHeight = 15.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxSkyDark
                 )
@@ -1452,8 +1451,8 @@ internal fun Gstr2bTaxQuadCell(label: String, value: String, valueColor: Color, 
             modifier = Modifier.padding(horizontal = 5.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(label, fontFamily = InterFontFamily, fontSize = 11.sp, lineHeight = 14.sp, color = TxMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(value, fontFamily = InterFontFamily, fontSize = 10.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = TxMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(value, fontFamily = InterFontFamily, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

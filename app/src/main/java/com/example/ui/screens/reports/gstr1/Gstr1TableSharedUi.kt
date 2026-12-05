@@ -116,10 +116,9 @@ internal fun Gstr1TableHeroBanner(
                     Text(
                         text = filingBadge.uppercase(),
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.4.sp,
                         color = TxSkyDark,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                     )
@@ -149,7 +148,7 @@ internal fun Gstr1TableHeroBanner(
                             text = "GSTR-1 Overview",
                             fontFamily = InterFontFamily,
                             fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            lineHeight = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = TxInkSub
                         )
@@ -161,16 +160,16 @@ internal fun Gstr1TableHeroBanner(
                 Text(
                     text = title,
                     fontFamily = InterFontFamily,
-                    fontSize = 15.sp,
-                    lineHeight = 19.sp,
+                    fontSize = 16.sp,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = TxInk
                 )
                 Text(
                     text = companyLine,
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    lineHeight = 12.5.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     color = TxMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -196,8 +195,8 @@ internal fun Gstr1TableHeroBanner(
                         Text(
                             text = leftMetricLabel,
                             fontFamily = InterFontFamily,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -205,8 +204,8 @@ internal fun Gstr1TableHeroBanner(
                         Text(
                             text = leftMetricValue,
                             fontFamily = InterFontFamily,
-                            fontSize = 13.5.sp,
-                            lineHeight = 17.sp,
+                            fontSize = 14.sp,
+                            lineHeight = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxInk,
                             maxLines = 1,
@@ -227,8 +226,8 @@ internal fun Gstr1TableHeroBanner(
                         Text(
                             text = rightMetricLabel,
                             fontFamily = InterFontFamily,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = TxEmeraldDark,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -236,8 +235,8 @@ internal fun Gstr1TableHeroBanner(
                         Text(
                             text = rightMetricValue,
                             fontFamily = InterFontFamily,
-                            fontSize = 13.5.sp,
-                            lineHeight = 17.sp,
+                            fontSize = 14.sp,
+                            lineHeight = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = TxEmeraldDark,
                             maxLines = 1,
@@ -281,9 +280,8 @@ internal fun Gstr1FourQuadSummary(
                     text = title.uppercase(),
                     fontFamily = InterFontFamily,
                     fontSize = 10.sp,
-                    lineHeight = 13.sp,
+                    lineHeight = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.4.sp,
                     color = TxInk,
                     modifier = Modifier.weight(1f)
                 )
@@ -322,8 +320,8 @@ private fun GstrQuadTile(metric: GstrQuadMetric, modifier: Modifier) {
             Text(
                 text = metric.label,
                 fontFamily = InterFontFamily,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.Medium,
                 color = TxMuted,
                 maxLines = 1,
@@ -332,8 +330,8 @@ private fun GstrQuadTile(metric: GstrQuadMetric, modifier: Modifier) {
             Text(
                 text = metric.value,
                 fontFamily = InterFontFamily,
-                fontSize = 13.sp,
-                lineHeight = 16.sp,
+                fontSize = 14.sp,
+                lineHeight = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = metric.valueColor,
                 maxLines = 1,
@@ -342,8 +340,8 @@ private fun GstrQuadTile(metric: GstrQuadMetric, modifier: Modifier) {
             Text(
                 text = metric.caption,
                 fontFamily = InterFontFamily,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 color = TxMutedLight,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -394,8 +392,8 @@ internal fun Gstr1PeriodSearchPillsCard(
                     Text(
                         text = "$periodLabel • $dateRangeLabel",
                         fontFamily = InterFontFamily,
-                        fontSize = 10.5.sp,
-                        lineHeight = 13.5.sp,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = TxInk
                     )
@@ -434,8 +432,8 @@ internal fun Gstr1PeriodSearchPillsCard(
                             Text(
                                 text = searchPlaceholder,
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.5.sp,
-                                lineHeight = 14.5.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
                                 color = TxMutedLight,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -447,7 +445,7 @@ internal fun Gstr1PeriodSearchPillsCard(
                             singleLine = true,
                             textStyle = TextStyle(
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 color = TxInk
                             ),
                             cursorBrush = SolidColor(TxSky),
@@ -483,8 +481,8 @@ internal fun Gstr1PeriodSearchPillsCard(
                             Text(
                                 text = pill,
                                 fontFamily = InterFontFamily,
-                                fontSize = 10.5.sp,
-                                lineHeight = 13.5.sp,
+                                fontSize = 10.sp,
+                                lineHeight = 14.sp,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                 color = if (active) TxSkyDark else TxInkSub,
                                 modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
@@ -550,8 +548,8 @@ internal fun Gstr1EmptyTableCard(
             Text(
                 text = subtitle,
                 fontFamily = InterFontFamily,
-                fontSize = 11.sp,
-                lineHeight = 15.5.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 color = TxMuted,
                 textAlign = TextAlign.Center
             )
@@ -578,8 +576,8 @@ internal fun Gstr1EmptyTableCard(
                     Text(
                         text = "Return to GSTR-1 Overview",
                         fontFamily = InterFontFamily,
-                        fontSize = 11.5.sp,
-                        lineHeight = 14.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White
                     )
@@ -619,8 +617,8 @@ internal fun Gstr1InfoCalloutCard(
                 Text(
                     text = title,
                     fontFamily = InterFontFamily,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = GstrPrimaryNavy
                 )
@@ -673,8 +671,8 @@ internal fun Gstr1VerificationSealCard(
                     Text(
                         text = title,
                         fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = TxInk,
                         maxLines = 1,
@@ -692,15 +690,15 @@ internal fun Gstr1VerificationSealCard(
             Text(
                 text = body,
                 fontFamily = InterFontFamily,
-                fontSize = 11.sp,
-                lineHeight = 13.5.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 color = TxMuted
             )
             Text(
                 text = "HASH: $hashCode",
                 fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = GstrPrimaryNavy
             )

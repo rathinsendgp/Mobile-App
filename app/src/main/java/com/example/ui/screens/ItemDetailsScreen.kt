@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.StockItemEntity
+import com.example.data.VoucherEntity
 import com.example.ui.components.BuildXBottomBarContainer
 import com.example.ui.components.BuildXTopBar
 import com.example.ui.components.BuildXTopBarPill
@@ -92,6 +93,7 @@ import com.example.ui.theme.SlateBorder
 import com.example.ui.theme.SlateLight
 import com.example.ui.theme.SlateMuted
 import com.example.ui.theme.Surface as PageSurface
+import com.example.util.ItemDisplaySanitizer
 import com.example.viewmodel.StockAdjustmentRecord
 import com.example.viewmodel.formatInr
 import java.util.Locale
@@ -105,6 +107,7 @@ private data class ItemMovementEntry(
     val refNumber: String,
     val type: String, // "SALE", "PURCHASE", "ADJUSTMENT"
     val typeLabel: String,
+    val isCancelled: Boolean = false,
     val partyOrReason: String,
     val dateAndRate: String,
     val deltaText: String,
@@ -119,6 +122,7 @@ fun ItemDetailsScreen(
     allItems: List<StockItemEntity>,
     adjustments: List<StockAdjustmentRecord>,
     stockMovements: List<com.example.data.StockMovementEntity> = emptyList(),
+    vouchers: List<VoucherEntity> = emptyList(),
     onBack: () -> Unit,
     onSelectItem: (Long) -> Unit,
     onAdjustClick: () -> Unit,
@@ -135,12 +139,12 @@ fun ItemDetailsScreen(
 
     val activeItem = item ?: StockItemEntity(
         id = 0L,
-        name = "Plum 10% Rice Water Serum 30ml @100",
-        hsnCode = "33049930",
+        name = "No Item Selected",
+        hsnCode = "",
         unit = "PCS",
         quantity = 0,
-        salePrice = 100.0,
-        gstRate = 18
+        salePrice = 0.0,
+        gstRate = 0
     )
 
     val itemAdjustments = remember(adjustments, activeItem.id, activeItem.name) {
@@ -159,8 +163,8 @@ fun ItemDetailsScreen(
         }
     }
 
-    val movements = remember(activeItem, itemAdjustments, itemMovements) {
-        buildItemMovements(activeItem, itemAdjustments, itemMovements)
+    val movements = remember(activeItem, itemAdjustments, itemMovements, vouchers) {
+        buildItemMovements(activeItem, itemAdjustments, itemMovements, vouchers)
     }
 
     val salesCount = movements.count { it.type == "SALE" }
@@ -176,11 +180,21 @@ fun ItemDetailsScreen(
         }
     }
 
-    val skuCode = remember(activeItem.id, activeItem.itemCode, activeItem.name) {
-        activeItem.itemCode.ifBlank { deriveSku(activeItem) }
+    val displaySku = remember(activeItem.itemCode, activeItem.serverId) {
+        ItemDisplaySanitizer.sanitizeDisplaySku(activeItem.itemCode, activeItem.serverId)
     }
-    val categoryLabel = remember(activeItem.category, activeItem.isService, activeItem.name) {
-        activeItem.category.ifBlank { if (activeItem.isService) "Services" else "General" }
+    val categoryLabel = remember(activeItem.category, activeItem.isService) {
+        activeItem.category.trim().ifBlank { if (activeItem.isService) "Services" else "General" }
+    }
+    val topBarSubtitle = remember(displaySku, activeItem.hsnCode, categoryLabel) {
+        buildList {
+            if (!displaySku.isNullOrBlank()) {
+                add(displaySku)
+            } else if (activeItem.hsnCode.isNotBlank()) {
+                add("HSN ${activeItem.hsnCode}")
+            }
+            add(categoryLabel)
+        }.joinToString(" • ")
     }
     val purchasePrice = remember(activeItem.purchasePrice) { activeItem.purchasePrice.coerceAtLeast(0.0) }
 
@@ -192,7 +206,7 @@ fun ItemDetailsScreen(
         // Unified Deep Navy Top App Bar
         BuildXTopBar(
             title = "Item Details",
-            subtitle = "$skuCode • $categoryLabel",
+            subtitle = topBarSubtitle,
             onBack = onBack,
             backTestTag = "item_details_back_button",
             trailingContent = if (allItems.size > 1) {
@@ -444,14 +458,14 @@ fun ItemDetailsScreen(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
-                                color = ReceivableBg,
-                                border = BorderStroke(1.dp, EmeraldBorder)
+                                color = if (activeItem.isActive) ReceivableBg else PayableBg,
+                                border = BorderStroke(1.dp, if (activeItem.isActive) EmeraldBorder else RoseBorder)
                             ) {
                                 Text(
-                                    text = "ACTIVE",
-                                    fontSize = 11.sp,
+                                    text = if (activeItem.isActive) "ACTIVE" else "INACTIVE",
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = ReceivableSubText,
+                                    color = if (activeItem.isActive) ReceivableSubText else PayableSubText,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
                             }
@@ -461,8 +475,8 @@ fun ItemDetailsScreen(
                                 border = BorderStroke(1.dp, BlueSoftBorder)
                             ) {
                                 Text(
-                                    text = "PHYSICAL GOODS",
-                                    fontSize = 11.sp,
+                                    text = if (activeItem.isService) "SERVICE (SAC)" else "PHYSICAL GOODS",
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Secondary,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -474,15 +488,26 @@ fun ItemDetailsScreen(
                         Text(
                             text = buildAnnotatedString {
                                 append("SKU: ")
-                                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = OnSurface)) { append(skuCode) }
+                                withStyle(
+                                    SpanStyle(
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (displaySku != null) OnSurface else SlateLight
+                                    )
+                                ) {
+                                    append(displaySku ?: "—")
+                                }
                                 append("  •  Category: ")
                                 withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = OnSurface)) { append(categoryLabel) }
                                 append("\nHSN: ")
-                                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = OnSurface)) { append(activeItem.hsnCode) }
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = OnSurface)) {
+                                    append(activeItem.hsnCode.ifBlank { "—" })
+                                }
                                 append("  •  Unit: ")
-                                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = OnSurface)) { append(activeItem.unit) }
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = OnSurface)) {
+                                    append(activeItem.unit.ifBlank { "PCS" })
+                                }
                             },
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             color = SlateMuted,
                             lineHeight = 20.sp
                         )
@@ -504,7 +529,7 @@ fun ItemDetailsScreen(
                                         append(formatInr(activeItem.salePrice))
                                     }
                                 },
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 color = SlateMuted
                             )
                             Text(
@@ -514,7 +539,7 @@ fun ItemDetailsScreen(
                                         append(formatInr(purchasePrice))
                                     }
                                 },
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 color = SlateMuted
                             )
                         }
@@ -527,15 +552,17 @@ fun ItemDetailsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                val inHandDouble = ItemDisplaySanitizer.resolveStockDouble(activeItem.stockQuantity, activeItem.quantity)
+                val minAlertDouble = activeItem.minStockAlert.coerceAtLeast(0.0)
                 val inHandColor = when {
-                    activeItem.quantity <= 0 -> PayableSubText
-                    activeItem.quantity <= 10 -> AmberText
+                    inHandDouble <= 0.0 -> PayableSubText
+                    minAlertDouble > 0.0 && inHandDouble <= minAlertDouble -> AmberText
                     else -> ReceivableText
                 }
                 MicroMetricCard(
                     label = "IN-HAND",
-                    value = activeItem.quantity.toString(),
-                    unit = activeItem.unit,
+                    value = ItemDisplaySanitizer.formatQuantityValue(inHandDouble),
+                    unit = activeItem.unit.ifBlank { "PCS" },
                     valueColor = inHandColor,
                     modifier = Modifier.weight(1f)
                 )
@@ -548,14 +575,14 @@ fun ItemDetailsScreen(
                 )
                 MicroMetricCard(
                     label = "ON-ORDER",
-                    value = "50",
-                    unit = activeItem.unit,
+                    value = "0",
+                    unit = null,
                     valueColor = ItemActionBlue,
                     modifier = Modifier.weight(1f)
                 )
                 MicroMetricCard(
                     label = "MIN ALERT",
-                    value = "10",
+                    value = ItemDisplaySanitizer.formatQuantityValue(minAlertDouble),
                     unit = null,
                     valueColor = OnSurface,
                     modifier = Modifier.weight(1f)
@@ -588,11 +615,10 @@ fun ItemDetailsScreen(
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = OnSurface,
-                                    letterSpacing = 0.3.sp
                                 )
                                 Text(
                                     text = "Audit ledger of Sales, Purchases & Adjustments",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     color = SlateMuted
                                 )
                             }
@@ -674,7 +700,7 @@ fun ItemDetailsScreen(
                                 }
                                 append(" recorded stock movements")
                             },
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = SlateMuted
                         )
                         Text(
@@ -758,7 +784,7 @@ fun ItemDetailsScreen(
                                 }
                                 Text(
                                     text = "${stockItem.quantity} ${stockItem.unit}",
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (stockItem.quantity <= 0) PayableSubText else ReceivableText
                                 )
@@ -779,7 +805,7 @@ fun ItemDetailsScreen(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("Delete Item?", fontWeight = FontWeight.Bold) },
             text = {
-                Text("Remove \"${item.name}\" from inventory? This cannot be undone.", fontSize = 13.sp, color = SlateMuted)
+                Text("Remove \"${item.name}\" from inventory? This cannot be undone.", fontSize = 14.sp, color = SlateMuted)
             },
             confirmButton = {
                 Button(
@@ -822,18 +848,17 @@ private fun MicroMetricCard(
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 color = SlateMuted,
-                letterSpacing = 0.4.sp,
                 maxLines = 1
             )
             Spacer(modifier = Modifier.height(5.dp))
             Text(
                 text = buildAnnotatedString {
-                    withStyle(SpanStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = valueColor)) {
+                    withStyle(SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = valueColor)) {
                         append(value)
                     }
                     if (!unit.isNullOrBlank()) {
                         append(" ")
-                        withStyle(SpanStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, color = SlateMuted)) {
+                        withStyle(SpanStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = SlateMuted)) {
                             append(unit)
                         }
                     }
@@ -870,9 +895,10 @@ private fun LedgerFilterChip(
 
 @Composable
 private fun ItemMovementCard(entry: ItemMovementEntry) {
-    val (badgeBg, badgeText, badgeBorder) = when (entry.type) {
-        "SALE" -> Triple(BlueSoftBg, Secondary, BlueSoftBorder)
-        "PURCHASE" -> Triple(ReceivableBg, ReceivableSubText, EmeraldBorder)
+    val (badgeBg, badgeText, badgeBorder) = when {
+        entry.isCancelled -> Triple(PayableBg, PayableSubText, RoseBorder)
+        entry.type == "SALE" -> Triple(BlueSoftBg, Secondary, BlueSoftBorder)
+        entry.type == "PURCHASE" -> Triple(ReceivableBg, ReceivableSubText, EmeraldBorder)
         else -> Triple(AmberBadgeBg, AmberText, AmberBorder)
     }
     val deltaColor = if (entry.isPositive) ReceivableSubText else PayableSubText
@@ -886,20 +912,27 @@ private fun ItemMovementCard(entry: ItemMovementEntry) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = entry.refNumber,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = OnSurface
+                        color = OnSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Surface(
                         shape = RoundedCornerShape(6.dp),
@@ -911,40 +944,48 @@ private fun ItemMovementCard(entry: ItemMovementEntry) {
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = badgeText,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = entry.partyOrReason,
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = OnSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = entry.dateAndRate,
                     fontSize = 12.sp,
-                    color = SlateMuted
+                    color = SlateMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
-            Column(horizontalAlignment = Alignment.End) {
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
                 Text(
                     text = entry.deltaText,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = deltaColor
+                    color = deltaColor,
+                    maxLines = 1,
+                    softWrap = false
                 )
-                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = entry.balanceLabel,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = SlateMuted
+                    color = SlateMuted,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }
@@ -1036,24 +1077,26 @@ private fun EditStockItemDialog(
     )
 }
 
-private fun deriveSku(item: StockItemEntity): String {
-    return item.itemCode.trim().ifBlank { "BX-IT-${(100 + item.id).toString().padStart(3, '0')}" }
-}
-
-private fun deriveCategory(name: String, itemCategory: String = ""): String {
-    return itemCategory.trim().ifBlank { "GENERAL STOCK" }
-}
-
 private fun buildItemMovements(
     item: StockItemEntity,
     adjustments: List<StockAdjustmentRecord>,
-    stockMovements: List<com.example.data.StockMovementEntity> = emptyList()
+    stockMovements: List<com.example.data.StockMovementEntity> = emptyList(),
+    vouchers: List<VoucherEntity> = emptyList()
 ): List<ItemMovementEntry> {
     val unit = item.unit.ifBlank { "PCS" }
-    val saleRate = formatInr(item.salePrice)
+    val defaultRate = formatInr(ItemDisplaySanitizer.resolveItemValuationRate(item))
+
+    val voucherByServerId = vouchers.mapNotNull { v ->
+        v.serverId?.trim()?.takeIf { it.isNotEmpty() }?.let { it to v }
+    }.toMap()
+    val voucherById = vouchers.associateBy { it.id }
+    val voucherByNumber = vouchers.mapNotNull { v ->
+        v.voucherNumber.trim().takeIf { it.isNotEmpty() }?.let { it to v }
+    }.toMap()
 
     val ledgerEntries = stockMovements.map { mv ->
         val src = mv.sourceDocumentType.uppercase(Locale.getDefault())
+        val isCancelled = src.contains("CANCEL")
         val isIn = mv.movementType.equals("IN", ignoreCase = true) ||
             mv.movementType.contains("IN", ignoreCase = true)
         val catType = when {
@@ -1062,21 +1105,46 @@ private fun buildItemMovements(
             else -> "ADJUSTMENT"
         }
         val catLabel = when {
+            isCancelled -> "Cancelled"
             src.contains("CREDIT_NOTE") || src.contains("SALE_RETURN") -> "Sale Return"
             src.contains("DEBIT_NOTE") || src.contains("PURCHASE_RETURN") -> "Purchase Return"
             catType == "SALE" -> "Sale"
             catType == "PURCHASE" -> "Purchase"
             else -> "Adjustment"
         }
-        val qtyStr = if (mv.quantity % 1.0 == 0.0) mv.quantity.toInt().toString() else String.format(Locale.US, "%.2f", mv.quantity)
-        val balStr = if (mv.balanceAfter % 1.0 == 0.0) mv.balanceAfter.toInt().toString() else String.format(Locale.US, "%.2f", mv.balanceAfter)
-        val rateText = if (mv.unitRate > 0.0) formatInr(mv.unitRate) else saleRate
+
+        val rawDocRef = mv.sourceDocNumber.trim()
+        val matchedVoucher = voucherByServerId[rawDocRef]
+            ?: voucherByNumber[rawDocRef]
+            ?: mv.sourceDocumentId.takeIf { it > 0L }?.let { voucherById[it] }
+
+        val cleanRefNumber = ItemDisplaySanitizer.formatMovementRefNumber(
+            rawRef = rawDocRef,
+            matchedVoucherNo = matchedVoucher?.voucherNumber,
+            sourceDocType = mv.sourceDocumentType,
+            fallbackId = mv.id
+        )
+
+        val formattedDocType = ItemDisplaySanitizer.formatMovementDocTypeLabel(mv.sourceDocumentType)
+        val formattedRemarks = ItemDisplaySanitizer.formatMovementDocTypeLabel(mv.remarks)
+        val partyName = matchedVoucher?.partyName?.trim().orEmpty()
+        val subtitleText = when {
+            partyName.isNotEmpty() && isCancelled -> "$partyName • $formattedDocType"
+            partyName.isNotEmpty() -> partyName
+            mv.remarks.isNotBlank() -> formattedRemarks
+            else -> formattedDocType
+        }
+
+        val qtyStr = ItemDisplaySanitizer.formatQuantityValue(mv.quantity)
+        val balStr = ItemDisplaySanitizer.formatQuantityValue(mv.balanceAfter)
+        val rateText = if (mv.unitRate > 0.0) formatInr(mv.unitRate) else defaultRate
         ItemMovementEntry(
             id = "mov_${mv.id}",
-            refNumber = mv.sourceDocNumber.ifBlank { "#MOV-${mv.id}" },
+            refNumber = cleanRefNumber,
             type = catType,
             typeLabel = catLabel,
-            partyOrReason = mv.remarks.ifBlank { "$catLabel (${mv.sourceDocNumber})" },
+            isCancelled = isCancelled,
+            partyOrReason = subtitleText,
             dateAndRate = "${mv.isoDate.ifBlank { "Recent" }} • $rateText/unit",
             deltaText = if (isIn) "+$qtyStr $unit" else "-$qtyStr $unit",
             isPositive = isIn,
@@ -1087,20 +1155,21 @@ private fun buildItemMovements(
     val seenDocs = ledgerEntries.map { it.refNumber }.toSet()
     val adjEntries = adjustments
         .filter { rec ->
-            val refNo = rec.batchNumber.ifBlank { "#ADJ-${rec.id % 10000}" }
+            val refNo = rec.batchNumber.ifBlank { rec.voucherNumber.ifBlank { "#ADJ-${rec.id % 10000}" } }
             refNo !in seenDocs
         }
         .map { rec ->
             val isPos = rec.deltaQty >= 0
             val sign = if (isPos) "+${rec.deltaQty} $unit" else "${rec.deltaQty} $unit"
-            val rateText = if (rec.valuationRate > 0.0) formatInr(rec.valuationRate) else saleRate
-            val refNo = rec.batchNumber.ifBlank { "#ADJ-${rec.id % 10000}" }
+            val rateText = if (rec.valuationRate > 0.0) formatInr(rec.valuationRate) else defaultRate
+            val refNo = rec.batchNumber.ifBlank { rec.voucherNumber.ifBlank { "#ADJ-${rec.id % 10000}" } }
             ItemMovementEntry(
                 id = "adj_${rec.id}",
                 refNumber = refNo,
                 type = "ADJUSTMENT",
                 typeLabel = "Adjustment",
-                partyOrReason = rec.reason,
+                isCancelled = false,
+                partyOrReason = rec.reason.ifBlank { "Stock Adjustment" },
                 dateAndRate = "${rec.dateLabel} • $rateText/unit",
                 deltaText = sign,
                 isPositive = isPos,

@@ -37,11 +37,13 @@ import androidx.compose.material.icons.rounded.AddShoppingCart
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContactPage
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ManageSearch
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material.icons.rounded.Search
@@ -82,9 +84,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.BankAccountEntity
+import com.example.data.FirmSettingsEntity
 import com.example.data.PartyEntity
 import com.example.data.PartyType
+import com.example.data.StockItemEntity
 import com.example.data.VoucherEntity
+import com.example.data.VoucherLineItemEntity
 import com.example.data.VoucherType
 import com.example.ui.components.BuildXTopBar
 import com.example.ui.components.BuildXTopBarIconButton
@@ -110,12 +116,23 @@ import com.example.ui.theme.Surface
 import com.example.ui.theme.SurfaceContainer
 import com.example.ui.theme.SurfaceContainerHigh
 import com.example.ui.theme.SurfaceContainerLow
+import com.example.util.InvoicePdfPrinter
+import com.example.util.WindowsExcelExporter
+import com.example.util.WindowsPrintCatalog
+import com.example.util.WindowsPrintSettings
+import com.example.viewmodel.CompanyProfile
 import com.example.viewmodel.formatInr
+import java.util.Locale
 
 @Composable
 fun PartyDetailsScreen(
     party: PartyEntity,
     vouchers: List<VoucherEntity>,
+    companyProfile: CompanyProfile? = null,
+    primaryBank: BankAccountEntity? = null,
+    firmSettings: FirmSettingsEntity? = null,
+    voucherLineItems: List<VoucherLineItemEntity> = emptyList(),
+    stockItems: List<StockItemEntity> = emptyList(),
     onBack: () -> Unit,
     onEditParty: () -> Unit,
     onSaleTransactionClick: (VoucherEntity) -> Unit,
@@ -125,6 +142,7 @@ fun PartyDetailsScreen(
     onAddSale: (PartyEntity) -> Unit,
     onMarkSettled: (PartyEntity) -> Unit,
     onDeleteParty: ((PartyEntity) -> Unit)? = null,
+    onDeleteVoucher: ((VoucherEntity) -> Unit)? = null,
     onShowFeedback: (String) -> Unit
 ) {
     BackHandler(onBack = onBack)
@@ -133,6 +151,50 @@ fun PartyDetailsScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedTypeFilter by remember { mutableStateOf("ALL") }
     var filterMenuExpanded by remember { mutableStateOf(false) }
+    var deletingVoucher by remember { mutableStateOf<VoucherEntity?>(null) }
+
+    val lineItemsByVoucherId = remember(voucherLineItems) { voucherLineItems.groupBy { it.voucherId } }
+    val resolvedCompanyName = companyProfile?.name?.takeIf { it.isNotBlank() } ?: "BUILDxGST Enterprise"
+    val resolvedCompanyGstin = companyProfile?.gstin.orEmpty()
+    val partyPdfMeta = remember(companyProfile, party) {
+        val companyAddr = listOfNotNull(
+            companyProfile?.fullAddress?.takeIf { it.isNotBlank() },
+            companyProfile?.city?.takeIf { it.isNotBlank() },
+            companyProfile?.pincode?.takeIf { it.isNotBlank() }
+        ).joinToString(", ")
+        InvoicePdfPrinter.InvoicePartyMeta(
+            companyAddress = companyAddr,
+            companyPhone = companyProfile?.phone.orEmpty(),
+            companyEmail = companyProfile?.email.orEmpty(),
+            companyPan = companyProfile?.pan.orEmpty(),
+            companyState = companyProfile?.state.orEmpty(),
+            partyAddress = party.billingAddress.ifBlank { party.area },
+            partyPhone = party.phone,
+            partyState = party.state,
+            logoUri = companyProfile?.logoUri.orEmpty(),
+            signatureUri = companyProfile?.signatureUri.orEmpty()
+        )
+    }
+
+    fun buildWindowsStatementDoc(): com.example.util.reports.PartyStatementReportDoc {
+        val fakeState = com.example.viewmodel.BuildXUiState(
+            activeCompany = companyProfile ?: CompanyProfile(
+                id = 0,
+                name = resolvedCompanyName,
+                email = "",
+                phone = ""
+            ),
+            parties = listOf(party),
+            vouchers = vouchers
+        )
+        return com.example.util.reports.PartyReportPdfBuilder.buildPartyStatementDoc(
+            uiState = fakeState,
+            filter = com.example.ui.screens.reports.ReportFilterState(
+                periodPreset = "All Time",
+                partyName = party.name
+            )
+        )
+    }
     var headerMenuExpanded by remember { mutableStateOf(false) }
 
     val filteredVouchers = remember(vouchers, searchQuery, selectedTypeFilter) {
@@ -221,13 +283,47 @@ fun PartyDetailsScreen(
                                     )
                                 }
                                 DropdownMenuItem(
-                                    text = { Text("Share Ledger Statement") },
+                                    text = { Text("Download Ledger PDF") },
                                     onClick = {
                                         headerMenuExpanded = false
-                                        shareText(
-                                            subject = "Ledger Statement - ${party.name}",
-                                            text = "Party: ${party.name}\nGSTIN: ${party.gstin.ifBlank { "N/A" }}\nCurrent Balance: ${formatInr(party.balance)}\nTransactions: ${vouchers.size}"
-                                        )
+                                        val doc = buildWindowsStatementDoc()
+                                        com.example.util.reports.TransactionReportPdfEngine.saveDocumentToDownloads(
+                                            context = context,
+                                            document = doc
+                                        ).onSuccess { path ->
+                                            onShowFeedback("Downloaded Party Statement PDF: $path")
+                                        }.onFailure { err ->
+                                            onShowFeedback("Ledger PDF failed: ${err.message ?: "Unavailable"}")
+                                        }
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Print Ledger Statement") },
+                                    onClick = {
+                                        headerMenuExpanded = false
+                                        val doc = buildWindowsStatementDoc()
+                                        com.example.util.reports.TransactionReportPdfEngine.printDocument(
+                                            context = context,
+                                            document = doc
+                                        ).onSuccess {
+                                            onShowFeedback("Opened print preview for ${party.name} statement")
+                                        }.onFailure { err ->
+                                            onShowFeedback("Print failed: ${err.message ?: "Unavailable"}")
+                                        }
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Share Ledger PDF") },
+                                    onClick = {
+                                        headerMenuExpanded = false
+                                        val doc = buildWindowsStatementDoc()
+                                        com.example.util.reports.TransactionReportPdfEngine.shareDocumentPdf(
+                                            context = context,
+                                            document = doc,
+                                            extraCaption = "Party Statement — ${party.name}\nCurrent Balance: ${formatInr(party.balance)}\n— $resolvedCompanyName"
+                                        ).onFailure { err ->
+                                            onShowFeedback("Ledger share failed: ${err.message ?: "Unavailable"}")
+                                        }
                                     }
                                 )
                                 DropdownMenuItem(
@@ -281,9 +377,15 @@ fun PartyDetailsScreen(
                                     .onFailure { onShowFeedback("Call $phone") }
                             },
                             onSendReminder = {
-                                val msg = "Payment Reminder from BuildX GST:\nHi ${party.name}, your current pending balance is ${formatInr(party.balance)}. Please arrange settlement at your earliest convenience."
-                                shareText("Payment Reminder - ${party.name}", msg)
-                                onShowFeedback("Payment reminder prepared for ${party.name}")
+                                val msg = "Payment Reminder from $resolvedCompanyName:\nHi ${party.name}, your current pending balance is ${formatInr(party.balance)}. Please find your statement PDF attached."
+                                val doc = buildWindowsStatementDoc()
+                                com.example.util.reports.TransactionReportPdfEngine.shareDocumentPdf(
+                                    context = context,
+                                    document = doc,
+                                    extraCaption = msg
+                                ).onFailure {
+                                    shareText("Payment Reminder - ${party.name}", msg)
+                                }
                             },
                             onAskPartyDetails = {
                                 val msg = "Hi ${party.name}, please share your updated GSTIN, billing address, and contact number for GST invoicing."
@@ -327,7 +429,7 @@ fun PartyDetailsScreen(
                                         if (searchQuery.isEmpty()) {
                                             Text(
                                                 text = "Search Transactions...",
-                                                fontSize = 13.sp,
+                                                fontSize = 14.sp,
                                                 color = Outline
                                             )
                                         }
@@ -338,7 +440,7 @@ fun PartyDetailsScreen(
                                             cursorBrush = SolidColor(Secondary),
                                             textStyle = TextStyle(
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 13.sp,
+                                                fontSize = 14.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             ),
@@ -428,12 +530,12 @@ fun PartyDetailsScreen(
                         ) {
                             Text(
                                 text = "${filteredVouchers.size} Recorded Transactions",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = OnSurfaceVariant
                             )
                             Text(
                                 text = "FY 2026-27",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Secondary
                             )
@@ -484,8 +586,11 @@ fun PartyDetailsScreen(
                         }
                     } else {
                         items(filteredVouchers, key = { it.id }) { tx ->
+                            val txLines = lineItemsByVoucherId[tx.id].orEmpty()
+                            val txTitle = WindowsPrintCatalog.resolveDocSpec(tx.voucherType, tx.isBillOfSupply).defaultTitle
                             TransactionLedgerCard(
                                 voucher = tx,
+                                canDelete = onDeleteVoucher != null,
                                 onCardClick = {
                                     when (tx.voucherType) {
                                         VoucherType.SALE,
@@ -502,20 +607,106 @@ fun PartyDetailsScreen(
                                         else -> onPaymentTransactionClick(tx)
                                     }
                                 },
+                                onDownloadPdf = {
+                                    InvoicePdfPrinter.savePdfToDownloads(
+                                        context = context,
+                                        companyName = resolvedCompanyName,
+                                        companyGstin = resolvedCompanyGstin,
+                                        docTitle = txTitle,
+                                        voucher = tx,
+                                        lineItems = txLines,
+                                        primaryBank = primaryBank,
+                                        meta = partyPdfMeta,
+                                        printSettings = null,
+                                        firmSettings = firmSettings,
+                                        stockItems = stockItems
+                                    ).onSuccess { fileName ->
+                                        onShowFeedback("Downloaded PDF: $fileName")
+                                    }.onFailure { err ->
+                                        onShowFeedback("PDF download failed: ${err.message ?: "Unavailable"}")
+                                    }
+                                },
                                 onPrint = {
-                                    onShowFeedback("Prepared print layout for ${tx.voucherNumber}")
+                                    InvoicePdfPrinter.printVoucher(
+                                        context = context,
+                                        companyName = resolvedCompanyName,
+                                        companyGstin = resolvedCompanyGstin,
+                                        docTitle = txTitle,
+                                        voucher = tx,
+                                        lineItems = txLines,
+                                        primaryBank = primaryBank,
+                                        meta = partyPdfMeta,
+                                        printSettings = null,
+                                        firmSettings = firmSettings,
+                                        stockItems = stockItems
+                                    ).onSuccess {
+                                        onShowFeedback("Opened print preview for ${tx.voucherNumber}")
+                                    }.onFailure { err ->
+                                        onShowFeedback("Print failed: ${err.message ?: "Unavailable"}")
+                                    }
                                 },
                                 onShare = {
-                                    val shareBody = "${tx.voucherNumber} (${tx.status})\nParty: ${tx.partyName}\nAmount: ${formatInr(tx.amount)}\nDate: ${tx.dateLabel} • ${tx.timeLabel}"
-                                    shareText("Share ${tx.voucherNumber}", shareBody)
+                                    InvoicePdfPrinter.shareVoucherPdf(
+                                        context = context,
+                                        companyName = resolvedCompanyName,
+                                        companyGstin = resolvedCompanyGstin,
+                                        docTitle = txTitle,
+                                        voucher = tx,
+                                        lineItems = txLines,
+                                        primaryBank = primaryBank,
+                                        meta = partyPdfMeta,
+                                        printSettings = null,
+                                        firmSettings = firmSettings,
+                                        stockItems = stockItems
+                                    ).onFailure { err ->
+                                        onShowFeedback("PDF share failed: ${err.message ?: "Unavailable"}")
+                                    }
                                 },
-                                onMoreAction = { actionLabel ->
-                                    onShowFeedback("$actionLabel: ${tx.voucherNumber}")
-                                }
+                                onWhatsAppPdf = {
+                                    val phone = party.whatsappPhone.ifBlank { party.phone }
+                                    InvoicePdfPrinter.shareVoucherOnWhatsApp(
+                                        context = context,
+                                        companyName = resolvedCompanyName,
+                                        companyGstin = resolvedCompanyGstin,
+                                        docTitle = txTitle,
+                                        voucher = tx,
+                                        lineItems = txLines,
+                                        recipientPhone = phone,
+                                        primaryBank = primaryBank,
+                                        meta = partyPdfMeta,
+                                        printSettings = null,
+                                        firmSettings = firmSettings,
+                                        stockItems = stockItems
+                                    ).onFailure { err ->
+                                        onShowFeedback("WhatsApp share failed: ${err.message ?: "Unavailable"}")
+                                    }
+                                },
+                                onDelete = { deletingVoucher = tx }
                             )
                         }
                     }
             }
+        }
+
+        deletingVoucher?.let { target ->
+            AlertDialog(
+                onDismissRequest = { deletingVoucher = null },
+                containerColor = Color.White,
+                title = { Text("Delete ${target.voucherNumber}?", fontWeight = FontWeight.Bold) },
+                text = { Text("Permanently delete ${target.voucherNumber} (${formatInr(target.amount)}) for ${party.name}?") },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            deletingVoucher = null
+                            onDeleteVoucher?.invoke(target)
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626))
+                    ) { Text("Delete") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { deletingVoucher = null }) { Text("Cancel") }
+                }
+            )
         }
 
         // Fixed Bottom Dual Action Bar (Take Payment + Add Sale) matching HTML
@@ -571,7 +762,7 @@ fun PartyDetailsScreen(
                         Text(
                             text = if (party.type == PartyType.PAYABLE) "Make Payment" else "Take Payment",
                             color = Color.White,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -596,7 +787,7 @@ fun PartyDetailsScreen(
                         Text(
                             text = if (party.type == PartyType.PAYABLE) "Add Purchase" else "Add Sale",
                             color = Color.White,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -690,12 +881,12 @@ private fun PartySummaryCard(
                     ) {
                         Text(
                             text = "GSTIN:",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = OnSurfaceVariant
                         )
                         Text(
                             text = party.gstin.ifBlank { "UNREGISTERED" },
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = Primary,
                             maxLines = 1,
@@ -720,7 +911,7 @@ private fun PartySummaryCard(
                         )
                         Text(
                             text = phoneDisplay,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = OnSurfaceVariant
                         )
                     }
@@ -756,7 +947,7 @@ private fun PartySummaryCard(
                             )
                             Text(
                                 text = formatInr(party.balance),
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = pillTextColor
                             )
@@ -765,7 +956,7 @@ private fun PartySummaryCard(
 
                     Text(
                         text = "Credit Limit: ${formatInr(party.creditLimit, includeDecimals = false)}",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = OnSurfaceVariant
                     )
 
@@ -861,10 +1052,13 @@ private fun PartySummaryCard(
 @Composable
 private fun TransactionLedgerCard(
     voucher: VoucherEntity,
+    canDelete: Boolean,
     onCardClick: () -> Unit,
+    onDownloadPdf: () -> Unit,
     onPrint: () -> Unit,
     onShare: () -> Unit,
-    onMoreAction: (String) -> Unit
+    onWhatsAppPdf: () -> Unit,
+    onDelete: () -> Unit
 ) {
     var txMenuExpanded by remember { mutableStateOf(false) }
 
@@ -962,7 +1156,7 @@ private fun TransactionLedgerCard(
                         ) {
                             Text(
                                 text = typeTitle,
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -1001,7 +1195,7 @@ private fun TransactionLedgerCard(
                     )
                     Text(
                         text = "${voucher.dateLabel} • ${voucher.timeLabel}",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         color = Outline,
                         modifier = Modifier.padding(top = 2.dp)
@@ -1021,13 +1215,13 @@ private fun TransactionLedgerCard(
                     Column {
                         Text(
                             text = "Total",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = OnSurfaceVariant
                         )
                         Text(
                             text = formatInr(voucher.amount),
-                            fontSize = 15.sp,
+                            fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -1035,13 +1229,13 @@ private fun TransactionLedgerCard(
                     Column {
                         Text(
                             text = secondaryMetricLabel,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = secondaryLabelColor
                         )
                         Text(
                             text = formatInr(voucher.remainingBalance),
-                            fontSize = 15.sp,
+                            fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = secondaryMetricColor
                         )
@@ -1052,7 +1246,25 @@ private fun TransactionLedgerCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    IconButton(onClick = onPrint, modifier = Modifier.size(32.dp)) {
+                    IconButton(
+                        onClick = onDownloadPdf,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .testTag("party_tx_pdf_${voucher.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PictureAsPdf,
+                            contentDescription = "Download PDF",
+                            tint = Primary,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = onPrint,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .testTag("party_tx_print_${voucher.id}")
+                    ) {
                         Icon(
                             imageVector = Icons.Rounded.Print,
                             contentDescription = "Print",
@@ -1060,21 +1272,41 @@ private fun TransactionLedgerCard(
                             modifier = Modifier.size(17.dp)
                         )
                     }
-                    IconButton(onClick = onShare, modifier = Modifier.size(32.dp)) {
+                    IconButton(
+                        onClick = onShare,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .testTag("party_tx_share_${voucher.id}")
+                    ) {
                         Icon(
                             imageVector = Icons.Rounded.Share,
-                            contentDescription = "Share",
+                            contentDescription = "Share PDF",
                             tint = Outline,
                             modifier = Modifier.size(17.dp)
                         )
                     }
+                    if (canDelete) {
+                        IconButton(
+                            onClick = onDelete,
+                            modifier = Modifier
+                                .size(32.dp)
+                                .testTag("party_tx_delete_${voucher.id}")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteOutline,
+                                contentDescription = "Delete",
+                                tint = PayableSubText,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
+                    }
                     Box {
-                        IconButton(onClick = { txMenuExpanded = true }, modifier = Modifier.size(32.dp)) {
+                        IconButton(onClick = { txMenuExpanded = true }, modifier = Modifier.size(28.dp)) {
                             Icon(
                                 imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = "Options",
+                                contentDescription = "More Options",
                                 tint = Outline,
-                                modifier = Modifier.size(17.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                         DropdownMenu(
@@ -1082,17 +1314,17 @@ private fun TransactionLedgerCard(
                             onDismissRequest = { txMenuExpanded = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Download PDF") },
+                                text = { Text("WhatsApp PDF") },
                                 onClick = {
                                     txMenuExpanded = false
-                                    onMoreAction("PDF exported")
+                                    onWhatsAppPdf()
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Duplicate Voucher") },
+                                text = { Text("Download PDF") },
                                 onClick = {
                                     txMenuExpanded = false
-                                    onMoreAction("Voucher duplicated")
+                                    onDownloadPdf()
                                 }
                             )
                         }

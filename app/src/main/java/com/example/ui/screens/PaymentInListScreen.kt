@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Percent
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
@@ -92,8 +93,12 @@ import com.example.ui.theme.SlateMuted
 import com.example.ui.theme.Surface as PageSurface
 import com.example.ui.theme.SurfaceContainer
 import com.example.ui.theme.SurfaceContainerLow
+import com.example.domain.TransactionDatePeriod
+import com.example.domain.TransactionPeriodKind
 import com.example.viewmodel.formatInr
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 private val PiListEmerald = Color(0xFF059669)
 private val PiListEmeraldBg = Color(0xFFECFDF5)
@@ -114,14 +119,17 @@ private enum class PaymentInStatusFilter(val label: String) {
     UNUSED("Unused")
 }
 
-private val PeriodOptions = listOf("This Month", "Last 30 Days", "All Time")
-
 @Composable
 fun PaymentInListScreen(
     vouchers: List<VoucherEntity>,
     parties: List<PartyEntity>,
     availableGroups: List<String>,
     isPaymentOut: Boolean = false,
+    companyProfile: com.example.viewmodel.CompanyProfile? = null,
+    primaryBank: com.example.data.BankAccountEntity? = null,
+    firmSettings: com.example.data.FirmSettingsEntity? = null,
+    referenceDate: Date = Date(),
+    timeZone: TimeZone = TimeZone.getDefault(),
     onBack: () -> Unit,
     onAddPaymentInClick: () -> Unit,
     onEditPaymentInClick: (VoucherEntity, PartyEntity?) -> Unit,
@@ -136,7 +144,13 @@ fun PaymentInListScreen(
     val accentBg = if (isPaymentOut) PiListCrimsonBg else PiListEmeraldBg
     val accentDark = if (isPaymentOut) PiListCrimsonDark else PiListEmeraldDark
 
-    var selectedPeriod by remember { mutableStateOf("All Time") }
+    val periodOptions = remember(referenceDate, timeZone) {
+        TransactionDatePeriod.paymentListOptions(referenceDate, timeZone)
+    }
+    var selectedPeriodKind by remember { mutableStateOf(TransactionPeriodKind.ALL_TIME) }
+    val selectedPeriodObj = remember(periodOptions, selectedPeriodKind) {
+        periodOptions.firstOrNull { it.kind == selectedPeriodKind } ?: periodOptions.last()
+    }
     var selectedGroup by remember { mutableStateOf("All Party Groups") }
     var selectedPartyFilter by remember { mutableStateOf("All Parties") }
     var searchQuery by remember { mutableStateOf("") }
@@ -145,10 +159,15 @@ fun PaymentInListScreen(
 
     val targetVoucherType = if (isPaymentOut) VoucherType.PAY_OUT else VoucherType.PAY_IN
     val allPayInVouchers = remember(vouchers, targetVoucherType) {
-        vouchers.filter {
-            it.voucherType == targetVoucherType &&
-                (!isPaymentOut || !it.note.trim().startsWith("[EXPENSE]", ignoreCase = true))
-        }
+        vouchers
+            .asSequence()
+            .filter {
+                it.voucherType == targetVoucherType &&
+                    !it.isDeleted &&
+                    (!isPaymentOut || !it.note.trim().startsWith("[EXPENSE]", ignoreCase = true))
+            }
+            .distinctBy { it.id }
+            .toList()
     }
 
     val partyLookup = remember(parties) {
@@ -187,10 +206,11 @@ fun PaymentInListScreen(
         }
     }
 
-    // Apply group, party, search filters before status count tabs
-    val baseFiltered = remember(allPayInVouchers, parties, selectedGroup, selectedPartyFilter, searchQuery) {
+    // Apply period, group, party, search filters before status count tabs
+    val baseFiltered = remember(allPayInVouchers, parties, selectedPeriodObj, selectedGroup, selectedPartyFilter, searchQuery) {
         val q = searchQuery.trim().lowercase(Locale.getDefault())
         allPayInVouchers.filter { v ->
+            if (!selectedPeriodObj.matchesVoucher(v)) return@filter false
             val p = resolveParty(v)
             val groupMatch = selectedGroup == "All Party Groups" ||
                 (p?.partyGroup?.equals(selectedGroup, ignoreCase = true) == true)
@@ -232,7 +252,7 @@ fun PaymentInListScreen(
     val filteredReceivedTotal = remember(displayedReceipts) { displayedReceipts.sumOf { it.amount } }
 
     val groupOptions = remember(availableGroups) {
-        listOf("All Party Groups") + availableGroups.filter { !it.equals("All Groups", ignoreCase = true) }
+        com.example.util.ItemDisplaySanitizer.normalizePartyGroupOptions(availableGroups)
     }
     val partyOptions = remember(parties, allPayInVouchers) {
         val names = (parties.map { it.name } + allPayInVouchers.map { it.partyName })
@@ -261,8 +281,8 @@ fun PaymentInListScreen(
                     border = BorderStroke(1.dp, accentColor.copy(alpha = 0.25f))
                 ) {
                     Text(
-                        text = "${allPayInVouchers.size} Total",
-                        fontSize = 11.sp,
+                        text = "${baseFiltered.size} Total",
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = accentDark,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -432,12 +452,15 @@ fun PaymentInListScreen(
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = SlateMuted,
-                                    letterSpacing = 0.4.sp
                                 )
                                 CompactFilterDropdown(
-                                    label = selectedPeriod,
-                                    options = PeriodOptions,
-                                    onSelect = { selectedPeriod = it }
+                                    label = selectedPeriodObj.label,
+                                    options = periodOptions.map { it.label },
+                                    onSelect = { chosenLabel ->
+                                        periodOptions.firstOrNull { it.label == chosenLabel }?.let {
+                                            selectedPeriodKind = it.kind
+                                        }
+                                    }
                                 )
                                 Surface(
                                     shape = RoundedCornerShape(7.dp),
@@ -455,9 +478,14 @@ fun PaymentInListScreen(
                                             tint = SlateMuted,
                                             modifier = Modifier.size(12.dp)
                                         )
+                                        val rangeText = if (selectedPeriodObj.startIso == null || selectedPeriodObj.endIso == null) {
+                                            "All Dates"
+                                        } else {
+                                            "${selectedPeriodObj.startIso} – ${selectedPeriodObj.endIso}"
+                                        }
                                         Text(
-                                            text = if (selectedPeriod == "All Time") "All Dates" else "01/11/26 - 30/11/26",
-                                            fontSize = 11.sp,
+                                            text = rangeText,
+                                            fontSize = 12.sp,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                     }
@@ -520,7 +548,7 @@ fun PaymentInListScreen(
                                             cursorBrush = SolidColor(Secondary),
                                             textStyle = TextStyle(
                                                 fontFamily = InterFontFamily,
-                                                fontSize = 12.5.sp,
+                                                fontSize = 12.sp,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             ),
                                             modifier = Modifier
@@ -608,7 +636,11 @@ fun PaymentInListScreen(
                         }
                     }
                 } else {
-                    items(displayedReceipts, key = { it.id }) { receipt ->
+                    items(
+                        items = displayedReceipts,
+                        key = { it.id },
+                        contentType = { "payment_record_card" }
+                    ) { receipt ->
                         val matchedParty = resolveParty(receipt)
                         val isUnused = isUnusedReceipt(receipt)
                         val modeLabel = extractPaymentModeLabel(receipt.note)
@@ -618,6 +650,10 @@ fun PaymentInListScreen(
                             isUnused = isUnused,
                             paymentModeLabel = modeLabel,
                             isPaymentOut = isPaymentOut,
+                            companyProfile = companyProfile,
+                            primaryBank = primaryBank,
+                            firmSettings = firmSettings,
+                            onShowFeedback = onShowFeedback,
                             onEditClick = { onEditPaymentInClick(receipt, matchedParty) },
                             onViewPartyLedger = {
                                 if (matchedParty != null) {
@@ -646,7 +682,7 @@ fun PaymentInListScreen(
                             } else {
                                 "Showing ${displayedReceipts.size} of ${allPayInVouchers.size} payment-in records"
                             },
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = SlateMuted
                         )
                         Text(
@@ -754,7 +790,7 @@ fun PaymentInListScreen(
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = if (isPaymentOut) "+ Add Payment-Out" else "+ Add Payment-In",
-                            fontSize = 12.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -831,10 +867,9 @@ private fun PaymentKpiCard(
             ) {
                 Text(
                     text = title,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = SlateMuted,
-                    letterSpacing = 0.3.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -856,7 +891,7 @@ private fun PaymentKpiCard(
             }
             Text(
                 text = value,
-                fontSize = 15.5.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = valueColor,
                 maxLines = 1,
@@ -895,7 +930,7 @@ private fun CompactFilterDropdown(
             ) {
                 Text(
                     text = label,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1
@@ -941,7 +976,7 @@ private fun StatusSegmentChip(
     ) {
         Text(
             text = label,
-            fontSize = 11.5.sp,
+            fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = if (selected) selectedText else OnSurfaceVariant,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
@@ -956,12 +991,37 @@ private fun PaymentInRecordCard(
     isUnused: Boolean,
     paymentModeLabel: String,
     isPaymentOut: Boolean = false,
+    companyProfile: com.example.viewmodel.CompanyProfile? = null,
+    primaryBank: com.example.data.BankAccountEntity? = null,
+    firmSettings: com.example.data.FirmSettingsEntity? = null,
+    onShowFeedback: (String) -> Unit = {},
     onEditClick: () -> Unit,
     onViewPartyLedger: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val cardContext = androidx.compose.ui.platform.LocalContext.current
+    val resolvedCompanyName = companyProfile?.name?.takeIf { it.isNotBlank() } ?: "BUILDxGST"
+    val resolvedCompanyGstin = companyProfile?.gstin.orEmpty()
+    val paymentPdfMeta = remember(companyProfile, party) {
+        val addr = listOfNotNull(
+            companyProfile?.fullAddress?.takeIf { it.isNotBlank() },
+            companyProfile?.city?.takeIf { it.isNotBlank() },
+            companyProfile?.pincode?.takeIf { it.isNotBlank() }
+        ).joinToString(", ")
+        com.example.util.InvoicePdfPrinter.InvoicePartyMeta(
+            companyAddress = addr,
+            companyPhone = companyProfile?.phone.orEmpty(),
+            companyEmail = companyProfile?.email.orEmpty(),
+            companyPan = companyProfile?.pan.orEmpty(),
+            companyState = companyProfile?.state.orEmpty(),
+            partyAddress = party?.billingAddress?.ifBlank { party.area }.orEmpty(),
+            partyPhone = party?.phone.orEmpty(),
+            partyState = party?.state.orEmpty(),
+            logoUri = companyProfile?.logoUri.orEmpty(),
+            signatureUri = companyProfile?.signatureUri.orEmpty()
+        )
+    }
     val shape = RoundedCornerShape(12.dp)
     val amountAccent = if (isPaymentOut) PiListCrimson else PiListEmerald
 
@@ -993,14 +1053,14 @@ private fun PaymentInRecordCard(
                 ) {
                     Text(
                         text = voucher.voucherNumber,
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = PiListBlue
                     )
-                    Text("•", fontSize = 11.sp, color = SlateMuted)
+                    Text("•", fontSize = 12.sp, color = SlateMuted)
                     Text(
                         text = voucher.dateLabel,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         color = OnSurfaceVariant
                     )
                 }
@@ -1030,7 +1090,7 @@ private fun PaymentInRecordCard(
                             )
                             Text(
                                 text = if (isUnused) "Unused" else "Used",
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isUnused) PiListAmberDark else PiListEmeraldDark
                             )
@@ -1075,18 +1135,47 @@ private fun PaymentInRecordCard(
                                 }
                             )
                             DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(17.dp)) },
+                                text = { Text(if (isPaymentOut) "Download Voucher PDF" else "Download Receipt PDF") },
+                                onClick = {
+                                    menuExpanded = false
+                                    com.example.util.InvoicePdfPrinter.savePdfToDownloads(
+                                        context = cardContext,
+                                        companyName = resolvedCompanyName,
+                                        companyGstin = resolvedCompanyGstin,
+                                        docTitle = if (isPaymentOut) "PAYMENT VOUCHER" else "PAYMENT RECEIPT",
+                                        voucher = voucher,
+                                        lineItems = emptyList(),
+                                        primaryBank = primaryBank,
+                                        meta = paymentPdfMeta,
+                                        printSettings = null,
+                                        firmSettings = firmSettings
+                                    ).onSuccess { path ->
+                                        onShowFeedback("Saved PDF: $path")
+                                    }.onFailure { err ->
+                                        onShowFeedback("PDF download failed: ${err.message ?: "error"}")
+                                    }
+                                }
+                            )
+                            DropdownMenuItem(
                                 leadingIcon = { Icon(Icons.Rounded.Print, contentDescription = null, modifier = Modifier.size(17.dp)) },
                                 text = { Text(if (isPaymentOut) "Print Payment Voucher" else "Print Receipt") },
                                 onClick = {
                                     menuExpanded = false
                                     com.example.util.InvoicePdfPrinter.printVoucher(
                                         context = cardContext,
-                                        companyName = "BUILDxGST",
-                                        companyGstin = "",
-                                        docTitle = if (isPaymentOut) "Payment Voucher (Out)" else "Payment Receipt (In)",
+                                        companyName = resolvedCompanyName,
+                                        companyGstin = resolvedCompanyGstin,
+                                        docTitle = if (isPaymentOut) "PAYMENT VOUCHER" else "PAYMENT RECEIPT",
                                         voucher = voucher,
-                                        lineItems = emptyList()
-                                    )
+                                        lineItems = emptyList(),
+                                        primaryBank = primaryBank,
+                                        meta = paymentPdfMeta,
+                                        printSettings = null,
+                                        firmSettings = firmSettings
+                                    ).onFailure { err ->
+                                        onShowFeedback("Print failed: ${err.message ?: "error"}")
+                                    }
                                 }
                             )
                             DropdownMenuItem(
@@ -1096,12 +1185,41 @@ private fun PaymentInRecordCard(
                                     menuExpanded = false
                                     com.example.util.InvoicePdfPrinter.shareVoucherPdf(
                                         context = cardContext,
-                                        companyName = "BUILDxGST",
-                                        companyGstin = "",
-                                        docTitle = if (isPaymentOut) "Payment Voucher (Out)" else "Payment Receipt (In)",
+                                        companyName = resolvedCompanyName,
+                                        companyGstin = resolvedCompanyGstin,
+                                        docTitle = if (isPaymentOut) "PAYMENT VOUCHER" else "PAYMENT RECEIPT",
                                         voucher = voucher,
-                                        lineItems = emptyList()
-                                    )
+                                        lineItems = emptyList(),
+                                        primaryBank = primaryBank,
+                                        meta = paymentPdfMeta,
+                                        printSettings = null,
+                                        firmSettings = firmSettings
+                                    ).onFailure { err ->
+                                        onShowFeedback("Share failed: ${err.message ?: "error"}")
+                                    }
+                                }
+                            )
+                            DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null, tint = PiListEmerald, modifier = Modifier.size(17.dp)) },
+                                text = { Text("WhatsApp PDF") },
+                                onClick = {
+                                    menuExpanded = false
+                                    val phone = party?.whatsappPhone?.takeIf { it.isNotBlank() } ?: party?.phone.orEmpty()
+                                    com.example.util.InvoicePdfPrinter.shareVoucherOnWhatsApp(
+                                        context = cardContext,
+                                        companyName = resolvedCompanyName,
+                                        companyGstin = resolvedCompanyGstin,
+                                        docTitle = if (isPaymentOut) "PAYMENT VOUCHER" else "PAYMENT RECEIPT",
+                                        voucher = voucher,
+                                        lineItems = emptyList(),
+                                        recipientPhone = phone,
+                                        primaryBank = primaryBank,
+                                        meta = paymentPdfMeta,
+                                        printSettings = null,
+                                        firmSettings = firmSettings
+                                    ).onFailure { err ->
+                                        onShowFeedback("WhatsApp share failed: ${err.message ?: "error"}")
+                                    }
                                 }
                             )
                             DropdownMenuItem(
@@ -1126,7 +1244,7 @@ private fun PaymentInRecordCard(
                 ) {
                     Text(
                         text = voucher.partyName,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -1142,7 +1260,7 @@ private fun PaymentInRecordCard(
                         ) {
                             Text(
                                 text = groupTag.uppercase(Locale.getDefault()),
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = PiListBlue,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -1155,7 +1273,7 @@ private fun PaymentInRecordCard(
                     ?: voucher.timeLabel
                 Text(
                     text = phoneOrSub,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = SlateMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1182,7 +1300,7 @@ private fun PaymentInRecordCard(
                     )
                     Text(
                         text = paymentModeLabel,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -1194,15 +1312,154 @@ private fun PaymentInRecordCard(
                 ) {
                     Text(
                         text = "Tot: ${formatInr(voucher.amount)}",
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         color = OnSurfaceVariant
                     )
                     Text(
                         text = if (isPaymentOut) "Paid: ${formatInr(voucher.amount)}" else "Rec: ${formatInr(voucher.amount)}",
-                        fontSize = 12.5.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = amountAccent
                     )
+                }
+            }
+
+            // Row 4: Direct PDF / Print / Share / Delete + WhatsApp PDF action strip (matching All Sale Invoices)
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = SurfaceContainerLow,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val docTitleLabel = if (isPaymentOut) "PAYMENT VOUCHER" else "PAYMENT RECEIPT"
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PictureAsPdf,
+                            contentDescription = "Download PDF",
+                            tint = PiListBlue,
+                            modifier = Modifier
+                                .size(17.dp)
+                                .clickable {
+                                    com.example.util.InvoicePdfPrinter.savePdfToDownloads(
+                                        context = cardContext,
+                                        companyName = resolvedCompanyName,
+                                        companyGstin = resolvedCompanyGstin,
+                                        docTitle = docTitleLabel,
+                                        voucher = voucher,
+                                        lineItems = emptyList(),
+                                        primaryBank = primaryBank,
+                                        meta = paymentPdfMeta,
+                                        printSettings = null,
+                                        firmSettings = firmSettings
+                                    ).onSuccess { path ->
+                                        onShowFeedback("Downloaded PDF: $path")
+                                    }.onFailure { err ->
+                                        onShowFeedback("PDF download failed: ${err.message ?: "error"}")
+                                    }
+                                }
+                                .testTag(if (isPaymentOut) "payment_out_pdf_${voucher.id}" else "payment_in_pdf_${voucher.id}")
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.Print,
+                            contentDescription = "Print",
+                            tint = SlateMuted,
+                            modifier = Modifier
+                                .size(16.dp)
+                                .clickable {
+                                    com.example.util.InvoicePdfPrinter.printVoucher(
+                                        context = cardContext,
+                                        companyName = resolvedCompanyName,
+                                        companyGstin = resolvedCompanyGstin,
+                                        docTitle = docTitleLabel,
+                                        voucher = voucher,
+                                        lineItems = emptyList(),
+                                        primaryBank = primaryBank,
+                                        meta = paymentPdfMeta,
+                                        printSettings = null,
+                                        firmSettings = firmSettings
+                                    ).onFailure { err ->
+                                        onShowFeedback("Print failed: ${err.message ?: "error"}")
+                                    }
+                                }
+                                .testTag(if (isPaymentOut) "payment_out_print_${voucher.id}" else "payment_in_print_${voucher.id}")
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = "Share PDF",
+                            tint = SlateMuted,
+                            modifier = Modifier
+                                .size(16.dp)
+                                .clickable {
+                                    com.example.util.InvoicePdfPrinter.shareVoucherPdf(
+                                        context = cardContext,
+                                        companyName = resolvedCompanyName,
+                                        companyGstin = resolvedCompanyGstin,
+                                        docTitle = docTitleLabel,
+                                        voucher = voucher,
+                                        lineItems = emptyList(),
+                                        primaryBank = primaryBank,
+                                        meta = paymentPdfMeta,
+                                        printSettings = null,
+                                        firmSettings = firmSettings
+                                    ).onFailure { err ->
+                                        onShowFeedback("Share failed: ${err.message ?: "error"}")
+                                    }
+                                }
+                                .testTag(if (isPaymentOut) "payment_out_share_${voucher.id}" else "payment_in_share_${voucher.id}")
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = "Delete",
+                            tint = Error,
+                            modifier = Modifier
+                                .size(17.dp)
+                                .clickable(onClick = onDeleteClick)
+                                .testTag(if (isPaymentOut) "payment_out_delete_${voucher.id}" else "payment_in_delete_${voucher.id}")
+                        )
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = PiListEmerald,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable {
+                                val phone = party?.whatsappPhone?.takeIf { it.isNotBlank() } ?: party?.phone.orEmpty()
+                                com.example.util.InvoicePdfPrinter.shareVoucherOnWhatsApp(
+                                    context = cardContext,
+                                    companyName = resolvedCompanyName,
+                                    companyGstin = resolvedCompanyGstin,
+                                    docTitle = docTitleLabel,
+                                    voucher = voucher,
+                                    lineItems = emptyList(),
+                                    recipientPhone = phone,
+                                    primaryBank = primaryBank,
+                                    meta = paymentPdfMeta,
+                                    printSettings = null,
+                                    firmSettings = firmSettings
+                                ).onFailure { err ->
+                                    onShowFeedback("WhatsApp share failed: ${err.message ?: "error"}")
+                                }
+                            }
+                            .testTag(if (isPaymentOut) "payment_out_whatsapp_${voucher.id}" else "payment_in_whatsapp_${voucher.id}")
+                    ) {
+                        Text(
+                            text = "WhatsApp PDF",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
                 }
             }
         }

@@ -212,13 +212,13 @@ fun SettingsHomeScreen(
                             text = "Settings",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 19.sp,
+                            fontSize = 20.sp,
                             color = OnSurface
                         )
                         Text(
                             text = "Manage your application preferences",
                             fontFamily = InterFontFamily,
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             color = SlateLight,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -244,7 +244,7 @@ fun SettingsHomeScreen(
                                 text = "BUILDxGST",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.ExtraBold,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 color = ReceivableText
                             )
                         }
@@ -283,7 +283,7 @@ fun SettingsHomeScreen(
                                     Text(
                                         text = "Search settings...",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 13.5.sp,
+                                        fontSize = 14.sp,
                                         color = SlateLight
                                     )
                                 }
@@ -293,7 +293,7 @@ fun SettingsHomeScreen(
                                     singleLine = true,
                                     textStyle = TextStyle(
                                         fontFamily = InterFontFamily,
-                                        fontSize = 13.5.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = OnSurface
                                     ),
@@ -340,8 +340,7 @@ fun SettingsHomeScreen(
                         text = "SETTINGS CATEGORIES",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        letterSpacing = 0.8.sp,
+                        fontSize = 12.sp,
                         color = SlateLight
                     )
                     Surface(
@@ -352,7 +351,7 @@ fun SettingsHomeScreen(
                             text = "${filteredCategories.size} Modules • $activeCompanyName",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 10.5.sp,
+                            fontSize = 10.sp,
                             color = SlateMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -397,7 +396,7 @@ fun SettingsHomeScreen(
                                 text = "No matching categories found",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
+                                fontSize = 16.sp,
                                 color = OnSurface
                             )
                             Text(
@@ -414,7 +413,7 @@ fun SettingsHomeScreen(
                                     text = "Clear Search",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
+                                    fontSize = 14.sp
                                 )
                             }
                         }
@@ -491,7 +490,7 @@ private fun SettingsCategoryCard(
                         text = category.title,
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 14.5.sp,
+                        fontSize = 14.sp,
                         color = if (isActive) Color.White else OnSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
