@@ -65,7 +65,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
-import kotlin.math.roundToInt
 
 private enum class ItemDiscountScopeFilter(val label: String) {
     ALL_ITEMS("All Items"),
@@ -92,14 +91,14 @@ private data class ItemDiscountRow(
     val category: String,
     val skuCode: String,
     val unit: String,
-    val qtySold: Int,
+    val qtySold: Double,
     val grossSales: Double,
     val discountGiven: Double,
     val netSales: Double,
     val allocations: List<DiscountInvoiceAlloc>
 ) {
     val avgDiscountPct: Double
-        get() = if (grossSales > 0.0) (discountGiven / grossSales) * 100.0 else 0.0
+        get() = if (grossSales > 0.0001) (discountGiven / grossSales) * 100.0 else 0.0
 }
 
 private data class ItemDiscountComputed(
@@ -118,7 +117,9 @@ private fun computeItemWiseDiscount(
 ): ItemDiscountComputed {
     val company = uiState.activeCompany
     val periodDisplay = formatItemStockHeaderPeriodPill(periodPreset, customStartIso, customEndIso)
-    val activeItems = uiState.stockItems.filterNot { it.id in uiState.inactiveItemIds }
+    val activeItems = uiState.stockItems.filter {
+        !it.isDeleted && it.isActive && it.id !in uiState.inactiveItemIds
+    }
 
     data class ItemAcc(
         val itemId: Long,
@@ -126,7 +127,7 @@ private fun computeItemWiseDiscount(
         val category: String,
         val skuCode: String,
         val unit: String,
-        var qtySold: Int = 0,
+        var qtySold: Double = 0.0,
         var grossSales: Double = 0.0,
         var discountGiven: Double = 0.0,
         var netSales: Double = 0.0,
@@ -134,6 +135,8 @@ private fun computeItemWiseDiscount(
     )
 
     val byItemId = linkedMapOf<Long, ItemAcc>()
+    val unmappedIdByName = linkedMapOf<String, Long>()
+    var nextSyntheticId = -1L
     activeItems.forEach { item ->
         val cat = item.category.takeIf { it.isNotBlank() }
             ?: uiState.itemCategories[item.id]?.takeIf { it.isNotBlank() }
@@ -152,40 +155,58 @@ private fun computeItemWiseDiscount(
         )
     }
 
-    val sales = uiState.vouchers.filter { v ->
-        !v.isDeleted &&
-            !v.status.equals("CANCELLED", ignoreCase = true) &&
-            !v.status.equals("VOID", ignoreCase = true) &&
-            v.voucherType == VoucherType.SALE &&
+    val docs = uiState.vouchers.filter { v ->
+        isValidReportVoucher(v) &&
+            (v.voucherType == VoucherType.SALE || v.voucherType == VoucherType.CREDIT_NOTE) &&
             matchesItemStockDate(v.isoDate.ifBlank { v.dateLabel }, periodPreset, customStartIso, customEndIso)
     }
     val stockByName = activeItems.associateBy { it.name.lowercase(Locale.getDefault()) }
     val linesByVoucher = uiState.voucherLineItems.groupBy { it.voucherId }
 
-    sales.forEach { v ->
+    docs.forEach { v ->
+        val isReturn = v.voucherType == VoucherType.CREDIT_NOTE
+        val defaultPrefix = if (isReturn) "CN" else "INV"
         val invLabel = (v.officialDocNo?.takeIf { it.isNotBlank() } ?: v.voucherNumber)
-            .ifBlank { "INV-${v.id.toString().padStart(4, '0')}" }
+            .ifBlank { "$defaultPrefix-${v.id.toString().padStart(4, '0')}" }
         val lines = linesByVoucher[v.id].orEmpty()
         lines.forEach { line ->
+            val normName = line.itemName.trim().lowercase(Locale.getDefault())
             val matchedItem = (if (line.itemId > 0L) byItemId[line.itemId] else null)
-                ?: stockByName[line.itemName.lowercase(Locale.getDefault())]?.let { byItemId[it.id] }
-                ?: return@forEach
-            val grossAmt = (line.qty * line.rate).coerceAtLeast(0.0)
-            val discountAmt = line.discountAmount.coerceAtLeast(0.0)
-            val netTaxable = if (line.taxableAmount > 0.0) line.taxableAmount else (grossAmt - discountAmt).coerceAtLeast(0.0)
-
-            matchedItem.qtySold += line.qty.roundToInt()
-            matchedItem.grossSales += grossAmt
-            matchedItem.discountGiven += discountAmt
-            matchedItem.netSales += netTaxable
+                ?: stockByName[normName]?.let { byItemId[it.id] }
+                ?: run {
+                    val keyName = normName.ifBlank { "item_${line.id}" }
+                    val syntheticId = unmappedIdByName.getOrPut(keyName) { nextSyntheticId-- }
+                    byItemId.getOrPut(syntheticId) {
+                        ItemAcc(
+                            itemId = syntheticId,
+                            itemName = line.itemName.ifBlank { "Invoice Item" },
+                            category = "General",
+                            skuCode = line.itemCode.ifBlank { "UNLISTED" },
+                            unit = line.unit.ifBlank { "PCS" }.uppercase(Locale.US)
+                        )
+                    }
+                }
+            val safeQty = if (line.qty.isFinite()) line.qty else 0.0
+            val safeRate = if (line.rate.isFinite()) line.rate else 0.0
+            val grossAmt = roundReportMoney((safeQty * safeRate).coerceAtLeast(0.0))
+            val discountAmt = roundReportMoney(line.discountAmount.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0)
+            val netTaxable = roundReportMoney(
+                if (line.taxableAmount > 0.0 && line.taxableAmount.isFinite()) line.taxableAmount
+                else (grossAmt - discountAmt).coerceAtLeast(0.0)
+            )
+            val sign = if (isReturn) -1.0 else 1.0
+            matchedItem.qtySold += sign * safeQty
+            matchedItem.grossSales = roundReportMoney(matchedItem.grossSales + sign * grossAmt)
+            matchedItem.discountGiven = roundReportMoney(matchedItem.discountGiven + sign * discountAmt)
+            matchedItem.netSales = roundReportMoney(matchedItem.netSales + sign * netTaxable)
 
             if (discountAmt > 0.0) {
                 matchedItem.allocations.add(
                     DiscountInvoiceAlloc(
                         voucherId = v.id,
                         invoiceNo = invLabel,
-                        discountAmount = discountAmt,
-                        netAmount = netTaxable
+                        discountAmount = sign * discountAmt,
+                        netAmount = sign * netTaxable
                     )
                 )
             }
@@ -217,7 +238,7 @@ private fun computeItemWiseDiscount(
 
     return ItemDiscountComputed(
         companyName = company.name,
-        fyLabel = "FY 2026-27",
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
         periodLabel = periodDisplay,
         rows = rows,
         categoryOptions = categories
@@ -229,10 +250,10 @@ private fun buildItemWiseDiscountExportPayload(
     rows: List<ItemDiscountRow>
 ): ReportExportPayload {
     val totalQty = rows.sumOf { it.qtySold }
-    val totalGross = rows.sumOf { it.grossSales }
-    val totalDisc = rows.sumOf { it.discountGiven }
-    val totalNet = rows.sumOf { it.netSales }
-    val overallPct = if (totalGross > 0.0) (totalDisc / totalGross) * 100.0 else 0.0
+    val totalGross = roundReportMoney(rows.sumOf { it.grossSales })
+    val totalDisc = roundReportMoney(rows.sumOf { it.discountGiven })
+    val totalNet = roundReportMoney(rows.sumOf { it.netSales })
+    val overallPct = if (totalGross > 0.0001) (totalDisc / totalGross) * 100.0 else 0.0
 
     return ReportExportPayload(
         title = "Item Wise Discount Report",
@@ -241,7 +262,7 @@ private fun buildItemWiseDiscountExportPayload(
         fyLabel = data.fyLabel,
         periodLabel = data.periodLabel,
         kpiPairs = listOf(
-            "Items Evaluated" to "${rows.size} ($totalQty PCS Sold)",
+            "Items Evaluated" to "${rows.size} (${formatDecimalQty(totalQty)} Units Sold)",
             "Total Gross Sales" to formatInrExact(totalGross),
             "Total Discount Given" to formatInrExact(totalDisc),
             "Net Realized Value" to "${formatInrExact(totalNet)} (${String.format(Locale.US, "%.2f%%", overallPct)} Avg Disc.)"
@@ -261,7 +282,7 @@ private fun buildItemWiseDiscountExportPayload(
                 r.itemName,
                 r.category,
                 r.skuCode,
-                "${r.qtySold} ${r.unit}",
+                "${formatDecimalQty(r.qtySold)} ${r.unit}",
                 formatInrExact(r.grossSales),
                 formatInrExact(r.discountGiven),
                 formatInrExact(r.netSales),
@@ -272,7 +293,7 @@ private fun buildItemWiseDiscountExportPayload(
                 "TOTAL",
                 "—",
                 "${rows.size} Items",
-                "$totalQty PCS",
+                "${formatDecimalQty(totalQty)} Units",
                 formatInrExact(totalGross),
                 formatInrExact(totalDisc),
                 formatInrExact(totalNet),
@@ -303,6 +324,7 @@ fun ItemWiseDiscountScreen(
 
     val computed = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
         uiState.stockItems,
         uiState.inactiveItemIds,
         uiState.itemCategories,
@@ -331,8 +353,8 @@ fun ItemWiseDiscountScreen(
                 r.category.equals(selectedCategory, ignoreCase = true)
             val matchesScope = when (scopeFilter) {
                 ItemDiscountScopeFilter.ALL_ITEMS -> true
-                ItemDiscountScopeFilter.DISCOUNTED_ONLY -> r.discountGiven > 0.0
-                ItemDiscountScopeFilter.WITH_SALES -> r.qtySold > 0
+                ItemDiscountScopeFilter.DISCOUNTED_ONLY -> r.discountGiven > 0.0001
+                ItemDiscountScopeFilter.WITH_SALES -> kotlin.math.abs(r.qtySold) > 0.0001 || kotlin.math.abs(r.netSales) > 0.0001
             }
             val matchesSearch = if (queryLower.isEmpty()) {
                 true
@@ -625,8 +647,8 @@ private fun ItemDiscountCard(
     onToggleExpand: () -> Unit,
     onOpenInvoiceDetail: (Long) -> Unit
 ) {
-    val hasDiscount = row.discountGiven > 0.0
-    val hasSales = row.qtySold > 0
+    val hasDiscount = kotlin.math.abs(row.discountGiven) > 0.0001
+    val hasSales = kotlin.math.abs(row.qtySold) > 0.0001 || kotlin.math.abs(row.netSales) > 0.0001
 
     Surface(
         shape = RoundedCornerShape(12.dp),
@@ -695,7 +717,7 @@ private fun ItemDiscountCard(
                         border = BorderStroke(1.dp, if (hasSales) TxSkyBorder else TxBorder)
                     ) {
                         Text(
-                            text = "Qty: ${row.qtySold} ${row.unit}",
+                            text = "Qty: ${formatDecimalQty(row.qtySold)} ${row.unit}",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,

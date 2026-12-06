@@ -54,7 +54,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
-import kotlin.math.roundToInt
 
 private val CatPnlAmberDark = Color(0xFFB45309)
 
@@ -67,18 +66,18 @@ private enum class CatPnlSortMode(val label: String) {
 private data class CatPnlChildItem(
     val itemName: String,
     val unit: String,
-    val qtySold: Int,
+    val qtySold: Double,
     val netSales: Double,
     val cogs: Double
 ) {
-    val grossProfit: Double get() = netSales - cogs
-    val marginPct: Double get() = if (netSales > 0.0) (grossProfit / netSales) * 100.0 else 0.0
+    val grossProfit: Double get() = roundReportMoney(netSales - cogs)
+    val marginPct: Double get() = if (kotlin.math.abs(netSales) > 0.0001) (grossProfit / netSales) * 100.0 else 0.0
 }
 
 private data class CategoryPnlRow(
     val categoryName: String,
     val distinctItemsCount: Int,
-    val totalQtySold: Int,
+    val totalQtySold: Double,
     val grossSales: Double,
     val discountGiven: Double,
     val salesReturns: Double,
@@ -86,14 +85,15 @@ private data class CategoryPnlRow(
     val cogs: Double,
     val childItems: List<CatPnlChildItem>
 ) {
-    val grossProfit: Double get() = netSales - cogs
-    val marginPercent: Double get() = if (netSales > 0.0) (grossProfit / netSales) * 100.0 else 0.0
+    val grossProfit: Double get() = roundReportMoney(netSales - cogs)
+    val marginPercent: Double get() = if (kotlin.math.abs(netSales) > 0.0001) (grossProfit / netSales) * 100.0 else 0.0
 }
 
 private data class CategoryPnlComputed(
     val companyName: String,
     val fyLabel: String,
     val periodLabel: String,
+    val valuationMethodLabel: String,
     val rows: List<CategoryPnlRow>,
     val categoryOptions: List<String>
 )
@@ -107,13 +107,28 @@ private fun computeItemCategoryWisePnl(
     val company = uiState.activeCompany
     val periodDisplay = formatItemStockHeaderPeriodPill(periodPreset, customStartIso, customEndIso)
 
-    val stockById = uiState.stockItems.associateBy { it.id }
-    val stockByName = uiState.stockItems.associateBy { it.name.lowercase(Locale.getDefault()) }
+    val activeItems = uiState.stockItems.filter { !it.isDeleted }
+    val stockById = activeItems.associateBy { it.id }
+    val stockByName = activeItems.associateBy { it.name.lowercase(Locale.getDefault()) }
     val linesByVoucher = uiState.voucherLineItems.groupBy { it.voucherId }
+
+    val valuationMethod = runCatching {
+        org.json.JSONObject(uiState.activeFirmSettings.extraSettingsJson.ifBlank { "{}" })
+            .optString("stockValuationMethod", "FIFO")
+            .ifBlank { "FIFO" }
+    }.getOrDefault("FIFO")
+    val valuationByItemId = if (uiState.stockMovements.isNotEmpty()) {
+        com.example.domain.WindowsStockValuationEngine.evaluateClosingStock(
+            items = activeItems,
+            movements = uiState.stockMovements,
+            method = valuationMethod
+        ).items.associateBy { it.itemId }
+    } else {
+        emptyMap()
+    }
+
     val activeDocs = uiState.vouchers.filter { v ->
-        !v.isDeleted &&
-            !v.status.equals("CANCELLED", ignoreCase = true) &&
-            !v.status.equals("VOID", ignoreCase = true) &&
+        isValidReportVoucher(v) &&
             (v.voucherType == VoucherType.SALE || v.voucherType == VoucherType.CREDIT_NOTE) &&
             matchesItemStockDate(v.isoDate.ifBlank { v.dateLabel }, periodPreset, customStartIso, customEndIso)
     }
@@ -121,7 +136,7 @@ private fun computeItemCategoryWisePnl(
     data class ItemAcc(
         val itemName: String,
         val unit: String,
-        var qtySold: Int = 0,
+        var qtySold: Double = 0.0,
         var grossSales: Double = 0.0,
         var discount: Double = 0.0,
         var returns: Double = 0.0,
@@ -143,39 +158,56 @@ private fun computeItemCategoryWisePnl(
                     ?: stockItem?.let { uiState.itemCategories[it.id] }?.takeIf { it.isNotBlank() }
                     ?: "General"
                 val unit = line.unit.ifBlank { stockItem?.unit ?: "PCS" }.uppercase(Locale.US)
-                val grossLine = (line.qty * line.rate).coerceAtLeast(0.0)
-                val discAmt = line.discountAmount.coerceAtLeast(0.0)
-                val netTaxable = if (line.taxableAmount > 0.0) line.taxableAmount else (grossLine - discAmt).coerceAtLeast(0.0)
-                val unitCost = (stockItem?.purchasePrice ?: 0.0).coerceAtLeast(0.0)
-                val lineCogs = line.qty * unitCost
+                val safeQty = if (line.qty.isFinite()) line.qty else 0.0
+                val safeRate = if (line.rate.isFinite()) line.rate else 0.0
+                val grossLine = roundReportMoney((safeQty * safeRate).coerceAtLeast(0.0))
+                val discAmt = roundReportMoney(line.discountAmount.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0)
+                val netTaxable = roundReportMoney(
+                    if (line.taxableAmount > 0.0 && line.taxableAmount.isFinite()) line.taxableAmount
+                    else (grossLine - discAmt).coerceAtLeast(0.0)
+                )
+                val valItem = stockItem?.let { valuationByItemId[it.id] }
+                val unitCost = when {
+                    valItem != null && valItem.closingQty > 0.0001 && valItem.closingValue > 0.0 ->
+                        valItem.closingValue / valItem.closingQty
+                    stockItem != null && stockItem.purchasePrice > 0.0 && stockItem.purchasePrice.isFinite() ->
+                        stockItem.purchasePrice
+                    else -> 0.0
+                }
+                val lineCogs = roundReportMoney(safeQty * unitCost)
 
                 val catMap = byCategory.getOrPut(category) { linkedMapOf() }
                 val acc = catMap.getOrPut(itemKey) { ItemAcc(itemName = line.itemName, unit = unit) }
                 if (isReturn) {
-                    acc.qtySold = (acc.qtySold - line.qty.roundToInt()).coerceAtLeast(0)
-                    acc.returns += netTaxable
-                    acc.netSales = (acc.netSales - netTaxable).coerceAtLeast(0.0)
-                    acc.cogs = (acc.cogs - lineCogs).coerceAtLeast(0.0)
+                    acc.qtySold -= safeQty
+                    acc.returns = roundReportMoney(acc.returns + netTaxable)
+                    acc.netSales = roundReportMoney(acc.netSales - netTaxable)
+                    acc.cogs = roundReportMoney(acc.cogs - lineCogs)
                 } else {
-                    acc.qtySold += line.qty.roundToInt()
-                    acc.grossSales += grossLine
-                    acc.discount += discAmt
-                    acc.netSales += netTaxable
-                    acc.cogs += lineCogs
+                    acc.qtySold += safeQty
+                    acc.grossSales = roundReportMoney(acc.grossSales + grossLine)
+                    acc.discount = roundReportMoney(acc.discount + discAmt)
+                    acc.netSales = roundReportMoney(acc.netSales + netTaxable)
+                    acc.cogs = roundReportMoney(acc.cogs + lineCogs)
                 }
             }
         } else {
             val rate = v.gstPercent.coerceAtLeast(0)
-            val netTaxable = if (v.taxableValue > 0.0) v.taxableValue else if (rate > 0) v.amount / (1.0 + rate / 100.0) else v.amount
+            val safeAmt = if (v.amount.isFinite()) v.amount else 0.0
+            val netTaxable = roundReportMoney(
+                if (v.taxableValue > 0.0 && v.taxableValue.isFinite()) v.taxableValue
+                else if (rate > 0) safeAmt / (1.0 + rate / 100.0) else safeAmt
+            )
             val catMap = byCategory.getOrPut("General") { linkedMapOf() }
             val acc = catMap.getOrPut("hdr_general") { ItemAcc(itemName = "Invoice Supply (No Line Items)", unit = "PCS") }
             if (isReturn) {
-                acc.returns += netTaxable
-                acc.netSales = (acc.netSales - netTaxable).coerceAtLeast(0.0)
+                acc.qtySold -= 1.0
+                acc.returns = roundReportMoney(acc.returns + netTaxable)
+                acc.netSales = roundReportMoney(acc.netSales - netTaxable)
             } else {
-                acc.qtySold += 1
-                acc.grossSales += netTaxable
-                acc.netSales += netTaxable
+                acc.qtySold += 1.0
+                acc.grossSales = roundReportMoney(acc.grossSales + netTaxable)
+                acc.netSales = roundReportMoney(acc.netSales + netTaxable)
             }
         }
     }
@@ -186,8 +218,8 @@ private fun computeItemCategoryWisePnl(
                 itemName = it.itemName,
                 unit = it.unit,
                 qtySold = it.qtySold,
-                netSales = it.netSales,
-                cogs = it.cogs
+                netSales = roundReportMoney(it.netSales),
+                cogs = roundReportMoney(it.cogs)
             )
         }.sortedByDescending { it.netSales }
 
@@ -195,23 +227,24 @@ private fun computeItemCategoryWisePnl(
             categoryName = catName,
             distinctItemsCount = itemsMap.size,
             totalQtySold = itemsMap.values.sumOf { it.qtySold },
-            grossSales = itemsMap.values.sumOf { it.grossSales },
-            discountGiven = itemsMap.values.sumOf { it.discount },
-            salesReturns = itemsMap.values.sumOf { it.returns },
-            netSales = itemsMap.values.sumOf { it.netSales },
-            cogs = itemsMap.values.sumOf { it.cogs },
+            grossSales = roundReportMoney(itemsMap.values.sumOf { it.grossSales }),
+            discountGiven = roundReportMoney(itemsMap.values.sumOf { it.discount }),
+            salesReturns = roundReportMoney(itemsMap.values.sumOf { it.returns }),
+            netSales = roundReportMoney(itemsMap.values.sumOf { it.netSales }),
+            cogs = roundReportMoney(itemsMap.values.sumOf { it.cogs }),
             childItems = children
         )
     }
 
     val catOptions = ItemDisplaySanitizer.normalizeItemCategoryOptions(
-        uiState.itemCategories.values + uiState.stockItems.map { it.category } + rows.map { it.categoryName }
+        uiState.itemCategories.values + activeItems.map { it.category } + rows.map { it.categoryName }
     )
 
     return CategoryPnlComputed(
         companyName = company.name,
-        fyLabel = "FY 2026-27",
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
         periodLabel = periodDisplay,
+        valuationMethodLabel = valuationMethod,
         rows = rows,
         categoryOptions = catOptions
     )
@@ -221,13 +254,13 @@ private fun buildCategoryPnlExportPayload(
     data: CategoryPnlComputed,
     rows: List<CategoryPnlRow>
 ): ReportExportPayload {
-    val netSales = rows.sumOf { it.netSales }
-    val cogs = rows.sumOf { it.cogs }
-    val profit = netSales - cogs
-    val margin = if (netSales > 0.0) (profit / netSales) * 100.0 else 0.0
+    val netSales = roundReportMoney(rows.sumOf { it.netSales })
+    val cogs = roundReportMoney(rows.sumOf { it.cogs })
+    val profit = roundReportMoney(netSales - cogs)
+    val margin = if (kotlin.math.abs(netSales) > 0.0001) (profit / netSales) * 100.0 else 0.0
     return ReportExportPayload(
         title = "Item Category Wise Profit And Loss",
-        subtitle = "${data.companyName} • ${data.periodLabel} • FIFO Cost Basis",
+        subtitle = "${data.companyName} • ${data.periodLabel} • ${data.valuationMethodLabel} Cost Basis",
         companyName = data.companyName,
         fyLabel = data.fyLabel,
         periodLabel = data.periodLabel,
@@ -242,7 +275,7 @@ private fun buildCategoryPnlExportPayload(
             listOf(
                 r.categoryName,
                 "${r.distinctItemsCount}",
-                "${r.totalQtySold} PCS",
+                "${formatDecimalQty(r.totalQtySold)} Units",
                 formatInrExact(r.grossSales),
                 formatInrExact(r.discountGiven),
                 formatInrExact(r.netSales),
@@ -273,7 +306,9 @@ fun ItemCategoryWisePnlScreen(
 
     val computed = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
         uiState.stockItems,
+        uiState.stockMovements,
         uiState.inactiveItemIds,
         uiState.itemCategories,
         uiState.itemDiscounts,
@@ -579,7 +614,7 @@ private fun CategoryWisePnlCard(
                     color = TxInk
                 )
                 Text(
-                    text = "${row.distinctItemsCount} Item${if (row.distinctItemsCount == 1) "" else "s"} • ${row.totalQtySold} Units Sold",
+                    text = "${row.distinctItemsCount} Item${if (row.distinctItemsCount == 1) "" else "s"} • ${formatDecimalQty(row.totalQtySold)} Units Sold",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 12.sp,
@@ -692,7 +727,7 @@ private fun CategoryWisePnlCard(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "${child.qtySold} ${child.unit} • Net: ${formatInrExact(child.netSales)}",
+                                        text = "${formatDecimalQty(child.qtySold)} ${child.unit} • Net: ${formatInrExact(child.netSales)}",
                                         fontFamily = InterFontFamily,
                                         fontSize = 10.sp,
                                         color = TxMuted

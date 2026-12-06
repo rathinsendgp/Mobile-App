@@ -255,6 +255,136 @@ fun SettingsSubTopBar(
 }
 
 @Composable
+fun SettingsUnifiedFooterBar(
+    hasUnsavedChanges: Boolean,
+    onCancel: () -> Unit,
+    onSave: () -> Unit,
+    subtitle: String = "Auto-sync with cloud ledger",
+    cancelTestTag: String = "settings_cancel_btn",
+    saveTestTag: String = "settings_save_changes_btn"
+) {
+    val footerDivider = Color(0xFFE2E8F0)
+    val statusAmber = Color(0xFFF59E0B)
+    val statusEmerald = Color(0xFF10B981)
+    val titleColor = Color(0xFF1E293B)
+    val subtitleColor = Color(0xFF64748B)
+    val cancelBorder = Color(0xFFCBD5E1)
+    val cancelText = Color(0xFF334155)
+    val primaryNavy = Color(0xFF1E3A8A)
+
+    Surface(
+        color = Color.White,
+        shadowElevation = 8.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .imePadding()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+        ) {
+            HorizontalDivider(color = footerDivider, thickness = 1.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(9.dp)
+                            .clip(CircleShape)
+                            .background(if (hasUnsavedChanges) statusAmber else statusEmerald)
+                    )
+                    Column {
+                        Text(
+                            text = if (hasUnsavedChanges) "Unsaved changes" else "All changes saved",
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = titleColor,
+                            lineHeight = 16.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = subtitle,
+                            fontFamily = InterFontFamily,
+                            fontSize = 10.sp,
+                            color = subtitleColor,
+                            lineHeight = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color.White,
+                        border = BorderStroke(1.dp, cancelBorder),
+                        modifier = Modifier
+                            .testTag(cancelTestTag)
+                            .clickable(onClick = onCancel)
+                    ) {
+                        Text(
+                            text = "Cancel",
+                            fontFamily = InterFontFamily,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = cancelText,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = primaryNavy,
+                        shadowElevation = 1.dp,
+                        modifier = Modifier
+                            .testTag(saveTestTag)
+                            .clickable(onClick = onSave)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "Save Changes",
+                                fontFamily = InterFontFamily,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun SettingsStickySaveBar(
     onCancel: () -> Unit,
     onSave: () -> Unit,

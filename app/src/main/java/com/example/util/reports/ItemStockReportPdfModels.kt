@@ -5,8 +5,12 @@ import com.example.data.VoucherType
 import com.example.domain.DateAndSeriesUtils
 import com.example.domain.WindowsStockValuationEngine
 import com.example.ui.screens.reports.formatItemStockHeaderPeriodPill
+import com.example.ui.screens.reports.isBeforePeriodStart
+import com.example.ui.screens.reports.isOnOrBeforePeriodEnd
+import com.example.ui.screens.reports.isValidReportVoucher
 import com.example.ui.screens.reports.matchPartyForVoucher
 import com.example.ui.screens.reports.matchesItemStockDate
+import com.example.ui.screens.reports.roundReportMoney
 import com.example.util.ItemDisplaySanitizer
 import com.example.viewmodel.BuildXUiState
 import org.json.JSONObject
@@ -14,7 +18,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 // =============================================================================
 // 1. STOCK SUMMARY — A4 PORTRAIT (595 x 842)
@@ -26,10 +29,10 @@ data class StockSummaryPdfRow(
     val category: String,
     val skuOrCode: String,
     val unit: String,
-    val openingQty: Int,
-    val inQty: Int,
-    val outQty: Int,
-    val currentQty: Int,
+    val openingQty: Double,
+    val inQty: Double,
+    val outQty: Double,
+    val currentQty: Double,
     val purchaseRate: Double,
     val sellingRate: Double,
     val stockValue: Double,
@@ -50,12 +53,13 @@ data class StockSummaryReportDoc(
     val inStockCount: Int,
     val lowStockCount: Int,
     val outOfStockCount: Int,
-    val totalOpeningQty: Int,
-    val totalInQty: Int,
-    val totalOutQty: Int,
-    val totalCurrentQty: Int,
+    val totalOpeningQty: Double,
+    val totalInQty: Double,
+    val totalOutQty: Double,
+    val totalCurrentQty: Double,
     val totalStockValue: Double,
-    val rows: List<StockSummaryPdfRow>
+    val rows: List<StockSummaryPdfRow>,
+    val valuationMethodLabel: String = "FIFO"
 ) : WindowsTransactionReportDocument {
     override val isLandscape: Boolean = false
     override val documentTitle: String = "Stock Summary"
@@ -81,9 +85,9 @@ data class StockDetailLedgerPdfRow(
     val partyName: String,
     val itemName: String,
     val category: String,
-    val inwardQty: Int,
-    val outwardQty: Int,
-    val balanceQty: Int,
+    val inwardQty: Double,
+    val outwardQty: Double,
+    val balanceQty: Double,
     val rate: Double,
     val value: Double
 )
@@ -96,9 +100,9 @@ data class StockDetailLedgerReportDoc(
     val periodStartIso: String,
     val periodEndIso: String,
     val totalMovements: Int,
-    val totalInwardQty: Int,
-    val totalOutwardQty: Int,
-    val netBalanceQty: Int,
+    val totalInwardQty: Double,
+    val totalOutwardQty: Double,
+    val netBalanceQty: Double,
     val netMovementValue: Double,
     val rows: List<StockDetailLedgerPdfRow>
 ) : WindowsTransactionReportDocument {
@@ -119,9 +123,9 @@ data class LowStockPdfRow(
     val category: String,
     val purchaseRate: Double,
     val saleRate: Double,
-    val currentQty: Int,
+    val currentQty: Double,
     val unit: String,
-    val minReorder: Int,
+    val minReorder: Double,
     val stockValue: Double,
     val statusLabel: String
 )
@@ -135,7 +139,7 @@ data class LowStockSummaryReportDoc(
     val lowStockCount: Int,
     val criticalReorderCount: Int,
     val atRiskValuation: Double,
-    val totalMinReorder: Int,
+    val totalMinReorder: Double,
     val reorderStatusLabel: String,
     val isHealthy: Boolean,
     val rows: List<LowStockPdfRow>
@@ -154,10 +158,10 @@ data class StockCategoryPdfRow(
     val index: Int,
     val category: String,
     val itemCount: Int,
-    val openingQty: Int,
-    val stockInQty: Int,
-    val stockOutQty: Int,
-    val currentQty: Int,
+    val openingQty: Double,
+    val stockInQty: Double,
+    val stockOutQty: Double,
+    val currentQty: Double,
     val valuation: Double,
     val lowStockCount: Int
 )
@@ -169,10 +173,10 @@ data class StockSummaryByCategoryReportDoc(
     val periodEndIso: String,
     val generatedDateShort: String,
     val totalItems: Int,
-    val totalOpeningQty: Int,
-    val totalStockInQty: Int,
-    val totalStockOutQty: Int,
-    val totalStockQty: Int,
+    val totalOpeningQty: Double,
+    val totalStockInQty: Double,
+    val totalStockOutQty: Double,
+    val totalStockQty: Double,
     val totalValuation: Double,
     val totalLowStockItems: Int,
     val rows: List<StockCategoryPdfRow>
@@ -228,7 +232,7 @@ data class ItemWisePnlPdfRow(
     val index: Int,
     val itemName: String,
     val sku: String,
-    val soldQty: Int,
+    val soldQty: Double,
     val unit: String,
     val grossSales: Double,
     val discount: Double,
@@ -247,14 +251,15 @@ data class ItemWisePnlReportDoc(
     val categoryScopeLabel: String,
     val itemScopeLabel: String,
     val totalItemsTraded: Int,
-    val totalUnitsSold: Int,
+    val totalUnitsSold: Double,
     val totalGrossSales: Double,
     val totalDiscountGiven: Double,
     val netSalesTurnover: Double,
     val totalCogs: Double,
     val grossProfit: Double,
     val grossMarginPct: Double,
-    val rows: List<ItemWisePnlPdfRow>
+    val rows: List<ItemWisePnlPdfRow>,
+    val valuationMethodLabel: String = "FIFO"
 ) : WindowsTransactionReportDocument {
     override val isLandscape: Boolean = false
     override val documentTitle: String = "Item Wise Profit And Loss"
@@ -270,7 +275,7 @@ data class CategoryWisePnlPdfRow(
     val index: Int,
     val category: String,
     val itemCount: Int,
-    val soldQty: Int,
+    val soldQty: Double,
     val grossSales: Double,
     val discount: Double,
     val returns: Double,
@@ -289,7 +294,7 @@ data class CategoryWisePnlReportDoc(
     val periodEndIso: String,
     val generatedDateShort: String,
     val totalCategories: Int,
-    val totalSoldQty: Int,
+    val totalSoldQty: Double,
     val totalGrossSales: Double,
     val totalDiscount: Double,
     val totalReturns: Double,
@@ -317,7 +322,7 @@ data class ItemByPartyPdfRow(
     val gstinOrUrp: String,
     val partyGroup: String,
     val itemName: String,
-    val qty: Int,
+    val qty: Double,
     val unit: String,
     val grossAmount: Double,
     val discountAmount: Double,
@@ -337,7 +342,7 @@ data class ItemReportByPartyReportDoc(
     val itemScopeLabel: String,
     val distinctPartiesCount: Int,
     val distinctItemsCount: Int,
-    val totalUnits: Int,
+    val totalUnits: Double,
     val totalGross: Double,
     val totalDiscount: Double,
     val totalReturn: Double,
@@ -371,7 +376,7 @@ data class ItemWiseDiscountPdfRow(
     val itemName: String,
     val sku: String,
     val category: String,
-    val saleQty: Int,
+    val saleQty: Double,
     val unit: String,
     val grossAmount: Double,
     val discountAmount: Double,
@@ -386,7 +391,7 @@ data class ItemWiseDiscountReportDoc(
     val periodStartIso: String,
     val periodEndIso: String,
     val generatedDateShort: String,
-    val totalSaleQty: Int,
+    val totalSaleQty: Double,
     val totalGrossSales: Double,
     val totalDiscountGiven: Double,
     val netRealizedValue: Double,
@@ -459,71 +464,102 @@ object ItemStockReportPdfBuilder {
             customStartIso = customStartIso,
             customEndIso = customEndIso
         )
-        val activeItems = uiState.stockItems.filter { it.isActive && it.id !in uiState.inactiveItemIds && !it.isService }
+        val activeItems = uiState.stockItems.filter {
+            !it.isDeleted && it.isActive && it.trackInventory && !it.isService && it.id !in uiState.inactiveItemIds
+        }
         val valuationMethod = runCatching {
             JSONObject(uiState.activeFirmSettings.extraSettingsJson.ifBlank { "{}" })
                 .optString("stockValuationMethod", "FIFO")
         }.getOrDefault("FIFO")
-        val fifoResult = if (uiState.stockMovements.isNotEmpty()) {
+        val valuationLabel = when {
+            valuationMethod.contains("WEIGHTED", true) || valuationMethod.contains("AVG", true) -> "Weighted Average"
+            valuationMethod.contains("LIFO", true) -> "LIFO"
+            else -> "FIFO (First In, First Out)"
+        }
+        val allNonDeletedMovements = uiState.stockMovements.filter { !it.isDeleted }
+        val movementsUpToEnd = allNonDeletedMovements.filter {
+            isOnOrBeforePeriodEnd(it.isoDate.ifBlank { it.remarks }, periodPreset, customStartIso, customEndIso)
+        }
+        val fifoResult = if (movementsUpToEnd.isNotEmpty()) {
             WindowsStockValuationEngine.evaluateClosingStock(
                 items = activeItems,
-                movements = uiState.stockMovements,
+                movements = movementsUpToEnd,
                 method = valuationMethod
             ).items.associateBy { it.itemId }
         } else {
             emptyMap()
         }
 
-        val inByItem = mutableMapOf<Long, Int>()
-        val outByItem = mutableMapOf<Long, Int>()
-        val nonOpeningMovements = uiState.stockMovements.filter {
-            !it.isDeleted &&
-                !it.sourceDocumentType.equals("OPENING", ignoreCase = true) &&
-                matchesItemStockDate(it.isoDate.ifBlank { it.remarks }, periodPreset, customStartIso, customEndIso)
+        val inByItem = mutableMapOf<Long, Double>()
+        val outByItem = mutableMapOf<Long, Double>()
+        val afterInByItem = mutableMapOf<Long, Double>()
+        val afterOutByItem = mutableMapOf<Long, Double>()
+        val allNonOpeningMovements = allNonDeletedMovements.filter {
+            !it.sourceDocumentType.equals("OPENING", ignoreCase = true)
         }
-        if (nonOpeningMovements.isNotEmpty()) {
-            nonOpeningMovements.forEach { m ->
-                val q = abs(m.quantity).roundToInt()
-                if (m.movementType.equals("IN", ignoreCase = true)) {
-                    inByItem[m.itemId] = (inByItem[m.itemId] ?: 0) + q
-                } else {
-                    outByItem[m.itemId] = (outByItem[m.itemId] ?: 0) + q
+        if (allNonOpeningMovements.isNotEmpty()) {
+            allNonOpeningMovements.forEach { m ->
+                val rawDate = m.isoDate.ifBlank { m.remarks }
+                val q = abs(m.quantity).takeIf { it.isFinite() } ?: 0.0
+                val isIn = m.movementType.equals("IN", ignoreCase = true)
+                when {
+                    matchesItemStockDate(rawDate, periodPreset, customStartIso, customEndIso) -> {
+                        if (isIn) inByItem[m.itemId] = (inByItem[m.itemId] ?: 0.0) + q
+                        else outByItem[m.itemId] = (outByItem[m.itemId] ?: 0.0) + q
+                    }
+                    !isOnOrBeforePeriodEnd(rawDate, periodPreset, customStartIso, customEndIso) -> {
+                        if (isIn) afterInByItem[m.itemId] = (afterInByItem[m.itemId] ?: 0.0) + q
+                        else afterOutByItem[m.itemId] = (afterOutByItem[m.itemId] ?: 0.0) + q
+                    }
                 }
             }
         } else {
             val validVouchers = uiState.vouchers.filter { v ->
-                !v.isDeleted &&
-                    !v.status.equals("CANCELLED", true) &&
-                    matchesItemStockDate(v.isoDate.ifBlank { v.dateLabel }, periodPreset, customStartIso, customEndIso)
+                isValidReportVoucher(v)
             }.associateBy { it.id }
             uiState.voucherLineItems.forEach { line ->
                 val v = validVouchers[line.voucherId] ?: return@forEach
-                val q = abs(line.qty + line.freeQty).roundToInt()
-                when (v.voucherType) {
-                    VoucherType.PURCHASE, VoucherType.CREDIT_NOTE -> inByItem[line.itemId] = (inByItem[line.itemId] ?: 0) + q
-                    VoucherType.SALE, VoucherType.DEBIT_NOTE -> outByItem[line.itemId] = (outByItem[line.itemId] ?: 0) + q
-                    else -> Unit
-                }
-            }
-            uiState.stockAdjustments
-                .filter { matchesItemStockDate(it.dateLabel, periodPreset, customStartIso, customEndIso) }
-                .forEach { adj ->
-                    if (adj.deltaQty > 0) {
-                        inByItem[adj.itemId] = (inByItem[adj.itemId] ?: 0) + adj.deltaQty
-                    } else if (adj.deltaQty < 0) {
-                        outByItem[adj.itemId] = (outByItem[adj.itemId] ?: 0) + abs(adj.deltaQty)
+                val rawDate = v.isoDate.ifBlank { v.dateLabel }
+                val q = abs(line.qty + line.freeQty).takeIf { it.isFinite() } ?: 0.0
+                val isIn = v.voucherType == VoucherType.PURCHASE || v.voucherType == VoucherType.CREDIT_NOTE
+                val isOut = v.voucherType == VoucherType.SALE || v.voucherType == VoucherType.DEBIT_NOTE
+                if (!isIn && !isOut) return@forEach
+                when {
+                    matchesItemStockDate(rawDate, periodPreset, customStartIso, customEndIso) -> {
+                        if (isIn) inByItem[line.itemId] = (inByItem[line.itemId] ?: 0.0) + q
+                        else outByItem[line.itemId] = (outByItem[line.itemId] ?: 0.0) + q
+                    }
+                    !isOnOrBeforePeriodEnd(rawDate, periodPreset, customStartIso, customEndIso) -> {
+                        if (isIn) afterInByItem[line.itemId] = (afterInByItem[line.itemId] ?: 0.0) + q
+                        else afterOutByItem[line.itemId] = (afterOutByItem[line.itemId] ?: 0.0) + q
                     }
                 }
+            }
+            uiState.stockAdjustments.forEach { adj ->
+                val delta = adj.deltaQty.toDouble()
+                when {
+                    matchesItemStockDate(adj.dateLabel, periodPreset, customStartIso, customEndIso) -> {
+                        if (delta > 0.0) inByItem[adj.itemId] = (inByItem[adj.itemId] ?: 0.0) + delta
+                        else if (delta < 0.0) outByItem[adj.itemId] = (outByItem[adj.itemId] ?: 0.0) + abs(delta)
+                    }
+                    !isOnOrBeforePeriodEnd(adj.dateLabel, periodPreset, customStartIso, customEndIso) -> {
+                        if (delta > 0.0) afterInByItem[adj.itemId] = (afterInByItem[adj.itemId] ?: 0.0) + delta
+                        else if (delta < 0.0) afterOutByItem[adj.itemId] = (afterOutByItem[adj.itemId] ?: 0.0) + abs(delta)
+                    }
+                }
+            }
         }
 
         val qLower = searchQuery.trim().lowercase(Locale.US)
         val filteredItems = activeItems.filter { item ->
             val cat = resolveCategory(item, uiState)
-            val reorder = (if (item.minStockAlert > 0.0) item.minStockAlert.toInt() else (uiState.itemLowStockAlerts[item.id] ?: 10)).coerceAtLeast(1)
+            val reorder = (if (item.minStockAlert > 0.0) item.minStockAlert else (uiState.itemLowStockAlerts[item.id]?.toDouble() ?: 10.0)).coerceAtLeast(1.0)
+            val closingAsOf = (item.stockQuantity - (afterInByItem[item.id] ?: 0.0) + (afterOutByItem[item.id] ?: 0.0))
+                .takeIf { it.isFinite() } ?: 0.0
             val matchesCat = ItemDisplaySanitizer.isAllItemCategories(selectedCategory) || cat.equals(selectedCategory, true)
             val matchesTab = when (statusTab) {
-                "Low Stock" -> item.quantity in 1..reorder
-                "Out of Stock" -> item.quantity <= 0
+                "Low Stock" -> closingAsOf > 0.0001 && closingAsOf <= reorder + 0.0001
+                "Out of Stock" -> closingAsOf <= 0.0001
                 else -> true
             }
             val code = resolveDisplayCodeOrHsn(item, uiState)
@@ -537,19 +573,22 @@ object ItemStockReportPdfBuilder {
 
         val rows = filteredItems.mapIndexed { idx, item ->
             val cat = resolveCategory(item, uiState)
-            val reorder = (if (item.minStockAlert > 0.0) item.minStockAlert.toInt() else (uiState.itemLowStockAlerts[item.id] ?: 10)).coerceAtLeast(1)
+            val reorder = (if (item.minStockAlert > 0.0) item.minStockAlert else (uiState.itemLowStockAlerts[item.id]?.toDouble() ?: 10.0)).coerceAtLeast(1.0)
             val unit = item.unit.ifBlank { "PCS" }.uppercase(Locale.US)
-            val inQty = inByItem[item.id] ?: 0
-            val outQty = outByItem[item.id] ?: 0
-            val currentQty = item.quantity
+            val inQty = inByItem[item.id] ?: 0.0
+            val outQty = outByItem[item.id] ?: 0.0
+            val currentQty = (item.stockQuantity - (afterInByItem[item.id] ?: 0.0) + (afterOutByItem[item.id] ?: 0.0))
+                .takeIf { it.isFinite() } ?: 0.0
             val openingQty = currentQty - inQty + outQty
-            val purchaseRate = if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
-            val sellingRate = item.salePrice
-            val stockVal = fifoResult[item.id]?.closingValue ?: (item.stockQuantity.coerceAtLeast(0.0) * purchaseRate)
+            val purchaseRate = (if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice).takeIf { it.isFinite() } ?: 0.0
+            val sellingRate = item.salePrice.takeIf { it.isFinite() } ?: 0.0
+            val stockVal = roundReportMoney(
+                fifoResult[item.id]?.closingValue ?: (currentQty.coerceAtLeast(0.0) * purchaseRate)
+            )
             val (statusLabel, statusTone) = when {
-                currentQty < 0 -> "Neg. Stock" to ReportKpiTone.ROSE
-                currentQty == 0 -> "Out of Stock" to ReportKpiTone.ROSE
-                currentQty <= reorder -> "Low Stock" to ReportKpiTone.AMBER
+                currentQty < -0.0001 -> "Neg. Stock" to ReportKpiTone.ROSE
+                currentQty <= 0.0001 -> "Out of Stock" to ReportKpiTone.ROSE
+                currentQty <= reorder + 0.0001 -> "Low Stock" to ReportKpiTone.AMBER
                 else -> "In Stock" to ReportKpiTone.EMERALD
             }
             StockSummaryPdfRow(
@@ -593,8 +632,9 @@ object ItemStockReportPdfBuilder {
             totalInQty = rows.sumOf { it.inQty },
             totalOutQty = rows.sumOf { it.outQty },
             totalCurrentQty = rows.sumOf { it.currentQty },
-            totalStockValue = rows.sumOf { it.stockValue },
-            rows = rows
+            totalStockValue = roundReportMoney(rows.sumOf { it.stockValue }),
+            rows = rows,
+            valuationMethodLabel = valuationLabel
         )
     }
 
@@ -617,38 +657,69 @@ object ItemStockReportPdfBuilder {
             customStartIso = customStartIso,
             customEndIso = customEndIso
         )
-        val activeItems = uiState.stockItems.filter { it.trackInventory && !it.isService && it.id !in uiState.inactiveItemIds }
-        val itemById = uiState.stockItems.associateBy { it.id }
+        val activeItems = uiState.stockItems.filter {
+            !it.isDeleted && it.isActive && it.trackInventory && !it.isService && it.id !in uiState.inactiveItemIds
+        }
+        val itemById = uiState.stockItems.filter { !it.isDeleted }.associateBy { it.id }
+        val activeParties = uiState.parties.filter { !it.isDeleted }
         val voucherById = uiState.vouchers.associateBy { it.id }
 
         data class RawEntry(
+            val itemKey: String,
             val voucherNo: String,
             val dateIso: String,
+            val sortId: Long,
             val partyName: String,
             val itemName: String,
             val category: String,
             val hsnCode: String,
             val kindLabel: String,
             val typeLabel: String,
-            val inwardQty: Int,
-            val outwardQty: Int,
+            val inwardQty: Double,
+            val outwardQty: Double,
             val rate: Double,
             val value: Double
         )
 
         val rawEntries = mutableListOf<RawEntry>()
         val itemsTouched = mutableSetOf<Long>()
+        val broughtForwardByItem = mutableMapOf<String, Double>()
 
-        val movements = uiState.stockMovements
-            .filter { !it.isDeleted && matchesItemStockDate(it.isoDate.ifBlank { it.remarks }, periodPreset, customStartIso, customEndIso) }
-            .sortedBy { it.id }
+        val allNonDeletedMovements = uiState.stockMovements.filter { !it.isDeleted }
+        if (allNonDeletedMovements.isNotEmpty()) {
+            // Seed brought-forward opening balance strictly before period start
+            activeItems.forEach { item ->
+                val hasExplicitOpeningMove = allNonDeletedMovements.any {
+                    it.itemId == item.id && it.sourceDocumentType.equals("OPENING", ignoreCase = true)
+                }
+                if (!hasExplicitOpeningMove && item.openingStock != 0.0) {
+                    broughtForwardByItem["id_${item.id}"] = item.openingStock
+                }
+            }
+            allNonDeletedMovements.forEach { m ->
+                val rawDate = m.isoDate.ifBlank { m.remarks }
+                if (isBeforePeriodStart(rawDate, periodPreset, customStartIso, customEndIso)) {
+                    val key = if (m.itemId > 0L) "id_${m.itemId}" else "nm_${m.itemName.trim().lowercase(Locale.US)}"
+                    val q = abs(m.quantity).takeIf { it.isFinite() } ?: 0.0
+                    val isIn = m.movementType.equals("IN", true) ||
+                        m.sourceDocumentType.equals("OPENING", true) ||
+                        m.sourceDocumentType.equals("PURCHASE_BILL", true) ||
+                        m.sourceDocumentType.equals("CREDIT_NOTE", true)
+                    broughtForwardByItem[key] = (broughtForwardByItem[key] ?: 0.0) + if (isIn) q else -q
+                }
+            }
 
-        if (movements.isNotEmpty()) {
+            val movements = allNonDeletedMovements
+                .filter { matchesItemStockDate(it.isoDate.ifBlank { it.remarks }, periodPreset, customStartIso, customEndIso) }
+                .sortedWith(compareBy<com.example.data.StockMovementEntity>({
+                    DateAndSeriesUtils.toIsoDate(it.isoDate.ifBlank { it.remarks }).ifBlank { it.isoDate }
+                }, { it.id }))
+
             movements.forEach { m ->
                 val stockItem = itemById[m.itemId]
                 if (stockItem != null) itemsTouched += stockItem.id
                 val linkedVoucher = if (m.sourceDocumentId > 0L) voucherById[m.sourceDocumentId] else null
-                val party = linkedVoucher?.let { matchPartyForVoucher(it, uiState.parties) }
+                val party = linkedVoucher?.let { matchPartyForVoucher(it, activeParties) }
                 val isInward = m.movementType.equals("IN", true) ||
                     m.sourceDocumentType.equals("OPENING", true) ||
                     m.sourceDocumentType.equals("PURCHASE_BILL", true) ||
@@ -668,10 +739,11 @@ object ItemStockReportPdfBuilder {
                     "OPENING" -> "Opening Stock"
                     else -> "Stock Adjustment"
                 }
-                val qty = abs(m.quantity).roundToInt().coerceAtLeast(1)
-                val rate = m.unitRate.takeIf { it > 0.0 }
-                    ?: stockItem?.purchasePrice?.takeIf { it > 0.0 }
-                    ?: stockItem?.salePrice
+                val qty = abs(m.quantity).takeIf { it.isFinite() } ?: 0.0
+                if (qty <= 0.0001) return@forEach
+                val rate = m.unitRate.takeIf { it.isFinite() && it > 0.0 }
+                    ?: stockItem?.purchasePrice?.takeIf { it.isFinite() && it > 0.0 }
+                    ?: stockItem?.salePrice?.takeIf { it.isFinite() }
                     ?: 0.0
                 val rawDate = m.isoDate.ifBlank { linkedVoucher?.isoDate ?: linkedVoucher?.dateLabel.orEmpty() }
                 val dateIso = DateAndSeriesUtils.toIsoDate(rawDate).ifBlank { rawDate.ifBlank { startIso } }
@@ -684,38 +756,52 @@ object ItemStockReportPdfBuilder {
                     sourceDocType = m.sourceDocumentType,
                     fallbackId = m.id
                 )
+                val itemName = m.itemName.ifBlank { stockItem?.name ?: "Item #${m.itemId}" }
+                val itemKey = if (m.itemId > 0L) "id_${m.itemId}" else "nm_${itemName.trim().lowercase(Locale.US)}"
                 rawEntries += RawEntry(
+                    itemKey = itemKey,
                     voucherNo = cleanDocNo,
                     dateIso = dateIso,
+                    sortId = m.id,
                     partyName = party?.name ?: linkedVoucher?.partyName?.ifBlank { "INTERNAL / WAREHOUSE" } ?: "INTERNAL / WAREHOUSE",
-                    itemName = m.itemName.ifBlank { stockItem?.name ?: "Item #${m.itemId}" },
+                    itemName = itemName,
                     category = resolveCategory(stockItem, uiState),
                     hsnCode = stockItem?.hsnCode.orEmpty(),
                     kindLabel = kindLabel,
                     typeLabel = typeLabel,
-                    inwardQty = if (isInward) qty else 0,
-                    outwardQty = if (!isInward) qty else 0,
+                    inwardQty = if (isInward) qty else 0.0,
+                    outwardQty = if (!isInward) qty else 0.0,
                     rate = rate,
-                    value = rate * abs(m.quantity)
+                    value = roundReportMoney(rate * qty)
                 )
             }
         } else {
-            val validVouchers = uiState.vouchers.filter { v ->
-                !v.isDeleted &&
-                    !v.status.equals("CANCELLED", true) &&
-                    v.voucherType in setOf(VoucherType.PURCHASE, VoucherType.SALE, VoucherType.CREDIT_NOTE, VoucherType.DEBIT_NOTE, VoucherType.DELIVERY_CHALLAN) &&
-                    matchesItemStockDate(v.isoDate.ifBlank { v.dateLabel }, periodPreset, customStartIso, customEndIso)
+            activeItems.forEach { item ->
+                if (item.openingStock != 0.0) broughtForwardByItem["id_${item.id}"] = item.openingStock
+            }
+            val validAllVouchers = uiState.vouchers.filter { v ->
+                isValidReportVoucher(v) &&
+                    v.voucherType in setOf(VoucherType.PURCHASE, VoucherType.SALE, VoucherType.CREDIT_NOTE, VoucherType.DEBIT_NOTE, VoucherType.DELIVERY_CHALLAN)
             }.associateBy { it.id }
 
             uiState.voucherLineItems
-                .filter { it.voucherId in validVouchers.keys }
+                .filter { it.voucherId in validAllVouchers.keys }
                 .forEach { line ->
-                    val v = validVouchers[line.voucherId] ?: return@forEach
-                    val stockItem = itemById[line.itemId]
-                    if (stockItem != null) itemsTouched += stockItem.id
-                    val party = matchPartyForVoucher(v, uiState.parties)
+                    val v = validAllVouchers[line.voucherId] ?: return@forEach
+                    val rawDate = v.isoDate.ifBlank { v.dateLabel }
                     val isInward = v.voucherType == VoucherType.PURCHASE || v.voucherType == VoucherType.CREDIT_NOTE
-                    val qty = abs(line.qty + line.freeQty).roundToInt().coerceAtLeast(1)
+                    val qty = abs(line.qty + line.freeQty).takeIf { it.isFinite() } ?: 0.0
+                    if (qty <= 0.0001) return@forEach
+                    val stockItem = itemById[line.itemId]
+                    val itemName = line.itemName.ifBlank { stockItem?.name ?: "Item" }
+                    val itemKey = if (line.itemId > 0L) "id_${line.itemId}" else "nm_${itemName.trim().lowercase(Locale.US)}"
+                    if (isBeforePeriodStart(rawDate, periodPreset, customStartIso, customEndIso)) {
+                        broughtForwardByItem[itemKey] = (broughtForwardByItem[itemKey] ?: 0.0) + if (isInward) qty else -qty
+                        return@forEach
+                    }
+                    if (!matchesItemStockDate(rawDate, periodPreset, customStartIso, customEndIso)) return@forEach
+                    if (stockItem != null) itemsTouched += stockItem.id
+                    val party = matchPartyForVoucher(v, activeParties)
                     val typeLabel = when (v.voucherType) {
                         VoucherType.PURCHASE -> "Purchase Bill"
                         VoucherType.SALE -> "Tax Invoice (Sale)"
@@ -724,51 +810,56 @@ object ItemStockReportPdfBuilder {
                         VoucherType.DELIVERY_CHALLAN -> "Delivery Challan"
                         else -> "Voucher"
                     }
-                    val rawDate = v.isoDate.ifBlank { v.dateLabel }
                     rawEntries += RawEntry(
+                        itemKey = itemKey,
                         voucherNo = (v.officialDocNo ?: v.voucherNumber).ifBlank { "DOC-${v.id}" },
                         dateIso = DateAndSeriesUtils.toIsoDate(rawDate).ifBlank { rawDate },
+                        sortId = line.id,
                         partyName = party?.name ?: v.partyName.ifBlank { "Ledger" },
-                        itemName = line.itemName.ifBlank { stockItem?.name ?: "Item" },
+                        itemName = itemName,
                         category = resolveCategory(stockItem, uiState),
                         hsnCode = line.hsnCode.ifBlank { stockItem?.hsnCode.orEmpty() },
                         kindLabel = if (isInward) "Inward" else "Outward",
                         typeLabel = typeLabel,
-                        inwardQty = if (isInward) qty else 0,
-                        outwardQty = if (!isInward) qty else 0,
+                        inwardQty = if (isInward) qty else 0.0,
+                        outwardQty = if (!isInward) qty else 0.0,
                         rate = line.rate,
-                        value = line.taxableAmount.takeIf { it > 0.0 } ?: (line.rate * line.qty)
+                        value = roundReportMoney(line.taxableAmount.takeIf { it > 0.0 } ?: (line.rate * line.qty))
                     )
                 }
         }
 
         var adjSeq = 1
         activeItems.forEach { item ->
-            if (item.id !in itemsTouched && item.stockQuantity > 0.0) {
+            val bfQty = broughtForwardByItem["id_${item.id}"] ?: item.stockQuantity
+            if (item.id !in itemsTouched && bfQty > 0.0001) {
                 val rate = if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
-                val qty = item.stockQuantity.roundToInt().coerceAtLeast(1)
+                broughtForwardByItem["id_${item.id}"] = 0.0
                 rawEntries += RawEntry(
+                    itemKey = "id_${item.id}",
                     voucherNo = "OPEN-${String.format(Locale.US, "%04d", adjSeq++)}",
                     dateIso = startIso,
+                    sortId = -1L,
                     partyName = "OPENING INVENTORY",
                     itemName = item.name,
                     category = resolveCategory(item, uiState),
                     hsnCode = item.hsnCode,
                     kindLabel = "Adjustments",
-                    typeLabel = "Stock Adjustment",
-                    inwardQty = qty,
-                    outwardQty = 0,
+                    typeLabel = "Opening Stock",
+                    inwardQty = bfQty,
+                    outwardQty = 0.0,
                     rate = rate,
-                    value = rate * item.stockQuantity
+                    value = roundReportMoney(rate * bfQty)
                 )
             }
         }
 
-        val runningByItem = mutableMapOf<String, Int>()
-        val allBuilt = rawEntries.mapIndexed { idx, raw ->
-            val opening = runningByItem[raw.itemName] ?: 0
+        val chronological = rawEntries.sortedWith(compareBy<RawEntry>({ it.dateIso }, { it.sortId }))
+        val runningByItem = broughtForwardByItem.toMutableMap()
+        val allBuilt = chronological.mapIndexed { idx, raw ->
+            val opening = runningByItem[raw.itemKey] ?: 0.0
             val closing = opening + raw.inwardQty - raw.outwardQty
-            runningByItem[raw.itemName] = closing
+            runningByItem[raw.itemKey] = closing
             StockDetailLedgerPdfRow(
                 index = idx + 1,
                 dateIso = raw.dateIso,
@@ -802,9 +893,9 @@ object ItemStockReportPdfBuilder {
 
         val totalIn = filtered.sumOf { it.inwardQty }
         val totalOut = filtered.sumOf { it.outwardQty }
-        val inVal = filtered.filter { it.inwardQty > 0 }.sumOf { it.value }
-        val outVal = filtered.filter { it.outwardQty > 0 }.sumOf { it.value }
-        val netVal = inVal - outVal
+        val inVal = filtered.filter { it.inwardQty > 0.0001 }.sumOf { it.value }
+        val outVal = filtered.filter { it.outwardQty > 0.0001 }.sumOf { it.value }
+        val netVal = roundReportMoney(inVal - outVal)
 
         val catScope = if (ItemDisplaySanitizer.isAllItemCategories(selectedCategory)) "All" else selectedCategory
 
@@ -845,17 +936,18 @@ object ItemStockReportPdfBuilder {
         )
         val qLower = searchQuery.trim().lowercase(Locale.US)
         val lowItems = uiState.stockItems
-            .filterNot { it.id in uiState.inactiveItemIds }
+            .filter { !it.isDeleted && it.isActive && it.trackInventory && !it.isService && it.id !in uiState.inactiveItemIds }
             .mapNotNull { item ->
-                val minReorder = (if (item.minStockAlert > 0.0) item.minStockAlert.toInt() else (uiState.itemLowStockAlerts[item.id] ?: 10)).coerceAtLeast(1)
-                if (item.quantity > minReorder) return@mapNotNull null
+                val curQty = item.stockQuantity.takeIf { it.isFinite() } ?: 0.0
+                val minReorder = (if (item.minStockAlert > 0.0) item.minStockAlert else (uiState.itemLowStockAlerts[item.id]?.toDouble() ?: 10.0)).coerceAtLeast(1.0)
+                if (curQty > minReorder + 0.0001) return@mapNotNull null
                 val cat = resolveCategory(item, uiState)
                 val unit = item.unit.ifBlank { "PCS" }.uppercase(Locale.US)
-                val purchaseRate = item.purchasePrice.takeIf { it > 0.0 } ?: item.salePrice.coerceAtLeast(0.0)
+                val purchaseRate = item.purchasePrice.takeIf { it.isFinite() && it > 0.0 } ?: item.salePrice.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
                 val matchesCat = ItemDisplaySanitizer.isAllItemCategories(selectedCategory) || cat.equals(selectedCategory, true)
                 val matchesBucket = when (bucketLabel) {
-                    "Out / Negative" -> item.quantity <= 0
-                    "Below Buffer" -> item.quantity in 1..minReorder
+                    "Out / Negative" -> curQty <= 0.0001
+                    "Below Buffer" -> curQty > 0.0001 && curQty <= minReorder + 0.0001
                     else -> true
                 }
                 val matchesSearch = qLower.isEmpty() ||
@@ -864,28 +956,29 @@ object ItemStockReportPdfBuilder {
                     item.hsnCode.lowercase(Locale.US).contains(qLower)
                 if (!matchesCat || !matchesBucket || !matchesSearch) return@mapNotNull null
                 val statusLabel = when {
-                    item.quantity < 0 -> "Neg. Stock"
+                    curQty < -0.0001 -> "Neg. Stock"
+                    curQty <= 0.0001 -> "Out of Stock"
                     else -> "Low Stock"
                 }
-                Triple(item.quantity, minReorder - item.quantity, LowStockPdfRow(
+                Triple(curQty, minReorder - curQty, LowStockPdfRow(
                     index = 0,
                     sku = resolveDisplayCodeOrHsn(item, uiState),
                     productName = item.name,
                     category = cat,
                     purchaseRate = purchaseRate,
-                    saleRate = item.salePrice,
-                    currentQty = item.quantity,
+                    saleRate = item.salePrice.takeIf { it.isFinite() } ?: 0.0,
+                    currentQty = curQty,
                     unit = unit,
                     minReorder = minReorder,
-                    stockValue = item.quantity.coerceAtLeast(0) * purchaseRate,
+                    stockValue = roundReportMoney(curQty.coerceAtLeast(0.0) * purchaseRate),
                     statusLabel = statusLabel
                 ))
             }
-            .sortedWith(compareBy<Triple<Int, Int, LowStockPdfRow>> { it.first }.thenByDescending { it.second }.thenBy { it.third.productName.lowercase(Locale.US) })
+            .sortedWith(compareBy<Triple<Double, Double, LowStockPdfRow>> { it.first }.thenByDescending { it.second }.thenBy { it.third.productName.lowercase(Locale.US) })
             .mapIndexed { idx, (_, _, row) -> row.copy(index = idx + 1) }
 
-        val criticalCount = lowItems.count { it.currentQty <= 0 }
-        val atRiskVal = lowItems.sumOf { it.stockValue }
+        val criticalCount = lowItems.count { it.currentQty <= 0.0001 }
+        val atRiskVal = roundReportMoney(lowItems.sumOf { it.stockValue })
         val totalMin = lowItems.sumOf { it.minReorder }
         val catLabel = if (ItemDisplaySanitizer.isAllItemCategories(selectedCategory)) "All" else selectedCategory
 
@@ -924,71 +1017,106 @@ object ItemStockReportPdfBuilder {
             customStartIso = customStartIso,
             customEndIso = customEndIso
         )
-        val activeItems = uiState.stockItems.filter { it.trackInventory && !it.isService && it.id !in uiState.inactiveItemIds }
-        val inByItem = mutableMapOf<Long, Int>()
-        val outByItem = mutableMapOf<Long, Int>()
-        val nonOpeningMovements = uiState.stockMovements.filter {
-            !it.isDeleted &&
-                !it.sourceDocumentType.equals("OPENING", true) &&
-                matchesItemStockDate(it.isoDate.ifBlank { it.remarks }, periodPreset, customStartIso, customEndIso)
+        val activeItems = uiState.stockItems.filter {
+            !it.isDeleted && it.isActive && it.trackInventory && !it.isService && it.id !in uiState.inactiveItemIds
         }
-        if (nonOpeningMovements.isNotEmpty()) {
-            nonOpeningMovements.forEach { m ->
-                val q = abs(m.quantity).roundToInt()
-                if (m.movementType.equals("IN", true)) inByItem[m.itemId] = (inByItem[m.itemId] ?: 0) + q
-                else outByItem[m.itemId] = (outByItem[m.itemId] ?: 0) + q
+        val inByItem = mutableMapOf<Long, Double>()
+        val outByItem = mutableMapOf<Long, Double>()
+        val afterInByItem = mutableMapOf<Long, Double>()
+        val afterOutByItem = mutableMapOf<Long, Double>()
+        val allNonDeletedMovements = uiState.stockMovements.filter { !it.isDeleted }
+        val allNonOpeningMovements = allNonDeletedMovements.filter {
+            !it.sourceDocumentType.equals("OPENING", true)
+        }
+        if (allNonOpeningMovements.isNotEmpty()) {
+            allNonOpeningMovements.forEach { m ->
+                val rawDate = m.isoDate.ifBlank { m.remarks }
+                val q = abs(m.quantity).takeIf { it.isFinite() } ?: 0.0
+                val isIn = m.movementType.equals("IN", true)
+                when {
+                    matchesItemStockDate(rawDate, periodPreset, customStartIso, customEndIso) -> {
+                        if (isIn) inByItem[m.itemId] = (inByItem[m.itemId] ?: 0.0) + q
+                        else outByItem[m.itemId] = (outByItem[m.itemId] ?: 0.0) + q
+                    }
+                    !isOnOrBeforePeriodEnd(rawDate, periodPreset, customStartIso, customEndIso) -> {
+                        if (isIn) afterInByItem[m.itemId] = (afterInByItem[m.itemId] ?: 0.0) + q
+                        else afterOutByItem[m.itemId] = (afterOutByItem[m.itemId] ?: 0.0) + q
+                    }
+                }
             }
         } else {
             val validVouchers = uiState.vouchers
-                .filter { !it.isDeleted && !it.status.equals("CANCELLED", true) && matchesItemStockDate(it.isoDate.ifBlank { it.dateLabel }, periodPreset, customStartIso, customEndIso) }
+                .filter { isValidReportVoucher(it) }
                 .associateBy { it.id }
             uiState.voucherLineItems.forEach { line ->
                 val v = validVouchers[line.voucherId] ?: return@forEach
-                val q = abs(line.qty + line.freeQty).roundToInt()
-                when (v.voucherType) {
-                    VoucherType.PURCHASE, VoucherType.CREDIT_NOTE -> inByItem[line.itemId] = (inByItem[line.itemId] ?: 0) + q
-                    VoucherType.SALE, VoucherType.DEBIT_NOTE -> outByItem[line.itemId] = (outByItem[line.itemId] ?: 0) + q
-                    else -> Unit
+                val rawDate = v.isoDate.ifBlank { v.dateLabel }
+                val q = abs(line.qty + line.freeQty).takeIf { it.isFinite() } ?: 0.0
+                val isIn = v.voucherType == VoucherType.PURCHASE || v.voucherType == VoucherType.CREDIT_NOTE
+                val isOut = v.voucherType == VoucherType.SALE || v.voucherType == VoucherType.DEBIT_NOTE
+                if (!isIn && !isOut) return@forEach
+                when {
+                    matchesItemStockDate(rawDate, periodPreset, customStartIso, customEndIso) -> {
+                        if (isIn) inByItem[line.itemId] = (inByItem[line.itemId] ?: 0.0) + q
+                        else outByItem[line.itemId] = (outByItem[line.itemId] ?: 0.0) + q
+                    }
+                    !isOnOrBeforePeriodEnd(rawDate, periodPreset, customStartIso, customEndIso) -> {
+                        if (isIn) afterInByItem[line.itemId] = (afterInByItem[line.itemId] ?: 0.0) + q
+                        else afterOutByItem[line.itemId] = (afterOutByItem[line.itemId] ?: 0.0) + q
+                    }
                 }
             }
-            uiState.stockAdjustments
-                .filter { matchesItemStockDate(it.dateLabel, periodPreset, customStartIso, customEndIso) }
-                .forEach { adj ->
-                    if (adj.deltaQty > 0) inByItem[adj.itemId] = (inByItem[adj.itemId] ?: 0) + adj.deltaQty
-                    else if (adj.deltaQty < 0) outByItem[adj.itemId] = (outByItem[adj.itemId] ?: 0) + abs(adj.deltaQty)
+            uiState.stockAdjustments.forEach { adj ->
+                val delta = adj.deltaQty.toDouble()
+                when {
+                    matchesItemStockDate(adj.dateLabel, periodPreset, customStartIso, customEndIso) -> {
+                        if (delta > 0.0) inByItem[adj.itemId] = (inByItem[adj.itemId] ?: 0.0) + delta
+                        else if (delta < 0.0) outByItem[adj.itemId] = (outByItem[adj.itemId] ?: 0.0) + abs(delta)
+                    }
+                    !isOnOrBeforePeriodEnd(adj.dateLabel, periodPreset, customStartIso, customEndIso) -> {
+                        if (delta > 0.0) afterInByItem[adj.itemId] = (afterInByItem[adj.itemId] ?: 0.0) + delta
+                        else if (delta < 0.0) afterOutByItem[adj.itemId] = (afterOutByItem[adj.itemId] ?: 0.0) + abs(delta)
+                    }
                 }
+            }
         }
 
         val valuationMethod = runCatching {
             JSONObject(uiState.activeFirmSettings.extraSettingsJson.ifBlank { "{}" })
                 .optString("stockValuationMethod", "FIFO")
         }.getOrDefault("FIFO")
-        val fifoResult = if (uiState.stockMovements.isNotEmpty()) {
-            WindowsStockValuationEngine.evaluateClosingStock(activeItems, uiState.stockMovements, valuationMethod).items.associateBy { it.itemId }
+        val movementsUpToEnd = allNonDeletedMovements.filter {
+            isOnOrBeforePeriodEnd(it.isoDate.ifBlank { it.remarks }, periodPreset, customStartIso, customEndIso)
+        }
+        val fifoResult = if (movementsUpToEnd.isNotEmpty()) {
+            WindowsStockValuationEngine.evaluateClosingStock(activeItems, movementsUpToEnd, valuationMethod).items.associateBy { it.itemId }
         } else {
             emptyMap()
         }
 
         data class ItemStat(
             val name: String,
-            val opening: Int,
-            val inQty: Int,
-            val outQty: Int,
-            val current: Int,
+            val opening: Double,
+            val inQty: Double,
+            val outQty: Double,
+            val current: Double,
             val valAmt: Double,
             val isLow: Boolean
         )
         val grouped = linkedMapOf<String, MutableList<ItemStat>>()
         activeItems.forEach { item ->
             val cat = resolveCategory(item, uiState)
-            val minBuffer = item.minStockAlert.roundToInt().takeIf { it > 0 } ?: (uiState.itemLowStockAlerts[item.id] ?: 10).coerceAtLeast(1)
-            val sIn = inByItem[item.id] ?: 0
-            val sOut = outByItem[item.id] ?: 0
-            val cur = item.stockQuantity.roundToInt()
+            val minBuffer = (if (item.minStockAlert > 0.0) item.minStockAlert else (uiState.itemLowStockAlerts[item.id]?.toDouble() ?: 10.0)).coerceAtLeast(1.0)
+            val sIn = inByItem[item.id] ?: 0.0
+            val sOut = outByItem[item.id] ?: 0.0
+            val cur = (item.stockQuantity - (afterInByItem[item.id] ?: 0.0) + (afterOutByItem[item.id] ?: 0.0))
+                .takeIf { it.isFinite() } ?: 0.0
             val open = cur - sIn + sOut
-            val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
-            val valAmt = fifoResult[item.id]?.closingValue ?: (if (item.stockQuantity > 0.0) item.stockQuantity * unitCost else 0.0)
-            grouped.getOrPut(cat) { mutableListOf() }.add(ItemStat(item.name, open, sIn, sOut, cur, valAmt, cur <= minBuffer))
+            val unitCost = (if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice).takeIf { it.isFinite() } ?: 0.0
+            val valAmt = roundReportMoney(
+                fifoResult[item.id]?.closingValue ?: (if (cur > 0.0) cur * unitCost else 0.0)
+            )
+            grouped.getOrPut(cat) { mutableListOf() }.add(ItemStat(item.name, open, sIn, sOut, cur, valAmt, cur <= minBuffer + 0.0001))
         }
 
         val qLower = searchQuery.trim().lowercase(Locale.US)
@@ -1007,7 +1135,7 @@ object ItemStockReportPdfBuilder {
                 stockInQty = stats.sumOf { it.inQty },
                 stockOutQty = stats.sumOf { it.outQty },
                 currentQty = stats.sumOf { it.current },
-                valuation = stats.sumOf { it.valAmt },
+                valuation = roundReportMoney(stats.sumOf { it.valAmt }),
                 lowStockCount = stats.count { it.isLow }
             )
         }
@@ -1028,7 +1156,7 @@ object ItemStockReportPdfBuilder {
             totalStockInQty = sorted.sumOf { it.stockInQty },
             totalStockOutQty = sorted.sumOf { it.stockOutQty },
             totalStockQty = sorted.sumOf { it.currentQty },
-            totalValuation = sorted.sumOf { it.valuation },
+            totalValuation = roundReportMoney(sorted.sumOf { it.valuation }),
             totalLowStockItems = sorted.sumOf { it.lowStockCount },
             rows = sorted
         )
@@ -1061,11 +1189,12 @@ object ItemStockReportPdfBuilder {
             var purchRet: Double = 0.0
         )
         val byCat = linkedMapOf<String, LinkedHashMap<String, ItemAcc>>()
-        val stockById = uiState.stockItems.associateBy { it.id }
-        val stockByName = uiState.stockItems.associateBy { it.name.lowercase(Locale.US) }
+        val activeCatalog = uiState.stockItems.filter { !it.isDeleted && it.isActive && it.id !in uiState.inactiveItemIds }
+        val stockById = activeCatalog.associateBy { it.id }
+        val stockByName = activeCatalog.associateBy { it.name.lowercase(Locale.US) }
         val linesByVoucher = uiState.voucherLineItems.groupBy { it.voucherId }
 
-        uiState.stockItems.forEach { item ->
+        activeCatalog.forEach { item ->
             val cat = resolveCategory(item, uiState)
             byCat.getOrPut(cat) { linkedMapOf() }.getOrPut("sku_${item.id}") { ItemAcc(item.name) }
         }
@@ -1077,9 +1206,7 @@ object ItemStockReportPdfBuilder {
         }
 
         uiState.vouchers.filter { v ->
-            !v.isDeleted &&
-                !v.status.equals("CANCELLED", true) &&
-                !v.status.equals("VOID", true) &&
+            isValidReportVoucher(v) &&
                 v.voucherType in setOf(VoucherType.SALE, VoucherType.CREDIT_NOTE, VoucherType.PURCHASE, VoucherType.DEBIT_NOTE) &&
                 matchesItemStockDate(v.isoDate.ifBlank { v.dateLabel }, periodPreset, customStartIso, customEndIso)
         }.forEach { v ->
@@ -1090,7 +1217,8 @@ object ItemStockReportPdfBuilder {
                         ?: stockByName[line.itemName.lowercase(Locale.US)]
                     val cat = resolveCategory(stockItem, uiState)
                     val key = stockItem?.let { "sku_${it.id}" } ?: "line_${line.itemName.lowercase(Locale.US)}"
-                    val amt = if (line.taxableAmount > 0.0) line.taxableAmount else (line.qty * line.rate - line.discountAmount).coerceAtLeast(0.0)
+                    val amt = (if (line.taxableAmount > 0.0) line.taxableAmount else (line.qty * line.rate - line.discountAmount).coerceAtLeast(0.0))
+                        .takeIf { it.isFinite() } ?: 0.0
                     val acc = byCat.getOrPut(cat) { linkedMapOf() }.getOrPut(key) { ItemAcc(line.itemName) }
                     when (v.voucherType) {
                         VoucherType.SALE -> acc.sales += amt
@@ -1101,7 +1229,7 @@ object ItemStockReportPdfBuilder {
                     }
                 }
             } else {
-                val amt = voucherTaxable(v).coerceAtLeast(0.0)
+                val amt = voucherTaxable(v).takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
                 val acc = byCat.getOrPut("General") { linkedMapOf() }.getOrPut("hdr_general") { ItemAcc("Voucher Supply (No Line Items)") }
                 when (v.voucherType) {
                     VoucherType.SALE -> acc.sales += amt
@@ -1121,20 +1249,20 @@ object ItemStockReportPdfBuilder {
                 itemMap.values.any { it.name.lowercase(Locale.US).contains(qLower) }
             matchesCat && matchesSearch
         }.map { (catName, itemMap) ->
-            val s = itemMap.values.sumOf { it.sales }
-            val sr = itemMap.values.sumOf { it.salesRet }
-            val p = itemMap.values.sumOf { it.purch }
-            val pr = itemMap.values.sumOf { it.purchRet }
+            val s = roundReportMoney(itemMap.values.sumOf { it.sales })
+            val sr = roundReportMoney(itemMap.values.sumOf { it.salesRet })
+            val p = roundReportMoney(itemMap.values.sumOf { it.purch })
+            val pr = roundReportMoney(itemMap.values.sumOf { it.purchRet })
             SalePurchaseCategoryPdfRow(
                 index = 0,
                 category = catName,
                 itemCount = itemMap.size,
                 totalSales = s,
                 salesReturn = sr,
-                netSales = (s - sr).coerceAtLeast(0.0),
+                netSales = roundReportMoney(s - sr),
                 totalPurchase = p,
                 purchaseReturn = pr,
-                netPurchase = (p - pr).coerceAtLeast(0.0)
+                netPurchase = roundReportMoney(p - pr)
             )
         }
         val sorted = (if (sortBySales) {
@@ -1150,12 +1278,12 @@ object ItemStockReportPdfBuilder {
             periodEndIso = endIso,
             generatedDateShort = windowsShortDate(now),
             totalItems = sorted.sumOf { it.itemCount },
-            totalSales = sorted.sumOf { it.totalSales },
-            totalSalesReturns = sorted.sumOf { it.salesReturn },
-            netSalesTurnover = sorted.sumOf { it.netSales },
-            totalPurchase = sorted.sumOf { it.totalPurchase },
-            totalPurchaseReturns = sorted.sumOf { it.purchaseReturn },
-            netPurchaseVolume = sorted.sumOf { it.netPurchase },
+            totalSales = roundReportMoney(sorted.sumOf { it.totalSales }),
+            totalSalesReturns = roundReportMoney(sorted.sumOf { it.salesReturn }),
+            netSalesTurnover = roundReportMoney(sorted.sumOf { it.netSales }),
+            totalPurchase = roundReportMoney(sorted.sumOf { it.totalPurchase }),
+            totalPurchaseReturns = roundReportMoney(sorted.sumOf { it.purchaseReturn }),
+            netPurchaseVolume = roundReportMoney(sorted.sumOf { it.netPurchase }),
             rows = sorted
         )
     }
@@ -1180,9 +1308,28 @@ object ItemStockReportPdfBuilder {
             customStartIso = customStartIso,
             customEndIso = customEndIso
         )
-        val stockById = uiState.stockItems.associateBy { it.id }
-        val stockByName = uiState.stockItems.associateBy { it.name.trim().lowercase(Locale.US) }
+        val activeItems = uiState.stockItems.filter { !it.isDeleted }
+        val stockById = activeItems.associateBy { it.id }
+        val stockByName = activeItems.associateBy { it.name.trim().lowercase(Locale.US) }
         val linesByVoucher = uiState.voucherLineItems.groupBy { it.voucherId }
+        val valuationMethod = runCatching {
+            JSONObject(uiState.activeFirmSettings.extraSettingsJson.ifBlank { "{}" })
+                .optString("stockValuationMethod", "FIFO")
+        }.getOrDefault("FIFO")
+        val valuationLabel = when {
+            valuationMethod.contains("WEIGHTED", true) || valuationMethod.contains("AVG", true) -> "Weighted Average"
+            valuationMethod.contains("LIFO", true) -> "LIFO"
+            else -> "FIFO"
+        }
+        val valuedUnitCostByItem = if (uiState.stockMovements.isNotEmpty()) {
+            WindowsStockValuationEngine.evaluateClosingStock(
+                items = activeItems,
+                movements = uiState.stockMovements.filter { !it.isDeleted },
+                method = valuationMethod
+            ).items.associate { it.itemId to it.unitCost }
+        } else {
+            emptyMap()
+        }
 
         data class Acc(
             val itemName: String,
@@ -1190,7 +1337,7 @@ object ItemStockReportPdfBuilder {
             val sku: String,
             val hsn: String,
             val unit: String,
-            var soldQty: Int = 0,
+            var soldQty: Double = 0.0,
             var grossSales: Double = 0.0,
             var discount: Double = 0.0,
             var netSales: Double = 0.0,
@@ -1199,42 +1346,55 @@ object ItemStockReportPdfBuilder {
         val acc = linkedMapOf<String, Acc>()
 
         uiState.vouchers.filter { v ->
-            v.voucherType == VoucherType.SALE &&
-                !v.isDeleted &&
-                !v.status.equals("CANCELLED", true) &&
-                !v.status.equals("VOID", true) &&
+            isValidReportVoucher(v) &&
+                (v.voucherType == VoucherType.SALE || v.voucherType == VoucherType.CREDIT_NOTE) &&
                 matchesItemStockDate(v.isoDate.ifBlank { v.dateLabel }, periodPreset, customStartIso, customEndIso)
         }.forEach { v ->
-            linesByVoucher[v.id].orEmpty().forEach { line ->
-                val stockItem = stockById[line.itemId] ?: stockByName[line.itemName.trim().lowercase(Locale.US)]
-                val key = stockItem?.let { "sku_${it.id}" } ?: "name_${line.itemName.lowercase(Locale.US)}"
-                val itemName = line.itemName.ifBlank { stockItem?.name ?: "Item" }
-                val cat = resolveCategory(stockItem, uiState)
-                val sku = stockItem?.let { resolveDisplayCodeOrHsn(it, uiState) } ?: line.hsnCode.ifBlank { "-" }
-                val hsn = line.hsnCode.ifBlank { stockItem?.hsnCode.orEmpty() }
-                val unit = line.unit.ifBlank { stockItem?.unit ?: "PCS" }.uppercase(Locale.US)
-                val qty = line.qty.roundToInt().coerceAtLeast(1)
-                val netTaxable = line.taxableAmount
-                val disc = line.discountAmount
-                val gross = netTaxable + disc
-                val cogs = line.qty * (stockItem?.purchasePrice ?: 0.0)
-                val entry = acc.getOrPut(key) { Acc(itemName, cat, sku, hsn, unit) }
-                entry.soldQty += qty
-                entry.grossSales += gross
-                entry.discount += disc
-                entry.netSales += netTaxable
-                entry.cogs += cogs
+            val isReturn = v.voucherType == VoucherType.CREDIT_NOTE
+            val sign = if (isReturn) -1.0 else 1.0
+            val lines = linesByVoucher[v.id].orEmpty()
+            if (lines.isNotEmpty()) {
+                lines.forEach { line ->
+                    val stockItem = stockById[line.itemId] ?: stockByName[line.itemName.trim().lowercase(Locale.US)]
+                    val key = stockItem?.let { "sku_${it.id}" } ?: "name_${line.itemName.lowercase(Locale.US)}"
+                    val itemName = line.itemName.ifBlank { stockItem?.name ?: "Item" }
+                    val cat = resolveCategory(stockItem, uiState)
+                    val sku = stockItem?.let { resolveDisplayCodeOrHsn(it, uiState) } ?: line.hsnCode.ifBlank { "-" }
+                    val hsn = line.hsnCode.ifBlank { stockItem?.hsnCode.orEmpty() }
+                    val unit = line.unit.ifBlank { stockItem?.unit ?: "PCS" }.uppercase(Locale.US)
+                    val qty = abs(line.qty).takeIf { it.isFinite() } ?: 0.0
+                    val disc = line.discountAmount.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
+                    val netTaxable = (if (line.taxableAmount > 0.0) line.taxableAmount else (qty * line.rate - disc).coerceAtLeast(0.0))
+                        .takeIf { it.isFinite() } ?: 0.0
+                    val gross = netTaxable + disc
+                    val unitCost = stockItem?.let { valuedUnitCostByItem[it.id]?.takeIf { c -> c > 0.0 } ?: it.purchasePrice } ?: 0.0
+                    val cogs = qty * unitCost.coerceAtLeast(0.0)
+                    val entry = acc.getOrPut(key) { Acc(itemName, cat, sku, hsn, unit) }
+                    entry.soldQty += sign * qty
+                    entry.grossSales += sign * gross
+                    entry.discount += sign * disc
+                    entry.netSales += sign * netTaxable
+                    entry.cogs += sign * cogs
+                }
+            } else {
+                val rate = v.gstPercent.coerceAtLeast(0)
+                val netTaxable = (if (v.taxableValue > 0.0) v.taxableValue else if (rate > 0) v.amount / (1.0 + rate / 100.0) else v.amount)
+                    .takeIf { it.isFinite() } ?: 0.0
+                val entry = acc.getOrPut("hdr_general") { Acc("Invoice Supply (No Line Items)", "General", "-", "", "NOS") }
+                entry.soldQty += sign * 1.0
+                entry.grossSales += sign * netTaxable
+                entry.netSales += sign * netTaxable
             }
         }
 
         val qLower = searchQuery.trim().lowercase(Locale.US)
         val rawRows = acc.values.filter { r ->
-            val gp = r.netSales - r.cogs
-            val mp = if (r.netSales > 0.0) (gp / r.netSales) * 100.0 else 0.0
+            val gp = roundReportMoney(r.netSales - r.cogs)
+            val mp = if (abs(r.netSales) > 0.004) (gp / r.netSales) * 100.0 else 0.0
             val matchesCat = ItemDisplaySanitizer.isAllItemCategories(selectedCategory) || r.category.equals(selectedCategory, true)
             val matchesMode = when (scopeMode) {
-                "Profitable" -> gp > 0.0
-                "Low / Loss" -> gp <= 0.0 || mp < 10.0
+                "Profitable" -> gp > 0.004
+                "Low / Loss" -> gp <= 0.004 || mp < 10.0
                 else -> true
             }
             val matchesSearch = qLower.isEmpty() ||
@@ -1243,18 +1403,20 @@ object ItemStockReportPdfBuilder {
                 r.hsn.lowercase(Locale.US).contains(qLower)
             matchesCat && matchesMode && matchesSearch
         }.map { r ->
-            val gp = r.netSales - r.cogs
-            val mp = if (r.netSales > 0.0) (gp / r.netSales) * 100.0 else 0.0
+            val netS = roundReportMoney(r.netSales)
+            val cogs = roundReportMoney(r.cogs)
+            val gp = roundReportMoney(netS - cogs)
+            val mp = if (abs(netS) > 0.004) (gp / netS) * 100.0 else 0.0
             ItemWisePnlPdfRow(
                 index = 0,
                 itemName = r.itemName,
                 sku = r.sku,
                 soldQty = r.soldQty,
                 unit = r.unit,
-                grossSales = r.grossSales,
-                discount = r.discount,
-                netSales = r.netSales,
-                cogs = r.cogs,
+                grossSales = roundReportMoney(r.grossSales),
+                discount = roundReportMoney(r.discount),
+                netSales = netS,
+                cogs = cogs,
                 grossProfit = gp,
                 marginPct = mp
             )
@@ -1266,10 +1428,10 @@ object ItemStockReportPdfBuilder {
             else -> rawRows.sortedByDescending { it.marginPct }
         }.mapIndexed { idx, r -> r.copy(index = idx + 1) }
 
-        val netTurnover = sorted.sumOf { it.netSales }
-        val cogsTotal = sorted.sumOf { it.cogs }
-        val gpTotal = netTurnover - cogsTotal
-        val marginTotal = if (netTurnover > 0.0) (gpTotal / netTurnover) * 100.0 else 0.0
+        val netTurnover = roundReportMoney(sorted.sumOf { it.netSales })
+        val cogsTotal = roundReportMoney(sorted.sumOf { it.cogs })
+        val gpTotal = roundReportMoney(netTurnover - cogsTotal)
+        val marginTotal = if (abs(netTurnover) > 0.004) (gpTotal / netTurnover) * 100.0 else 0.0
 
         val catScope = if (ItemDisplaySanitizer.isAllItemCategories(selectedCategory)) "All" else selectedCategory
         val scopeLabel = if (scopeMode == "All Items") "All" else scopeMode
@@ -1284,13 +1446,14 @@ object ItemStockReportPdfBuilder {
             itemScopeLabel = scopeLabel,
             totalItemsTraded = sorted.size,
             totalUnitsSold = sorted.sumOf { it.soldQty },
-            totalGrossSales = sorted.sumOf { it.grossSales },
-            totalDiscountGiven = sorted.sumOf { it.discount },
+            totalGrossSales = roundReportMoney(sorted.sumOf { it.grossSales }),
+            totalDiscountGiven = roundReportMoney(sorted.sumOf { it.discount }),
             netSalesTurnover = netTurnover,
             totalCogs = cogsTotal,
             grossProfit = gpTotal,
             grossMarginPct = marginTotal,
-            rows = sorted
+            rows = sorted,
+            valuationMethodLabel = valuationLabel
         )
     }
 
@@ -1313,13 +1476,27 @@ object ItemStockReportPdfBuilder {
             customStartIso = customStartIso,
             customEndIso = customEndIso
         )
-        val stockById = uiState.stockItems.associateBy { it.id }
-        val stockByName = uiState.stockItems.associateBy { it.name.lowercase(Locale.US) }
+        val activeItems = uiState.stockItems.filter { !it.isDeleted }
+        val stockById = activeItems.associateBy { it.id }
+        val stockByName = activeItems.associateBy { it.name.lowercase(Locale.US) }
         val linesByVoucher = uiState.voucherLineItems.groupBy { it.voucherId }
+        val valuationMethod = runCatching {
+            JSONObject(uiState.activeFirmSettings.extraSettingsJson.ifBlank { "{}" })
+                .optString("stockValuationMethod", "FIFO")
+        }.getOrDefault("FIFO")
+        val valuedUnitCostByItem = if (uiState.stockMovements.isNotEmpty()) {
+            WindowsStockValuationEngine.evaluateClosingStock(
+                items = activeItems,
+                movements = uiState.stockMovements.filter { !it.isDeleted },
+                method = valuationMethod
+            ).items.associate { it.itemId to it.unitCost }
+        } else {
+            emptyMap()
+        }
 
         data class ItemAcc(
             val itemName: String,
-            var qtySold: Int = 0,
+            var qtySold: Double = 0.0,
             var grossSales: Double = 0.0,
             var discount: Double = 0.0,
             var returns: Double = 0.0,
@@ -1329,9 +1506,7 @@ object ItemStockReportPdfBuilder {
         val byCat = linkedMapOf<String, LinkedHashMap<String, ItemAcc>>()
 
         uiState.vouchers.filter { v ->
-            !v.isDeleted &&
-                !v.status.equals("CANCELLED", true) &&
-                !v.status.equals("VOID", true) &&
+            isValidReportVoucher(v) &&
                 (v.voucherType == VoucherType.SALE || v.voucherType == VoucherType.CREDIT_NOTE) &&
                 matchesItemStockDate(v.isoDate.ifBlank { v.dateLabel }, periodPreset, customStartIso, customEndIso)
         }.forEach { v ->
@@ -1343,18 +1518,21 @@ object ItemStockReportPdfBuilder {
                         ?: stockByName[line.itemName.lowercase(Locale.US)]
                     val itemKey = stockItem?.let { "sku_${it.id}" } ?: "line_${line.itemName.lowercase(Locale.US)}"
                     val cat = resolveCategory(stockItem, uiState)
-                    val grossLine = (line.qty * line.rate).coerceAtLeast(0.0)
-                    val disc = line.discountAmount.coerceAtLeast(0.0)
-                    val netTaxable = if (line.taxableAmount > 0.0) line.taxableAmount else (grossLine - disc).coerceAtLeast(0.0)
-                    val lineCogs = line.qty * (stockItem?.purchasePrice ?: 0.0).coerceAtLeast(0.0)
+                    val qty = abs(line.qty).takeIf { it.isFinite() } ?: 0.0
+                    val grossLine = (qty * line.rate).takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
+                    val disc = line.discountAmount.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
+                    val netTaxable = (if (line.taxableAmount > 0.0) line.taxableAmount else (grossLine - disc).coerceAtLeast(0.0))
+                        .takeIf { it.isFinite() } ?: 0.0
+                    val unitCost = stockItem?.let { valuedUnitCostByItem[it.id]?.takeIf { c -> c > 0.0 } ?: it.purchasePrice } ?: 0.0
+                    val lineCogs = qty * unitCost.coerceAtLeast(0.0)
                     val acc = byCat.getOrPut(cat) { linkedMapOf() }.getOrPut(itemKey) { ItemAcc(line.itemName) }
                     if (isReturn) {
-                        acc.qtySold = (acc.qtySold - line.qty.roundToInt()).coerceAtLeast(0)
+                        acc.qtySold -= qty
                         acc.returns += netTaxable
-                        acc.netSales = (acc.netSales - netTaxable).coerceAtLeast(0.0)
-                        acc.cogs = (acc.cogs - lineCogs).coerceAtLeast(0.0)
+                        acc.netSales -= netTaxable
+                        acc.cogs -= lineCogs
                     } else {
-                        acc.qtySold += line.qty.roundToInt()
+                        acc.qtySold += qty
                         acc.grossSales += grossLine
                         acc.discount += disc
                         acc.netSales += netTaxable
@@ -1363,13 +1541,15 @@ object ItemStockReportPdfBuilder {
                 }
             } else {
                 val rate = v.gstPercent.coerceAtLeast(0)
-                val netTaxable = if (v.taxableValue > 0.0) v.taxableValue else if (rate > 0) v.amount / (1.0 + rate / 100.0) else v.amount
+                val netTaxable = (if (v.taxableValue > 0.0) v.taxableValue else if (rate > 0) v.amount / (1.0 + rate / 100.0) else v.amount)
+                    .takeIf { it.isFinite() } ?: 0.0
                 val acc = byCat.getOrPut("General") { linkedMapOf() }.getOrPut("hdr_general") { ItemAcc("Invoice Supply (No Line Items)") }
                 if (isReturn) {
+                    acc.qtySold -= 1.0
                     acc.returns += netTaxable
-                    acc.netSales = (acc.netSales - netTaxable).coerceAtLeast(0.0)
+                    acc.netSales -= netTaxable
                 } else {
-                    acc.qtySold += 1
+                    acc.qtySold += 1.0
                     acc.grossSales += netTaxable
                     acc.netSales += netTaxable
                 }
@@ -1384,18 +1564,18 @@ object ItemStockReportPdfBuilder {
                 itemsMap.values.any { it.itemName.lowercase(Locale.US).contains(qLower) }
             matchesCat && matchesSearch
         }.map { (catName, itemsMap) ->
-            val netS = itemsMap.values.sumOf { it.netSales }
-            val cogs = itemsMap.values.sumOf { it.cogs }
-            val diff = netS - cogs
-            val margin = if (netS > 0.0) (diff / netS) * 100.0 else 0.0
+            val netS = roundReportMoney(itemsMap.values.sumOf { it.netSales })
+            val cogs = roundReportMoney(itemsMap.values.sumOf { it.cogs })
+            val diff = roundReportMoney(netS - cogs)
+            val margin = if (abs(netS) > 0.004) (diff / netS) * 100.0 else 0.0
             CategoryWisePnlPdfRow(
                 index = 0,
                 category = catName,
                 itemCount = itemsMap.size,
                 soldQty = itemsMap.values.sumOf { it.qtySold },
-                grossSales = itemsMap.values.sumOf { it.grossSales },
-                discount = itemsMap.values.sumOf { it.discount },
-                returns = itemsMap.values.sumOf { it.returns },
+                grossSales = roundReportMoney(itemsMap.values.sumOf { it.grossSales }),
+                discount = roundReportMoney(itemsMap.values.sumOf { it.discount }),
+                returns = roundReportMoney(itemsMap.values.sumOf { it.returns }),
                 netSales = netS,
                 cogs = cogs,
                 grossProfit = if (diff >= 0.0) diff else 0.0,
@@ -1410,10 +1590,10 @@ object ItemStockReportPdfBuilder {
             else -> rawRows.sortedByDescending { it.marginPct }
         }.mapIndexed { idx, r -> r.copy(index = idx + 1) }
 
-        val totalNetS = sorted.sumOf { it.netSales }
-        val totalCogs = sorted.sumOf { it.cogs }
-        val netBal = totalNetS - totalCogs
-        val avgMargin = if (totalNetS > 0.0) (netBal / totalNetS) * 100.0 else 0.0
+        val totalNetS = roundReportMoney(sorted.sumOf { it.netSales })
+        val totalCogs = roundReportMoney(sorted.sumOf { it.cogs })
+        val netBal = roundReportMoney(totalNetS - totalCogs)
+        val avgMargin = if (abs(totalNetS) > 0.004) (netBal / totalNetS) * 100.0 else 0.0
 
         return CategoryWisePnlReportDoc(
             company = company,
@@ -1424,13 +1604,13 @@ object ItemStockReportPdfBuilder {
             generatedDateShort = windowsShortDate(now),
             totalCategories = sorted.size,
             totalSoldQty = sorted.sumOf { it.soldQty },
-            totalGrossSales = sorted.sumOf { it.grossSales },
-            totalDiscount = sorted.sumOf { it.discount },
-            totalReturns = sorted.sumOf { it.returns },
+            totalGrossSales = roundReportMoney(sorted.sumOf { it.grossSales }),
+            totalDiscount = roundReportMoney(sorted.sumOf { it.discount }),
+            totalReturns = roundReportMoney(sorted.sumOf { it.returns }),
             totalNetSales = totalNetS,
             totalCogs = totalCogs,
-            totalGrossProfit = sorted.sumOf { it.grossProfit },
-            totalGrossLoss = sorted.sumOf { it.grossLoss },
+            totalGrossProfit = roundReportMoney(sorted.sumOf { it.grossProfit }),
+            totalGrossLoss = roundReportMoney(sorted.sumOf { it.grossLoss }),
             netProfitBalance = netBal,
             averageMarginPct = avgMargin,
             rows = sorted
@@ -1457,8 +1637,10 @@ object ItemStockReportPdfBuilder {
             customStartIso = customStartIso,
             customEndIso = customEndIso
         )
-        val stockById = uiState.stockItems.associateBy { it.id }
-        val stockByName = uiState.stockItems.associateBy { it.name.lowercase(Locale.US) }
+        val activeItems = uiState.stockItems.filter { !it.isDeleted }
+        val activeParties = uiState.parties.filter { !it.isDeleted }
+        val stockById = activeItems.associateBy { it.id }
+        val stockByName = activeItems.associateBy { it.name.lowercase(Locale.US) }
         val linesByVoucher = uiState.voucherLineItems.groupBy { it.voucherId }
         val targetType = if (isPurchase) VoucherType.PURCHASE else VoucherType.SALE
         val returnType = if (isPurchase) VoucherType.DEBIT_NOTE else VoucherType.CREDIT_NOTE
@@ -1472,7 +1654,7 @@ object ItemStockReportPdfBuilder {
             val skuOrHsn: String,
             val docNumbers: MutableSet<String> = linkedSetOf(),
             var unit: String = "PCS",
-            var qty: Int = 0,
+            var qty: Double = 0.0,
             var gross: Double = 0.0,
             var discount: Double = 0.0,
             var retAmt: Double = 0.0,
@@ -1481,14 +1663,12 @@ object ItemStockReportPdfBuilder {
         val aggMap = linkedMapOf<String, RelAcc>()
 
         uiState.vouchers.filter { v ->
-            !v.isDeleted &&
-                !v.status.equals("CANCELLED", true) &&
-                !v.status.equals("VOID", true) &&
+            isValidReportVoucher(v) &&
                 (v.voucherType == targetType || v.voucherType == returnType) &&
                 matchesItemStockDate(v.isoDate.ifBlank { v.dateLabel }, periodPreset, customStartIso, customEndIso)
         }.forEach { v ->
             val isReturn = v.voucherType == returnType
-            val party = matchPartyForVoucher(v, uiState.parties)
+            val party = matchPartyForVoucher(v, activeParties)
             val pName = party?.name ?: v.partyName.ifBlank { if (isPurchase) "Cash Supplier" else "Walk-in Customer" }
             val pGroup = party?.partyGroup?.takeIf { it.isNotBlank() } ?: "General"
             val rawGstin = party?.gstin?.trim().orEmpty()
@@ -1505,19 +1685,21 @@ object ItemStockReportPdfBuilder {
                     val skuHsn = line.hsnCode.ifBlank { stockItem?.hsnCode.orEmpty() }
                     val itemKey = stockItem?.let { "id_${it.id}" } ?: "nm_${line.itemName.trim().lowercase(Locale.US)}"
                     val relKey = "${pName.trim().lowercase(Locale.US)}||$itemKey"
-                    val grossVal = (line.qty * line.rate).coerceAtLeast(0.0)
-                    val discVal = line.discountAmount.coerceAtLeast(0.0)
-                    val netTaxable = if (line.taxableAmount > 0.0) line.taxableAmount else (grossVal - discVal).coerceAtLeast(0.0)
+                    val qty = abs(line.qty).takeIf { it.isFinite() } ?: 0.0
+                    val grossVal = (qty * line.rate).takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
+                    val discVal = line.discountAmount.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
+                    val netTaxable = (if (line.taxableAmount > 0.0) line.taxableAmount else (grossVal - discVal).coerceAtLeast(0.0))
+                        .takeIf { it.isFinite() } ?: 0.0
                     val entry = aggMap.getOrPut(relKey) {
                         RelAcc(pName, gstLabel, pGroup, line.itemName.ifBlank { stockItem?.name ?: "Item" }, cat, skuHsn, unit = unit)
                     }
                     entry.docNumbers += docNo
                     if (isReturn) {
-                        entry.qty -= line.qty.roundToInt()
+                        entry.qty -= qty
                         entry.retAmt += netTaxable
                         entry.netAmt -= netTaxable
                     } else {
-                        entry.qty += line.qty.roundToInt()
+                        entry.qty += qty
                         entry.gross += grossVal
                         entry.discount += discVal
                         entry.netAmt += netTaxable
@@ -1525,7 +1707,8 @@ object ItemStockReportPdfBuilder {
                 }
             } else {
                 val rate = v.gstPercent.coerceAtLeast(0)
-                val netTaxable = if (v.taxableValue > 0.0) v.taxableValue else if (rate > 0) v.amount / (1.0 + rate / 100.0) else v.amount
+                val netTaxable = (if (v.taxableValue > 0.0) v.taxableValue else if (rate > 0) v.amount / (1.0 + rate / 100.0) else v.amount)
+                    .takeIf { it.isFinite() } ?: 0.0
                 val itemName = v.note.ifBlank { if (isPurchase) "Purchase Bill Supply" else "Sale Invoice Supply" }
                 val relKey = "${pName.trim().lowercase(Locale.US)}||hdr_${itemName.lowercase(Locale.US)}"
                 val entry = aggMap.getOrPut(relKey) {
@@ -1533,11 +1716,11 @@ object ItemStockReportPdfBuilder {
                 }
                 entry.docNumbers += docNo
                 if (isReturn) {
-                    entry.qty -= 1
+                    entry.qty -= 1.0
                     entry.retAmt += netTaxable
                     entry.netAmt -= netTaxable
                 } else {
-                    entry.qty += 1
+                    entry.qty += 1.0
                     entry.gross += netTaxable
                     entry.netAmt += netTaxable
                 }
@@ -1567,10 +1750,10 @@ object ItemStockReportPdfBuilder {
                     itemName = r.itemName,
                     qty = r.qty,
                     unit = r.unit,
-                    grossAmount = r.gross,
-                    discountAmount = r.discount,
-                    returnAmount = r.retAmt,
-                    netAmount = r.netAmt
+                    grossAmount = roundReportMoney(r.gross),
+                    discountAmount = roundReportMoney(r.discount),
+                    returnAmount = roundReportMoney(r.retAmt),
+                    netAmount = roundReportMoney(r.netAmt)
                 )
             }
 
@@ -1596,10 +1779,10 @@ object ItemStockReportPdfBuilder {
             distinctPartiesCount = distinctParties,
             distinctItemsCount = distinctItems,
             totalUnits = rows.sumOf { it.qty },
-            totalGross = rows.sumOf { it.grossAmount },
-            totalDiscount = rows.sumOf { it.discountAmount },
-            totalReturn = rows.sumOf { it.returnAmount },
-            totalNet = rows.sumOf { it.netAmount },
+            totalGross = roundReportMoney(rows.sumOf { it.grossAmount }),
+            totalDiscount = roundReportMoney(rows.sumOf { it.discountAmount }),
+            totalReturn = roundReportMoney(rows.sumOf { it.returnAmount }),
+            totalNet = roundReportMoney(rows.sumOf { it.netAmount }),
             rows = rows
         )
     }
@@ -1624,13 +1807,13 @@ object ItemStockReportPdfBuilder {
             customStartIso = customStartIso,
             customEndIso = customEndIso
         )
-        val activeItems = uiState.stockItems.filterNot { it.id in uiState.inactiveItemIds }
+        val activeItems = uiState.stockItems.filter { !it.isDeleted && it.isActive && it.id !in uiState.inactiveItemIds }
         data class ItemAcc(
             val itemName: String,
             val sku: String,
             val category: String,
             val unit: String,
-            var qtySold: Int = 0,
+            var qtySold: Double = 0.0,
             var grossSales: Double = 0.0,
             var discountGiven: Double = 0.0,
             var netSales: Double = 0.0
@@ -1647,24 +1830,39 @@ object ItemStockReportPdfBuilder {
 
         val stockByName = activeItems.associateBy { it.name.lowercase(Locale.US) }
         val linesByVoucher = uiState.voucherLineItems.groupBy { it.voucherId }
+        val unmappedKeyToId = mutableMapOf<String, Long>()
+        var nextSyntheticId = -1L
+
         uiState.vouchers.filter { v ->
-            !v.isDeleted &&
-                !v.status.equals("CANCELLED", true) &&
-                !v.status.equals("VOID", true) &&
-                v.voucherType == VoucherType.SALE &&
+            isValidReportVoucher(v) &&
+                (v.voucherType == VoucherType.SALE || v.voucherType == VoucherType.CREDIT_NOTE) &&
                 matchesItemStockDate(v.isoDate.ifBlank { v.dateLabel }, periodPreset, customStartIso, customEndIso)
         }.forEach { v ->
+            val sign = if (v.voucherType == VoucherType.CREDIT_NOTE) -1.0 else 1.0
             linesByVoucher[v.id].orEmpty().forEach { line ->
                 val matched = (if (line.itemId > 0L) byItemId[line.itemId] else null)
                     ?: stockByName[line.itemName.lowercase(Locale.US)]?.let { byItemId[it.id] }
-                    ?: return@forEach
-                val grossAmt = (line.qty * line.rate).coerceAtLeast(0.0)
-                val discAmt = line.discountAmount.coerceAtLeast(0.0)
-                val netTaxable = if (line.taxableAmount > 0.0) line.taxableAmount else (grossAmt - discAmt).coerceAtLeast(0.0)
-                matched.qtySold += line.qty.roundToInt()
-                matched.grossSales += grossAmt
-                matched.discountGiven += discAmt
-                matched.netSales += netTaxable
+                    ?: run {
+                        val norm = line.itemName.trim().lowercase(Locale.US).ifBlank { "unmapped" }
+                        val synId = unmappedKeyToId.getOrPut(norm) { nextSyntheticId-- }
+                        byItemId.getOrPut(synId) {
+                            ItemAcc(
+                                itemName = line.itemName.ifBlank { "Unmapped Item" },
+                                sku = line.hsnCode.ifBlank { "-" },
+                                category = "General",
+                                unit = line.unit.ifBlank { "PCS" }.uppercase(Locale.US)
+                            )
+                        }
+                    }
+                val qty = abs(line.qty).takeIf { it.isFinite() } ?: 0.0
+                val grossAmt = (qty * line.rate).takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
+                val discAmt = line.discountAmount.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
+                val netTaxable = (if (line.taxableAmount > 0.0) line.taxableAmount else (grossAmt - discAmt).coerceAtLeast(0.0))
+                    .takeIf { it.isFinite() } ?: 0.0
+                matched.qtySold += sign * qty
+                matched.grossSales += sign * grossAmt
+                matched.discountGiven += sign * discAmt
+                matched.netSales += sign * netTaxable
             }
         }
 
@@ -1672,8 +1870,8 @@ object ItemStockReportPdfBuilder {
         val rawRows = byItemId.values.filter { r ->
             val matchesCat = ItemDisplaySanitizer.isAllItemCategories(selectedCategory) || r.category.equals(selectedCategory, true)
             val matchesScope = when (scopeFilter) {
-                "Discounted Only" -> r.discountGiven > 0.0
-                "With Sales" -> r.qtySold > 0
+                "Discounted Only" -> r.discountGiven > 0.004
+                "With Sales" -> r.qtySold > 0.0001 || abs(r.netSales) > 0.004
                 else -> true
             }
             val matchesSearch = qLower.isEmpty() ||
@@ -1682,7 +1880,10 @@ object ItemStockReportPdfBuilder {
                 r.sku.lowercase(Locale.US).contains(qLower)
             matchesCat && matchesScope && matchesSearch
         }.map { r ->
-            val pct = if (r.grossSales > 0.0) (r.discountGiven / r.grossSales) * 100.0 else 0.0
+            val grossS = roundReportMoney(r.grossSales)
+            val discS = roundReportMoney(r.discountGiven)
+            val netS = roundReportMoney(r.netSales)
+            val pct = if (abs(grossS) > 0.004) (discS / grossS) * 100.0 else 0.0
             ItemWiseDiscountPdfRow(
                 index = 0,
                 itemName = r.itemName,
@@ -1690,9 +1891,9 @@ object ItemStockReportPdfBuilder {
                 category = r.category,
                 saleQty = r.qtySold,
                 unit = r.unit,
-                grossAmount = r.grossSales,
-                discountAmount = r.discountGiven,
-                netSalesValue = r.netSales,
+                grossAmount = grossS,
+                discountAmount = discS,
+                netSalesValue = netS,
                 avgDiscPct = pct
             )
         }
@@ -1703,10 +1904,10 @@ object ItemStockReportPdfBuilder {
             else -> rawRows.sortedWith(compareByDescending<ItemWiseDiscountPdfRow> { it.discountAmount }.thenByDescending { it.netSalesValue }.thenBy { it.itemName.lowercase(Locale.US) })
         }.mapIndexed { idx, r -> r.copy(index = idx + 1) }
 
-        val totalGross = sorted.sumOf { it.grossAmount }
-        val totalDisc = sorted.sumOf { it.discountAmount }
-        val totalNet = sorted.sumOf { it.netSalesValue }
-        val overallPct = if (totalGross > 0.0) (totalDisc / totalGross) * 100.0 else 0.0
+        val totalGross = roundReportMoney(sorted.sumOf { it.grossAmount })
+        val totalDisc = roundReportMoney(sorted.sumOf { it.discountAmount })
+        val totalNet = roundReportMoney(sorted.sumOf { it.netSalesValue })
+        val overallPct = if (abs(totalGross) > 0.004) (totalDisc / totalGross) * 100.0 else 0.0
         val catLabel = if (ItemDisplaySanitizer.isAllItemCategories(selectedCategory)) "all" else selectedCategory
 
         return ItemWiseDiscountReportDoc(

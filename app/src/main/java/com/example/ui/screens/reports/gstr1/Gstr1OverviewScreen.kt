@@ -93,8 +93,12 @@ internal fun Gstr1OverviewBody(
     var fyMenuExpanded by remember { mutableStateOf(false) }
     var periodMenuExpanded by remember { mutableStateOf(false) }
 
-    val fyOptions = listOf("FY 2026–27", "FY 2025–26", "FY 2024–25")
-    val periodOptions = listOf("November 2026", "October 2026", "September 2026", "Q3 (Oct–Dec 2026)")
+    val fyOptions = remember { com.example.ui.screens.reports.recentIndianFyOptions() }
+    val periodOptions = remember {
+        listOf("Full Year") +
+            com.example.ui.screens.reports.recentMonthPeriodLabels(3, fullMonthName = true) +
+            listOf("Q1 (Apr–Jun)", "Q2 (Jul–Sep)", "Q3 (Oct–Dec)", "Q4 (Jan–Mar)", "All Time")
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // 1. GST RETURN SUMMARY (6 KPI Cards + Total Output GST Banner)

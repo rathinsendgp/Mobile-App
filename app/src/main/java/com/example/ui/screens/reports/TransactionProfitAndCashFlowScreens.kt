@@ -52,10 +52,15 @@ internal data class PnlMetrics(
     val netStockImpact: Double,
     val grossProfit: Double,
     val netProfit: Double,
-    val profitMarginPct: Double
+    val profitMarginPct: Double,
+    val otherIncome: Double = 0.0,
+    val valuationMethodUsed: String = "FIFO"
 )
 
 private fun rememberValuationMethod(settings: com.example.data.FirmSettingsEntity, fallback: String): String {
+    if (fallback.isNotBlank() && !fallback.equals("FIFO (Standard)", ignoreCase = true)) {
+        return fallback
+    }
     if (settings.extraSettingsJson.startsWith("{")) {
         try {
             val m = org.json.JSONObject(settings.extraSettingsJson).optString("stockValuationMethod", "")
@@ -67,7 +72,7 @@ private fun rememberValuationMethod(settings: com.example.data.FirmSettingsEntit
 
 internal fun computePnlMetrics(uiState: BuildXUiState, filter: ReportFilterState): PnlMetrics {
     val scopedVouchers = uiState.vouchers.filter {
-        !it.isDeleted && !it.status.equals("CANCELLED", true) && matchesPeriod(it.dateLabel, filter)
+        isValidReportVoucher(it) && matchesPeriod(it.isoDate.ifBlank { it.dateLabel }, filter)
     }
 
     val saleVouchers = scopedVouchers.filter { it.voucherType == VoucherType.SALE }
@@ -90,59 +95,64 @@ internal fun computePnlMetrics(uiState: BuildXUiState, filter: ReportFilterState
     }
 
     // REG-001: Strictly use taxable values (excluding GST) matching Windows P&L Dim 1-6!
-    val grossSales = saleVouchers.sumOf { voucherTaxable(it) }
-    val salesReturn = creditNotes.sumOf { voucherTaxable(it) }
-    val netSales = (grossSales - salesReturn).coerceAtLeast(0.0)
+    val grossSales = roundReportMoney(saleVouchers.sumOf { voucherTaxable(it) })
+    val salesReturn = roundReportMoney(creditNotes.sumOf { voucherTaxable(it) })
+    val netSales = roundReportMoney(grossSales - salesReturn)
 
-    val grossPurchases = purchaseVouchers.sumOf { voucherTaxable(it) }
-    val purchaseReturn = debitNotes.sumOf { voucherTaxable(it) }
-    val netPurchases = (grossPurchases - purchaseReturn).coerceAtLeast(0.0)
+    val grossPurchases = roundReportMoney(purchaseVouchers.sumOf { voucherTaxable(it) })
+    val purchaseReturn = roundReportMoney(debitNotes.sumOf { voucherTaxable(it) })
+    val netPurchases = roundReportMoney(grossPurchases - purchaseReturn)
 
     val dedicatedExpenses = uiState.expenses.filter { !it.isDeleted && matchesPeriod(it.isoDate, filter) }
     val dedicatedIncomes = uiState.incomes.filter { !it.isDeleted && matchesPeriod(it.isoDate, filter) }
 
-    val outputGst = (saleVouchers.sumOf { voucherGst(it) } - creditNotes.sumOf { voucherGst(it) } + dedicatedIncomes.sumOf { it.gstAmount }).coerceAtLeast(0.0)
-    val inputGst = (purchaseVouchers.sumOf { voucherGst(it) } - debitNotes.sumOf { voucherGst(it) } + dedicatedExpenses.sumOf { it.gstAmount }).coerceAtLeast(0.0)
-    val netGstLiability = outputGst - inputGst
+    val outputGst = roundReportMoney((saleVouchers.sumOf { voucherGst(it) } - creditNotes.sumOf { voucherGst(it) } + dedicatedIncomes.sumOf { it.gstAmount }).coerceAtLeast(0.0))
+    val inputGst = roundReportMoney((purchaseVouchers.sumOf { voucherGst(it) } - debitNotes.sumOf { voucherGst(it) } + dedicatedExpenses.sumOf { it.gstAmount }).coerceAtLeast(0.0))
+    val netGstLiability = roundReportMoney(outputGst - inputGst)
 
-    // Real stock valuation from Room StockItemEntity (zero synthetic multipliers!)
-    val openingStock = uiState.stockItems
-        .filter { it.trackInventory && !it.isService }
-        .sumOf { item ->
-            val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
-            item.openingStock.coerceAtLeast(0.0) * unitCost
-        }
-    val syncedValuationMethod = rememberValuationMethod(uiState.activeFirmSettings, filter.valuationMethod)
-    val closingStock = if (uiState.stockMovements.isNotEmpty()) {
-        com.example.domain.WindowsStockValuationEngine.evaluateClosingStock(
-            items = uiState.stockItems,
-            movements = uiState.stockMovements,
-            method = syncedValuationMethod
-        ).totalClosingValue
-    } else {
-        uiState.stockItems
+    // Real stock valuation from active Room StockItemEntity (zero synthetic multipliers!)
+    val activeStockItems = uiState.stockItems.filter { !it.isDeleted }
+    val openingStock = roundReportMoney(
+        activeStockItems
             .filter { it.trackInventory && !it.isService }
             .sumOf { item ->
                 val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
-                item.stockQuantity.coerceAtLeast(0.0) * unitCost
+                item.openingStock.coerceAtLeast(0.0) * unitCost
             }
-    }
-    val netStockImpact = closingStock - openingStock
+    )
+    val syncedValuationMethod = rememberValuationMethod(uiState.activeFirmSettings, filter.valuationMethod)
+    val closingStock = roundReportMoney(
+        if (uiState.stockMovements.isNotEmpty()) {
+            com.example.domain.WindowsStockValuationEngine.evaluateClosingStock(
+                items = activeStockItems,
+                movements = uiState.stockMovements,
+                method = syncedValuationMethod
+            ).totalClosingValue
+        } else {
+            activeStockItems
+                .filter { it.trackInventory && !it.isService }
+                .sumOf { item ->
+                    val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
+                    item.stockQuantity.coerceAtLeast(0.0) * unitCost
+                }
+        }
+    )
+    val netStockImpact = roundReportMoney(closingStock - openingStock)
 
     // Real freight/charges + dedicated Expenses + legacy [EXPENSE] Payment-Out + Other Income
-    val freightAndHandling = purchaseVouchers.sumOf { it.additionalCharges }.coerceAtLeast(0.0)
+    val freightAndHandling = roundReportMoney(purchaseVouchers.sumOf { it.additionalCharges }.coerceAtLeast(0.0))
     val legacyExpenses = payOutVouchers
         .filter { it.note.startsWith("[EXPENSE]", ignoreCase = true) || it.partyName.startsWith("EXPENSE:", ignoreCase = true) }
         .sumOf { it.amount }
     val dedicatedExpenseTaxable = dedicatedExpenses.sumOf { (it.amount - it.gstAmount).coerceAtLeast(0.0) }
-    val dedicatedIncomeTaxable = dedicatedIncomes.sumOf { (it.amount - it.gstAmount).coerceAtLeast(0.0) }
+    val dedicatedIncomeTaxable = roundReportMoney(dedicatedIncomes.sumOf { (it.amount - it.gstAmount).coerceAtLeast(0.0) })
     val discountAllowed = payInVouchers.sumOf { it.discountAmount } + saleVouchers.sumOf { it.loyaltyDiscount }
     val discountReceived = payOutVouchers.sumOf { it.discountAmount }
-    val directOperatingCosts = (dedicatedExpenseTaxable + legacyExpenses + discountAllowed - discountReceived).coerceAtLeast(0.0)
-    val totalDirectExpenses = freightAndHandling + directOperatingCosts
+    val directOperatingCosts = roundReportMoney((dedicatedExpenseTaxable + legacyExpenses + discountAllowed - discountReceived).coerceAtLeast(0.0))
+    val totalDirectExpenses = roundReportMoney(freightAndHandling + directOperatingCosts)
 
-    val grossProfit = netSales - netPurchases + netStockImpact
-    val netProfit = grossProfit + dedicatedIncomeTaxable - freightAndHandling - directOperatingCosts
+    val grossProfit = roundReportMoney(netSales - netPurchases + netStockImpact)
+    val netProfit = roundReportMoney(grossProfit + dedicatedIncomeTaxable - freightAndHandling - directOperatingCosts)
     val marginPct = if (netSales > 0.01) (netProfit / netSales) * 100.0 else 0.0
 
     return PnlMetrics(
@@ -163,7 +173,9 @@ internal fun computePnlMetrics(uiState: BuildXUiState, filter: ReportFilterState
         netStockImpact = netStockImpact,
         grossProfit = grossProfit,
         netProfit = netProfit,
-        profitMarginPct = marginPct
+        profitMarginPct = if (marginPct.isFinite()) marginPct else 0.0,
+        otherIncome = dedicatedIncomeTaxable,
+        valuationMethodUsed = syncedValuationMethod
     )
 }
 
@@ -172,10 +184,12 @@ internal fun buildProfitAndLossExport(
     filter: ReportFilterState
 ): ReportExportPayload {
     val m = computePnlMetrics(uiState, filter)
+    val fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings)
     return ReportExportPayload(
         title = "Profit & Loss Statement",
-        subtitle = "Accounting Summary (${filter.valuationMethod})",
+        subtitle = "Accounting Summary (${m.valuationMethodUsed})",
         companyName = uiState.activeCompany.name,
+        fyLabel = fyLabel,
         periodLabel = "${filter.periodPreset} (${filter.dateRangeSubtitle(false)})",
         kpiPairs = listOf(
             "Total Profit" to formatInrExact(m.netProfit.coerceAtLeast(0.0)),
@@ -196,11 +210,12 @@ internal fun buildProfitAndLossExport(
             listOf("04 TAX (GST)", "Output GST on Sales", "+", formatInrExact(m.outputGst)),
             listOf("04 TAX (GST)", "Input GST Credit (ITC)", "-", formatInrExact(m.inputGst)),
             listOf("05 STOCK", "Opening Stock", "-", formatInrExact(m.openingStock)),
-            listOf("05 STOCK", "Closing Stock (${filter.valuationMethod})", "+", formatInrExact(m.closingStock)),
+            listOf("05 STOCK", "Closing Stock (${m.valuationMethodUsed})", "+", formatInrExact(m.closingStock)),
+            listOf("06 OTHER INC", "Other Income (Net of GST)", "+", formatInrExact(m.otherIncome)),
             listOf("RESULT", "GROSS PROFIT", "=", formatInrExact(m.grossProfit)),
             listOf("RESULT", "NET PROFIT / (LOSS)", "=", formatInrExact(m.netProfit))
         ),
-        footerNote = "Compiled per Indian Accounting Standards (AS-2 Inventory ${filter.valuationMethod}) • BuildX GST"
+        footerNote = "Compiled per Indian Accounting Standards (AS-2 Inventory ${m.valuationMethodUsed}) • BuildX GST"
     )
 }
 
@@ -209,9 +224,18 @@ internal fun ProfitAndLossReportBody(
     uiState: BuildXUiState,
     filter: ReportFilterState
 ) {
-    val m = remember(uiState.vouchers, uiState.stockItems, filter) {
+    val m = remember(
+        uiState.vouchers,
+        uiState.stockItems,
+        uiState.stockMovements,
+        uiState.expenses,
+        uiState.incomes,
+        uiState.activeFirmSettings,
+        filter
+    ) {
         computePnlMetrics(uiState, filter)
     }
+    val fyLabel = remember(uiState.activeFirmSettings) { resolveActiveFyLabel(uiState.activeFirmSettings) }
     val totalProfitDisplay = m.netProfit.coerceAtLeast(0.0)
     val totalLossDisplay = abs(m.netProfit.coerceAtMost(0.0))
     val isSurplus = m.netProfit >= 0.0
@@ -220,7 +244,7 @@ internal fun ProfitAndLossReportBody(
         // 4-col Financial Outcome Summary
         ReportSummarySectionCard(
             title = "Financial Outcome Summary",
-            trailingBadge = filter.valuationMethod,
+            trailingBadge = m.valuationMethodUsed,
             trailingBadgeBg = TxSkyBg,
             trailingBadgeText = TxSkyDark
         ) {
@@ -276,7 +300,7 @@ internal fun ProfitAndLossReportBody(
 
         ReportRegisterSectionTitle(
             title = "Statement Particulars",
-            rightCaption = "5 Accounting Groups"
+            rightCaption = if (m.otherIncome > 0.004) "6 Accounting Groups" else "5 Accounting Groups"
         )
 
         PnlAccountingGroupCard(
@@ -342,12 +366,27 @@ internal fun ProfitAndLossReportBody(
             accentText = TxTealDark,
             lines = listOf(
                 PnlLine("Opening Inventory Valuation", m.openingStock, isCreditPlus = false),
-                PnlLine("Closing Stock (${filter.valuationMethod})", m.closingStock, isCreditPlus = true)
+                PnlLine("Closing Stock (${m.valuationMethodUsed})", m.closingStock, isCreditPlus = true)
             ),
             subtotalLabel = "Net Stock Impact",
             subtotalValue = m.netStockImpact,
             subtotalColor = TxTealDark
         )
+
+        if (m.otherIncome > 0.004) {
+            PnlAccountingGroupCard(
+                sectionCode = "SECTION 06",
+                sectionTitle = "OTHER INCOME",
+                accentBg = TxEmeraldBg,
+                accentText = TxEmeraldDark,
+                lines = listOf(
+                    PnlLine("Indirect / Other Income (Net of GST)", m.otherIncome, isCreditPlus = true)
+                ),
+                subtotalLabel = "Total Other Income",
+                subtotalValue = m.otherIncome,
+                subtotalColor = TxEmeraldDark
+            )
+        }
 
         // Final Highlight Cards: GROSS PROFIT + NET PROFIT (SURPLUS)
         Surface(
@@ -414,7 +453,7 @@ internal fun ProfitAndLossReportBody(
                         color = if (isSurplus) TxSkyDark else TxRoseDark
                     )
                     Text(
-                        text = String.format(Locale.US, "Net Margin: %.2f%% • FY 2026-27", m.profitMarginPct),
+                        text = String.format(Locale.US, "Net Margin: %.2f%% • %s", m.profitMarginPct, fyLabel),
                         fontFamily = InterFontFamily,
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
@@ -592,46 +631,66 @@ internal fun computeBillWiseProfitRows(
     filter: ReportFilterState
 ): List<BillWiseProfitRow> {
     val q = filter.searchQuery.trim().lowercase(Locale.getDefault())
-    val stockById = uiState.stockItems.associateBy { it.id }
-    val stockByName = uiState.stockItems.associateBy { it.name.trim().lowercase(Locale.US) }
+    val activeParties = uiState.parties.filter { !it.isDeleted }
+    val activeStockItems = uiState.stockItems.filter { !it.isDeleted }
+    val stockById = activeStockItems.associateBy { it.id }
+    val stockByName = activeStockItems.associateBy { it.name.trim().lowercase(Locale.US) }
     val linesByVoucher = uiState.voucherLineItems.groupBy { it.voucherId }
+    val effectiveMethod = rememberValuationMethod(uiState.activeFirmSettings, filter.valuationMethod)
+    val valuedCostById = if (uiState.stockMovements.isNotEmpty()) {
+        com.example.domain.WindowsStockValuationEngine.evaluateClosingStock(
+            items = activeStockItems,
+            movements = uiState.stockMovements,
+            method = effectiveMethod
+        ).items.associate { it.itemId to it.unitCost }
+    } else emptyMap()
 
     return uiState.vouchers
-        .filter { it.voucherType == VoucherType.SALE && !it.isDeleted && !it.status.equals("CANCELLED", true) }
+        .filter {
+            (it.voucherType == VoucherType.SALE || it.voucherType == VoucherType.CREDIT_NOTE) &&
+                isValidReportVoucher(it) &&
+                matchesPeriod(it.isoDate.ifBlank { it.dateLabel }, filter)
+        }
         .map { v ->
-            val party = matchPartyForVoucher(v, uiState.parties)
+            val isReturn = v.voucherType == VoucherType.CREDIT_NOTE
+            val sign = if (isReturn) -1.0 else 1.0
+            val party = matchPartyForVoucher(v, activeParties)
             val gstin = party?.gstin?.takeIf { it.isNotBlank() } ?: v.partyGstin.ifBlank { "URP / Unregistered" }
             val group = party?.partyGroup ?: "General"
             val mode = extractPaymentMode(v.paymentMode.ifBlank { v.note }, v.status)
             val status = resolveVoucherStatus(v)
             val rate = v.gstPercent.coerceAtLeast(0)
-            val taxable = if (v.taxableValue > 0.0) v.taxableValue else if (rate > 0) v.amount / (1.0 + rate / 100.0) else v.amount
+            val rawTaxable = if (v.taxableValue > 0.0) v.taxableValue else if (rate > 0) v.amount / (1.0 + rate / 100.0) else v.amount
             val billLines = linesByVoucher[v.id].orEmpty()
-            val cogs = billLines.sumOf { line ->
+            val rawCogs = billLines.sumOf { line ->
                 val item = stockById[line.itemId] ?: stockByName[line.itemName.trim().lowercase(Locale.US)]
-                val unitCost = item?.purchasePrice ?: 0.0
+                val unitCost = (item?.id?.let { valuedCostById[it] }?.takeIf { it > 0.0 })
+                    ?: item?.purchasePrice?.takeIf { it > 0.0 }
+                    ?: 0.0
                 line.qty * unitCost
             }
-            val profit = taxable - cogs
-            val margin = if (taxable > 0.01) (profit / taxable) * 100.0 else 0.0
+            val invoiceVal = roundReportMoney(sign * v.amount)
+            val taxable = roundReportMoney(sign * rawTaxable)
+            val cogs = roundReportMoney(sign * rawCogs)
+            val profit = roundReportMoney(taxable - cogs)
+            val margin = if (abs(taxable) > 0.01) (profit / abs(taxable)) * 100.0 else 0.0
             BillWiseProfitRow(
-                docNumber = (v.officialDocNo ?: v.voucherNumber).ifBlank { "INV-${v.id}" },
+                docNumber = (v.officialDocNo ?: v.voucherNumber).ifBlank { if (isReturn) "CN-${v.id}" else "INV-${v.id}" },
                 dateLabel = v.dateLabel,
                 status = status,
                 mode = mode,
                 partyName = v.partyName,
                 partyGstin = gstin,
                 partyGroup = group,
-                invoiceValue = v.amount,
+                invoiceValue = invoiceVal,
                 taxableSales = taxable,
                 costOfGoods = cogs,
                 profitAmount = profit,
-                marginPercent = margin
+                marginPercent = if (margin.isFinite()) margin else 0.0
             )
         }
         .filter { row ->
-            matchesPeriod(row.dateLabel, filter) &&
-                (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup) || row.partyGroup.equals(filter.partyGroup, true)) &&
+            (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup) || row.partyGroup.equals(filter.partyGroup, true)) &&
                 (filter.partyName == "All Parties" || row.partyName.equals(filter.partyName, true)) &&
                 (filter.paymentMode == "All Modes" || row.mode.equals(filter.paymentMode, true)) &&
                 (filter.paymentStatus == "All Status" || row.status.equals(filter.paymentStatus, true)) &&
@@ -647,14 +706,15 @@ internal fun buildBillWiseProfitExport(
     filter: ReportFilterState
 ): ReportExportPayload {
     val rows = computeBillWiseProfitRows(uiState, filter)
-    val taxableTotal = rows.sumOf { it.taxableSales }
-    val cogsTotal = rows.sumOf { it.costOfGoods }
-    val netProfit = rows.sumOf { it.profitAmount }
-    val avgMargin = if (taxableTotal > 0.01) (netProfit / taxableTotal) * 100.0 else 0.0
+    val taxableTotal = roundReportMoney(rows.sumOf { it.taxableSales })
+    val cogsTotal = roundReportMoney(rows.sumOf { it.costOfGoods })
+    val netProfit = roundReportMoney(rows.sumOf { it.profitAmount })
+    val avgMargin = if (abs(taxableTotal) > 0.01) (netProfit / abs(taxableTotal)) * 100.0 else 0.0
     return ReportExportPayload(
         title = "Bill Wise Profit Report",
         subtitle = "Invoice-Level Margin & COGS Analysis",
         companyName = uiState.activeCompany.name,
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
         periodLabel = "${filter.periodPreset} (${filter.dateRangeSubtitle(false)})",
         kpiPairs = listOf(
             "Total Bills" to "${rows.size}",
@@ -684,7 +744,15 @@ internal fun BillWiseProfitReportBody(
     uiState: BuildXUiState,
     filter: ReportFilterState
 ) {
-    val rows = remember(uiState.vouchers, uiState.voucherLineItems, uiState.stockItems, uiState.parties, filter) {
+    val rows = remember(
+        uiState.vouchers,
+        uiState.voucherLineItems,
+        uiState.stockItems,
+        uiState.stockMovements,
+        uiState.parties,
+        uiState.activeFirmSettings,
+        filter
+    ) {
         computeBillWiseProfitRows(uiState, filter)
     }
     val totalBills = rows.size
@@ -885,7 +953,9 @@ internal data class CashFlowEntry(
     val description: String,
     val inflowAmount: Double,
     val outflowAmount: Double,
-    val runningBalance: Double
+    val runningBalance: Double,
+    val sortIso: String = "",
+    val sortId: Long = 0L
 )
 
 internal data class CashFlowSummary(
@@ -904,15 +974,16 @@ internal fun computeCashFlowSummary(
     uiState: BuildXUiState,
     filter: ReportFilterState
 ): CashFlowSummary {
-    val openingBalance = if (uiState.bankAccounts.isNotEmpty()) {
+    val baseOpeningBalance = if (uiState.bankAccounts.isNotEmpty()) {
         uiState.bankAccounts.filter { !it.isDeleted && it.isActive }.sumOf { it.openingBalance }
     } else {
         uiState.activeCompany.bankAccounts.sumOf { it.openingBalance }
     }
+    val activeParties = uiState.parties.filter { !it.isDeleted }
     val q = filter.searchQuery.trim().lowercase(Locale.getDefault())
 
-    val voucherEvents = uiState.vouchers.filter { !it.isDeleted && !it.status.equals("CANCELLED", true) }.mapNotNull { v ->
-        val party = matchPartyForVoucher(v, uiState.parties)
+    val voucherEvents = uiState.vouchers.filter { isValidReportVoucher(it) }.mapNotNull { v ->
+        val party = matchPartyForVoucher(v, activeParties)
         val group = party?.partyGroup ?: "General"
         val mode = extractPaymentMode(v.paymentMode.ifBlank { v.note }, v.status)
         val bank = isBankMode(mode)
@@ -932,6 +1003,7 @@ internal fun computeCashFlowSummary(
             else -> null
         }?.let { (isIn, amt, desc) ->
             val ref = v.voucherNumber.ifBlank { if (isIn) "REC-${v.id}" else "PMT-${v.id}" }
+            val iso = v.isoDate.ifBlank { com.example.domain.DateAndSeriesUtils.toIsoDate(v.dateLabel) }
             CashFlowEntry(
                 docNumber = ref,
                 dateLabel = v.dateLabel,
@@ -943,15 +1015,18 @@ internal fun computeCashFlowSummary(
                 description = v.note.takeIf { it.isNotBlank() } ?: desc,
                 inflowAmount = if (isIn) amt else 0.0,
                 outflowAmount = if (!isIn) amt else 0.0,
-                runningBalance = 0.0
+                runningBalance = 0.0,
+                sortIso = iso,
+                sortId = v.id
             )
         }
     }
     val dedicatedExpenseEvents = uiState.expenses.filter { !it.isDeleted && it.amount > 0.004 }.map { e ->
         val bank = isBankMode(e.paymentMode)
+        val iso = e.isoDate.ifBlank { com.example.domain.DateAndSeriesUtils.todayIsoDate() }
         CashFlowEntry(
             docNumber = e.voucherNo.ifBlank { "EXP-${e.id}" },
-            dateLabel = com.example.domain.DateAndSeriesUtils.formatDisplayDate(e.isoDate),
+            dateLabel = com.example.domain.DateAndSeriesUtils.formatDisplayDate(iso),
             isInflow = false,
             mode = if (bank) "Bank / UPI" else "Cash",
             isBank = bank,
@@ -960,14 +1035,17 @@ internal fun computeCashFlowSummary(
             description = e.notes.ifBlank { "Expense • ${e.category}" },
             inflowAmount = 0.0,
             outflowAmount = e.amount,
-            runningBalance = 0.0
+            runningBalance = 0.0,
+            sortIso = iso,
+            sortId = 1_000_000L + e.id
         )
     }
     val dedicatedIncomeEvents = uiState.incomes.filter { !it.isDeleted && it.amount > 0.004 }.map { inc ->
         val bank = isBankMode(inc.paymentMode)
+        val iso = inc.isoDate.ifBlank { com.example.domain.DateAndSeriesUtils.todayIsoDate() }
         CashFlowEntry(
             docNumber = inc.voucherNo.ifBlank { "INC-${inc.id}" },
-            dateLabel = com.example.domain.DateAndSeriesUtils.formatDisplayDate(inc.isoDate),
+            dateLabel = com.example.domain.DateAndSeriesUtils.formatDisplayDate(iso),
             isInflow = true,
             mode = if (bank) "Bank / UPI" else "Cash",
             isBank = bank,
@@ -976,46 +1054,62 @@ internal fun computeCashFlowSummary(
             description = inc.notes.ifBlank { "Other Income • ${inc.category}" },
             inflowAmount = inc.amount,
             outflowAmount = 0.0,
-            runningBalance = 0.0
+            runningBalance = 0.0,
+            sortIso = iso,
+            sortId = 2_000_000L + inc.id
         )
     }
     val contraEvents = uiState.contraVouchers.filter { !it.isDeleted && it.amount > 0.004 }.flatMap { c ->
         val fromBank = isBankMode(c.fromAccount)
         val toBank = isBankMode(c.toAccount)
-        val dl = com.example.domain.DateAndSeriesUtils.formatDisplayDate(c.isoDate)
+        val iso = c.isoDate.ifBlank { com.example.domain.DateAndSeriesUtils.todayIsoDate() }
+        val dl = com.example.domain.DateAndSeriesUtils.formatDisplayDate(iso)
         val doc = c.voucherNo.ifBlank { "CTR-${c.id}" }
         listOf(
-            CashFlowEntry(doc, dl, false, if (fromBank) "Bank / UPI" else "Cash", fromBank, c.fromAccount, "Contra", c.narration.ifBlank { "Contra out -> ${c.toAccount}" }, 0.0, c.amount, 0.0),
-            CashFlowEntry(doc, dl, true, if (toBank) "Bank / UPI" else "Cash", toBank, c.toAccount, "Contra", c.narration.ifBlank { "Contra in <- ${c.fromAccount}" }, c.amount, 0.0, 0.0)
+            CashFlowEntry(doc, dl, false, if (fromBank) "Bank / UPI" else "Cash", fromBank, c.fromAccount, "Contra", c.narration.ifBlank { "Contra out -> ${c.toAccount}" }, 0.0, c.amount, 0.0, iso, 3_000_000L + c.id * 2),
+            CashFlowEntry(doc, dl, true, if (toBank) "Bank / UPI" else "Cash", toBank, c.toAccount, "Contra", c.narration.ifBlank { "Contra in <- ${c.fromAccount}" }, c.amount, 0.0, 0.0, iso, 3_000_000L + c.id * 2 + 1)
         )
     }
-    val rawEvents = (voucherEvents + dedicatedExpenseEvents + dedicatedIncomeEvents + contraEvents).filter { e ->
-        matchesPeriod(e.dateLabel, filter) &&
+
+    val scopedAllDates = (voucherEvents + dedicatedExpenseEvents + dedicatedIncomeEvents + contraEvents)
+        .filter { e ->
             (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup) || e.partyGroup.equals(filter.partyGroup, true)) &&
-            (filter.partyName == "All Parties" || e.partyName.equals(filter.partyName, true)) &&
-            (filter.paymentMode == "All Modes" || e.mode.equals(filter.paymentMode, true)) &&
-            (filter.flowType == "All Flows" ||
-                (filter.flowType == "Inflow Only" && e.isInflow) ||
-                (filter.flowType == "Outflow Only" && !e.isInflow)) &&
+                (filter.partyName == "All Parties" || e.partyName.equals(filter.partyName, true)) &&
+                (filter.paymentMode == "All Modes" || e.mode.equals(filter.paymentMode, true))
+        }
+        .sortedWith(compareBy<CashFlowEntry>({ it.sortIso }, { it.sortId }))
+
+    val prePeriodDelta = scopedAllDates
+        .filter { isBeforePeriodStart(it.sortIso, filter.periodPreset, filter.customStartIso, filter.customEndIso) }
+        .sumOf { it.inflowAmount - it.outflowAmount }
+    val openingBalance = roundReportMoney(baseOpeningBalance + prePeriodDelta)
+
+    val inPeriodEvents = scopedAllDates.filter { matchesPeriod(it.sortIso, filter) }
+
+    var running = openingBalance
+    val withRunningChrono = inPeriodEvents.map { e ->
+        running = roundReportMoney(running + e.inflowAmount - e.outflowAmount)
+        e.copy(runningBalance = running)
+    }
+
+    // Period cash/bank KPIs remain invariant across view-only flowType / search filters
+    val cashIn = roundReportMoney(withRunningChrono.filter { !it.isBank }.sumOf { it.inflowAmount })
+    val bankIn = roundReportMoney(withRunningChrono.filter { it.isBank }.sumOf { it.inflowAmount })
+    val cashOut = roundReportMoney(withRunningChrono.filter { !it.isBank }.sumOf { it.outflowAmount })
+    val bankOut = roundReportMoney(withRunningChrono.filter { it.isBank }.sumOf { it.outflowAmount })
+    val totalIn = roundReportMoney(cashIn + bankIn)
+    val totalOut = roundReportMoney(cashOut + bankOut)
+    val closing = roundReportMoney(openingBalance + totalIn - totalOut)
+
+    val visibleEntries = withRunningChrono.reversed().filter { e ->
+        (filter.flowType == "All Flows" ||
+            (filter.flowType == "Inflow Only" && e.isInflow) ||
+            (filter.flowType == "Outflow Only" && !e.isInflow)) &&
             (q.isEmpty() ||
                 e.docNumber.lowercase(Locale.getDefault()).contains(q) ||
                 e.partyName.lowercase(Locale.getDefault()).contains(q) ||
                 e.description.lowercase(Locale.getDefault()).contains(q))
     }
-
-    var running = openingBalance
-    val withRunning = rawEvents.reversed().map { e ->
-        running = running + e.inflowAmount - e.outflowAmount
-        e.copy(runningBalance = running)
-    }.reversed()
-
-    val cashIn = withRunning.filter { !it.isBank }.sumOf { it.inflowAmount }
-    val bankIn = withRunning.filter { it.isBank }.sumOf { it.inflowAmount }
-    val cashOut = withRunning.filter { !it.isBank }.sumOf { it.outflowAmount }
-    val bankOut = withRunning.filter { it.isBank }.sumOf { it.outflowAmount }
-    val totalIn = cashIn + bankIn
-    val totalOut = cashOut + bankOut
-    val closing = openingBalance + totalIn - totalOut
 
     return CashFlowSummary(
         openingBalance = openingBalance,
@@ -1026,7 +1120,7 @@ internal fun computeCashFlowSummary(
         bankOut = bankOut,
         totalOut = totalOut,
         closingBalance = closing,
-        entries = withRunning
+        entries = visibleEntries
     )
 }
 
@@ -1039,6 +1133,7 @@ internal fun buildCashFlowExport(
         title = "Cash Flow Report",
         subtitle = "Cash & Bank Liquidity Movement",
         companyName = uiState.activeCompany.name,
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
         periodLabel = "${filter.periodPreset} (${filter.dateRangeSubtitle(false)})",
         kpiPairs = listOf(
             "Opening Balance" to formatInrExact(cf.openingBalance),
@@ -1068,7 +1163,16 @@ internal fun CashFlowReportBody(
     uiState: BuildXUiState,
     filter: ReportFilterState
 ) {
-    val cf = remember(uiState.vouchers, uiState.parties, uiState.activeCompany, filter) {
+    val cf = remember(
+        uiState.vouchers,
+        uiState.parties,
+        uiState.bankAccounts,
+        uiState.expenses,
+        uiState.incomes,
+        uiState.contraVouchers,
+        uiState.activeCompany,
+        filter
+    ) {
         computeCashFlowSummary(uiState, filter)
     }
 

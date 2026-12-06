@@ -10,9 +10,16 @@ import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.security.MessageDigest
+import java.security.SecureRandom
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import javax.crypto.Cipher
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * Real Local JSON Backup & Integrity Export Manager (replaces snackbar stubs).
@@ -33,12 +40,66 @@ object LocalBackupManager {
         "master_tax_rates"
     )
 
+    private val ENCRYPTED_BACKUP_MAGIC = "BXBK1".toByteArray(Charsets.US_ASCII)
+    private const val PBKDF2_ITERATIONS = 210_000
+
+    fun isEncryptedBackupBytes(bytes: ByteArray): Boolean {
+        if (bytes.size < ENCRYPTED_BACKUP_MAGIC.size + 16 + 12 + 16) return false
+        for (i in ENCRYPTED_BACKUP_MAGIC.indices) {
+            if (bytes[i] != ENCRYPTED_BACKUP_MAGIC[i]) return false
+        }
+        return true
+    }
+
+    fun encryptBackupBytes(plainBytes: ByteArray, passphrase: CharArray): ByteArray {
+        require(passphrase.size >= 6) { "Backup passphrase must be at least 6 characters." }
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
+        val keyBytes = deriveAes256Key(passphrase, salt)
+        return try {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(128, iv))
+            val ciphertext = cipher.doFinal(plainBytes)
+            ENCRYPTED_BACKUP_MAGIC + salt + iv + ciphertext
+        } finally {
+            keyBytes.fill(0)
+        }
+    }
+
+    fun decryptBackupBytes(encryptedBytes: ByteArray, passphrase: CharArray): ByteArray {
+        require(isEncryptedBackupBytes(encryptedBytes)) { "File is not a valid encrypted BUILDxGST backup." }
+        val magicLen = ENCRYPTED_BACKUP_MAGIC.size
+        val salt = encryptedBytes.copyOfRange(magicLen, magicLen + 16)
+        val iv = encryptedBytes.copyOfRange(magicLen + 16, magicLen + 28)
+        val ciphertext = encryptedBytes.copyOfRange(magicLen + 28, encryptedBytes.size)
+        val keyBytes = deriveAes256Key(passphrase, salt)
+        return try {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(128, iv))
+            cipher.doFinal(ciphertext)
+        } catch (_: Exception) {
+            throw SecurityException("Incorrect backup passphrase or corrupted encrypted archive.")
+        } finally {
+            keyBytes.fill(0)
+        }
+    }
+
+    private fun deriveAes256Key(passphrase: CharArray, salt: ByteArray): ByteArray {
+        val spec = PBEKeySpec(passphrase, salt, PBKDF2_ITERATIONS, 256)
+        return try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
+    }
+
     suspend fun exportFirmBackupJson(
         context: Context,
         dao: BuildXDao,
         companyId: Int,
         firmKey: String,
-        firmName: String
+        firmName: String,
+        passphrase: CharArray? = null
     ): Result<Pair<String, Int>> = runCatching {
         val parties = dao.observePartiesByCompany(companyId).first()
         val items = dao.observeStockItemsByCompany(companyId).first()
@@ -131,13 +192,46 @@ object LocalBackupManager {
                 put("settingsPrefs", settingsPrefsObj)
             }
         }
+        val checksum = computeIntegritySha256(root)
+        root.put("integritySha256", checksum)
 
+        val plainBytes = root.toString(2).toByteArray(Charsets.UTF_8)
         val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        val fileName = "BUILDxGST_Backup_${ts}.json"
-        writeBytesToDownloads(context, fileName, "application/json", root.toString(2).toByteArray(Charsets.UTF_8))
+        val (fileName, mimeType, outBytes) = if (passphrase != null && passphrase.isNotEmpty()) {
+            Triple(
+                "BUILDxGST_Backup_${ts}.bxgbak",
+                "application/octet-stream",
+                encryptBackupBytes(plainBytes, passphrase)
+            )
+        } else {
+            Triple("BUILDxGST_Backup_${ts}.json", "application/json", plainBytes)
+        }
+        writeBytesToDownloads(context, fileName, mimeType, outBytes)
 
         val totalRecords = parties.size + items.size + vouchers.size + expenses.size + incomes.size + bankAccounts.size
         fileName to totalRecords
+    }
+
+    suspend fun restoreFirmSettingsFromBackupBytes(
+        context: Context,
+        dao: BuildXDao,
+        companyId: Int,
+        firmKey: String,
+        rawBytes: ByteArray,
+        passphrase: CharArray? = null
+    ): Result<Int> = runCatching {
+        if (rawBytes.size > MAX_BACKUP_JSON_CHARS) {
+            throw IllegalArgumentException("Backup file exceeds 5 MB safety limit.")
+        }
+        val plainJson = if (isEncryptedBackupBytes(rawBytes)) {
+            if (passphrase == null || passphrase.isEmpty()) {
+                throw SecurityException("This backup is encrypted (.bxgbak). Enter the backup passphrase to restore.")
+            }
+            decryptBackupBytes(rawBytes, passphrase).toString(Charsets.UTF_8)
+        } else {
+            rawBytes.toString(Charsets.UTF_8)
+        }
+        restoreFirmSettingsFromBackupJson(context, dao, companyId, firmKey, plainJson).getOrThrow()
     }
 
     suspend fun restoreFirmSettingsFromBackupJson(
@@ -147,7 +241,27 @@ object LocalBackupManager {
         firmKey: String,
         rawJson: String
     ): Result<Int> = runCatching {
+        if (rawJson.length > MAX_BACKUP_JSON_CHARS) {
+            throw IllegalArgumentException("Backup file exceeds 5 MB safety limit.")
+        }
         val root = JSONObject(rawJson)
+        val declaredHash = root.optString("integritySha256", "").trim()
+        if (declaredHash.isNotEmpty()) {
+            val verifyCopy = JSONObject(rawJson)
+            verifyCopy.remove("integritySha256")
+            val expectedHash = computeIntegritySha256(verifyCopy)
+            if (!MessageDigest.isEqual(
+                    declaredHash.lowercase(Locale.US).toByteArray(Charsets.UTF_8),
+                    expectedHash.toByteArray(Charsets.UTF_8)
+                )
+            ) {
+                throw SecurityException("Backup integrity check failed: file appears modified or corrupted.")
+            }
+        }
+        val backupFirmKey = root.optString("firmKey", "").trim()
+        if (backupFirmKey.isNotEmpty() && firmKey.isNotBlank() && backupFirmKey != firmKey) {
+            throw SecurityException("Backup belongs to a different firm ($backupFirmKey) and cannot overwrite active firm settings.")
+        }
         var restoredSections = 0
         val prefsObj = root.optJSONObject("settingsPrefs")
         if (prefsObj != null) {
@@ -344,7 +458,30 @@ object LocalBackupManager {
         .replace("\"", "&quot;")
         .replace("'", "&apos;")
 
-    private fun csvCell(s: String): String = "\"${s.replace("\"", "\"\"")}\""
+    private const val MAX_BACKUP_JSON_CHARS = 5 * 1024 * 1024
+
+    private fun computeIntegritySha256(obj: JSONObject): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(obj.toString().toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+
+    private fun csvCell(s: String): String {
+        val trimmed = s.trim()
+        val safe = if (trimmed.isNotEmpty()) {
+            val first = trimmed[0]
+            val numericCandidate = trimmed.replace("₹", "").replace("INR", "").replace(",", "").trim()
+            val isNumeric = numericCandidate.toDoubleOrNull()?.isFinite() == true
+            if (!isNumeric && (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r')) {
+                "'$s"
+            } else {
+                s
+            }
+        } else {
+            s
+        }
+        return "\"${safe.replace("\"", "\"\"")}\""
+    }
 
     private fun writeBytesToDownloads(context: Context, fileName: String, mimeType: String, bytes: ByteArray) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

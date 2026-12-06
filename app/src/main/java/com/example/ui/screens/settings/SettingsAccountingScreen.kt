@@ -379,85 +379,16 @@ fun SettingsAccountingScreen(
                 }
             },
             bottomBar = {
-                Surface(
-                    color = Color.White,
-                    shadowElevation = 8.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column {
-                        HorizontalDivider(color = AccSlate200, thickness = 1.dp)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(if (hasUnsavedChanges) AccAmber500 else AccEmerald500)
-                                )
-                                Column {
-                                    Text(
-                                        text = if (hasUnsavedChanges) "Unsaved changes" else "All changes saved",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp,
-                                        color = AccSlate900
-                                    )
-                                    Text(
-                                        text = "Auto-sync active",
-                                        fontFamily = InterFontFamily,
-                                        fontSize = 10.sp,
-                                        color = AccSlate500
-                                    )
-                                }
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(
-                                    onClick = onBack,
-                                    shape = RoundedCornerShape(10.dp),
-                                    border = BorderStroke(1.dp, AccSlate200),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                                ) {
-                                    Text(
-                                        "Cancel",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp,
-                                        color = AccSlate700
-                                    )
-                                }
-                                Button(
-                                    onClick = { persistAll() },
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = AccBlue700),
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                    Spacer(Modifier.width(5.dp))
-                                    Text(
-                                        "Save Changes",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                SettingsUnifiedFooterBar(
+                    hasUnsavedChanges = hasUnsavedChanges,
+                    onCancel = {
+                        hasUnsavedChanges = false
+                        onBack()
+                    },
+                    onSave = { persistAll() },
+                    cancelTestTag = "accounting_settings_cancel_btn",
+                    saveTestTag = "accounting_settings_save_changes_btn"
+                )
             }
         ) { innerPadding ->
             LazyColumn(

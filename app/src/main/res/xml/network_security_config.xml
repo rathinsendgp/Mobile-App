@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Disallow cleartext HTTP globally; require HTTPS with SHA-256 certificate pinning for all LAN/Cloud Hosts. -->
+    <!-- Release builds enforce strict HTTPS globally with zero cleartext exceptions. -->
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>
     </base-config>
-    <!-- Loopback-only cleartext permitted strictly for local on-device / JVM integration test servers. -->
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">127.0.0.1</domain>
-        <domain includeSubdomains="false">localhost</domain>
-    </domain-config>
 </network-security-config>

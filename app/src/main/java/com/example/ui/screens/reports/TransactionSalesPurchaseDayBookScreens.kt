@@ -50,11 +50,8 @@ internal fun computeSalesOrPurchaseRows(
     val primaryType = if (isPurchase) VoucherType.PURCHASE else VoucherType.SALE
     val returnType = if (isPurchase) VoucherType.DEBIT_NOTE else VoucherType.CREDIT_NOTE
 
-    val activeVouchers = uiState.vouchers.filter { v ->
-        !v.isDeleted &&
-            !v.status.equals("CANCELLED", ignoreCase = true) &&
-            !v.status.equals("VOID", ignoreCase = true)
-    }
+    val activeParties = uiState.parties.filter { !it.isDeleted }
+    val activeVouchers = uiState.vouchers.filter { v -> isValidReportVoucher(v) }
 
     val q = filter.searchQuery.trim().lowercase(Locale.getDefault())
 
@@ -62,14 +59,14 @@ internal fun computeSalesOrPurchaseRows(
         .filter { it.voucherType == primaryType || it.voucherType == returnType }
         .map { v ->
             val isReturn = v.voucherType == returnType
-            val party = matchPartyForVoucher(v, uiState.parties)
+            val party = matchPartyForVoucher(v, activeParties)
             val gstin = party?.gstin?.takeIf { it.isNotBlank() } ?: "URP / Unregistered"
             val group = party?.partyGroup ?: "General"
             val mode = v.paymentMode.takeIf { it.isNotBlank() } ?: extractPaymentMode(v.note, v.status)
             val status = resolveVoucherStatus(v)
             val billed = if (isReturn) 0.0 else v.amount
             val noteAdj = if (isReturn) v.amount else 0.0
-            val due = if (isReturn) 0.0 else v.remainingBalance.coerceIn(0.0, v.amount)
+            val due = if (isReturn) 0.0 else com.example.domain.PartyOutstandingEngine.effectiveBillRemaining(v)
             val paid = if (isReturn) 0.0 else (v.amount - due).coerceAtLeast(0.0)
             SalesOrPurchaseRow(
                 voucher = v,
@@ -88,7 +85,7 @@ internal fun computeSalesOrPurchaseRows(
             )
         }
         .filter { row ->
-            matchesPeriod(row.dateLabel, filter) &&
+            matchesPeriod(row.voucher.isoDate.ifBlank { row.dateLabel }, filter) &&
                 (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup) || row.partyGroup.equals(filter.partyGroup, true)) &&
                 (filter.partyName == "All Parties" || row.partyName.equals(filter.partyName, true)) &&
                 (filter.paymentMode == "All Modes" || row.mode.equals(filter.paymentMode, true)) &&
@@ -116,6 +113,7 @@ internal fun buildSalesOrPurchaseExport(
         title = if (isPurchase) "Purchase Report" else "Sales Report",
         subtitle = if (isPurchase) "Detailed Purchase Register" else "Detailed Sales Register",
         companyName = uiState.activeCompany.name,
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
         periodLabel = "${filter.periodPreset} (${filter.dateRangeSubtitle(false)})",
         kpiPairs = listOf(
             (if (isPurchase) "Total Purchase" else "Total Billed") to formatInrExact(totalBilled),
@@ -354,14 +352,15 @@ internal fun SalesReportBody(
 
 internal data class DayBookRow(
     val id: Long,
-    val badgeType: String, // SALE, PURCHASE, PAYMENT-IN, PAYMENT-OUT
+    val badgeType: String, // SALE, PURCHASE, PAYMENT-IN, PAYMENT-OUT, EXPENSE, INCOME, CONTRA, JOURNAL
     val docNumber: String,
     val dateLabel: String,
     val partyName: String,
     val partyGroup: String,
     val debitAmount: Double,
     val creditAmount: Double,
-    val modeAndRef: String
+    val modeAndRef: String,
+    val sortIso: String = ""
 )
 
 internal fun computeDayBookRows(
@@ -369,13 +368,11 @@ internal fun computeDayBookRows(
     filter: ReportFilterState
 ): List<DayBookRow> {
     val q = filter.searchQuery.trim().lowercase(Locale.getDefault())
+    val activeParties = uiState.parties.filter { !it.isDeleted }
 
     val voucherRows = uiState.vouchers
         .filter { v ->
-            !v.isDeleted &&
-                !v.status.equals("CANCELLED", ignoreCase = true) &&
-                !v.status.equals("VOID", ignoreCase = true) &&
-                !v.status.equals("DRAFT", ignoreCase = true) &&
+            isValidReportVoucher(v) &&
                 v.voucherType in setOf(
                     VoucherType.SALE,
                     VoucherType.PURCHASE,
@@ -386,7 +383,7 @@ internal fun computeDayBookRows(
                 )
         }
         .map { v ->
-            val party = matchPartyForVoucher(v, uiState.parties)
+            val party = matchPartyForVoucher(v, activeParties)
             val group = party?.partyGroup ?: "General"
             val mode = v.paymentMode.takeIf { it.isNotBlank() } ?: extractPaymentMode(v.note, v.status)
             // Windows dayBookReportService.ts party-ledger Dr/Cr convention:
@@ -401,6 +398,7 @@ internal fun computeDayBookRows(
                 else -> Triple("SALE", v.amount, 0.0)
             }
             val docNo = (v.officialDocNo?.takeIf { it.isNotBlank() } ?: v.voucherNumber).ifBlank { "#TX-${v.id}" }
+            val iso = com.example.domain.DateAndSeriesUtils.toIsoDate(v.isoDate.ifBlank { v.dateLabel })
             DayBookRow(
                 id = v.id,
                 badgeType = badge,
@@ -410,14 +408,17 @@ internal fun computeDayBookRows(
                 partyGroup = group,
                 debitAmount = dr,
                 creditAmount = cr,
-                modeAndRef = "$mode • $docNo"
+                modeAndRef = "$mode • $docNo",
+                sortIso = iso
             )
         }
 
+    // ExpenseEntity.amount and IncomeEntity.amount are already GST-inclusive per WindowsDoubleEntryEngine
     val expenseRows = uiState.expenses
         .filter { !it.isDeleted }
         .map { e ->
             val docNo = e.voucherNo.ifBlank { "EXP-${e.id}" }
+            val iso = com.example.domain.DateAndSeriesUtils.toIsoDate(e.isoDate)
             DayBookRow(
                 id = 1_000_000L + e.id,
                 badgeType = "EXPENSE",
@@ -425,9 +426,10 @@ internal fun computeDayBookRows(
                 dateLabel = e.isoDate,
                 partyName = e.partyName.ifBlank { e.category },
                 partyGroup = e.category,
-                debitAmount = e.amount + e.gstAmount,
+                debitAmount = e.amount,
                 creditAmount = 0.0,
-                modeAndRef = "${e.paymentMode.ifBlank { "CASH" }} • $docNo"
+                modeAndRef = "${e.paymentMode.ifBlank { "CASH" }} • $docNo",
+                sortIso = iso
             )
         }
 
@@ -435,6 +437,7 @@ internal fun computeDayBookRows(
         .filter { !it.isDeleted }
         .map { inc ->
             val docNo = inc.voucherNo.ifBlank { "INC-${inc.id}" }
+            val iso = com.example.domain.DateAndSeriesUtils.toIsoDate(inc.isoDate)
             DayBookRow(
                 id = 2_000_000L + inc.id,
                 badgeType = "INCOME",
@@ -443,14 +446,53 @@ internal fun computeDayBookRows(
                 partyName = inc.partyName.ifBlank { inc.category },
                 partyGroup = inc.category,
                 debitAmount = 0.0,
-                creditAmount = inc.amount + inc.gstAmount,
-                modeAndRef = "${inc.paymentMode.ifBlank { "CASH" }} • $docNo"
+                creditAmount = inc.amount,
+                modeAndRef = "${inc.paymentMode.ifBlank { "CASH" }} • $docNo",
+                sortIso = iso
             )
         }
 
-    return (voucherRows + expenseRows + incomeRows)
+    val contraRows = uiState.contraVouchers
+        .filter { !it.isDeleted && it.amount > 0.0 }
+        .map { c ->
+            val docNo = c.voucherNo.ifBlank { "CNT-${c.id}" }
+            val iso = com.example.domain.DateAndSeriesUtils.toIsoDate(c.isoDate)
+            DayBookRow(
+                id = 3_000_000L + c.id,
+                badgeType = "CONTRA",
+                docNumber = docNo,
+                dateLabel = c.isoDate,
+                partyName = "${c.fromAccount} → ${c.toAccount}",
+                partyGroup = "Contra",
+                debitAmount = c.amount,
+                creditAmount = c.amount,
+                modeAndRef = "CONTRA • $docNo",
+                sortIso = iso
+            )
+        }
+
+    val journalRows = uiState.manualJournals
+        .filter { !it.isDeleted && (it.totalDebit > 0.0 || it.totalCredit > 0.0) }
+        .map { j ->
+            val docNo = j.voucherNo.ifBlank { "JV-${j.id}" }
+            val iso = com.example.domain.DateAndSeriesUtils.toIsoDate(j.isoDate)
+            DayBookRow(
+                id = 4_000_000L + j.id,
+                badgeType = "JOURNAL",
+                docNumber = docNo,
+                dateLabel = j.isoDate,
+                partyName = j.narration.ifBlank { "Manual Journal Entry" },
+                partyGroup = "Journal",
+                debitAmount = j.totalDebit,
+                creditAmount = j.totalCredit,
+                modeAndRef = "JOURNAL • $docNo",
+                sortIso = iso
+            )
+        }
+
+    return (voucherRows + expenseRows + incomeRows + contraRows + journalRows)
         .filter { row ->
-            matchesPeriod(row.dateLabel, filter) &&
+            matchesPeriod(row.sortIso.ifBlank { row.dateLabel }, filter) &&
                 (filter.txType == "All Types" || row.badgeType.equals(filter.txType, true)) &&
                 (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup) || row.partyGroup.equals(filter.partyGroup, true)) &&
                 (filter.partyName == "All Parties" || row.partyName.equals(filter.partyName, true)) &&
@@ -460,6 +502,7 @@ internal fun computeDayBookRows(
                     row.partyName.lowercase(Locale.getDefault()).contains(q) ||
                     row.badgeType.lowercase(Locale.getDefault()).contains(q))
         }
+        .sortedWith(compareByDescending<DayBookRow> { it.sortIso }.thenByDescending { it.id })
 }
 
 internal fun buildDayBookExport(
@@ -475,6 +518,7 @@ internal fun buildDayBookExport(
         title = "Day Book (All Transactions)",
         subtitle = "Chronological Double-Entry Register",
         companyName = uiState.activeCompany.name,
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
         periodLabel = "${filter.periodPreset} (${filter.dateRangeSubtitle(false)})",
         kpiPairs = listOf(
             "Total Debit (Dr)" to formatInrExact(totalDr),
@@ -503,7 +547,15 @@ internal fun DayBookReportBody(
     uiState: BuildXUiState,
     filter: ReportFilterState
 ) {
-    val rows = remember(uiState.vouchers, uiState.parties, filter) {
+    val rows = remember(
+        uiState.vouchers,
+        uiState.parties,
+        uiState.expenses,
+        uiState.incomes,
+        uiState.contraVouchers,
+        uiState.manualJournals,
+        filter
+    ) {
         computeDayBookRows(uiState, filter)
     }
     val totalDr = rows.sumOf { it.debitAmount }

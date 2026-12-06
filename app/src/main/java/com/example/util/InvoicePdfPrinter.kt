@@ -165,8 +165,24 @@ object InvoicePdfPrinter {
                         BitmapFactory.decodeStream(it)
                     }
                 }
-                File(uriOrData).exists() -> BitmapFactory.decodeFile(uriOrData)
-                else -> null
+                else -> {
+                    val appCtx = context?.applicationContext ?: return null
+                    val candidate = File(uriOrData).canonicalFile
+                    val allowedRoots = listOfNotNull(
+                        appCtx.filesDir?.canonicalFile,
+                        appCtx.cacheDir?.canonicalFile,
+                        appCtx.getExternalFilesDir(null)?.canonicalFile
+                    )
+                    val isConfined = allowedRoots.any { root ->
+                        val rootPrefix = root.path.trimEnd(File.separatorChar) + File.separator
+                        candidate.path.startsWith(rootPrefix)
+                    }
+                    if (isConfined && candidate.isFile) {
+                        BitmapFactory.decodeFile(candidate.path)
+                    } else {
+                        null
+                    }
+                }
             }
         }.getOrNull()
     }

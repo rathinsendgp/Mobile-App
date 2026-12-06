@@ -4305,7 +4305,12 @@ class BuildXRepository(
                 put("email", cleanEmail)
                 put("role", cleanRole)
                 put("status", cleanStatus)
-                if (password.isNotBlank()) put("password", password)
+                if (password.isNotBlank()) {
+                    val encPassword = syncManager?.tokenStore?.encryptString(password).orEmpty()
+                    if (encPassword.startsWith("GCM:")) {
+                        put("password_enc", encPassword)
+                    }
+                }
                 try {
                     put("permissions", JSONObject(permissionsJson.ifBlank { "{}" }))
                 } catch (_: Exception) {}

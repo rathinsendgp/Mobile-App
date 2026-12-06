@@ -88,7 +88,11 @@ object WindowsExcelExporter {
         val safeSheet = title.replace(Regex("[\\\\/*?:\\[\\]]"), " ").trim().take(28).ifBlank { "Report" }
         fun sanitizeFormula(raw: String): String {
             val trimmed = raw.trim()
-            return if (trimmed.isNotEmpty() && trimmed[0] in charArrayOf('=', '+', '@') && trimmed.toDoubleOrNull() == null) {
+            if (trimmed.isEmpty()) return trimmed
+            val first = trimmed[0]
+            val numericCandidate = trimmed.replace("₹", "").replace("INR", "").replace(",", "").trim()
+            val isNumeric = numericCandidate.toDoubleOrNull()?.isFinite() == true
+            return if (!isNumeric && (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r')) {
                 "'$trimmed"
             } else {
                 trimmed
@@ -205,9 +209,11 @@ object WindowsExcelExporter {
                 row.forEachIndexed { cIdx, cell ->
                     val ref = "${colLetter(cIdx)}$rowNum"
                     val clean = sanitizeFormula(cell)
-                    val stripped = clean.replace("₹", "").replace("INR", "").replace(",", "").trim()
+                    val stripped = clean.replace("₹", "").replace("INR", "").replace(",", "").replace("+", "").trim()
+                    val unsignedStripped = stripped.removePrefix("-")
+                    val isLeadingZeroCode = unsignedStripped.length > 1 && unsignedStripped.startsWith("0") && !unsignedStripped.startsWith("0.")
                     val numVal = stripped.toDoubleOrNull()
-                    if (numVal != null && !stripped.startsWith("0") && stripped.length <= 14 && !clean.contains("%") && !clean.contains("-")) {
+                    if (numVal != null && numVal.isFinite() && !isLeadingZeroCode && stripped.length <= 15 && !clean.contains("%")) {
                         val styleAttr = if (isTotalRow) """ s="3"""" else ""
                         sheetXml.append("""<c r="$ref"$styleAttr><v>$numVal</v></c>""")
                     } else {

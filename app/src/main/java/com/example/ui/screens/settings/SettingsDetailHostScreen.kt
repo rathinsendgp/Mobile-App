@@ -18,6 +18,7 @@ fun SettingsDetailHostScreen(
     onOpenUsersScreen: () -> Unit,
     onOpenLoyaltyDashboard: () -> Unit,
     onSyncLoyaltyEngine: (enabled: Boolean, accrualPct: Double, pointValueInr: Double) -> Unit,
+    onToggleUserManagement: ((Boolean) -> Unit)? = null,
     onUpdateFirmSettings: ((FirmSettingsEntity) -> Unit)? = null,
     onPairOrLoginLan: (String, String, String?, String, String, (Boolean, String) -> Unit) -> Unit,
     onLogoutLan: () -> Unit,
@@ -27,7 +28,9 @@ fun SettingsDetailHostScreen(
     onDiscardFailedLanOp: ((OfflineOutboxEntity) -> Unit)? = null,
     onResetLocalData: ((Boolean) -> Unit)? = null,
     onExportBackupJson: (() -> Unit)? = null,
+    onExportEncryptedBackup: ((String) -> Unit)? = null,
     onRestoreBackupJson: ((String) -> Unit)? = null,
+    onRestoreEncryptedBackup: ((ByteArray, String) -> Unit)? = null,
     onExportTallyXml: ((String, String, String) -> Unit)? = null,
     onExportMasterExcel: ((String, String, String) -> Unit)? = null,
     onDeleteCompany: ((Int) -> Unit)? = null,
@@ -58,9 +61,15 @@ fun SettingsDetailHostScreen(
             onOpenAddFirmProfile = onOpenAddFirmProfile,
             onOpenBusinessProfile = onOpenBusinessProfile,
             onOpenUsersScreen = onOpenUsersScreen,
+            canToggleUserManagement = uiState.activeFirmRole.equals("OWNER", ignoreCase = true) ||
+                uiState.activeFirmRole.equals("SUPER_ADMIN", ignoreCase = true) ||
+                uiState.activeFirmRole.equals("ADMIN", ignoreCase = true),
+            onToggleUserManagement = onToggleUserManagement,
             onExportBackupJson = onExportBackupJson,
+            onExportEncryptedBackup = onExportEncryptedBackup,
             onSyncLanNow = onSyncLanNow,
             onRestoreBackupJson = onRestoreBackupJson,
+            onRestoreEncryptedBackup = onRestoreEncryptedBackup,
             onDeleteCompany = onDeleteCompany,
             onShowFeedback = onShowFeedback
         )
@@ -152,9 +161,15 @@ fun SettingsDetailHostScreen(
             onOpenAddFirmProfile = onOpenAddFirmProfile,
             onOpenBusinessProfile = onOpenBusinessProfile,
             onOpenUsersScreen = onOpenUsersScreen,
+            canToggleUserManagement = uiState.activeFirmRole.equals("OWNER", ignoreCase = true) ||
+                uiState.activeFirmRole.equals("SUPER_ADMIN", ignoreCase = true) ||
+                uiState.activeFirmRole.equals("ADMIN", ignoreCase = true),
+            onToggleUserManagement = onToggleUserManagement,
             onExportBackupJson = onExportBackupJson,
+            onExportEncryptedBackup = onExportEncryptedBackup,
             onSyncLanNow = onSyncLanNow,
             onRestoreBackupJson = onRestoreBackupJson,
+            onRestoreEncryptedBackup = onRestoreEncryptedBackup,
             onDeleteCompany = onDeleteCompany,
             onShowFeedback = onShowFeedback
         )

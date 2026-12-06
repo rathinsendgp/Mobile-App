@@ -98,16 +98,18 @@ private data class StockMovementRecord(
     val kind: StockMovementKind,
     val docBadgeLabel: String,
     val footerBadgeLabel: String,
-    val inwardQty: Int,
-    val outwardQty: Int,
-    val openingBalanceQty: Int,
-    val closingBalanceQty: Int,
+    val inwardQty: Double,
+    val outwardQty: Double,
+    val openingBalanceQty: Double,
+    val closingBalanceQty: Double,
     val unitRate: Double,
     val movementValue: Double
 )
 
 private data class StockDetailComputed(
     val companyName: String,
+    val fyLabel: String,
+    val valuationMethodLabel: String,
     val periodLabel: String,
     val records: List<StockMovementRecord>,
     val categories: List<String>,
@@ -121,16 +123,29 @@ private fun computeStockDetailReport(
     customEndIso: String
 ): StockDetailComputed {
     val company = uiState.activeCompany
-    val activeItems = uiState.stockItems.filter { it.trackInventory && !it.isService && it.id !in uiState.inactiveItemIds }
-    val itemById = uiState.stockItems.associateBy { it.id }
+    val normPreset = normalizeItemStockPreset(periodLabel)
+    val activeItems = uiState.stockItems.filter {
+        !it.isDeleted && it.isActive && it.trackInventory && !it.isService && it.id !in uiState.inactiveItemIds
+    }
+    val activeParties = uiState.parties.filter { !it.isDeleted }
+    val itemById = uiState.stockItems.filter { !it.isDeleted }.associateBy { it.id }
     val voucherById = uiState.vouchers.associateBy { it.id }
 
-    fun matchesPeriodDate(isoOrLabel: String): Boolean {
-        return matchesItemStockDate(isoOrLabel, periodLabel, customStartIso, customEndIso)
-    }
+    val valuationMethod = runCatching {
+        org.json.JSONObject(uiState.activeFirmSettings.extraSettingsJson.ifBlank { "{}" })
+            .optString("stockValuationMethod", "FIFO")
+            .ifBlank { "FIFO" }
+    }.getOrDefault("FIFO")
+
+    fun matchesPeriodDate(isoOrLabel: String): Boolean =
+        matchesItemStockDate(isoOrLabel, normPreset, customStartIso, customEndIso)
+
+    fun isStrictlyBeforePeriod(isoOrLabel: String): Boolean =
+        isBeforePeriodStart(isoOrLabel, normPreset, customStartIso, customEndIso)
 
     data class RawEntry(
         val key: String,
+        val itemKey: String,
         val voucherId: Long?,
         val voucherNo: String,
         val dateLabel: String,
@@ -143,29 +158,53 @@ private fun computeStockDetailReport(
         val kind: StockMovementKind,
         val docBadge: String,
         val footerBadge: String,
-        val inwardQty: Int,
-        val outwardQty: Int,
+        val inwardQty: Double,
+        val outwardQty: Double,
         val unitRate: Double,
         val value: Double
     )
 
     val rawEntries = mutableListOf<RawEntry>()
     val itemsTouched = mutableSetOf<Long>()
+    val runningByItem = mutableMapOf<String, Double>()
 
-    val movements = uiState.stockMovements
-        .filter { !it.isDeleted && matchesPeriodDate(it.isoDate.ifBlank { it.remarks }) }
-        .sortedBy { it.id }
+    val allNonDeletedMovements = uiState.stockMovements
+        .filter { !it.isDeleted }
+        .sortedWith(compareBy({ it.isoDate.ifBlank { "9999-12-31" } }, { it.id }))
 
-    if (movements.isNotEmpty()) {
-        movements.forEachIndexed { idx, m ->
+    if (allNonDeletedMovements.isNotEmpty()) {
+        val itemsWithOpeningMove = allNonDeletedMovements
+            .filter { it.sourceDocumentType.equals("OPENING", ignoreCase = true) }
+            .map { it.itemId }
+            .toSet()
+
+        activeItems.forEach { item ->
+            if (item.id !in itemsWithOpeningMove && item.openingStock.isFinite() && item.openingStock != 0.0) {
+                runningByItem["sku_${item.id}"] = item.openingStock
+            }
+        }
+
+        allNonDeletedMovements.forEachIndexed { idx, m ->
             val stockItem = itemById[m.itemId]
-            if (stockItem != null) itemsTouched += stockItem.id
-            val linkedVoucher = if (m.sourceDocumentId > 0L) voucherById[m.sourceDocumentId] else null
-            val party = linkedVoucher?.let { matchPartyForVoucher(it, uiState.parties) }
+            val itemKey = stockItem?.let { "sku_${it.id}" }
+                ?: "name_${m.itemName.trim().lowercase(Locale.US)}"
             val isInward = m.movementType.equals("IN", ignoreCase = true) ||
                 m.sourceDocumentType.equals("OPENING", ignoreCase = true) ||
                 m.sourceDocumentType.equals("PURCHASE_BILL", ignoreCase = true) ||
                 m.sourceDocumentType.equals("CREDIT_NOTE", ignoreCase = true)
+            val qty = abs(if (m.quantity.isFinite()) m.quantity else 0.0)
+            val dateStr = m.isoDate.ifBlank { m.remarks }
+
+            if (isStrictlyBeforePeriod(dateStr)) {
+                val prev = runningByItem[itemKey] ?: 0.0
+                runningByItem[itemKey] = prev + if (isInward) qty else -qty
+                return@forEachIndexed
+            }
+            if (!matchesPeriodDate(dateStr)) return@forEachIndexed
+
+            if (stockItem != null) itemsTouched += stockItem.id
+            val linkedVoucher = if (m.sourceDocumentId > 0L) voucherById[m.sourceDocumentId] else null
+            val party = linkedVoucher?.let { matchPartyForVoucher(it, activeParties) }
             val isAdjustment = m.sourceDocumentType.contains("ADJUST", ignoreCase = true) ||
                 m.sourceDocumentType.equals("OPENING", ignoreCase = true)
             val kind = when {
@@ -189,10 +228,9 @@ private fun computeStockDetailReport(
                 "SALE_INVOICE" -> "Outward Sale"
                 else -> StockMovementKind.ADJUSTMENT.footerBadge
             }
-            val qty = abs(m.quantity).roundToInt().coerceAtLeast(1)
-            val unitRate = m.unitRate.takeIf { it > 0.0 }
-                ?: stockItem?.purchasePrice?.takeIf { it > 0.0 }
-                ?: stockItem?.salePrice
+            val unitRate = m.unitRate.takeIf { it > 0.0 && it.isFinite() }
+                ?: stockItem?.purchasePrice?.takeIf { it > 0.0 && it.isFinite() }
+                ?: stockItem?.salePrice?.takeIf { it.isFinite() }
                 ?: 0.0
             val cat = stockItem?.category?.takeIf { it.isNotBlank() }
                 ?: stockItem?.let { uiState.itemCategories[it.id] }?.takeIf { it.isNotBlank() }
@@ -200,6 +238,7 @@ private fun computeStockDetailReport(
 
             rawEntries += RawEntry(
                 key = "sm_${m.id}_$idx",
+                itemKey = itemKey,
                 voucherId = linkedVoucher?.id,
                 voucherNo = m.sourceDocNumber.ifBlank { linkedVoucher?.officialDocNo ?: linkedVoucher?.voucherNumber ?: "ADJ-${m.id}" },
                 dateLabel = linkedVoucher?.dateLabel?.ifBlank { m.isoDate } ?: m.isoDate.ifBlank { "Current Period" },
@@ -212,35 +251,60 @@ private fun computeStockDetailReport(
                 kind = kind,
                 docBadge = docBadge,
                 footerBadge = footerBadge,
-                inwardQty = if (isInward) qty else 0,
-                outwardQty = if (!isInward) qty else 0,
+                inwardQty = if (isInward) qty else 0.0,
+                outwardQty = if (!isInward) qty else 0.0,
                 unitRate = unitRate,
-                value = unitRate * abs(m.quantity)
+                value = roundReportMoney(unitRate * qty)
             )
         }
     } else {
-        val validVouchers = uiState.vouchers
-            .filter { v ->
-                !v.isDeleted && !v.status.equals("CANCELLED", true) &&
-                    v.voucherType in setOf(VoucherType.PURCHASE, VoucherType.SALE, VoucherType.CREDIT_NOTE, VoucherType.DEBIT_NOTE, VoucherType.DELIVERY_CHALLAN) &&
-                    matchesPeriodDate(v.isoDate.ifBlank { v.dateLabel })
+        activeItems.forEach { item ->
+            if (item.openingStock.isFinite() && item.openingStock != 0.0) {
+                runningByItem["sku_${item.id}"] = item.openingStock
             }
-            .associateBy { it.id }
+        }
+        val allValidVouchers = uiState.vouchers
+            .filter { v ->
+                isValidReportVoucher(v) &&
+                    v.voucherType in setOf(
+                        VoucherType.PURCHASE,
+                        VoucherType.SALE,
+                        VoucherType.CREDIT_NOTE,
+                        VoucherType.DEBIT_NOTE,
+                        VoucherType.DELIVERY_CHALLAN
+                    )
+            }
+            .sortedWith(compareBy({ it.isoDate.ifBlank { "9999-12-31" } }, { it.id }))
+        val linesByVoucher = uiState.voucherLineItems.groupBy { it.voucherId }
 
-        uiState.voucherLineItems
-            .filter { it.voucherId in validVouchers.keys }
-            .forEachIndexed { idx, line ->
-                val v = validVouchers[line.voucherId] ?: return@forEachIndexed
+        allValidVouchers.forEach { v ->
+            val dateStr = v.isoDate.ifBlank { v.dateLabel }
+            val isBefore = isStrictlyBeforePeriod(dateStr)
+            val isInPeriod = !isBefore && matchesPeriodDate(dateStr)
+            if (!isBefore && !isInPeriod) return@forEach
+
+            val isInward = v.voucherType == VoucherType.PURCHASE || v.voucherType == VoucherType.CREDIT_NOTE
+            val lines = linesByVoucher[v.id].orEmpty()
+            lines.forEachIndexed { idx, line ->
                 val stockItem = itemById[line.itemId]
+                val itemKey = stockItem?.let { "sku_${it.id}" }
+                    ?: "name_${line.itemName.trim().lowercase(Locale.US)}"
+                val qty = abs((line.qty.takeIf { it.isFinite() } ?: 0.0) + (line.freeQty.takeIf { it.isFinite() } ?: 0.0))
+                if (isBefore) {
+                    val prev = runningByItem[itemKey] ?: 0.0
+                    runningByItem[itemKey] = prev + if (isInward) qty else -qty
+                    return@forEachIndexed
+                }
                 if (stockItem != null) itemsTouched += stockItem.id
-                val party = matchPartyForVoucher(v, uiState.parties)
-                val isInward = v.voucherType == VoucherType.PURCHASE || v.voucherType == VoucherType.CREDIT_NOTE
-                val qty = abs(line.qty + line.freeQty).roundToInt().coerceAtLeast(1)
+                val party = matchPartyForVoucher(v, activeParties)
                 val cat = stockItem?.category?.takeIf { it.isNotBlank() }
                     ?: stockItem?.let { uiState.itemCategories[it.id] }?.takeIf { it.isNotBlank() }
                     ?: "General"
+                val safeRate = if (line.rate.isFinite()) line.rate else 0.0
+                val lineVal = if (line.taxableAmount > 0.0 && line.taxableAmount.isFinite()) line.taxableAmount else safeRate * qty
                 rawEntries += RawEntry(
-                    key = "vli_${line.id}_$idx",
+                    key = "vli_${line.id}_${v.id}_$idx",
+                    itemKey = itemKey,
                     voucherId = v.id,
                     voucherNo = (v.officialDocNo ?: v.voucherNumber).ifBlank { "DOC-${v.id}" },
                     dateLabel = v.dateLabel.ifBlank { v.isoDate },
@@ -253,25 +317,28 @@ private fun computeStockDetailReport(
                     kind = if (isInward) StockMovementKind.INWARD else StockMovementKind.OUTWARD,
                     docBadge = if (isInward) "Inward Voucher" else "Outward Voucher",
                     footerBadge = if (isInward) "Inward Supply" else "Outward Sale",
-                    inwardQty = if (isInward) qty else 0,
-                    outwardQty = if (!isInward) qty else 0,
-                    unitRate = line.rate,
-                    value = line.taxableAmount.takeIf { it > 0.0 } ?: (line.rate * line.qty)
+                    inwardQty = if (isInward) qty else 0.0,
+                    outwardQty = if (!isInward) qty else 0.0,
+                    unitRate = safeRate,
+                    value = roundReportMoney(lineVal)
                 )
             }
+        }
     }
 
     var adjSeq = 1
     activeItems.forEach { item ->
-        if (item.id !in itemsTouched && item.stockQuantity > 0.0) {
+        val itemKey = "sku_${item.id}"
+        val fallbackOpening = if (item.openingStock.isFinite() && item.openingStock > 0.0) item.openingStock else item.stockQuantity.takeIf { it.isFinite() } ?: 0.0
+        if (item.id !in itemsTouched && fallbackOpening > 0.0 && (runningByItem[itemKey] ?: 0.0) == 0.0) {
             val category = item.category.takeIf { it.isNotBlank() }
                 ?: uiState.itemCategories[item.id]?.takeIf { it.isNotBlank() }
                 ?: "General"
             val unit = item.unit.ifBlank { "PCS" }.uppercase(Locale.US)
-            val costRate = if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
-            val qty = item.stockQuantity.roundToInt().coerceAtLeast(1)
+            val costRate = if (item.purchasePrice > 0.0 && item.purchasePrice.isFinite()) item.purchasePrice else item.salePrice.takeIf { it.isFinite() } ?: 0.0
             rawEntries += RawEntry(
                 key = "adj_${item.id}",
+                itemKey = itemKey,
                 voucherId = null,
                 voucherNo = "OPEN-${String.format(Locale.US, "%04d", adjSeq++)}",
                 dateLabel = "Opening Stock",
@@ -284,19 +351,18 @@ private fun computeStockDetailReport(
                 kind = StockMovementKind.ADJUSTMENT,
                 docBadge = StockMovementKind.ADJUSTMENT.docBadge,
                 footerBadge = StockMovementKind.ADJUSTMENT.footerBadge,
-                inwardQty = qty,
-                outwardQty = 0,
+                inwardQty = fallbackOpening,
+                outwardQty = 0.0,
                 unitRate = costRate,
-                value = costRate * item.stockQuantity
+                value = roundReportMoney(costRate * fallbackOpening)
             )
         }
     }
 
-    val runningByItem = mutableMapOf<String, Int>()
     val records = rawEntries.map { raw ->
-        val opening = runningByItem[raw.itemName] ?: 0
+        val opening = runningByItem[raw.itemKey] ?: 0.0
         val closing = opening + raw.inwardQty - raw.outwardQty
-        runningByItem[raw.itemName] = closing
+        runningByItem[raw.itemKey] = closing
         StockMovementRecord(
             id = raw.key,
             voucherId = raw.voucherId,
@@ -326,6 +392,8 @@ private fun computeStockDetailReport(
 
     return StockDetailComputed(
         companyName = company.name,
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
+        valuationMethodLabel = valuationMethod,
         periodLabel = formatItemStockPeriodBarText(periodLabel, customStartIso, customEndIso),
         records = records,
         categories = ItemDisplaySanitizer.normalizeItemCategoryOptions(allCats),
@@ -340,21 +408,21 @@ private fun buildStockDetailExportPayload(
     val totalInQty = records.sumOf { it.inwardQty }
     val totalOutQty = records.sumOf { it.outwardQty }
     val netQty = totalInQty - totalOutQty
-    val inwardVal = records.filter { it.inwardQty > 0 }.sumOf { it.movementValue }
-    val outwardVal = records.filter { it.outwardQty > 0 }.sumOf { it.movementValue }
-    val netVal = inwardVal - outwardVal
+    val inwardVal = roundReportMoney(records.filter { it.inwardQty > 0.0 }.sumOf { it.movementValue })
+    val outwardVal = roundReportMoney(records.filter { it.outwardQty > 0.0 }.sumOf { it.movementValue })
+    val netVal = roundReportMoney(inwardVal - outwardVal)
 
     return ReportExportPayload(
         title = "Stock Detail Movement Ledger",
-        subtitle = "${data.companyName} • ${data.periodLabel} • FIFO Cost Basis",
+        subtitle = "${data.companyName} • ${data.periodLabel} • ${data.valuationMethodLabel} Cost Basis",
         companyName = data.companyName,
-        fyLabel = "FY 2026-27",
+        fyLabel = data.fyLabel,
         periodLabel = data.periodLabel,
         kpiPairs = listOf(
             "Total Movements" to "${records.size} Records",
-            "Total Inward Qty" to "+$totalInQty PCS",
-            "Total Outward Qty" to "-$totalOutQty PCS",
-            "Net Balance Qty" to "${if (netQty >= 0) "+" else ""}$netQty PCS",
+            "Total Inward Qty" to "+${formatDecimalQty(totalInQty)} Units",
+            "Total Outward Qty" to "-${formatDecimalQty(totalOutQty)} Units",
+            "Net Balance Qty" to "${if (netQty >= 0.0) "+" else ""}${formatDecimalQty(netQty)} Units",
             "Net Movement Value" to formatInrExact(netVal)
         ),
         headers = listOf("Voucher No", "Date", "Type", "Party", "Item", "Category", "Inward", "Outward", "Balance", "Rate", "Value"),
@@ -366,9 +434,9 @@ private fun buildStockDetailExportPayload(
                 r.partyName,
                 r.itemName,
                 r.category,
-                if (r.inwardQty > 0) "+${r.inwardQty} ${r.unit}" else "—",
-                if (r.outwardQty > 0) "-${r.outwardQty} ${r.unit}" else "—",
-                "${r.closingBalanceQty} ${r.unit}",
+                if (r.inwardQty > 0.0) "+${formatDecimalQty(r.inwardQty)} ${r.unit}" else "—",
+                if (r.outwardQty > 0.0) "-${formatDecimalQty(r.outwardQty)} ${r.unit}" else "—",
+                "${formatDecimalQty(r.closingBalanceQty)} ${r.unit}",
                 formatInrExact(r.unitRate),
                 formatInrExact(r.movementValue)
             )
@@ -397,6 +465,7 @@ fun StockDetailReportScreen(
 
     val computed = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
         uiState.stockItems,
         uiState.inactiveItemIds,
         uiState.itemCategories,
@@ -434,9 +503,9 @@ fun StockDetailReportScreen(
 
     val totalInwardQty = filteredRecords.sumOf { it.inwardQty }
     val totalOutwardQty = filteredRecords.sumOf { it.outwardQty }
-    val totalInwardValue = filteredRecords.filter { it.inwardQty > 0 }.sumOf { it.movementValue }
-    val totalOutwardValue = filteredRecords.filter { it.outwardQty > 0 }.sumOf { it.movementValue }
-    val netMovementValue = totalInwardValue - totalOutwardValue
+    val totalInwardValue = roundReportMoney(filteredRecords.filter { it.inwardQty > 0.0 }.sumOf { it.movementValue })
+    val totalOutwardValue = roundReportMoney(filteredRecords.filter { it.outwardQty > 0.0 }.sumOf { it.movementValue })
+    val netMovementValue = roundReportMoney(totalInwardValue - totalOutwardValue)
 
     val activeFilterCount = listOf(
         selectedPeriod != "This Month",
@@ -548,7 +617,8 @@ fun StockDetailReportScreen(
                 )
                 TransactionReportPdfEngine.printDocument(context, doc)
                     .onFailure { onShowFeedback("Print failed: ${it.message ?: "Unknown error"}") }
-            }
+            },
+            fyLabel = computed.fyLabel
         )
 
         LazyColumn(
@@ -580,8 +650,8 @@ fun StockDetailReportScreen(
                     tiles = listOf(
                         ItemStockKpiTile("Net Value", formatInrCompactMetric(netMovementValue), ItemStockKpiTone.SLATE),
                         ItemStockKpiTile("Movements", "${filteredRecords.size}", ItemStockKpiTone.AMBER),
-                        ItemStockKpiTile("Inward Qty", "+$totalInwardQty", ItemStockKpiTone.EMERALD),
-                        ItemStockKpiTile("Outward Qty", "-$totalOutwardQty", ItemStockKpiTone.ROSE)
+                        ItemStockKpiTile("Inward Qty", "+${formatDecimalQty(totalInwardQty)}", ItemStockKpiTone.EMERALD),
+                        ItemStockKpiTile("Outward Qty", "-${formatDecimalQty(totalOutwardQty)}", ItemStockKpiTone.ROSE)
                     )
                 )
             }
@@ -784,20 +854,20 @@ private fun StockMovementCard(
                 ) {
                     StockDetailMatrixCell(
                         label = "INWARD",
-                        value = if (record.inwardQty > 0) "+${record.inwardQty} ${record.unit}" else "—",
-                        valueColor = if (record.inwardQty > 0) TxEmeraldDark else TxMuted,
+                        value = if (record.inwardQty > 0.0) "+${formatDecimalQty(record.inwardQty)} ${record.unit}" else "—",
+                        valueColor = if (record.inwardQty > 0.0) TxEmeraldDark else TxMuted,
                         modifier = Modifier.weight(1f)
                     )
                     StockDetailMatrixCell(
                         label = "OUTWARD",
-                        value = if (record.outwardQty > 0) "-${record.outwardQty} ${record.unit}" else "—",
-                        valueColor = if (record.outwardQty > 0) TxRoseDark else TxMuted,
+                        value = if (record.outwardQty > 0.0) "-${formatDecimalQty(record.outwardQty)} ${record.unit}" else "—",
+                        valueColor = if (record.outwardQty > 0.0) TxRoseDark else TxMuted,
                         modifier = Modifier.weight(1f)
                     )
                     StockDetailMatrixCell(
                         label = "BALANCE",
-                        value = "${record.closingBalanceQty} ${record.unit}",
-                        valueColor = if (record.closingBalanceQty < 0) TxRoseDark else TxInk,
+                        value = "${formatDecimalQty(record.closingBalanceQty)} ${record.unit}",
+                        valueColor = if (record.closingBalanceQty < -0.0001) TxRoseDark else TxInk,
                         modifier = Modifier.weight(1f)
                     )
                     StockDetailMatrixCell(
@@ -886,7 +956,7 @@ private fun StockMovementCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Stock Flow: ${record.openingBalanceQty} → ${record.closingBalanceQty} ${record.unit}",
+                                text = "Stock Flow: ${formatDecimalQty(record.openingBalanceQty)} → ${formatDecimalQty(record.closingBalanceQty)} ${record.unit}",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.sp,

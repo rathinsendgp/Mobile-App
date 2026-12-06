@@ -13,7 +13,10 @@ import com.example.ui.screens.reports.computeBillWiseProfitRows
 import com.example.ui.screens.reports.computeDayBookRows
 import com.example.ui.screens.reports.computePnlMetrics
 import com.example.ui.screens.reports.computeSalesOrPurchaseRows
+import com.example.ui.screens.reports.isValidReportVoucher
 import com.example.ui.screens.reports.matchesPeriod
+import com.example.ui.screens.reports.resolveActiveFyLabel
+import com.example.ui.screens.reports.roundReportMoney
 import com.example.viewmodel.BuildXUiState
 import com.example.viewmodel.CompanyProfile
 import com.example.viewmodel.formatIndianLong
@@ -381,15 +384,21 @@ object TransactionReportPdfBuilder {
                 }
                 isoFmt.format(start.time) to isoFmt.format(end.time)
             }
-            "FY 2026-27", "Full Financial Year", "Entire FY 2026-27", "All Time" -> {
+            "Full Financial Year", "This Year", "All Time" -> {
                 "$fyStart-04-01" to "$fyEnd-03-31"
             }
             else -> {
-                val start = (nowCal.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }
-                val end = (nowCal.clone() as Calendar).apply {
-                    set(Calendar.DAY_OF_MONTH, getActualMaximum(Calendar.DAY_OF_MONTH))
+                val fyMatch = Regex("FY\\s*(\\d{4})").find(periodPreset)
+                if (fyMatch != null) {
+                    val parsedStart = fyMatch.groupValues[1].toIntOrNull() ?: fyStart
+                    "$parsedStart-04-01" to "${parsedStart + 1}-03-31"
+                } else {
+                    val start = (nowCal.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }
+                    val end = (nowCal.clone() as Calendar).apply {
+                        set(Calendar.DAY_OF_MONTH, getActualMaximum(Calendar.DAY_OF_MONTH))
+                    }
+                    isoFmt.format(start.time) to isoFmt.format(end.time)
                 }
-                isoFmt.format(start.time) to isoFmt.format(end.time)
             }
         }
     }
@@ -450,19 +459,19 @@ object TransactionReportPdfBuilder {
 
         val primaryRows = rawRows.filter { it.billedAmount > 0.004 }
         val returnRows = rawRows.filter { it.noteAdjustment > 0.004 }
-        val grossAmount = primaryRows.sumOf { it.billedAmount }
-        val returnAmount = returnRows.sumOf { it.noteAdjustment }
-        val netAmount = (grossAmount - returnAmount).coerceAtLeast(0.0)
-        val totalPaid = rawRows.sumOf { it.paidAmount }
-        val grandTotalBalance = runningByParty.values.sum()
+        val grossAmount = roundReportMoney(primaryRows.sumOf { it.billedAmount })
+        val returnAmount = roundReportMoney(returnRows.sumOf { it.noteAdjustment })
+        val netAmount = roundReportMoney(grossAmount - returnAmount)
+        val totalPaid = roundReportMoney(rawRows.sumOf { it.paidAmount })
+        val grandTotalBalance = roundReportMoney(runningByParty.values.sum())
         val distinctParties = runningByParty.size
 
-        val grossTaxable = primaryRows.sumOf { voucherTaxable(it.voucher) }
-        val returnTaxable = returnRows.sumOf { voucherTaxable(it.voucher) }
-        val netTaxable = (grossTaxable - returnTaxable).coerceAtLeast(0.0)
-        val grossGst = primaryRows.sumOf { voucherGst(it.voucher) }
-        val returnGst = returnRows.sumOf { voucherGst(it.voucher) }
-        val netGst = (grossGst - returnGst).coerceAtLeast(0.0)
+        val grossTaxable = roundReportMoney(primaryRows.sumOf { voucherTaxable(it.voucher) })
+        val returnTaxable = roundReportMoney(returnRows.sumOf { voucherTaxable(it.voucher) })
+        val netTaxable = roundReportMoney(grossTaxable - returnTaxable)
+        val grossGst = roundReportMoney(primaryRows.sumOf { voucherGst(it.voucher) })
+        val returnGst = roundReportMoney(returnRows.sumOf { voucherGst(it.voucher) })
+        val netGst = roundReportMoney(grossGst - returnGst)
 
         val partyRoleSingular = if (isPurchase) "Supplier" else "Customer"
         val partyRolePlural = if (isPurchase) "Suppliers" else "Customers"
@@ -610,7 +619,7 @@ object TransactionReportPdfBuilder {
         val m = computePnlMetrics(uiState, filter)
 
         val scopedVouchers = uiState.vouchers.filter {
-            !it.isDeleted && !it.status.equals("CANCELLED", true) && matchesPeriod(it.dateLabel, filter)
+            isValidReportVoucher(it) && matchesPeriod(it.isoDate.ifBlank { it.dateLabel }, filter)
         }
         val saleVouchers = scopedVouchers.filter { it.voucherType == VoucherType.SALE }
         val creditNotes = scopedVouchers.filter { it.voucherType == VoucherType.CREDIT_NOTE }
@@ -619,41 +628,41 @@ object TransactionReportPdfBuilder {
         val payInVouchers = scopedVouchers.filter { it.voucherType == VoucherType.PAY_IN }
         val payOutVouchers = scopedVouchers.filter { it.voucherType == VoucherType.PAY_OUT }
 
-        val grossSalesInclGst = saleVouchers.sumOf { it.amount }
-        val salesReturnInclGst = creditNotes.sumOf { it.amount }
-        val netSalesInclGst = (grossSalesInclGst - salesReturnInclGst).coerceAtLeast(0.0)
+        val grossSalesInclGst = roundReportMoney(saleVouchers.sumOf { it.amount })
+        val salesReturnInclGst = roundReportMoney(creditNotes.sumOf { it.amount })
+        val netSalesInclGst = roundReportMoney(grossSalesInclGst - salesReturnInclGst)
         val grossSalesTaxable = m.grossSales
         val returnSalesTaxable = m.salesReturn
         val netSalesTaxable = m.netSales
 
-        val grossPurchaseInclGst = purchaseVouchers.sumOf { it.amount }
-        val purchaseReturnInclGst = debitNotes.sumOf { it.amount }
-        val netPurchaseInclGst = (grossPurchaseInclGst - purchaseReturnInclGst).coerceAtLeast(0.0)
+        val grossPurchaseInclGst = roundReportMoney(purchaseVouchers.sumOf { it.amount })
+        val purchaseReturnInclGst = roundReportMoney(debitNotes.sumOf { it.amount })
+        val netPurchaseInclGst = roundReportMoney(grossPurchaseInclGst - purchaseReturnInclGst)
         val grossPurchaseTaxable = m.grossPurchases
         val returnPurchaseTaxable = m.purchaseReturn
         val netPurchaseTaxable = m.netPurchases
 
-        val grossInputGst = purchaseVouchers.sumOf { voucherGst(it) }
-        val reversedInputGst = debitNotes.sumOf { voucherGst(it) }
+        val grossInputGst = roundReportMoney(purchaseVouchers.sumOf { voucherGst(it) })
+        val reversedInputGst = roundReportMoney(debitNotes.sumOf { voucherGst(it) })
         val netEligibleItc = m.inputGst
-        val grossOutputGst = saleVouchers.sumOf { voucherGst(it) }
-        val reversedOutputGst = creditNotes.sumOf { voucherGst(it) }
+        val grossOutputGst = roundReportMoney(saleVouchers.sumOf { voucherGst(it) })
+        val reversedOutputGst = roundReportMoney(creditNotes.sumOf { voucherGst(it) })
         val netOutputGst = m.outputGst
-        val netTaxEffect = netOutputGst - netEligibleItc
-        val eligibleItcBalance = netEligibleItc - netOutputGst
+        val netTaxEffect = roundReportMoney(netOutputGst - netEligibleItc)
+        val eligibleItcBalance = roundReportMoney(netEligibleItc - netOutputGst)
 
-        val paymentInDiscount = (payInVouchers.sumOf { it.discountAmount } + saleVouchers.sumOf { it.loyaltyDiscount } - payOutVouchers.sumOf { it.discountAmount }).coerceAtLeast(0.0)
-        val otherDirectExpenses = (m.totalDirectExpenses - paymentInDiscount).coerceAtLeast(0.0)
+        val paymentInDiscount = roundReportMoney((payInVouchers.sumOf { it.discountAmount } + saleVouchers.sumOf { it.loyaltyDiscount } - payOutVouchers.sumOf { it.discountAmount }).coerceAtLeast(0.0))
+        val otherDirectExpenses = roundReportMoney((m.totalDirectExpenses - paymentInDiscount).coerceAtLeast(0.0))
 
-        val cogs = (m.openingStock + netPurchaseTaxable - m.closingStock).coerceAtLeast(0.0)
-        val grossProfitPct = if (netSalesTaxable > 0.004) (m.grossProfit / netSalesTaxable) * 100.0 else 0.0
-        val netProfitPct = if (netSalesTaxable > 0.004) (m.netProfit / netSalesTaxable) * 100.0 else 0.0
+        val cogs = roundReportMoney((m.openingStock + netPurchaseTaxable - m.closingStock).coerceAtLeast(0.0))
+        val grossProfitPct = if (abs(netSalesTaxable) > 0.004) (m.grossProfit / netSalesTaxable) * 100.0 else 0.0
+        val netProfitPct = if (abs(netSalesTaxable) > 0.004) (m.netProfit / netSalesTaxable) * 100.0 else 0.0
         val totalProfit = m.netProfit.coerceAtLeast(0.0)
         val totalLoss = abs(m.netProfit.coerceAtMost(0.0))
 
         val valuationTag = when {
-            filter.valuationMethod.contains("Weighted", true) -> "Weighted Avg"
-            filter.valuationMethod.contains("LIFO", true) -> "LIFO"
+            m.valuationMethodUsed.contains("Weighted", true) -> "Weighted Avg"
+            m.valuationMethodUsed.contains("LIFO", true) -> "LIFO"
             else -> "FIFO"
         }
 
@@ -763,7 +772,8 @@ object TransactionReportPdfBuilder {
                     String.format(Locale.US, "%.2f%%", grossProfitPct),
                     PnlRowStyle.MINT_HIGHLIGHT
                 ),
-                PnlStatementRow("Less: Direct Expenses", formatRsTight(m.totalDirectExpenses), "-", PnlRowStyle.MUTED_ZERO_RED),
+                PnlStatementRow("Add: Other / Indirect Income (+)", formatRsTight(m.otherIncome), "-", if (m.otherIncome > 0.004) PnlRowStyle.GREEN_TEXT else PnlRowStyle.NORMAL),
+                PnlStatementRow("Less: Direct & Operating Expenses", formatRsTight(m.totalDirectExpenses), "-", PnlRowStyle.MUTED_ZERO_RED),
                 PnlStatementRow(
                     "Net Profit / Loss",
                     formatRsTight(m.netProfit),
@@ -775,7 +785,7 @@ object TransactionReportPdfBuilder {
 
         return ProfitAndLossReportDoc(
             company = company,
-            fyLabel = "FY 2026-27",
+            fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
             periodPreset = filter.periodPreset,
             periodStartIso = startIso,
             periodEndIso = endIso,
@@ -862,8 +872,8 @@ object TransactionReportPdfBuilder {
         val asOfIso = filter.dateRangeSubtitle(isAsOfDate = true)
         val bs = computeBalanceSheetData(uiState, filter)
 
-        val creditorParties = uiState.parties
-            .filter { it.type == PartyType.PAYABLE && it.balance > 0.004 }
+        val creditorParties = bs.creditorParties
+            .filter { it.balance > 0.004 }
             .sortedByDescending { it.balance }
             .map { it.name to it.balance }
 

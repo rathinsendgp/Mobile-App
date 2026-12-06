@@ -534,53 +534,16 @@ fun SettingsPrintScreen(
                 }
             },
             bottomBar = {
-                // BEGIN: StickyFooterSaveBar
-                Surface(color = Color.White, shadowElevation = 8.dp, modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.navigationBarsPadding()) {
-                        HorizontalDivider(color = PrSlate200)
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-                                Box(modifier = Modifier.size(9.dp).clip(CircleShape).background(if (hasUnsavedChanges) Color(0xFFF59E0B) else PrEmerald500))
-                                Column {
-                                    Text(if (hasUnsavedChanges) "Unsaved changes" else "All changes saved", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = PrSlate800, lineHeight = 16.sp)
-                                    Text("Auto-sync with cloud ledger", fontSize = 10.sp, color = PrSlate500)
-                                }
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = Color.White,
-                                    border = BorderStroke(1.dp, PrSlate300),
-                                    modifier = Modifier.testTag("print_cancel_btn").clickable {
-                                        hasUnsavedChanges = false
-                                        onBack()
-                                    }
-                                ) {
-                                    Text("Cancel", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PrSlate700, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = PrBlue900,
-                                    shadowElevation = 1.dp,
-                                    modifier = Modifier.testTag("print_save_changes_btn").clickable { persistAll() }
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(14.dp))
-                                        Text("Save Changes", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                SettingsUnifiedFooterBar(
+                    hasUnsavedChanges = hasUnsavedChanges,
+                    onCancel = {
+                        hasUnsavedChanges = false
+                        onBack()
+                    },
+                    onSave = { persistAll() },
+                    cancelTestTag = "print_cancel_btn",
+                    saveTestTag = "print_save_changes_btn"
+                )
             }
         ) { innerPadding ->
             LazyColumn(

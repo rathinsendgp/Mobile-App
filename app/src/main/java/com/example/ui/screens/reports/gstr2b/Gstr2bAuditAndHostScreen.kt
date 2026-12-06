@@ -113,8 +113,8 @@ fun Gstr2bReportScreen(
     onShowFeedback: (String) -> Unit
 ) {
     var activeSection by remember { mutableStateOf(Gstr2bSection.OVERVIEW) }
-    var selectedFy by remember { mutableStateOf("FY 2026-27") }
-    var selectedPeriod by remember { mutableStateOf("Nov 2026") }
+    var selectedFy by remember { mutableStateOf(com.example.ui.screens.reports.resolveActiveFyLabel(uiState.activeFirmSettings)) }
+    var selectedPeriod by remember { mutableStateOf("Full FY") }
     var overviewSearch by remember { mutableStateOf("") }
     var portalEntries by remember { mutableStateOf<List<Gstr2bPortalEntry>>(emptyList()) }
     var portalFileName by remember { mutableStateOf<String?>(null) }
@@ -130,6 +130,7 @@ fun Gstr2bReportScreen(
 
     val data = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
         uiState.vouchers,
         uiState.parties,
         uiState.stockItems,

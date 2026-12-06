@@ -97,8 +97,12 @@ internal fun Gstr2bPeriodAndSearchCard(
 ) {
     var fyExpanded by remember { mutableStateOf(false) }
     var periodExpanded by remember { mutableStateOf(false) }
-    val fyOptions = listOf("FY 2026-27", "FY 2025-26", "FY 2024-25")
-    val periodOptions = listOf("Full FY", "Nov 2026", "Oct 2026", "Sep 2026")
+    val fyOptions = remember { com.example.ui.screens.reports.recentIndianFyOptions() }
+    val periodOptions = remember {
+        listOf("Full FY") +
+            com.example.ui.screens.reports.recentMonthPeriodLabels(3, fullMonthName = false) +
+            listOf("Q1 (Apr–Jun)", "Q2 (Jul–Sep)", "Q3 (Oct–Dec)", "Q4 (Jan–Mar)", "All Time")
+    }
 
     Surface(
         shape = RoundedCornerShape(12.dp),

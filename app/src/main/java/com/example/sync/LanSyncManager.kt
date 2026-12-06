@@ -155,15 +155,29 @@ class LanSyncManager(
     private var resyncRequested = false
 
     private fun logI(msg: String) {
+        if (!com.example.BuildConfig.DEBUG) return
         try { Log.i(TAG, msg) } catch (_: Throwable) {}
     }
 
     private fun logW(msg: String) {
+        if (!com.example.BuildConfig.DEBUG) return
         try { Log.w(TAG, msg) } catch (_: Throwable) {}
     }
 
     private fun logE(msg: String, t: Throwable? = null) {
+        if (!com.example.BuildConfig.DEBUG) return
         try { Log.e(TAG, msg, t) } catch (_: Throwable) {}
+    }
+
+    private fun redactSensitivePayloadJson(rawJson: String): String {
+        return try {
+            val obj = JSONObject(rawJson)
+            obj.remove("password")
+            obj.remove("password_enc")
+            obj.toString()
+        } catch (_: Exception) {
+            rawJson
+        }
     }
 
     private val _uiState = MutableStateFlow(
@@ -1069,6 +1083,16 @@ class LanSyncManager(
                         if (resolvedPayload.toString() != op.payloadJson) {
                             dao.updateOutboxPayload(op.id, resolvedPayload.toString())
                         }
+                        // Decrypt sensitive credentials only on a transient outbound copy for TLS transmission
+                        val outboundPayload = JSONObject(resolvedPayload.toString())
+                        if (op.entityType == "STAFF_USER" && outboundPayload.has("password_enc")) {
+                            val encPwd = outboundPayload.optString("password_enc", "")
+                            outboundPayload.remove("password_enc")
+                            val plainPwd = tokenStore.decryptString(encPwd)
+                            if (!plainPwd.isNullOrBlank()) {
+                                outboundPayload.put("password", plainPwd)
+                            }
+                        }
                         val resolvedServerId = op.serverEntityId?.ifBlank { null } ?: when (op.entityType) {
                             "PARTY_GROUP" -> dao.getPartyGroupById(op.localEntityId)?.serverId
                             "PARTY" -> dao.getPartyById(op.localEntityId)?.serverId
@@ -1096,7 +1120,7 @@ class LanSyncManager(
                                 if (!resolvedServerId.isNullOrBlank()) put("entityId", resolvedServerId)
                                 if (!op.localTempRef.isNullOrBlank()) put("localTempRef", op.localTempRef)
                                 put("baseVersion", op.baseVersion)
-                                put("payload", resolvedPayload)
+                                put("payload", outboundPayload)
                                 put("clientTimestamp", SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).format(Date(op.createdAt)))
                             }
                         )
@@ -1200,7 +1224,7 @@ class LanSyncManager(
                                             localTempRef = localOp.localTempRef,
                                             errorCode = errCode,
                                             message = msg,
-                                            localPayloadJson = localOp.payloadJson,
+                                            localPayloadJson = redactSensitivePayloadJson(localOp.payloadJson),
                                             serverRecordJson = srvRec,
                                             status = "OPEN"
                                         )

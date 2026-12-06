@@ -385,7 +385,7 @@ fun ReportsHubScreen(
         val cleanName = entry.name
             .replace(Regex("[^A-Za-z0-9]+"), "_")
             .trim('_')
-        csvExportLauncher.launch("BuildX_${cleanName}_FY2627.csv")
+        csvExportLauncher.launch("BuildX_${cleanName}_${com.example.ui.screens.reports.currentFyFileSlug()}.csv")
     }
 
     val normalizedQuery = searchQuery.trim().lowercase(Locale.getDefault())
@@ -868,7 +868,7 @@ fun ReportsHubScreen(
                             headers = preview.headers,
                             rows = preview.rows
                         )
-                        val baseName = "BUILDxGST_${cleanName}_FY2627"
+                        val baseName = "BUILDxGST_${cleanName}_${com.example.ui.screens.reports.currentFyFileSlug()}"
                         activePreviewReport = null
                         WindowsExcelExporter.saveXlsxToDownloads(context, baseName, bytes)
                             .onSuccess { saved ->
@@ -1155,23 +1155,67 @@ private fun buildLiveReportPreview(
     entry: ReportEntrySpec,
     uiState: BuildXUiState
 ): GeneratedReportPreview {
-    val sales = uiState.vouchers.filter { it.voucherType == VoucherType.SALE }
-    val purchases = uiState.vouchers.filter { it.voucherType == VoucherType.PURCHASE }
-    val payIns = uiState.vouchers.filter { it.voucherType == VoucherType.PAY_IN }
-    val payOuts = uiState.vouchers.filter { it.voucherType == VoucherType.PAY_OUT }
+    val activeFy = com.example.ui.screens.reports.resolveActiveFyLabel(uiState.activeFirmSettings)
+    if (entry.id == "audit_trail") {
+        val allVouchers = uiState.vouchers.sortedByDescending { it.createdAt }
+        val activeCount = allVouchers.count { com.example.ui.screens.reports.isValidReportVoucher(it) }
+        val cancelledOrVoid = allVouchers.count {
+            val st = it.status.trim().uppercase(Locale.US)
+            st == "CANCELLED" || st == "VOID" || it.isDeleted
+        }
+        val syncedCount = allVouchers.count { it.syncStatus.equals("SYNCED", ignoreCase = true) }
+        val auditRows = allVouchers.map { v ->
+            val docNo = (v.officialDocNo?.takeIf { it.isNotBlank() } ?: v.voucherNumber).ifBlank { "VCH-${v.id}" }
+            val stateTag = when {
+                v.isDeleted -> "DELETED"
+                else -> v.status.ifBlank { "POSTED" }.uppercase(Locale.US)
+            }
+            listOf(
+                "$docNo • ${v.voucherType}",
+                "${v.dateLabel.ifBlank { v.isoDate }} • $stateTag • ${v.syncStatus}",
+                "${v.partyName} (${formatInr(v.amount)})"
+            )
+        }
+        return GeneratedReportPreview(
+            title = "Audit Trail Register",
+            subtitle = "${uiState.activeCompany.name} • $activeFy • Rule 11(g) Activity Log",
+            kpiPairs = listOf(
+                "Total Entries Logged" to "${allVouchers.size}",
+                "Active Posted Vouchers" to "$activeCount",
+                "Cancelled / Deleted" to "$cancelledOrVoid",
+                "Host Synced" to "$syncedCount"
+            ),
+            headers = listOf("Voucher & Type", "Date, Status & Sync", "Party & Amount"),
+            rows = auditRows
+        )
+    }
+
+    val validVouchers = uiState.vouchers.filter { com.example.ui.screens.reports.isValidReportVoucher(it) }
+    val activeParties = uiState.parties.filter { !it.isDeleted }
+    val activeItems = uiState.stockItems.filter { !it.isDeleted && it.isActive && !it.isService }
+    val sales = validVouchers.filter { it.voucherType == VoucherType.SALE }
+    val purchases = validVouchers.filter { it.voucherType == VoucherType.PURCHASE }
+    val payIns = validVouchers.filter { it.voucherType == VoucherType.PAY_IN }
+    val payOuts = validVouchers.filter { it.voucherType == VoucherType.PAY_OUT }
     val totalSales = sales.sumOf { it.amount }
     val totalPurchases = purchases.sumOf { it.amount }
-    val totalStockVal = uiState.stockItems.sumOf { it.quantity.coerceAtLeast(0) * it.salePrice }
+    val totalStockVal = activeItems.sumOf {
+        val unitCost = if (it.purchasePrice > 0.0) it.purchasePrice else it.salePrice
+        it.stockQuantity.coerceAtLeast(0.0) * unitCost
+    }
 
     return when (entry.groupId) {
         "transaction" -> when (entry.id) {
             "purchase_report" -> GeneratedReportPreview(
                 title = entry.name,
-                subtitle = "${uiState.activeCompany.name} • FY 2026-27",
+                subtitle = "${uiState.activeCompany.name} • $activeFy",
                 kpiPairs = listOf(
                     "Purchase Bills" to "${purchases.size}",
                     "Total Purchase Value" to formatInr(totalPurchases),
-                    "Input GST Estimate" to formatInr(purchases.sumOf { it.amount * it.gstPercent / (100.0 + it.gstPercent) })
+                    "Input GST Estimate" to formatInr(purchases.sumOf {
+                        val stored = it.cgst + it.sgst + it.igst + it.cessAmount
+                        if (stored > 0.0) stored else if (it.gstPercent > 0) it.amount * it.gstPercent / (100.0 + it.gstPercent) else 0.0
+                    })
                 ),
                 headers = listOf("Supplier & Bill", "Date", "Amount"),
                 rows = purchases.map { listOf(it.partyName, "${it.voucherNumber} • ${it.dateLabel}", formatInr(it.amount)) }
@@ -1208,14 +1252,14 @@ private fun buildLiveReportPreview(
             )
             else -> GeneratedReportPreview(
                 title = entry.name,
-                subtitle = "${uiState.activeCompany.name} • ${uiState.vouchers.size} Vouchers",
+                subtitle = "${uiState.activeCompany.name} • ${validVouchers.size} Vouchers",
                 kpiPairs = listOf(
                     "Gross Sales" to formatInr(totalSales),
                     "Gross Purchases" to formatInr(totalPurchases),
                     "Net Margin Est." to formatInr(totalSales - totalPurchases)
                 ),
                 headers = listOf("Party & Voucher", "Date & Status", "Amount"),
-                rows = (if (entry.id == "sales_report" || entry.id == "bill_wise_profit") sales else uiState.vouchers).map {
+                rows = (if (entry.id == "sales_report" || entry.id == "bill_wise_profit") sales else validVouchers).map {
                     listOf(it.partyName, "${it.voucherNumber} • ${it.dateLabel}", formatInr(it.amount))
                 }
             )
@@ -1223,14 +1267,14 @@ private fun buildLiveReportPreview(
 
         "party" -> GeneratedReportPreview(
             title = entry.name,
-            subtitle = "${uiState.activeCompany.name} • ${uiState.parties.size} Registered Parties",
+            subtitle = "${uiState.activeCompany.name} • ${activeParties.size} Registered Parties",
             kpiPairs = listOf(
                 "Total Receivable" to formatInr(uiState.totalReceivable),
                 "Total Payable" to formatInr(uiState.totalPayable),
                 "Settled Accounts" to "${uiState.settledPartiesCount}"
             ),
             headers = listOf("Party Name", "Group & Type", "Balance"),
-            rows = uiState.parties.map { p ->
+            rows = activeParties.map { p ->
                 val suffix = when (p.type) {
                     PartyType.RECEIVABLE -> " Dr"
                     PartyType.PAYABLE -> " Cr"
@@ -1241,13 +1285,19 @@ private fun buildLiveReportPreview(
         )
 
         "gst" -> {
-            val outwardTax = sales.sumOf { it.amount * it.gstPercent / (100.0 + it.gstPercent) }
-            val inputItc = purchases.sumOf { it.amount * it.gstPercent / (100.0 + it.gstPercent) }
-            val hsnRows = uiState.stockItems
+            val outwardTax = sales.sumOf {
+                val stored = it.cgst + it.sgst + it.igst + it.cessAmount
+                if (stored > 0.0) stored else if (it.gstPercent > 0) it.amount * it.gstPercent / (100.0 + it.gstPercent) else 0.0
+            }
+            val inputItc = purchases.sumOf {
+                val stored = it.cgst + it.sgst + it.igst + it.cessAmount
+                if (stored > 0.0) stored else if (it.gstPercent > 0) it.amount * it.gstPercent / (100.0 + it.gstPercent) else 0.0
+            }
+            val hsnRows = activeItems
                 .groupBy { it.hsnCode.ifBlank { "UNMAPPED" } }
                 .map { (hsn, list) ->
-                    val valSum = list.sumOf { it.quantity.coerceAtLeast(0) * it.salePrice }
-                    val rate = list.firstOrNull()?.gstRate ?: 18
+                    val valSum = list.sumOf { it.stockQuantity.coerceAtLeast(0.0) * it.salePrice }
+                    val rate = list.firstOrNull()?.gstRate ?: 0
                     listOf("HSN $hsn", "${list.size} item(s) • $rate% GST", formatInr(valSum))
                 }
             GeneratedReportPreview(
@@ -1263,7 +1313,8 @@ private fun buildLiveReportPreview(
                     hsnRows
                 } else {
                     sales.map { v ->
-                        val tax = v.amount * v.gstPercent / (100.0 + v.gstPercent)
+                        val stored = v.cgst + v.sgst + v.igst + v.cessAmount
+                        val tax = if (stored > 0.0) stored else if (v.gstPercent > 0) v.amount * v.gstPercent / (100.0 + v.gstPercent) else 0.0
                         listOf(v.partyName, "${v.voucherNumber} • GST ${v.gstPercent}%", formatInr(tax))
                     }
                 }

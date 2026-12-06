@@ -154,38 +154,31 @@ private fun runGstExceptionsAudit(
     periodLabel: String
 ): GstExceptionsAuditComputed {
     val company = uiState.activeCompany
-    val gstin = company.gstin.trim().uppercase(Locale.US).ifBlank { "19CLRPS1304M2ZE" }
-    val companyStateCode = gstin.take(2).takeIf { it.all(Char::isDigit) } ?: "19"
+    val gstin = company.gstin.trim().uppercase(Locale.US)
+    val companyStateCode = com.example.domain.WindowsInvoiceMathEngine.extractStateCode(gstin)
+        ?: com.example.domain.WindowsInvoiceMathEngine.extractStateCode(company.state)
+        ?: "19"
 
-    val dateRange = when (periodLabel) {
-        "Nov 2026" -> "2026-11-01 to 2026-11-30 • 30 Days"
-        "Oct 2026" -> "2026-10-01 to 2026-10-31 • 31 Days"
-        "Q3 (Oct–Dec)" -> "2026-10-01 to 2026-12-31 • 92 Days"
-        "Q2 (Jul–Sep)" -> "2026-07-01 to 2026-09-30 • 92 Days"
-        "Q1 (Apr–Jun)" -> "2026-04-01 to 2026-06-30 • 91 Days"
-        else -> "2026-04-01 to 2027-03-31 • 365 Days"
-    }
-
-    fun matchesPeriod(v: VoucherEntity): Boolean {
-        if (periodLabel == "Full Year" || periodLabel == "Nov 2026" || periodLabel == "Q3 (Oct–Dec)") return true
-        val lower = v.dateLabel.lowercase(Locale.getDefault())
-        return when (periodLabel) {
-            "Oct 2026" -> lower.contains("oct") || lower.contains("-10-")
-            "Q1 (Apr–Jun)" -> lower.contains("apr") || lower.contains("may") || lower.contains("jun")
-            "Q2 (Jul–Sep)" -> lower.contains("jul") || lower.contains("aug") || lower.contains("sep")
-            else -> true
-        }
-    }
+    val fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings)
+    val returnRange = resolveGstPeriodIsoRange(fyLabel, periodLabel)
+    val (rangeStr, daysStr) = formatIsoRangeWithDays(returnRange)
+    val dateRange = "$rangeStr • $daysStr"
 
     val periodVouchers = uiState.vouchers.filter { v ->
-        (v.voucherType == VoucherType.SALE || v.voucherType == VoucherType.PURCHASE) && matchesPeriod(v)
+        (v.voucherType == VoucherType.SALE || v.voucherType == VoucherType.PURCHASE) &&
+            matchesGstReturnPeriod(v, returnRange)
     }
 
-    val skipped = periodVouchers.count { it.note.contains("CANCELLED", ignoreCase = true) || it.note.contains("VOID", ignoreCase = true) }
-    val activeVouchers = periodVouchers.filterNot { it.note.contains("CANCELLED", ignoreCase = true) || it.note.contains("VOID", ignoreCase = true) }
+    val activeVouchers = periodVouchers.filter {
+        isValidReportVoucher(it) &&
+            !it.note.contains("CANCELLED", ignoreCase = true) &&
+            !it.note.contains("VOID", ignoreCase = true)
+    }
+    val skipped = periodVouchers.size - activeVouchers.size
     val available = periodVouchers.size
     val scanned = activeVouchers.size
     val coverage = if (available == 0) 100 else ((scanned.toDouble() / available.toDouble()) * 100.0).toInt().coerceIn(0, 100)
+    val linesByVoucher = uiState.voucherLineItems.groupBy { it.voucherId }
 
     val findings = mutableListOf<GstAuditExceptionItem>()
     val ruleHits = mutableMapOf<String, Int>()
@@ -262,15 +255,22 @@ private fun runGstExceptionsAudit(
             )
         }
 
-        // Rule 04: Statutory GST Slab Rate Validation
-        if (v.gstPercent !in StandardGstSlabs) {
+        // Rule 04: Statutory GST Slab Rate Validation (check line-level rates when present)
+        val vLines = linesByVoucher[v.id].orEmpty()
+        val nonStandardRates = if (vLines.isNotEmpty()) {
+            vLines.map { it.gstRate.toInt() }.filter { it !in StandardGstSlabs }.distinct()
+        } else {
+            listOf(v.gstPercent).filter { it !in StandardGstSlabs }
+        }
+        if (nonStandardRates.isNotEmpty()) {
+            val badRateText = nonStandardRates.joinToString(", ") { "$it%" }
             addFinding(
                 GstAuditExceptionItem(
                     id = "r04_${v.id}",
                     ruleCode = "R04",
                     severity = AuditSeverity.ERROR,
-                    title = "Non-Standard GST Rate Slab (${v.gstPercent}%)",
-                    description = "Rate ${v.gstPercent}% on #$docNo is outside standard CBIC slabs (0%, 3%, 5%, 12%, 18%, 28%).",
+                    title = "Non-Standard GST Rate Slab ($badRateText)",
+                    description = "Rate $badRateText on #$docNo is outside standard CBIC slabs (0%, 3%, 5%, 12%, 18%, 28%).",
                     recommendation = "Re-check tariff schedule and align item tax rate to a valid GST slab.",
                     docNumber = docNo,
                     partyName = pName,
@@ -326,9 +326,13 @@ private fun runGstExceptionsAudit(
         }
 
         // Rule 07: B2CL Threshold > ₹2.5L Inter-State Check
-        val partyState = if (rawPartyGstin.length >= 2 && rawPartyGstin.take(2).all(Char::isDigit)) rawPartyGstin.take(2) else companyStateCode
-        val isInter = partyState != companyStateCode
-        if (!isPurchase && isInter && rawPartyGstin.isBlank() && v.amount > 250000.0) {
+        val partyState = when {
+            rawPartyGstin.length >= 2 && rawPartyGstin.take(2).all(Char::isDigit) -> rawPartyGstin.take(2)
+            !party?.stateCode.isNullOrBlank() && party!!.stateCode.length == 2 -> party.stateCode
+            else -> com.example.domain.WindowsInvoiceMathEngine.extractStateCode(v.placeOfSupply) ?: companyStateCode
+        }
+        val isInter = v.isInterState || v.igst > 0.0 || partyState != companyStateCode
+        if (!isPurchase && isInter && (rawPartyGstin.isBlank() || rawPartyGstin == "URP") && v.amount > 250000.0) {
             addFinding(
                 GstAuditExceptionItem(
                     id = "r07_${v.id}",
@@ -405,7 +409,7 @@ private fun runGstExceptionsAudit(
     }
 
     // Rule 11: Stock Item HSN/SAC Code Length Validation
-    uiState.stockItems.forEach { item ->
+    uiState.stockItems.filter { !it.isDeleted && it.isActive }.forEach { item ->
         val hsnDigits = item.hsnCode.filter { it.isDigit() }
         if (item.hsnCode.isNotBlank() && hsnDigits.length < 4) {
             addFinding(
@@ -449,8 +453,8 @@ private fun runGstExceptionsAudit(
 
     return GstExceptionsAuditComputed(
         companyName = company.name,
-        companyGstin = gstin,
-        fyLabel = "FY 2026-27",
+        companyGstin = gstin.ifBlank { "UNREGISTERED" },
+        fyLabel = fyLabel,
         periodLabel = periodLabel,
         dateRangeLabel = dateRange,
         availableCount = available,
@@ -536,7 +540,7 @@ fun GstExceptionsAuditScreen(
 ) {
     BackHandler(onBack = onBack)
 
-    var selectedPeriod by remember { mutableStateOf("Nov 2026") }
+    var selectedPeriod by remember { mutableStateOf("Full Year") }
     var selectedCategory by remember { mutableStateOf(AuditSeverity.ALL) }
     var searchQuery by remember { mutableStateOf("") }
     var periodMenuOpen by remember { mutableStateOf(false) }
@@ -544,7 +548,9 @@ fun GstExceptionsAuditScreen(
 
     val computed = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
         uiState.vouchers,
+        uiState.voucherLineItems,
         uiState.parties,
         uiState.stockItems,
         selectedPeriod
@@ -626,7 +632,11 @@ fun GstExceptionsAuditScreen(
         }
     }
 
-    val periodOptions = listOf("Full Year", "Nov 2026", "Oct 2026", "Q3 (Oct–Dec)", "Q2 (Jul–Sep)", "Q1 (Apr–Jun)")
+    val periodOptions = remember {
+        listOf("Full Year") +
+            recentMonthPeriodLabels(count = 2, fullMonthName = false) +
+            listOf("Q1 (Apr–Jun)", "Q2 (Jul–Sep)", "Q3 (Oct–Dec)", "Q4 (Jan–Mar)", "All Time")
+    }
     val periodSlug = selectedPeriod.replace(Regex("[^A-Za-z0-9]+"), "_")
 
     Column(

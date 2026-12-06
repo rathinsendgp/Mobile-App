@@ -69,22 +69,23 @@ private data class LowStockProductRow(
     val gstRate: Int,
     val purchaseRate: Double,
     val saleRate: Double,
-    val currentQty: Int,
-    val minReorderQty: Int
+    val currentQty: Double,
+    val minReorderQty: Double
 ) {
-    val stockValue: Double get() = (currentQty.coerceAtLeast(0)) * purchaseRate
-    val deficitUnits: Int get() = (minReorderQty - currentQty).coerceAtLeast(0)
-    val estReplenishCost: Double get() = deficitUnits * purchaseRate
+    val stockValue: Double get() = roundReportMoney(currentQty.coerceAtLeast(0.0) * purchaseRate)
+    val deficitUnits: Double get() = (minReorderQty - currentQty).coerceAtLeast(0.0)
+    val estReplenishCost: Double get() = roundReportMoney(deficitUnits * purchaseRate)
     val statusBadge: String
         get() = when {
-            currentQty < 0 -> "Negative Stock"
-            currentQty == 0 -> "Out of Stock"
+            currentQty < -0.0001 -> "Negative Stock"
+            kotlin.math.abs(currentQty) <= 0.0001 -> "Out of Stock"
             else -> "Low Stock"
         }
 }
 
 private data class LowStockComputed(
     val companyName: String,
+    val fyLabel: String,
     val periodLabel: String,
     val rows: List<LowStockProductRow>,
     val categories: List<String>
@@ -97,17 +98,21 @@ private fun computeLowStockSummary(
     customEndIso: String
 ): LowStockComputed {
     val company = uiState.activeCompany
-    val activeItems = uiState.stockItems.filterNot { it.id in uiState.inactiveItemIds }
+    val activeItems = uiState.stockItems.filter {
+        !it.isDeleted && it.isActive && it.trackInventory && !it.isService && it.id !in uiState.inactiveItemIds
+    }
 
     val lowRows = activeItems.mapNotNull { item ->
-        val minReorder = (if (item.minStockAlert > 0.0) item.minStockAlert.toInt() else (uiState.itemLowStockAlerts[item.id] ?: 10)).coerceAtLeast(1)
-        if (item.quantity > minReorder) return@mapNotNull null
+        val qty = if (item.stockQuantity.isFinite()) item.stockQuantity else item.quantity.toDouble()
+        val minReorder = (if (item.minStockAlert > 0.0) item.minStockAlert else (uiState.itemLowStockAlerts[item.id]?.toDouble() ?: 10.0)).coerceAtLeast(1.0)
+        if (qty > minReorder + 0.0001) return@mapNotNull null
 
         val category = item.category.takeIf { it.isNotBlank() }
             ?: uiState.itemCategories[item.id]?.takeIf { it.isNotBlank() }
             ?: "General"
         val unit = item.unit.ifBlank { "PCS" }.uppercase(Locale.US)
-        val purchaseRate = item.purchasePrice.takeIf { it > 0.0 } ?: item.salePrice.coerceAtLeast(0.0)
+        val purchaseRate = item.purchasePrice.takeIf { it > 0.0 && it.isFinite() } ?: item.salePrice.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
+        val saleRate = item.salePrice.takeIf { it.isFinite() } ?: 0.0
         LowStockProductRow(
             id = item.id,
             name = item.name,
@@ -116,8 +121,8 @@ private fun computeLowStockSummary(
             unit = unit,
             gstRate = item.gstRate,
             purchaseRate = purchaseRate,
-            saleRate = item.salePrice,
-            currentQty = item.quantity,
+            saleRate = saleRate,
+            currentQty = qty,
             minReorderQty = minReorder
         )
     }.sortedWith(compareBy<LowStockProductRow> { it.currentQty }.thenByDescending { it.deficitUnits })
@@ -127,6 +132,7 @@ private fun computeLowStockSummary(
 
     return LowStockComputed(
         companyName = company.name,
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
         periodLabel = formatItemStockPeriodBarText(periodLabel, customStartIso, customEndIso),
         rows = lowRows,
         categories = ItemDisplaySanitizer.normalizeItemCategoryOptions(allCats)
@@ -137,19 +143,19 @@ private fun buildLowStockExportPayload(
     data: LowStockComputed,
     rows: List<LowStockProductRow>
 ): ReportExportPayload {
-    val negCount = rows.count { it.currentQty < 0 }
+    val negCount = rows.count { it.currentQty < -0.0001 }
     val deficitUnits = rows.sumOf { it.deficitUnits }
-    val atRiskVal = rows.sumOf { it.stockValue }
+    val atRiskVal = roundReportMoney(rows.sumOf { it.stockValue })
     return ReportExportPayload(
         title = "Low Stock Summary Report",
         subtitle = "${data.companyName} • ${data.periodLabel} • Real-time Reorder Buffer",
         companyName = data.companyName,
-        fyLabel = "FY 2026-27",
+        fyLabel = data.fyLabel,
         periodLabel = data.periodLabel,
         kpiPairs = listOf(
             "Low Stock Items" to "${rows.size} Items",
             "Negative Stock" to "$negCount Items",
-            "Buffer Deficit" to "$deficitUnits PCS",
+            "Buffer Deficit" to "${formatDecimalQty(deficitUnits)} Units",
             "At-Risk Valuation" to formatInrExact(atRiskVal)
         ),
         headers = listOf("Product Name", "Category", "Purchase Rate", "Sale Rate", "Current", "Min Reorder", "Deficit", "Stock Value", "Status"),
@@ -159,9 +165,9 @@ private fun buildLowStockExportPayload(
                 r.category,
                 formatInrExact(r.purchaseRate),
                 formatInrExact(r.saleRate),
-                "${r.currentQty} ${r.unit}",
-                "${r.minReorderQty} ${r.unit}",
-                "${r.deficitUnits} ${r.unit}",
+                "${formatDecimalQty(r.currentQty)} ${r.unit}",
+                "${formatDecimalQty(r.minReorderQty)} ${r.unit}",
+                "${formatDecimalQty(r.deficitUnits)} ${r.unit}",
                 formatInrExact(r.stockValue),
                 r.statusBadge
             )
@@ -188,6 +194,7 @@ fun LowStockSummaryScreen(
 
     val computed = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
         uiState.stockItems,
         uiState.inactiveItemIds,
         uiState.itemCategories,
@@ -205,8 +212,8 @@ fun LowStockSummaryScreen(
             val matchesCat = ItemDisplaySanitizer.isAllItemCategories(selectedCategory) || r.category.equals(selectedCategory, ignoreCase = true)
             val matchesBucket = when (selectedBucket) {
                 LowStockFilterBucket.ALL -> true
-                LowStockFilterBucket.ZERO_OR_NEG -> r.currentQty <= 0
-                LowStockFilterBucket.BELOW_BUFFER -> r.currentQty > 0 && r.currentQty <= r.minReorderQty
+                LowStockFilterBucket.ZERO_OR_NEG -> r.currentQty <= 0.0001
+                LowStockFilterBucket.BELOW_BUFFER -> r.currentQty > 0.0001 && r.currentQty <= r.minReorderQty + 0.0001
             }
             val matchesSearch = if (queryLower.isEmpty()) true else {
                 r.name.lowercase(Locale.getDefault()).contains(queryLower) ||
@@ -217,9 +224,9 @@ fun LowStockSummaryScreen(
         }
     }
 
-    val outOrNegCount = filteredRows.count { it.currentQty <= 0 }
+    val outOrNegCount = filteredRows.count { it.currentQty <= 0.0001 }
     val bufferDeficitUnits = filteredRows.sumOf { it.deficitUnits }
-    val atRiskValuation = filteredRows.sumOf { it.stockValue }
+    val atRiskValuation = roundReportMoney(filteredRows.sumOf { it.stockValue })
 
     val activeFilterCount = listOf(
         selectedPeriod != "This Month",
@@ -326,7 +333,8 @@ fun LowStockSummaryScreen(
                 )
                 TransactionReportPdfEngine.printDocument(context, doc)
                     .onFailure { onShowFeedback("Print failed: ${it.message ?: "Unknown error"}") }
-            }
+            },
+            fyLabel = computed.fyLabel
         )
 
         LazyColumn(
@@ -358,7 +366,7 @@ fun LowStockSummaryScreen(
                     tiles = listOf(
                         ItemStockKpiTile("Low Items", "${filteredRows.size}", ItemStockKpiTone.SLATE),
                         ItemStockKpiTile("At-Risk Val", formatInrCompactMetric(atRiskValuation), ItemStockKpiTone.AMBER),
-                        ItemStockKpiTile("Deficit Qty", "$bufferDeficitUnits", ItemStockKpiTone.EMERALD),
+                        ItemStockKpiTile("Deficit Qty", formatDecimalQty(bufferDeficitUnits), ItemStockKpiTone.EMERALD),
                         ItemStockKpiTile("Out / Neg", "$outOrNegCount", ItemStockKpiTone.ROSE)
                     )
                 )
@@ -479,8 +487,8 @@ private fun LowStockProductCard(
                 ) {
                     LowStockMatrixCell("PURCHASE", formatInrExact(row.purchaseRate), TxInk, Modifier.weight(1f))
                     LowStockMatrixCell("SALE RATE", formatInrExact(row.saleRate), TxInk, Modifier.weight(1f))
-                    LowStockMatrixCell("CURRENT", "${row.currentQty} ${row.unit}", TxRoseDark, Modifier.weight(1f))
-                    LowStockMatrixCell("MIN REORDER", "${row.minReorderQty} ${row.unit}", TxInk, Modifier.weight(1f))
+                    LowStockMatrixCell("CURRENT", "${formatDecimalQty(row.currentQty)} ${row.unit}", TxRoseDark, Modifier.weight(1f))
+                    LowStockMatrixCell("MIN REORDER", "${formatDecimalQty(row.minReorderQty)} ${row.unit}", TxInk, Modifier.weight(1f))
                 }
             }
 
@@ -547,7 +555,7 @@ private fun LowStockProductCard(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Deficit to Buffer: ${row.deficitUnits} ${row.unit}",
+                                text = "Deficit to Buffer: ${formatDecimalQty(row.deficitUnits)} ${row.unit}",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.sp,

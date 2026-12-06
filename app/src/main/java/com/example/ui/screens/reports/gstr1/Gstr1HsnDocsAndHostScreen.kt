@@ -92,7 +92,9 @@ import com.example.ui.screens.reports.TxSurfaceMuted
 import com.example.ui.screens.reports.TxSurfaceSoft
 import com.example.ui.screens.reports.buildCsvPayload
 import com.example.ui.screens.reports.buildShareText
+import com.example.ui.screens.reports.formatDecimalQty
 import com.example.ui.screens.reports.formatInrExact
+import com.example.ui.screens.reports.resolveActiveFyLabel
 import com.example.ui.screens.reports.writePdfReportToStream
 import com.example.ui.screens.reports.writeXlsxReportToStream
 import com.example.ui.screens.reports.printReportPayload
@@ -115,8 +117,10 @@ fun Gstr1ReportScreen(
     onShowFeedback: (String) -> Unit
 ) {
     var activeSection by remember { mutableStateOf(Gstr1Section.OVERVIEW) }
-    var selectedFy by remember { mutableStateOf("FY 2026–27") }
-    var selectedPeriod by remember { mutableStateOf("November 2026") }
+    var selectedFy by remember(uiState.activeFirmSettings) {
+        mutableStateOf(resolveActiveFyLabel(uiState.activeFirmSettings))
+    }
+    var selectedPeriod by remember { mutableStateOf("Full Year") }
     var overviewSearch by remember { mutableStateOf("") }
 
     val handleBack: () -> Unit = {
@@ -130,7 +134,9 @@ fun Gstr1ReportScreen(
 
     val data = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
         uiState.vouchers,
+        uiState.voucherLineItems,
         uiState.parties,
         uiState.stockItems,
         selectedFy,
@@ -634,7 +640,7 @@ internal fun Gstr1Table12HsnBody(
             title = "HSN Aggregate Summary",
             periodBadge = activeTab,
             quad1 = GstrQuadMetric("Total HSN Codes", "$distinctCodes", "Unique Tariff Lines", GstrPrimaryNavy, GstrSurfaceLow),
-            quad2 = GstrQuadMetric("Total Quantity", "$totalQty PCS", "Dispatched Units", TxInk),
+            quad2 = GstrQuadMetric("Total Quantity", "${formatDecimalQty(totalQty)} Units", "Dispatched Units", TxInk),
             quad3 = GstrQuadMetric("Total Taxable Base", formatInrExact(totalTaxable), "Assessable Value", TxInk),
             quad4 = GstrQuadMetric("Total GST Outward", formatInrExact(totalTax), "CGST + SGST + IGST", TxEmeraldDark, TxEmeraldBg)
         )
@@ -732,7 +738,7 @@ private fun Gstr1HsnItemCard(row: Gstr1HsnRow) {
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "UQC: ${row.uqc}  •  Qty: ${row.quantity}  •  Category: ${row.category}",
+                    text = "UQC: ${row.uqc}  •  Qty: ${formatDecimalQty(row.quantity)}  •  Category: ${row.category}",
                     fontFamily = InterFontFamily,
                     fontSize = 10.sp,
                     lineHeight = 14.sp,
@@ -818,6 +824,7 @@ internal fun Gstr1Table13DocsBody(
     val totalIssued = data.docSeries.sumOf { it.totalDocs }
     val totalCancelled = data.docSeries.sumOf { it.cancelledDocs }
     val netDispatched = data.docSeries.sumOf { it.netDispatched }
+    val totalBreaks = data.docSeries.sumOf { it.seriesBreaks }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // SERIAL AUDIT REGISTER Header Card (Clean White matching other pages)
@@ -885,7 +892,7 @@ internal fun Gstr1Table13DocsBody(
                 DocStatCell("Total Issued", "$totalIssued", GstrPrimaryNavy, GstrSurfaceLow, Modifier.weight(1f))
                 DocStatCell("Void / Cancel", "$totalCancelled", TxRoseDark, TxRoseBg, Modifier.weight(1f))
                 DocStatCell("Net Dispatched", "$netDispatched", TxEmeraldDark, TxEmeraldBg, Modifier.weight(1f))
-                DocStatCell("Gaps / Breaks", "0", TxSkyDark, TxSkyBg, Modifier.weight(1f))
+                DocStatCell("Gaps / Breaks", "$totalBreaks", if (totalBreaks > 0) TxRoseDark else TxSkyDark, if (totalBreaks > 0) TxRoseBg else TxSkyBg, Modifier.weight(1f))
             }
         }
 
@@ -929,7 +936,11 @@ internal fun Gstr1Table13DocsBody(
                             color = TxEmeraldDark
                         )
                         Text(
-                            text = "Zero duplicate serials or sequence breaks across $totalIssued documents",
+                            text = if (totalBreaks == 0) {
+                                "Zero duplicate serials or sequence breaks across $totalIssued documents"
+                            } else {
+                                "$totalBreaks serial sequence gap(s) detected across $totalIssued documents"
+                            },
                             fontFamily = InterFontFamily,
                             fontSize = 12.sp,
                             lineHeight = 16.sp,
@@ -945,7 +956,8 @@ internal fun Gstr1Table13DocsBody(
                         .clip(RoundedCornerShape(8.dp))
                         .clickable {
                             auditRunCount += 1
-                            onShowFeedback("Serial sequence audit #$auditRunCount passed with 0 gaps")
+                            val gapMsg = if (totalBreaks == 0) "passed with 0 gaps" else "flagged $totalBreaks sequence gap(s)"
+                            onShowFeedback("Serial sequence audit #$auditRunCount $gapMsg")
                         }
                         .testTag("gstr1_13_reaudit_button")
                 ) {

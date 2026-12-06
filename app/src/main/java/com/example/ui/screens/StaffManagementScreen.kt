@@ -137,6 +137,7 @@ fun StaffManagementScreen(
     userManagementEnabled: Boolean = true,
     userFilterEnabled: Boolean = false,
     canToggleUserManagement: Boolean = true,
+    seatLimit: Int = 25,
     onToggleUserManagement: (Boolean) -> Unit = {},
     onToggleUserFilter: (Boolean) -> Unit = {},
     onBack: () -> Unit,
@@ -287,125 +288,6 @@ fun StaffManagementScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // 0. Users & Staff Management ON/OFF Control Card (Windows USERS Page Parity)
-                item(key = "user_mgmt_toggle_card") {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (userManagementEnabled) Color.White else Color(0xFFFFFBEB),
-                        border = BorderStroke(
-                            1.dp,
-                            if (userManagementEnabled) CardStroke else Color(0xFFFDE68A)
-                        ),
-                        shadowElevation = 0.5.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("user_management_toggle_card")
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Text(
-                                            text = "Users & Staff Management",
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Primary
-                                        )
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = if (userManagementEnabled) ReceivableBg else ErrorContainer
-                                        ) {
-                                            Text(
-                                                text = if (userManagementEnabled) "ON" else "OFF",
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (userManagementEnabled) ReceivableText else Error,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                            )
-                                        }
-                                    }
-                                    Text(
-                                        text = if (userManagementEnabled) {
-                                            "Multi-user RBAC & staff operations are active for $companyName."
-                                        } else {
-                                            "Staff creation, editing & suspension are locked. Existing staff data is preserved."
-                                        },
-                                        fontSize = 12.sp,
-                                        color = SlateMuted
-                                    )
-                                }
-                                Switch(
-                                    checked = userManagementEnabled,
-                                    onCheckedChange = { next ->
-                                        if (canToggleUserManagement) {
-                                            onToggleUserManagement(next)
-                                        } else {
-                                            onShowFeedback("Only Owner / Admin can change Users & Staff Management status")
-                                        }
-                                    },
-                                    enabled = canToggleUserManagement,
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = Color.White,
-                                        checkedTrackColor = Secondary
-                                    ),
-                                    modifier = Modifier.testTag("user_management_master_switch")
-                                )
-                            }
-
-                            if (userManagementEnabled) {
-                                HorizontalDivider(color = SlateBorder)
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "User-wise Transaction Filter",
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = Primary
-                                        )
-                                        Text(
-                                            text = "Filter sales & reports by staff user account",
-                                            fontSize = 12.sp,
-                                            color = SlateMuted
-                                        )
-                                    }
-                                    Switch(
-                                        checked = userFilterEnabled,
-                                        onCheckedChange = { next ->
-                                            if (canToggleUserManagement) onToggleUserFilter(next)
-                                            else onShowFeedback("Only Owner / Admin can change User Filter setting")
-                                        },
-                                        enabled = canToggleUserManagement,
-                                        modifier = Modifier.testTag("user_filter_switch")
-                                    )
-                                }
-                            } else if (!canToggleUserManagement) {
-                                Text(
-                                    text = "Contact your Owner / Admin to turn ON Users & Staff Management.",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Error
-                                )
-                            }
-                        }
-                    }
-                }
-
                 // 1. Scope & Quick Actions Toolbar (Sub-header Strip)
                 item(key = "scope_toolbar") {
                     Surface(
@@ -813,8 +695,8 @@ fun StaffManagementScreen(
                 // 6. Compliance Summary Footer Card
                 item(key = "compliance_footer") {
                     val seatsUsed = staffMembers.size
-                    val seatLimit = 25
-                    val seatsAvailable = (seatLimit - seatsUsed).coerceAtLeast(0)
+                    val effectiveSeatLimit = seatLimit.coerceAtLeast(1)
+                    val seatsAvailable = (effectiveSeatLimit - seatsUsed).coerceAtLeast(0)
 
                     Surface(
                         shape = RoundedCornerShape(12.dp),
@@ -887,7 +769,7 @@ fun StaffManagementScreen(
                                             color = SlateMuted
                                         )
                                         Text(
-                                            text = "$seatsUsed / $seatLimit",
+                                            text = "$seatsUsed / $effectiveSeatLimit",
                                             fontSize = 18.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = OnSurface

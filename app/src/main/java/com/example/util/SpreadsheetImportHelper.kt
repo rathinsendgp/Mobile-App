@@ -784,12 +784,26 @@ object SpreadsheetImportHelper {
         return if (digits.length > 10) digits.takeLast(10) else digits
     }
 
+    private fun sanitizeSpreadsheetFormula(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return raw
+        val first = trimmed[0]
+        val numericCandidate = trimmed.replace("₹", "").replace("INR", "").replace(",", "").trim()
+        val isNumeric = numericCandidate.toDoubleOrNull()?.isFinite() == true
+        return if (!isNumeric && (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r')) {
+            "'$raw"
+        } else {
+            raw
+        }
+    }
+
     private fun writeCsv(outputStream: OutputStream, rows: List<List<String>>) {
         val sb = StringBuilder()
         rows.forEach { row ->
             sb.append(
-                row.joinToString(",") { cell ->
-                    if (cell.contains(',') || cell.contains('"') || cell.contains('\n')) {
+                row.joinToString(",") { rawCell ->
+                    val cell = sanitizeSpreadsheetFormula(rawCell)
+                    if (cell.contains(',') || cell.contains('"') || cell.contains('\n') || cell.contains('\r')) {
                         "\"${cell.replace("\"", "\"\"")}\""
                     } else {
                         cell
@@ -863,7 +877,7 @@ $wbRelTags
                     sheetBuilder.append("""<row r="$rowNum">""")
                     row.forEachIndexed { cIdx, value ->
                         val ref = "${colLetter(cIdx)}$rowNum"
-                        sheetBuilder.append("""<c r="$ref" t="inlineStr"><is><t>${escapeXml(value)}</t></is></c>""")
+                        sheetBuilder.append("""<c r="$ref" t="inlineStr"><is><t>${escapeXml(sanitizeSpreadsheetFormula(value))}</t></is></c>""")
                     }
                     sheetBuilder.append("</row>")
                 }

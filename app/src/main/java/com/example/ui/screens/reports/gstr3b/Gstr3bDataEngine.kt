@@ -3,8 +3,13 @@ package com.example.ui.screens.reports.gstr3b
 import com.example.data.VoucherEntity
 import com.example.data.VoucherType
 import com.example.ui.screens.reports.ReportExportPayload
+import com.example.ui.screens.reports.computePortalReturnPeriodMmYyyy
 import com.example.ui.screens.reports.formatInrExact
+import com.example.ui.screens.reports.formatIsoRangeWithDays
+import com.example.ui.screens.reports.isValidReportVoucher
 import com.example.ui.screens.reports.matchPartyForVoucher
+import com.example.ui.screens.reports.matchesGstReturnPeriod
+import com.example.ui.screens.reports.resolveGstPeriodIsoRange
 import com.example.viewmodel.BuildXUiState
 import org.json.JSONObject
 import java.util.Locale
@@ -69,9 +74,11 @@ data class Gstr3bComputedData(
     val itcUsedIgst: Double,
     val itcUsedCgst: Double,
     val itcUsedSgst: Double,
+    val itcUsedCess: Double = 0.0,
     val cashIgst: Double,
     val cashCgst: Double,
-    val cashSgst: Double
+    val cashSgst: Double,
+    val cashCess: Double = 0.0
 ) {
     val totalRcmTax: Double get() = inwardRcmIgst + inwardRcmCgst + inwardRcmSgst + inwardRcmCess
     val totalOutputTax: Double get() = outIgst + outCgst + outSgst + outCess + totalRcmTax
@@ -79,8 +86,8 @@ data class Gstr3bComputedData(
     val totalItcAvailable: Double get() = itcAvailIgst + itcAvailCgst + itcAvailSgst + itcAvailCess
     // Sec 17(5) blocked ITC (itcReversedTotal) was already excluded when accumulating itcAvail*
     val netItcAvailable: Double get() = totalItcAvailable.coerceAtLeast(0.0)
-    val totalItcUtilised: Double get() = itcUsedIgst + itcUsedCgst + itcUsedSgst
-    val netCashPayable: Double get() = cashIgst + cashCgst + cashSgst
+    val totalItcUtilised: Double get() = itcUsedIgst + itcUsedCgst + itcUsedSgst + itcUsedCess
+    val netCashPayable: Double get() = cashIgst + cashCgst + cashSgst + cashCess
 }
 
 internal fun computeGstr3bData(
@@ -102,56 +109,21 @@ internal fun computeGstr3bData(
         else -> "State $stateCode"
     }
 
-    val fyStartYear = Regex("""(20\d{2})""").find(fyLabel)?.value?.toIntOrNull()
-        ?: java.util.Calendar.getInstance().let { cal ->
-            val y = cal.get(java.util.Calendar.YEAR)
-            val m = cal.get(java.util.Calendar.MONTH) + 1
-            if (m >= 4) y else y - 1
-        }
-    val fyEndYear = fyStartYear + 1
+    val returnRange = resolveGstPeriodIsoRange(fyLabel, periodLabel)
+    val (dateRangeLabel, _) = formatIsoRangeWithDays(returnRange)
 
-    val dateRangeLabel = when (periodLabel) {
-        "Q1 (Apr–Jun)" -> "01/04/$fyStartYear to 30/06/$fyStartYear"
-        "Q2 (Jul–Sep)" -> "01/07/$fyStartYear to 30/09/$fyStartYear"
-        "Q3 (Oct–Dec)" -> "01/10/$fyStartYear to 31/12/$fyStartYear"
-        "Q4 (Jan–Mar)" -> "01/01/$fyEndYear to 31/03/$fyEndYear"
-        "November $fyStartYear", "November 2026" -> "01/11/$fyStartYear to 30/11/$fyStartYear"
-        else -> "01/04/$fyStartYear to 31/03/$fyEndYear"
+    val sales = uiState.vouchers.filter {
+        it.voucherType == VoucherType.SALE && isValidReportVoucher(it) && matchesGstReturnPeriod(it, returnRange)
     }
-
-    fun matchesPeriod(v: VoucherEntity): Boolean {
-        if (periodLabel == "Full Financial Year" || periodLabel.equals("All Time", ignoreCase = true)) return true
-        val iso = v.isoDate.ifBlank { com.example.domain.DateAndSeriesUtils.toIsoDate(v.dateLabel) }
-        val lower = v.dateLabel.lowercase(Locale.getDefault())
-        return when (periodLabel) {
-            "Q1 (Apr–Jun)" -> iso.contains("-$fyStartYear-04-".drop(1)) || iso.startsWith("$fyStartYear-04") ||
-                iso.startsWith("$fyStartYear-05") || iso.startsWith("$fyStartYear-06") ||
-                lower.contains("apr") || lower.contains("may") || lower.contains("jun")
-            "Q2 (Jul–Sep)" -> iso.startsWith("$fyStartYear-07") || iso.startsWith("$fyStartYear-08") ||
-                iso.startsWith("$fyStartYear-09") || lower.contains("jul") || lower.contains("aug") || lower.contains("sep")
-            "Q3 (Oct–Dec)" -> iso.startsWith("$fyStartYear-10") || iso.startsWith("$fyStartYear-11") ||
-                iso.startsWith("$fyStartYear-12") || lower.contains("oct") || lower.contains("nov") || lower.contains("dec")
-            "Q4 (Jan–Mar)" -> iso.startsWith("$fyEndYear-01") || iso.startsWith("$fyEndYear-02") ||
-                iso.startsWith("$fyEndYear-03") || lower.contains("jan") || lower.contains("feb") || lower.contains("mar")
-            else -> {
-                val monthToken = periodLabel.trim().take(3).lowercase(Locale.getDefault())
-                val monthIdx = when (monthToken) {
-                    "jan" -> "01"; "feb" -> "02"; "mar" -> "03"; "apr" -> "04"
-                    "may" -> "05"; "jun" -> "06"; "jul" -> "07"; "aug" -> "08"
-                    "sep" -> "09"; "oct" -> "10"; "nov" -> "11"; "dec" -> "12"
-                    else -> null
-                }
-                if (monthIdx != null) {
-                    iso.contains("-$monthIdx-") || lower.contains(monthToken)
-                } else true
-            }
-        }
+    val creditNotes = uiState.vouchers.filter {
+        it.voucherType == VoucherType.CREDIT_NOTE && isValidReportVoucher(it) && matchesGstReturnPeriod(it, returnRange)
     }
-
-    val sales = uiState.vouchers.filter { it.voucherType == VoucherType.SALE && !it.isDeleted && !it.status.equals("CANCELLED", true) && matchesPeriod(it) }
-    val creditNotes = uiState.vouchers.filter { it.voucherType == VoucherType.CREDIT_NOTE && !it.isDeleted && !it.status.equals("CANCELLED", true) && matchesPeriod(it) }
-    val purchases = uiState.vouchers.filter { it.voucherType == VoucherType.PURCHASE && !it.isDeleted && !it.status.equals("CANCELLED", true) && matchesPeriod(it) }
-    val debitNotes = uiState.vouchers.filter { it.voucherType == VoucherType.DEBIT_NOTE && !it.isDeleted && !it.status.equals("CANCELLED", true) && matchesPeriod(it) }
+    val purchases = uiState.vouchers.filter {
+        it.voucherType == VoucherType.PURCHASE && isValidReportVoucher(it) && matchesGstReturnPeriod(it, returnRange)
+    }
+    val debitNotes = uiState.vouchers.filter {
+        it.voucherType == VoucherType.DEBIT_NOTE && isValidReportVoucher(it) && matchesGstReturnPeriod(it, returnRange)
+    }
 
     var outTaxableBase = 0.0
     var outIgst = 0.0
@@ -181,7 +153,7 @@ internal fun computeGstr3bData(
 
     sales.forEach { v ->
         val rate = v.gstPercent.coerceAtLeast(0)
-        if (rate == 0 && (v.cgst + v.sgst + v.igst) <= 0.0) {
+        if (v.isBillOfSupply || (rate == 0 && (v.cgst + v.sgst + v.igst) <= 0.004 && v.cessAmount <= 0.004)) {
             outNilBase += v.amount
         } else {
             val sp = voucherSplit(v)
@@ -200,14 +172,28 @@ internal fun computeGstr3bData(
         }
     }
 
-    // Statutory Section 34 Credit Note adjustment against Table 3.1 outward supplies
+    // Statutory Section 34 Credit Note adjustment against Table 3.1 & Table 3.2 outward supplies
     creditNotes.forEach { cn ->
-        val sp = voucherSplit(cn)
-        outTaxableBase = (outTaxableBase - sp[0]).coerceAtLeast(0.0)
-        outCgst = (outCgst - sp[1]).coerceAtLeast(0.0)
-        outSgst = (outSgst - sp[2]).coerceAtLeast(0.0)
-        outIgst = (outIgst - sp[3]).coerceAtLeast(0.0)
-        outCess = (outCess - sp[4]).coerceAtLeast(0.0)
+        if (cn.isBillOfSupply || (cn.gstPercent <= 0 && (cn.cgst + cn.sgst + cn.igst) <= 0.004 && cn.cessAmount <= 0.004)) {
+            outNilBase = (outNilBase - cn.amount).coerceAtLeast(0.0)
+        } else {
+            val sp = voucherSplit(cn)
+            outTaxableBase = (outTaxableBase - sp[0]).coerceAtLeast(0.0)
+            outCgst = (outCgst - sp[1]).coerceAtLeast(0.0)
+            outSgst = (outSgst - sp[2]).coerceAtLeast(0.0)
+            outIgst = (outIgst - sp[3]).coerceAtLeast(0.0)
+            outCess = (outCess - sp[4]).coerceAtLeast(0.0)
+            val isInter = sp[5] > 0.5; val isReg = sp[6] > 0.5
+            if (isInter && !isReg) {
+                val pos = cn.placeOfSupply.ifBlank { "Inter-State" }
+                val prev = interStateB2cMap[pos]
+                if (prev != null) {
+                    val nextBase = (prev.second - sp[0]).coerceAtLeast(0.0)
+                    val nextIgst = (prev.third - sp[3]).coerceAtLeast(0.0)
+                    interStateB2cMap[pos] = Triple(prev.first, nextBase, nextIgst)
+                }
+            }
+        }
     }
 
     var itcIgst = 0.0
@@ -295,6 +281,10 @@ internal fun computeGstr3bData(
     remItcSgst -= sgstToIgst; remOutIgst -= sgstToIgst
     val usedSgst = sgstToSgst + sgstToIgst
 
+    // Step 4: Cess credit can only offset Cess output liability (Sec 49(5))
+    val usedCess = min(itcCess, outCess)
+    val remOutCess = (outCess - usedCess).coerceAtLeast(0.0)
+
     val interRows = interStateB2cMap.map { (pos, t) ->
         Gstr3bInterStatePosRow(pos, t.first, t.second, t.third)
     }
@@ -331,10 +321,12 @@ internal fun computeGstr3bData(
         itcUsedIgst = usedIgst,
         itcUsedCgst = usedCgst,
         itcUsedSgst = usedSgst,
+        itcUsedCess = usedCess,
         // Statutory Sec 49(4): RCM output liability must be paid in cash (cannot be offset by ITC)
         cashIgst = remOutIgst.coerceAtLeast(0.0) + inwardRcmIgst,
         cashCgst = remOutCgst.coerceAtLeast(0.0) + inwardRcmCgst,
-        cashSgst = remOutSgst.coerceAtLeast(0.0) + inwardRcmSgst
+        cashSgst = remOutSgst.coerceAtLeast(0.0) + inwardRcmSgst,
+        cashCess = remOutCess + inwardRcmCess
     )
 }
 
@@ -356,7 +348,7 @@ internal fun buildGstr3bExportPayload(
         ),
         headers = listOf("Table / Head", "Taxable Base", "IGST", "CGST", "SGST", "Total"),
         rows = listOf(
-            listOf("3.1(a) Outward Taxable", formatInrExact(data.outTaxableBase), formatInrExact(data.outIgst), formatInrExact(data.outCgst), formatInrExact(data.outSgst), formatInrExact(data.outIgst + data.outCgst + data.outSgst)),
+            listOf("3.1(a) Outward Taxable", formatInrExact(data.outTaxableBase), formatInrExact(data.outIgst), formatInrExact(data.outCgst), formatInrExact(data.outSgst), formatInrExact(data.outIgst + data.outCgst + data.outSgst + data.outCess)),
             listOf("3.1(c) Nil / Exempt", formatInrExact(data.outNilExemptBase), "₹0.00", "₹0.00", "₹0.00", "₹0.00"),
             listOf("3.1(d) Inward RCM", formatInrExact(data.inwardRcmBase), formatInrExact(data.inwardRcmIgst), formatInrExact(data.inwardRcmCgst), formatInrExact(data.inwardRcmSgst), formatInrExact(data.totalRcmTax)),
             listOf("4(A) Eligible ITC", "—", formatInrExact(data.itcAvailIgst), formatInrExact(data.itcAvailCgst), formatInrExact(data.itcAvailSgst), formatInrExact(data.totalItcAvailable)),
@@ -382,42 +374,25 @@ internal fun buildGstr3bChallanPayload(data: Gstr3bComputedData): ReportExportPa
             "Total Challan Payable" to formatInrExact(data.netCashPayable)
         ),
         headers = listOf("Major Head", "Tax", "Interest", "Penalty", "Fee", "Total"),
-        rows = listOf(
-            listOf("CGST (0005)", formatInrExact(data.cashCgst), "₹0.00", "₹0.00", "₹0.00", formatInrExact(data.cashCgst)),
-            listOf("SGST (0006)", formatInrExact(data.cashSgst), "₹0.00", "₹0.00", "₹0.00", formatInrExact(data.cashSgst)),
-            listOf("IGST (0008)", formatInrExact(data.cashIgst), "₹0.00", "₹0.00", "₹0.00", formatInrExact(data.cashIgst)),
-            listOf("TOTAL PMT-06", formatInrExact(data.netCashPayable), "₹0.00", "₹0.00", "₹0.00", formatInrExact(data.netCashPayable))
-        ),
+        rows = buildList {
+            add(listOf("CGST (0005)", formatInrExact(data.cashCgst), "₹0.00", "₹0.00", "₹0.00", formatInrExact(data.cashCgst)))
+            add(listOf("SGST (0006)", formatInrExact(data.cashSgst), "₹0.00", "₹0.00", "₹0.00", formatInrExact(data.cashSgst)))
+            add(listOf("IGST (0008)", formatInrExact(data.cashIgst), "₹0.00", "₹0.00", "₹0.00", formatInrExact(data.cashIgst)))
+            if (data.cashCess > 0.0) {
+                add(listOf("CESS (0009)", formatInrExact(data.cashCess), "₹0.00", "₹0.00", "₹0.00", formatInrExact(data.cashCess)))
+            }
+            add(listOf("TOTAL PMT-06", formatInrExact(data.netCashPayable), "₹0.00", "₹0.00", "₹0.00", formatInrExact(data.netCashPayable)))
+        },
         footerNote = "Draft GST PMT-06 Cash Ledger Deposit Slip • BuildX GST"
     )
 }
 
 internal fun buildGstr3bPortalJson(data: Gstr3bComputedData): String {
     fun r2(v: Double) = String.format(Locale.US, "%.2f", v).toDouble()
-    val fyStart = Regex("""(20\d{2})""").find(data.fyLabel)?.value?.toIntOrNull()
-        ?: java.util.Calendar.getInstance().let { cal ->
-            val y = cal.get(java.util.Calendar.YEAR)
-            val m = cal.get(java.util.Calendar.MONTH) + 1
-            if (m >= 4) y else y - 1
-        }
-    val fyEnd = fyStart + 1
-    val explicitYear = Regex("""(20\d{2})""").find(data.periodLabel)?.value
-    val pLower = data.periodLabel.lowercase(Locale.US)
-    val retPeriod = when {
-        pLower.contains("jan") -> "01${explicitYear ?: fyEnd}"
-        pLower.contains("feb") -> "02${explicitYear ?: fyEnd}"
-        pLower.contains("mar") || pLower.startsWith("q4") -> "03${explicitYear ?: fyEnd}"
-        pLower.contains("apr") -> "04${explicitYear ?: fyStart}"
-        pLower.contains("may") -> "05${explicitYear ?: fyStart}"
-        pLower.contains("jun") || pLower.startsWith("q1") -> "06${explicitYear ?: fyStart}"
-        pLower.contains("jul") -> "07${explicitYear ?: fyStart}"
-        pLower.contains("aug") -> "08${explicitYear ?: fyStart}"
-        pLower.contains("sep") || pLower.startsWith("q2") -> "09${explicitYear ?: fyStart}"
-        pLower.contains("oct") -> "10${explicitYear ?: fyStart}"
-        pLower.contains("nov") -> "11${explicitYear ?: fyStart}"
-        pLower.contains("dec") || pLower.startsWith("q3") -> "12${explicitYear ?: fyStart}"
-        else -> "03$fyEnd"
-    }
+    val retPeriod = computePortalReturnPeriodMmYyyy(
+        resolveGstPeriodIsoRange(data.fyLabel, data.periodLabel),
+        data.fyLabel
+    )
     val root = JSONObject()
     root.put("gstin", data.companyGstin)
     root.put("ret_period", retPeriod)
@@ -462,9 +437,11 @@ internal fun buildGstr3bPortalJson(data: Gstr3bComputedData): String {
             .put("itc_used_igst", r2(data.itcUsedIgst))
             .put("itc_used_cgst", r2(data.itcUsedCgst))
             .put("itc_used_sgst", r2(data.itcUsedSgst))
+            .put("itc_used_cess", r2(data.itcUsedCess))
             .put("cash_igst", r2(data.cashIgst))
             .put("cash_cgst", r2(data.cashCgst))
             .put("cash_sgst", r2(data.cashSgst))
+            .put("cash_cess", r2(data.cashCess))
             .put("net_cash_payable", r2(data.netCashPayable))
     )
     return root.toString(2)

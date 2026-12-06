@@ -152,6 +152,15 @@ fun SettingsServiceRemindersScreen(
         onShowFeedback(msg)
     }
 
+    var savedSignature by remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        mutableStateOf(
+            "$periodicServiceEnabled|$amcRenewalEnabled|$warrantyExpiryEnabled|$alertInAdvance|$defaultAmcPeriod|$defaultWarranty|$templateBody"
+        )
+    }
+    val currentSignature =
+        "$periodicServiceEnabled|$amcRenewalEnabled|$warrantyExpiryEnabled|$alertInAdvance|$defaultAmcPeriod|$defaultWarranty|$templateBody"
+    val hasUnsavedChanges = currentSignature != savedSignature
+
     fun persistDraft() {
         val obj = JSONObject().apply {
             put("periodicServiceEnabled", periodicServiceEnabled)
@@ -174,6 +183,7 @@ fun SettingsServiceRemindersScreen(
                 updatedAt = System.currentTimeMillis()
             )
         )
+        savedSignature = currentSignature
     }
 
     val activeWorkflowCount = listOf(periodicServiceEnabled, amcRenewalEnabled, warrantyExpiryEnabled).count { it }
@@ -272,57 +282,16 @@ fun SettingsServiceRemindersScreen(
                 }
             },
             bottomBar = {
-                Surface(color = Color.White, shadowElevation = 8.dp, modifier = Modifier.fillMaxWidth()) {
-                    Column {
-                        HorizontalDivider(color = SrvSlate200)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    "Local Draft Active",
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                    color = SrvAmber700
-                                )
-                                Text(
-                                    "Auto-Dispatch Requires PRO",
-                                    fontFamily = InterFontFamily,
-                                    fontSize = 10.sp,
-                                    color = SrvSlate500
-                                )
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(
-                                    onClick = onBack,
-                                    shape = RoundedCornerShape(10.dp),
-                                    border = BorderStroke(1.dp, SrvSlate200),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                                ) {
-                                    Text("Close", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = SrvSlate700)
-                                }
-                                Button(
-                                    onClick = {
-                                        persistDraft()
-                                        showToast("Template saved locally • Auto-dispatch requires Enterprise PRO")
-                                    },
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = SrvSlate400),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                                ) {
-                                    Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(14.dp))
-                                    Spacer(Modifier.width(5.dp))
-                                    Text("Save Changes", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                                }
-                            }
-                        }
-                    }
-                }
+                SettingsUnifiedFooterBar(
+                    hasUnsavedChanges = hasUnsavedChanges,
+                    onCancel = onBack,
+                    onSave = {
+                        persistDraft()
+                        showToast("Service reminder settings saved!")
+                    },
+                    cancelTestTag = "service_reminders_cancel_btn",
+                    saveTestTag = "service_reminders_save_changes_btn"
+                )
             }
         ) { innerPadding ->
             LazyColumn(

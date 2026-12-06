@@ -8,7 +8,9 @@ import com.example.ui.screens.reports.computePartyStatementData
 import com.example.ui.screens.reports.computePartyWisePnlRows
 import com.example.ui.screens.reports.computeSalePurchaseByGroupRows
 import com.example.ui.screens.reports.computeSalePurchaseByPartyRows
+import com.example.ui.screens.reports.isValidReportVoucher
 import com.example.ui.screens.reports.matchesPeriod
+import com.example.ui.screens.reports.roundReportMoney
 import com.example.util.ItemDisplaySanitizer
 import com.example.viewmodel.BuildXUiState
 import java.text.SimpleDateFormat
@@ -110,9 +112,9 @@ data class PartyItemPdfRow(
     val unit: String,
     val itemCode: String,
     val hsnCode: String,
-    val grossQty: Int,
-    val returnQty: Int,
-    val netQty: Int,
+    val grossQty: Double,
+    val returnQty: Double,
+    val netQty: Double,
     val discount: Double,
     val grossSales: Double,
     val returnAmt: Double,
@@ -129,9 +131,9 @@ data class PartyReportByItemDoc(
     val generatedAt: String,
     val uniqueItemsCount: Int,
     val distinctPartiesCount: Int,
-    val grossQty: Int,
-    val returnQty: Int,
-    val netQty: Int,
+    val grossQty: Double,
+    val returnQty: Double,
+    val netQty: Double,
     val grossSales: Double,
     val totalDiscount: Double,
     val returnValue: Double,
@@ -320,32 +322,37 @@ object PartyReportPdfBuilder {
         val company = ReportCompanyHeader.from(uiState.activeCompany)
         val (startIso, endIso) = TransactionReportPdfBuilder.resolvePeriodIsoBounds(filter)
         val rawRows = computePartyWisePnlRows(uiState, filter)
-        val partyByName = uiState.parties.associateBy { it.name.trim().lowercase(Locale.US) }
+        val partyByName = uiState.parties
+            .filter { !it.isDeleted }
+            .associateBy { it.name.trim().lowercase(Locale.US) }
 
-        val totalSales = rawRows.sumOf { it.turnover }
-        val totalCogs = rawRows.sumOf { it.cogs }
-        val grossProfit = rawRows.sumOf { it.grossProfit }
-        val grossMargin = if (totalSales > 0.01) (grossProfit / totalSales) * 100.0 else 0.0
+        val totalSales = roundReportMoney(rawRows.sumOf { it.turnover })
+        val totalCogs = roundReportMoney(rawRows.sumOf { it.cogs })
+        val grossProfit = roundReportMoney(rawRows.sumOf { it.grossProfit })
+        val grossMargin = if (abs(totalSales) > 0.01) (grossProfit / totalSales) * 100.0 else 0.0
 
         // Allocate period indirect expenses proportionally so Net Profit reflects overheads accurately
-        val periodExpenses = uiState.vouchers.filter { v ->
-            !v.isDeleted &&
-                !v.status.equals("CANCELLED", true) &&
+        val voucherExpenses = uiState.vouchers.filter { v ->
+            isValidReportVoucher(v) &&
                 v.voucherType == VoucherType.PAY_OUT &&
                 v.note.trim().startsWith("[EXPENSE]", ignoreCase = true) &&
-                matchesPeriod(v.dateLabel, filter)
+                matchesPeriod(v.isoDate.ifBlank { v.dateLabel }, filter)
         }.sumOf { it.amount }
+        val dedicatedExpenses = uiState.expenses.filter { e ->
+            !e.isDeleted && matchesPeriod(e.isoDate, filter)
+        }.sumOf { (it.amount - it.gstAmount).coerceAtLeast(0.0) }
+        val periodExpenses = roundReportMoney(voucherExpenses + dedicatedExpenses)
         val allPeriodSales = uiState.vouchers.filter { v ->
-            !v.isDeleted &&
-                !v.status.equals("CANCELLED", true) &&
-                v.voucherType == VoucherType.SALE &&
-                matchesPeriod(v.dateLabel, filter)
+            isValidReportVoucher(v) &&
+                (v.voucherType == VoucherType.SALE || v.voucherType == VoucherType.CREDIT_NOTE) &&
+                matchesPeriod(v.isoDate.ifBlank { v.dateLabel }, filter)
         }.sumOf { v ->
             val rate = v.gstPercent.coerceAtLeast(0)
-            if (v.taxableValue > 0.0) v.taxableValue else if (rate > 0) v.amount / (1.0 + rate / 100.0) else v.amount
+            val taxable = if (v.taxableValue > 0.0) v.taxableValue else if (rate > 0) v.amount / (1.0 + rate / 100.0) else v.amount
+            if (v.voucherType == VoucherType.CREDIT_NOTE) -taxable else taxable
         }
         val share = if (allPeriodSales > 0.01) (totalSales / allPeriodSales).coerceIn(0.0, 1.0) else 0.0
-        val netProfit = grossProfit - (periodExpenses * share)
+        val netProfit = roundReportMoney(grossProfit - (periodExpenses * share))
 
         val pdfRows = rawRows.map { r ->
             val p = partyByName[r.partyName.trim().lowercase(Locale.US)]
@@ -431,11 +438,11 @@ object PartyReportPdfBuilder {
         val grossQty = pdfRows.sumOf { it.grossQty }
         val returnQty = pdfRows.sumOf { it.returnQty }
         val netQty = pdfRows.sumOf { it.netQty }
-        val grossSales = pdfRows.sumOf { it.grossSales }
-        val totalDiscount = pdfRows.sumOf { it.discount }
-        val returnValue = pdfRows.sumOf { it.returnAmt }
-        val netSales = pdfRows.sumOf { it.netSales }
-        val avgNetRate = if (netQty > 0) netSales / netQty else 0.0
+        val grossSales = roundReportMoney(pdfRows.sumOf { it.grossSales })
+        val totalDiscount = roundReportMoney(pdfRows.sumOf { it.discount })
+        val returnValue = roundReportMoney(pdfRows.sumOf { it.returnAmt })
+        val netSales = roundReportMoney(pdfRows.sumOf { it.netSales })
+        val avgNetRate = if (netQty > 0.0001) roundReportMoney(netSales / netQty) else 0.0
 
         return PartyReportByItemDoc(
             company = company,

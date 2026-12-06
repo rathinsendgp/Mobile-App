@@ -256,7 +256,7 @@ fun TransactionReportScreen(
     var showColumnsSheet by remember { mutableStateOf(false) }
 
     val availableParties = remember(uiState.parties) {
-        listOf("All Parties") + uiState.parties.map { it.name }.distinct().sorted()
+        listOf("All Parties") + uiState.parties.filter { !it.isDeleted }.map { it.name }.distinct().sorted()
     }
 
     fun currentExportPayload(): ReportExportPayload = when (reportType) {
@@ -331,7 +331,7 @@ fun TransactionReportScreen(
     }
 
     fun triggerExcelExport() {
-        xlsxExportLauncher.launch("BuildX_${reportType.fileSlug}_FY2627.xlsx")
+        xlsxExportLauncher.launch("BuildX_${reportType.fileSlug}_${currentFyFileSlug()}.xlsx")
     }
 
     fun triggerWhatsAppShare() {

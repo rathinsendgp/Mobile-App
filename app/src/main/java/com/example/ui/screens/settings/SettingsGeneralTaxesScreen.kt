@@ -94,8 +94,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -161,6 +163,7 @@ private val Teal100 = Color(0xFFCCFBF1)
 private val Teal700 = Color(0xFF0F766E)
 private val Teal800 = Color(0xFF115E59)
 
+private val Rose100 = Color(0xFFFFE4E6)
 private val Rose500 = Color(0xFFF43F5E)
 private val Rose600 = Color(0xFFE11D48)
 
@@ -245,31 +248,63 @@ fun SettingsGeneralTaxesScreen(
     onOpenAddFirmProfile: () -> Unit,
     onOpenBusinessProfile: () -> Unit,
     onOpenUsersScreen: () -> Unit,
+    canToggleUserManagement: Boolean = true,
+    onToggleUserManagement: ((Boolean) -> Unit)? = null,
     onExportBackupJson: (() -> Unit)? = null,
+    onExportEncryptedBackup: ((String) -> Unit)? = null,
     onDeleteCompany: ((Int) -> Unit)? = null,
     onSyncLanNow: (() -> Unit)? = null,
     onRestoreBackupJson: ((String) -> Unit)? = null,
+    onRestoreEncryptedBackup: ((ByteArray, String) -> Unit)? = null,
     onShowFeedback: (String) -> Unit
 ) {
     BackHandler { onBack() }
 
     val context = LocalContext.current
+    var showEncryptExportDialog by remember { mutableStateOf(false) }
+    var exportPassphrase by remember { mutableStateOf("") }
+    var exportPassphraseConfirm by remember { mutableStateOf("") }
+    var exportBackupSourceDrive by remember { mutableStateOf(false) }
+
+    var pendingEncryptedRestoreBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var restorePassphrase by remember { mutableStateOf("") }
+
     val restoreLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
             try {
-                val jsonText = context.contentResolver.openInputStream(uri)
-                    ?.bufferedReader()
-                    ?.use { it.readText() }
-                    .orEmpty()
-                if (jsonText.isBlank()) {
+                val maxBytes = 5 * 1024 * 1024
+                val bytes = context.contentResolver.openInputStream(uri)?.use { stream ->
+                    val buf = ByteArray(8192)
+                    val out = java.io.ByteArrayOutputStream()
+                    var total = 0
+                    while (true) {
+                        val n = stream.read(buf)
+                        if (n <= 0) break
+                        total += n
+                        if (total > maxBytes) {
+                            throw IllegalArgumentException("Backup file exceeds 5 MB safety limit")
+                        }
+                        out.write(buf, 0, n)
+                    }
+                    out.toByteArray()
+                }
+                if (bytes == null || bytes.isEmpty()) {
                     onShowFeedback("Selected backup file is empty")
+                } else if (com.example.util.LocalBackupManager.isEncryptedBackupBytes(bytes)) {
+                    pendingEncryptedRestoreBytes = bytes
+                    restorePassphrase = ""
                 } else {
-                    onRestoreBackupJson?.invoke(jsonText)
+                    val jsonText = bytes.toString(Charsets.UTF_8)
+                    if (onRestoreEncryptedBackup != null) {
+                        onRestoreEncryptedBackup(bytes, "")
+                    } else {
+                        onRestoreBackupJson?.invoke(jsonText)
+                    }
                 }
             } catch (e: Exception) {
-                onShowFeedback("Could not read backup file: ${e.message ?: "Unknown error"}")
+                onShowFeedback("Could not read backup file: ${e.message ?: "Invalid file"}")
             }
         }
     }
@@ -304,6 +339,7 @@ fun SettingsGeneralTaxesScreen(
     var stopSaleNegativeStock by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.stopSaleOnNegativeStock) }
     var blockNewItems by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("blockNewItems", false)) }
     var blockNewParties by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("blockNewParties", false)) }
+    var userManagementEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.userManagementEnabled) }
     var filterByUser by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.userFilterEnabled) }
 
     // 4. More Transactions
@@ -408,7 +444,8 @@ fun SettingsGeneralTaxesScreen(
                 compositionScheme = compositionScheme,
                 stopSaleOnNegativeStock = stopSaleNegativeStock,
                 partyGstinMandatory = partyGstinMandatory,
-                userFilterEnabled = filterByUser,
+                userManagementEnabled = userManagementEnabled,
+                userFilterEnabled = if (userManagementEnabled) filterByUser else false,
                 extraSettingsJson = SettingsPrefsStore.mergeExtraSettingJson(
                     firmSettings.extraSettingsJson,
                     "taxSettings",
@@ -540,97 +577,16 @@ fun SettingsGeneralTaxesScreen(
                 }
             },
             bottomBar = {
-                // Exact Sticky Bottom Android Save Action Bar
-                Surface(
-                    color = Color.White,
-                    shadowElevation = 8.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column {
-                        HorizontalDivider(color = Slate200, thickness = 1.dp)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(9.dp)
-                                        .clip(CircleShape)
-                                        .background(if (hasUnsavedChanges) Amber500 else Emerald500)
-                                )
-                                Column {
-                                    Text(
-                                        text = if (hasUnsavedChanges) "Unsaved changes" else "All changes synced",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp,
-                                        color = Slate900,
-                                        lineHeight = 16.sp
-                                    )
-                                    Text(
-                                        text = "Auto-sync with cloud ledger",
-                                        fontFamily = InterFontFamily,
-                                        fontSize = 10.sp,
-                                        color = Slate500
-                                    )
-                                }
-                            }
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                OutlinedButton(
-                                    onClick = {
-                                        hasUnsavedChanges = false
-                                        onBack()
-                                    },
-                                    shape = RoundedCornerShape(8.dp),
-                                    border = BorderStroke(1.dp, Slate200),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                    modifier = Modifier.height(34.dp)
-                                ) {
-                                    Text(
-                                        text = "Cancel",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp,
-                                        color = Slate600
-                                    )
-                                }
-                                Button(
-                                    onClick = { persistAll() },
-                                    shape = RoundedCornerShape(8.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Brand700),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                    modifier = Modifier.height(34.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Check,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(
-                                        text = "Save Changes",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp,
-                                        color = Color.White
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                SettingsUnifiedFooterBar(
+                    hasUnsavedChanges = hasUnsavedChanges,
+                    onCancel = {
+                        hasUnsavedChanges = false
+                        onBack()
+                    },
+                    onSave = { persistAll() },
+                    cancelTestTag = "general_taxes_cancel_btn",
+                    saveTestTag = "general_taxes_save_changes_btn"
+                )
             }
         ) { innerPadding ->
             LazyColumn(
@@ -1003,15 +959,20 @@ fun SettingsGeneralTaxesScreen(
                                 GtActionTile(
                                     icon = Icons.Rounded.Description,
                                     iconTint = Brand700,
-                                    title = "Backup JSON",
-                                    subtitle = "Single Export",
-                                    subtitleColor = Slate400,
+                                    title = "Encrypted Backup",
+                                    subtitle = "AES-256 .bxgbak",
+                                    subtitleColor = Emerald600,
                                     onClick = {
-                                        if (onExportBackupJson != null) {
+                                        if (onExportEncryptedBackup != null) {
+                                            exportBackupSourceDrive = false
+                                            exportPassphrase = ""
+                                            exportPassphraseConfirm = ""
+                                            showEncryptExportDialog = true
+                                        } else if (onExportBackupJson != null) {
                                             onExportBackupJson()
-                                            lastBackupLabel = "Just now • JSON"
+                                            lastBackupLabel = "Just now • Backup"
                                         } else {
-                                            onShowFeedback("Backup JSON exported to Downloads")
+                                            onShowFeedback("Encrypted backup exported to Downloads")
                                         }
                                     },
                                     modifier = Modifier.weight(1f)
@@ -1020,11 +981,18 @@ fun SettingsGeneralTaxesScreen(
                                     icon = Icons.Rounded.Cloud,
                                     iconTint = Blue600,
                                     title = "Connect Drive",
-                                    subtitle = "Export & Upload",
+                                    subtitle = "Encrypted Export",
                                     subtitleColor = Emerald600,
                                     onClick = {
-                                        onExportBackupJson?.invoke()
-                                        onShowFeedback("Backup JSON exported to Downloads — share/upload to Google Drive")
+                                        if (onExportEncryptedBackup != null) {
+                                            exportBackupSourceDrive = true
+                                            exportPassphrase = ""
+                                            exportPassphraseConfirm = ""
+                                            showEncryptExportDialog = true
+                                        } else {
+                                            onExportBackupJson?.invoke()
+                                            onShowFeedback("Backup exported to Downloads — share/upload to Google Drive")
+                                        }
                                     },
                                     modifier = Modifier.weight(1f)
                                 )
@@ -1032,13 +1000,13 @@ fun SettingsGeneralTaxesScreen(
                                     icon = Icons.Rounded.Restore,
                                     iconTint = Amber600,
                                     title = "Restore",
-                                    subtitle = "From File",
+                                    subtitle = ".bxgbak / JSON",
                                     subtitleColor = Slate400,
                                     onClick = {
-                                        if (onRestoreBackupJson != null) {
-                                            restoreLauncher.launch(arrayOf("application/json", "*/*"))
+                                        if (onRestoreEncryptedBackup != null || onRestoreBackupJson != null) {
+                                            restoreLauncher.launch(arrayOf("*/*"))
                                         } else {
-                                            onShowFeedback("Select a Backup JSON file to restore snapshot")
+                                            onShowFeedback("Select an encrypted .bxgbak or Backup JSON file to restore")
                                         }
                                     },
                                     modifier = Modifier.weight(1f)
@@ -1208,22 +1176,77 @@ fun SettingsGeneralTaxesScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text("Users & Staff Management", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Slate900)
-                                        Text("Configure roles, permissions & branch operators", fontSize = 10.sp, color = Slate500)
-                                    }
-                                    Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = Color.White,
-                                        border = BorderStroke(1.dp, Slate200),
-                                        modifier = Modifier.clickable { onOpenUsersScreen() }
-                                    ) {
+                                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
-                                            Text("USERS Page", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Brand700)
-                                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Brand700, modifier = Modifier.size(13.dp))
+                                            Text("Users & Staff Management", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Slate900)
+                                            GtMicroBadge(
+                                                text = if (userManagementEnabled) "ON" else "OFF",
+                                                bg = if (userManagementEnabled) Emerald100 else Rose100,
+                                                fg = if (userManagementEnabled) Emerald700 else Rose600
+                                            )
+                                        }
+                                        Text(
+                                            if (userManagementEnabled) "Sidebar menu visible • Staff roles active"
+                                            else "Hidden from sidebar • Existing staff preserved",
+                                            fontSize = 10.sp,
+                                            color = Slate500
+                                        )
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        GtCompactSwitch(
+                                            checked = userManagementEnabled,
+                                            enabled = canToggleUserManagement,
+                                            onCheckedChange = { next ->
+                                                if (!canToggleUserManagement) {
+                                                    onShowFeedback("Only Owner / Admin can change Users & Staff Management status")
+                                                } else {
+                                                    userManagementEnabled = next
+                                                    if (!next) filterByUser = false
+                                                    if (onToggleUserManagement != null) {
+                                                        onToggleUserManagement(next)
+                                                    } else {
+                                                        hasUnsavedChanges = true
+                                                    }
+                                                }
+                                            }
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = if (userManagementEnabled) Color.White else Slate100,
+                                            border = BorderStroke(1.dp, if (userManagementEnabled) Slate200 else Slate200.copy(alpha = 0.6f)),
+                                            modifier = Modifier
+                                                .testTag("settings_open_users_page_btn")
+                                                .clickable {
+                                                    if (userManagementEnabled) {
+                                                        onOpenUsersScreen()
+                                                    } else {
+                                                        onShowFeedback("Turn ON Users & Staff Management first to open USERS Page")
+                                                    }
+                                                }
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    "USERS Page",
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (userManagementEnabled) Brand700 else Slate400
+                                                )
+                                                Icon(
+                                                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                                    null,
+                                                    tint = if (userManagementEnabled) Brand700 else Slate400,
+                                                    modifier = Modifier.size(13.dp)
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -1240,8 +1263,8 @@ fun SettingsGeneralTaxesScreen(
                                     GtCompactSwitch(
                                         checked = filterByUser,
                                         onCheckedChange = { enabled ->
-                                            if (enabled && !firmSettings.userManagementEnabled) {
-                                                onShowFeedback("Turn ON Users & Staff Management on the USERS page before enabling User Filter")
+                                            if (enabled && !userManagementEnabled) {
+                                                onShowFeedback("Turn ON Users & Staff Management above before enabling User Filter")
                                             } else {
                                                 filterByUser = enabled
                                                 hasUnsavedChanges = true
@@ -1981,6 +2004,146 @@ fun SettingsGeneralTaxesScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Brand700)
                 ) { Text("Done") }
+            }
+        )
+    }
+
+    // Dialog 4: Encrypted Backup Export Passphrase
+    if (showEncryptExportDialog) {
+        val passphraseTooShort = exportPassphrase.length < 6
+        val passphraseMismatch = exportPassphrase != exportPassphraseConfirm
+        AlertDialog(
+            onDismissRequest = {
+                showEncryptExportDialog = false
+                exportPassphrase = ""
+                exportPassphraseConfirm = ""
+            },
+            containerColor = Color.White,
+            title = {
+                Text(
+                    if (exportBackupSourceDrive) "Encrypted Cloud Backup" else "Create Encrypted Backup",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Enter a passphrase (min 6 characters) to protect this backup with AES-256-GCM encryption (.bxgbak). Remember it — it is required to restore.",
+                        fontSize = 12.sp,
+                        color = Slate600
+                    )
+                    OutlinedTextField(
+                        value = exportPassphrase,
+                        onValueChange = { exportPassphrase = it },
+                        label = { Text("Backup Passphrase", fontSize = 12.sp) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("encrypted_backup_passphrase_input")
+                    )
+                    OutlinedTextField(
+                        value = exportPassphraseConfirm,
+                        onValueChange = { exportPassphraseConfirm = it },
+                        label = { Text("Confirm Passphrase", fontSize = 12.sp) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = exportPassphraseConfirm.isNotEmpty() && passphraseMismatch,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("encrypted_backup_passphrase_confirm_input")
+                    )
+                    if (exportPassphraseConfirm.isNotEmpty() && passphraseMismatch) {
+                        Text("Passphrases do not match.", fontSize = 11.sp, color = Rose600)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !passphraseTooShort && !passphraseMismatch,
+                    onClick = {
+                        val phrase = exportPassphrase
+                        showEncryptExportDialog = false
+                        exportPassphrase = ""
+                        exportPassphraseConfirm = ""
+                        lastBackupLabel = if (exportBackupSourceDrive) {
+                            "Just now • Encrypted Cloud"
+                        } else {
+                            "Just now • AES-256 .bxgbak"
+                        }
+                        if (onExportEncryptedBackup != null) {
+                            onExportEncryptedBackup(phrase)
+                        } else {
+                            onExportBackupJson?.invoke()
+                        }
+                        persistAll()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Brand700),
+                    modifier = Modifier.testTag("confirm_encrypted_backup_export_button")
+                ) { Text("Encrypt & Export") }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showEncryptExportDialog = false
+                        exportPassphrase = ""
+                        exportPassphraseConfirm = ""
+                    }
+                ) { Text("Cancel") }
+            }
+        )
+    }
+
+    // Dialog 5: Encrypted Backup Restore Passphrase
+    val pendingBytes = pendingEncryptedRestoreBytes
+    if (pendingBytes != null) {
+        AlertDialog(
+            onDismissRequest = {
+                pendingEncryptedRestoreBytes = null
+                restorePassphrase = ""
+            },
+            containerColor = Color.White,
+            title = { Text("Decrypt & Restore Backup", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "This backup archive is AES-256-GCM encrypted. Enter the passphrase used when it was exported.",
+                        fontSize = 12.sp,
+                        color = Slate600
+                    )
+                    OutlinedTextField(
+                        value = restorePassphrase,
+                        onValueChange = { restorePassphrase = it },
+                        label = { Text("Backup Passphrase", fontSize = 12.sp) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("restore_backup_passphrase_input")
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = restorePassphrase.isNotEmpty(),
+                    onClick = {
+                        val phrase = restorePassphrase
+                        pendingEncryptedRestoreBytes = null
+                        restorePassphrase = ""
+                        onRestoreEncryptedBackup?.invoke(pendingBytes, phrase)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Brand700),
+                    modifier = Modifier.testTag("confirm_encrypted_backup_restore_button")
+                ) { Text("Decrypt & Restore") }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        pendingEncryptedRestoreBytes = null
+                        restorePassphrase = ""
+                    }
+                ) { Text("Cancel") }
             }
         )
     }

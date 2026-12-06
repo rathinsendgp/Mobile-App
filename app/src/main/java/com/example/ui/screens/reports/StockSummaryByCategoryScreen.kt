@@ -63,7 +63,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 private enum class CatStockStatus {
     IN_STOCK,
@@ -76,11 +75,11 @@ private data class CatStockChildProduct(
     val id: Long,
     val itemName: String,
     val unit: String,
-    val openingQty: Int,
-    val stockIn: Int,
-    val stockOut: Int,
-    val currentQty: Int,
-    val minBuffer: Int,
+    val openingQty: Double,
+    val stockIn: Double,
+    val stockOut: Double,
+    val currentQty: Double,
+    val minBuffer: Double,
     val unitCost: Double,
     val valuation: Double,
     val status: CatStockStatus
@@ -91,31 +90,35 @@ private data class CatStockCategoryRow(
     val products: List<CatStockChildProduct>
 ) {
     val itemCount: Int get() = products.size
-    val openingQty: Int get() = products.sumOf { it.openingQty }
-    val stockIn: Int get() = products.sumOf { it.stockIn }
-    val stockOut: Int get() = products.sumOf { it.stockOut }
-    val balanceQty: Int get() = products.sumOf { it.currentQty }
-    val stockValue: Double get() = products.sumOf { it.valuation }
+    val openingQty: Double get() = products.sumOf { it.openingQty }
+    val stockIn: Double get() = products.sumOf { it.stockIn }
+    val stockOut: Double get() = products.sumOf { it.stockOut }
+    val balanceQty: Double get() = products.sumOf { it.currentQty }
+    val stockValue: Double get() = roundReportMoney(products.sumOf { it.valuation })
     val lowStockCount: Int get() = products.count { it.status != CatStockStatus.IN_STOCK }
-    val hasActiveStock: Boolean get() = balanceQty > 0 || stockIn > 0 || stockOut > 0
+    val hasActiveStock: Boolean get() = balanceQty > 0.0001 || stockIn > 0.0001 || stockOut > 0.0001
     val avgUnitCost: Double
         get() {
-            val posQty = products.filter { it.currentQty > 0 }.sumOf { it.currentQty }
-            return if (posQty > 0) stockValue / posQty else 0.0
+            val posQty = products.filter { it.currentQty > 0.0001 }.sumOf { it.currentQty }
+            return if (posQty > 0.0001) roundReportMoney(stockValue / posQty) else 0.0
         }
 }
 
 private data class CatStockComputed(
     val companyName: String,
     val fyLabel: String,
+    val valuationMethodLabel: String,
     val periodLabel: String,
     val rows: List<CatStockCategoryRow>,
     val categoryOptions: List<String>
 )
 
-private fun formatSignedStockQty(qty: Int): String = when {
-    qty > 0 -> "+$qty"
-    else -> "$qty"
+private fun formatSignedStockQty(qty: Double): String {
+    val safe = if (qty.isFinite()) qty else 0.0
+    return when {
+        safe > 0.0001 -> "+${formatDecimalQty(safe)}"
+        else -> formatDecimalQty(safe)
+    }
 }
 
 private fun computeStockSummaryByCategory(
@@ -125,51 +128,85 @@ private fun computeStockSummaryByCategory(
     customEndIso: String
 ): CatStockComputed {
     val company = uiState.activeCompany
+    val normPreset = normalizeItemStockPreset(periodLabel)
 
     fun matchesPeriodLabel(dateLabel: String): Boolean =
-        matchesItemStockDate(dateLabel, periodLabel, customStartIso, customEndIso)
+        matchesItemStockDate(dateLabel, normPreset, customStartIso, customEndIso)
 
-    val activeItems = uiState.stockItems.filter { it.trackInventory && !it.isService && it.id !in uiState.inactiveItemIds }
+    fun isAfterPeriodEnd(dateLabel: String): Boolean =
+        !isOnOrBeforePeriodEnd(dateLabel, normPreset, customStartIso, customEndIso)
 
-    val inByItem = mutableMapOf<Long, Int>()
-    val outByItem = mutableMapOf<Long, Int>()
-
-    val nonOpeningMovements = uiState.stockMovements.filter {
-        !it.isDeleted &&
-            !it.sourceDocumentType.equals("OPENING", ignoreCase = true) &&
-            matchesPeriodLabel(it.isoDate.ifBlank { it.remarks })
+    val activeItems = uiState.stockItems.filter {
+        !it.isDeleted && it.isActive && it.trackInventory && !it.isService && it.id !in uiState.inactiveItemIds
     }
-    if (nonOpeningMovements.isNotEmpty()) {
-        nonOpeningMovements.forEach { m ->
-            val q = abs(m.quantity).roundToInt()
-            if (m.movementType.equals("IN", ignoreCase = true)) {
-                inByItem[m.itemId] = (inByItem[m.itemId] ?: 0) + q
-            } else {
-                outByItem[m.itemId] = (outByItem[m.itemId] ?: 0) + q
+
+    val valuationMethod = runCatching {
+        org.json.JSONObject(uiState.activeFirmSettings.extraSettingsJson.ifBlank { "{}" })
+            .optString("stockValuationMethod", "FIFO")
+            .ifBlank { "FIFO" }
+    }.getOrDefault("FIFO")
+
+    val inByItem = mutableMapOf<Long, Double>()
+    val outByItem = mutableMapOf<Long, Double>()
+    val postPeriodNetByItem = mutableMapOf<Long, Double>()
+
+    val allMovements = uiState.stockMovements.filter { !it.isDeleted }
+    if (allMovements.isNotEmpty()) {
+        allMovements.forEach { m ->
+            if (m.sourceDocumentType.equals("OPENING", ignoreCase = true)) return@forEach
+            val q = abs(if (m.quantity.isFinite()) m.quantity else 0.0)
+            val isIn = m.movementType.equals("IN", ignoreCase = true)
+            val d = m.isoDate.ifBlank { m.remarks }
+            if (matchesPeriodLabel(d)) {
+                if (isIn) {
+                    inByItem[m.itemId] = (inByItem[m.itemId] ?: 0.0) + q
+                } else {
+                    outByItem[m.itemId] = (outByItem[m.itemId] ?: 0.0) + q
+                }
+            } else if (isAfterPeriodEnd(d)) {
+                postPeriodNetByItem[m.itemId] = (postPeriodNetByItem[m.itemId] ?: 0.0) + if (isIn) q else -q
             }
         }
     } else {
         val validVouchers = uiState.vouchers
-            .filter { !it.isDeleted && !it.status.equals("CANCELLED", true) && matchesPeriodLabel(it.isoDate.ifBlank { it.dateLabel }) }
+            .filter { isValidReportVoucher(it) }
             .associateBy { it.id }
         uiState.voucherLineItems.forEach { line ->
             val v = validVouchers[line.voucherId] ?: return@forEach
-            val q = abs(line.qty + line.freeQty).roundToInt()
-            when (v.voucherType) {
-                VoucherType.PURCHASE, VoucherType.CREDIT_NOTE -> inByItem[line.itemId] = (inByItem[line.itemId] ?: 0) + q
-                VoucherType.SALE, VoucherType.DEBIT_NOTE -> outByItem[line.itemId] = (outByItem[line.itemId] ?: 0) + q
-                else -> Unit
+            val q = abs((line.qty.takeIf { it.isFinite() } ?: 0.0) + (line.freeQty.takeIf { it.isFinite() } ?: 0.0))
+            val d = v.isoDate.ifBlank { v.dateLabel }
+            val isIn = v.voucherType == VoucherType.PURCHASE || v.voucherType == VoucherType.CREDIT_NOTE
+            val isOut = v.voucherType == VoucherType.SALE || v.voucherType == VoucherType.DEBIT_NOTE
+            if (!isIn && !isOut) return@forEach
+            if (matchesPeriodLabel(d)) {
+                if (isIn) inByItem[line.itemId] = (inByItem[line.itemId] ?: 0.0) + q
+                else outByItem[line.itemId] = (outByItem[line.itemId] ?: 0.0) + q
+            } else if (isAfterPeriodEnd(d)) {
+                postPeriodNetByItem[line.itemId] = (postPeriodNetByItem[line.itemId] ?: 0.0) + if (isIn) q else -q
             }
         }
-        uiState.stockAdjustments
-            .filter { matchesPeriodLabel(it.dateLabel) }
-            .forEach { adj ->
-                if (adj.deltaQty > 0) {
-                    inByItem[adj.itemId] = (inByItem[adj.itemId] ?: 0) + adj.deltaQty
-                } else if (adj.deltaQty < 0) {
-                    outByItem[adj.itemId] = (outByItem[adj.itemId] ?: 0) + abs(adj.deltaQty)
-                }
+        uiState.stockAdjustments.forEach { adj ->
+            val delta = adj.deltaQty.toDouble()
+            if (matchesPeriodLabel(adj.dateLabel)) {
+                if (delta > 0.0) inByItem[adj.itemId] = (inByItem[adj.itemId] ?: 0.0) + delta
+                else if (delta < 0.0) outByItem[adj.itemId] = (outByItem[adj.itemId] ?: 0.0) + abs(delta)
+            } else if (isAfterPeriodEnd(adj.dateLabel)) {
+                postPeriodNetByItem[adj.itemId] = (postPeriodNetByItem[adj.itemId] ?: 0.0) + delta
             }
+        }
+    }
+
+    val movementsUpToEnd = allMovements.filter {
+        isOnOrBeforePeriodEnd(it.isoDate.ifBlank { it.remarks }, normPreset, customStartIso, customEndIso)
+    }
+    val valuationByItemId = if (movementsUpToEnd.isNotEmpty()) {
+        com.example.domain.WindowsStockValuationEngine.evaluateClosingStock(
+            items = activeItems,
+            movements = movementsUpToEnd,
+            method = valuationMethod
+        ).items.associateBy { it.itemId }
+    } else {
+        emptyMap()
     }
 
     val grouped = linkedMapOf<String, MutableList<CatStockChildProduct>>()
@@ -179,18 +216,29 @@ private fun computeStockSummaryByCategory(
             ?: uiState.itemCategories[item.id]?.takeIf { it.isNotBlank() }
             ?: "General"
         val unit = item.unit.ifBlank { "PCS" }.uppercase(Locale.US)
-        val minBuffer = item.minStockAlert.roundToInt().takeIf { it > 0 }
-            ?: (uiState.itemLowStockAlerts[item.id] ?: 10).coerceAtLeast(1)
-        val stockIn = inByItem[item.id] ?: 0
-        val stockOut = outByItem[item.id] ?: 0
-        val currentQty = item.stockQuantity.roundToInt()
-        val openingQty = currentQty - stockIn + stockOut
-        val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
-        val valuation = if (item.stockQuantity > 0.0) item.stockQuantity * unitCost else 0.0
+        val minBuffer = (if (item.minStockAlert > 0.0) item.minStockAlert else (uiState.itemLowStockAlerts[item.id]?.toDouble() ?: 10.0)).coerceAtLeast(1.0)
+        val stockIn = inByItem[item.id] ?: 0.0
+        val stockOut = outByItem[item.id] ?: 0.0
+        val liveQty = if (item.stockQuantity.isFinite()) item.stockQuantity else item.quantity.toDouble()
+        val closingAsOf = liveQty - (postPeriodNetByItem[item.id] ?: 0.0)
+        val openingQty = closingAsOf - stockIn + stockOut
+        val valEntry = valuationByItemId[item.id]
+        val baseUnitCost = if (item.purchasePrice > 0.0 && item.purchasePrice.isFinite()) item.purchasePrice else item.salePrice.takeIf { it.isFinite() } ?: 0.0
+        val effectiveUnitCost = if (valEntry != null && valEntry.closingQty > 0.0001 && valEntry.closingValue > 0.0) {
+            valEntry.closingValue / valEntry.closingQty
+        } else {
+            baseUnitCost
+        }
+        val rawValuation = when {
+            closingAsOf <= 0.0001 -> 0.0
+            valEntry != null && abs(valEntry.closingQty - closingAsOf) <= 0.01 -> valEntry.closingValue
+            else -> closingAsOf * effectiveUnitCost
+        }
+        val valuation = roundReportMoney(if (rawValuation.isFinite()) rawValuation else 0.0)
         val status = when {
-            currentQty < 0 -> CatStockStatus.NEGATIVE_STOCK
-            currentQty == 0 -> CatStockStatus.ZERO_STOCK
-            currentQty <= minBuffer -> CatStockStatus.LOW_STOCK
+            closingAsOf < -0.0001 -> CatStockStatus.NEGATIVE_STOCK
+            abs(closingAsOf) <= 0.0001 -> CatStockStatus.ZERO_STOCK
+            closingAsOf <= minBuffer + 0.0001 -> CatStockStatus.LOW_STOCK
             else -> CatStockStatus.IN_STOCK
         }
         grouped.getOrPut(cat) { mutableListOf() }.add(
@@ -201,9 +249,9 @@ private fun computeStockSummaryByCategory(
                 openingQty = openingQty,
                 stockIn = stockIn,
                 stockOut = stockOut,
-                currentQty = currentQty,
+                currentQty = closingAsOf,
                 minBuffer = minBuffer,
-                unitCost = unitCost,
+                unitCost = effectiveUnitCost,
                 valuation = valuation,
                 status = status
             )
@@ -227,7 +275,8 @@ private fun computeStockSummaryByCategory(
 
     return CatStockComputed(
         companyName = company.name,
-        fyLabel = "FY 2026-27",
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
+        valuationMethodLabel = valuationMethod,
         periodLabel = formatItemStockPeriodBarText(periodLabel, customStartIso, customEndIso),
         rows = rows,
         categoryOptions = ItemDisplaySanitizer.normalizeItemCategoryOptions(catOptions)
@@ -244,18 +293,18 @@ private fun buildStockSummaryByCatExportPayload(
     val totalOut = rows.sumOf { it.stockOut }
     val totalBalance = rows.sumOf { it.balanceQty }
     val totalLow = rows.sumOf { it.lowStockCount }
-    val totalValue = rows.sumOf { it.stockValue }
+    val totalValue = roundReportMoney(rows.sumOf { it.stockValue })
 
     return ReportExportPayload(
         title = "Stock Summary Report By Item Category",
-        subtitle = "${data.companyName} • ${data.periodLabel} • FIFO Cost Valuation",
+        subtitle = "${data.companyName} • ${data.periodLabel} • ${data.valuationMethodLabel} Cost Valuation",
         companyName = data.companyName,
         fyLabel = data.fyLabel,
         periodLabel = data.periodLabel,
         kpiPairs = listOf(
             "Categories" to "${rows.size} ($totalItems Products)",
             "Total Stock Value" to formatInrExact(totalValue),
-            "Net On-Hand Units" to "${formatSignedStockQty(totalBalance)} PCS",
+            "Net On-Hand Units" to "${formatSignedStockQty(totalBalance)} Units",
             "Low Stock / Deficit" to "$totalLow Items"
         ),
         headers = listOf(
@@ -273,10 +322,10 @@ private fun buildStockSummaryByCatExportPayload(
             listOf(
                 r.categoryName,
                 "${r.itemCount}",
-                "${r.openingQty} PCS",
-                "+${r.stockIn} PCS",
-                "-${r.stockOut} PCS",
-                "${formatSignedStockQty(r.balanceQty)} PCS",
+                "${formatDecimalQty(r.openingQty)} Units",
+                "+${formatDecimalQty(r.stockIn)} Units",
+                "-${formatDecimalQty(r.stockOut)} Units",
+                "${formatSignedStockQty(r.balanceQty)} Units",
                 "${r.lowStockCount}",
                 formatInrExact(r.avgUnitCost),
                 formatInrExact(r.stockValue)
@@ -285,10 +334,10 @@ private fun buildStockSummaryByCatExportPayload(
             listOf(
                 "TOTAL",
                 "$totalItems",
-                "$totalOpening PCS",
-                "+$totalIn PCS",
-                "-$totalOut PCS",
-                "${formatSignedStockQty(totalBalance)} PCS",
+                "${formatDecimalQty(totalOpening)} Units",
+                "+${formatDecimalQty(totalIn)} Units",
+                "-${formatDecimalQty(totalOut)} Units",
+                "${formatSignedStockQty(totalBalance)} Units",
                 "$totalLow",
                 "—",
                 formatInrExact(totalValue)
@@ -316,6 +365,7 @@ fun StockSummaryByCategoryScreen(
 
     val computed = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
         uiState.stockItems,
         uiState.inactiveItemIds,
         uiState.itemCategories,
@@ -682,26 +732,26 @@ private fun CatStockCategoryCard(
                     ) {
                         CatStockMetricCol(
                             label = "Opening",
-                            value = "${row.openingQty} PCS",
+                            value = "${formatDecimalQty(row.openingQty)} Units",
                             valueColor = TxInk,
                             modifier = Modifier.weight(1f)
                         )
                         CatStockMetricCol(
                             label = "Stock In",
-                            value = "+${row.stockIn} PCS",
-                            valueColor = if (row.stockIn > 0) TxEmeraldDark else TxMuted,
+                            value = "+${formatDecimalQty(row.stockIn)} Units",
+                            valueColor = if (row.stockIn > 0.0001) TxEmeraldDark else TxMuted,
                             modifier = Modifier.weight(1f)
                         )
                         CatStockMetricCol(
                             label = "Stock Out",
-                            value = if (row.stockOut > 0) "-${row.stockOut} PCS" else "0 PCS",
-                            valueColor = if (row.stockOut > 0) TxRoseDark else TxMuted,
+                            value = if (row.stockOut > 0.0001) "-${formatDecimalQty(row.stockOut)} Units" else "0 Units",
+                            valueColor = if (row.stockOut > 0.0001) TxRoseDark else TxMuted,
                             modifier = Modifier.weight(1f)
                         )
                         CatStockMetricCol(
                             label = "Balance Qty",
-                            value = "${formatSignedStockQty(row.balanceQty)} PCS",
-                            valueColor = if (row.balanceQty < 0) TxRoseDark else TxInk,
+                            value = "${formatSignedStockQty(row.balanceQty)} Units",
+                            valueColor = if (row.balanceQty < -0.0001) TxRoseDark else TxInk,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -908,7 +958,7 @@ private fun AssociatedProductStockCard(product: CatStockChildProduct) {
                         .padding(horizontal = 6.dp, vertical = 7.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    val inOutText = "${if (product.stockIn > 0) "+${product.stockIn}" else "0"} / ${if (product.stockOut > 0) "-${product.stockOut}" else "0"}"
+                    val inOutText = "${if (product.stockIn > 0.0001) "+${formatDecimalQty(product.stockIn)}" else "0"} / ${if (product.stockOut > 0.0001) "-${formatDecimalQty(product.stockOut)}" else "0"}"
                     CatStockMetricCol(
                         label = "In / Out",
                         value = inOutText,
@@ -917,13 +967,13 @@ private fun AssociatedProductStockCard(product: CatStockChildProduct) {
                     )
                     CatStockMetricCol(
                         label = "Current",
-                        value = "${product.currentQty} ${product.unit}",
+                        value = "${formatDecimalQty(product.currentQty)} ${product.unit}",
                         valueColor = if (isNegative) TxRoseDark else TxInk,
                         modifier = Modifier.weight(1f)
                     )
                     CatStockMetricCol(
                         label = "Min Buffer",
-                        value = "${product.minBuffer} ${product.unit}",
+                        value = "${formatDecimalQty(product.minBuffer)} ${product.unit}",
                         valueColor = TxMuted,
                         modifier = Modifier.weight(1f)
                     )

@@ -4,7 +4,12 @@
     <!-- Exclude hardware-keystore encrypted credentials, business profiles, and local financial databases -->
     <exclude domain="sharedpref" path="buildx_secure_lan_store_v1.xml"/>
     <exclude domain="sharedpref" path="buildx_business_profiles.xml"/>
+    <exclude domain="sharedpref" path="buildx_settings_hub_v1.xml"/>
+    <exclude domain="sharedpref" path="buildx_db_vault.xml"/>
     <exclude domain="database" path="buildx_gst_db"/>
     <exclude domain="database" path="buildx_gst_db-wal"/>
     <exclude domain="database" path="buildx_gst_db-shm"/>
+    <exclude domain="database" path="buildx_gst_db_enc"/>
+    <exclude domain="database" path="buildx_gst_db_enc-wal"/>
+    <exclude domain="database" path="buildx_gst_db_enc-shm"/>
 </full-backup-content>

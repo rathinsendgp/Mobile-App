@@ -73,6 +73,8 @@ import com.example.ui.screens.reports.TxSkyDark
 import com.example.ui.screens.reports.TxSurfaceMuted
 import com.example.ui.screens.reports.TxSurfaceSoft
 import com.example.ui.screens.reports.formatInrExact
+import com.example.ui.screens.reports.recentIndianFyOptions
+import com.example.ui.screens.reports.recentMonthPeriodLabels
 import com.example.ui.theme.InterFontFamily
 
 // =========================================================================
@@ -91,8 +93,12 @@ internal fun Gstr3bFilterControls(
 ) {
     var fyExpanded by remember { mutableStateOf(false) }
     var periodExpanded by remember { mutableStateOf(false) }
-    val fyOptions = listOf("FY 2026–27", "FY 2025–26", "FY 2024–25")
-    val periodOptions = listOf("Full Financial Year", "Q1 (Apr–Jun)", "Q2 (Jul–Sep)", "Q3 (Oct–Dec)", "Q4 (Jan–Mar)", "November 2026")
+    val fyOptions = remember { recentIndianFyOptions() }
+    val periodOptions = remember {
+        listOf("Full Financial Year", "Q1 (Apr–Jun)", "Q2 (Jul–Sep)", "Q3 (Oct–Dec)", "Q4 (Jan–Mar)") +
+            recentMonthPeriodLabels(count = 3, fullMonthName = true) +
+            listOf("All Time")
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Filter Box 1: FY & Filing Period

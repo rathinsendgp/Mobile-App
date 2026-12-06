@@ -168,39 +168,24 @@ private fun computeGstRateReport(
     scope: GstRateScope
 ): GstRateReportComputed {
     val company = uiState.activeCompany
-    val gstin = company.gstin.takeIf { it.isNotBlank() } ?: "19CLRPS1304M2ZE"
-    val companyStateCode = gstin.take(2).takeIf { it.all(Char::isDigit) } ?: "19"
+    val gstin = company.gstin.trim().ifBlank { "UNREGISTERED" }
+    val companyStateCode = com.example.domain.WindowsInvoiceMathEngine.extractStateCode(company.gstin)
+        ?: com.example.domain.WindowsInvoiceMathEngine.extractStateCode(company.state)
+        ?: "19"
 
-    val dateRange = when (periodLabel) {
-        "Nov 2026" -> "2026-11-01 to 2026-11-30 (30 Days)"
-        "Oct 2026" -> "2026-10-01 to 2026-10-31 (31 Days)"
-        "Q3 (Oct–Dec)" -> "2026-10-01 to 2026-12-31 (92 Days)"
-        "Q2 (Jul–Sep)" -> "2026-07-01 to 2026-09-30 (92 Days)"
-        "Q1 (Apr–Jun)" -> "2026-04-01 to 2026-06-30 (91 Days)"
-        else -> "2026-04-01 to 2027-03-31 (365 Days)"
-    }
-
-    fun matchesPeriod(v: VoucherEntity): Boolean {
-        if (periodLabel == "Full Year" || periodLabel == "Nov 2026" || periodLabel == "Q3 (Oct–Dec)") return true
-        val lower = v.dateLabel.lowercase(Locale.getDefault())
-        return when (periodLabel) {
-            "Oct 2026" -> lower.contains("oct") || lower.contains("-10-")
-            "Q1 (Apr–Jun)" -> lower.contains("apr") || lower.contains("may") || lower.contains("jun")
-            "Q2 (Jul–Sep)" -> lower.contains("jul") || lower.contains("aug") || lower.contains("sep")
-            else -> true
-        }
-    }
+    val fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings)
+    val returnRange = resolveGstPeriodIsoRange(fyLabel, periodLabel)
+    val (rangeStr, daysStr) = formatIsoRangeWithDays(returnRange)
+    val dateRange = "$rangeStr ($daysStr)"
 
     val eligibleVouchers = uiState.vouchers.filter { v ->
-        !v.isDeleted &&
-            !v.status.equals("CANCELLED", ignoreCase = true) &&
-            !v.status.equals("VOID", ignoreCase = true) &&
+        isValidReportVoucher(v) &&
             when (scope) {
-                GstRateScope.ALL -> v.voucherType == VoucherType.SALE || v.voucherType == VoucherType.PURCHASE
-                GstRateScope.SALES -> v.voucherType == VoucherType.SALE
-                GstRateScope.PURCHASES -> v.voucherType == VoucherType.PURCHASE
+                GstRateScope.ALL -> v.voucherType in setOf(VoucherType.SALE, VoucherType.CREDIT_NOTE, VoucherType.PURCHASE, VoucherType.DEBIT_NOTE)
+                GstRateScope.SALES -> v.voucherType == VoucherType.SALE || v.voucherType == VoucherType.CREDIT_NOTE
+                GstRateScope.PURCHASES -> v.voucherType == VoucherType.PURCHASE || v.voucherType == VoucherType.DEBIT_NOTE
             } &&
-            matchesPeriod(v)
+            matchesGstReturnPeriod(v, returnRange)
     }
 
     val linesByVoucher = uiState.voucherLineItems.groupBy { it.voucherId }
@@ -208,12 +193,22 @@ private fun computeGstRateReport(
 
     eligibleVouchers.forEach { v ->
         val party = matchPartyForVoucher(v, uiState.parties)
-        val rawPartyGstin = party?.gstin?.trim().orEmpty()
+        val rawPartyGstin = party?.gstin?.trim()?.ifBlank { v.partyGstin.trim() } ?: v.partyGstin.trim()
         val isReg = rawPartyGstin.length >= 15 && !rawPartyGstin.equals("URP", ignoreCase = true)
-        val pState = if (isReg && rawPartyGstin.take(2).all(Char::isDigit)) rawPartyGstin.take(2) else companyStateCode
-        val isInter = pState != companyStateCode
-        val isPurchase = v.voucherType == VoucherType.PURCHASE
-        val prefix = if (isPurchase) "PB" else "INV"
+        val pState = when {
+            isReg && rawPartyGstin.take(2).all(Char::isDigit) -> rawPartyGstin.take(2)
+            !party?.stateCode.isNullOrBlank() && party!!.stateCode.length == 2 -> party.stateCode
+            else -> com.example.domain.WindowsInvoiceMathEngine.extractStateCode(v.placeOfSupply) ?: companyStateCode
+        }
+        val isInter = v.isInterState || v.igst > 0.0 || pState != companyStateCode
+        val isPurchase = v.voucherType == VoucherType.PURCHASE || v.voucherType == VoucherType.DEBIT_NOTE
+        val sign = if (v.voucherType == VoucherType.CREDIT_NOTE || v.voucherType == VoucherType.DEBIT_NOTE) -1.0 else 1.0
+        val prefix = when (v.voucherType) {
+            VoucherType.PURCHASE -> "PB"
+            VoucherType.CREDIT_NOTE -> "CN"
+            VoucherType.DEBIT_NOTE -> "DN"
+            else -> "INV"
+        }
         val invNo = (v.officialDocNo?.takeIf { it.isNotBlank() } ?: v.voucherNumber)
             .ifBlank { "$prefix-${String.format(Locale.US, "%04d", v.id)}" }
         val vLines = linesByVoucher[v.id].orEmpty()
@@ -221,13 +216,13 @@ private fun computeGstRateReport(
         if (vLines.isNotEmpty()) {
             // Windows gstStatutoryHelpers.ts parity: aggregate actual line items by GST rate slab
             vLines.forEach { ln ->
-                val rate = ln.gstRate.toInt().coerceAtLeast(0)
+                val rate = if (v.isBillOfSupply) 0 else ln.gstRate.toInt().coerceAtLeast(0)
                 val taxable = if (ln.taxableAmount > 0.0) ln.taxableAmount else (ln.qty * ln.rate - ln.discountAmount).coerceAtLeast(0.0)
-                val lineStoredTax = ln.cgst + ln.sgst + ln.igst
-                val tax = if (lineStoredTax > 0.0) lineStoredTax else taxable * (rate / 100.0)
-                val cgst = if (lineStoredTax > 0.0) ln.cgst else if (!isInter) tax / 2.0 else 0.0
-                val sgst = if (lineStoredTax > 0.0) ln.sgst else if (!isInter) tax / 2.0 else 0.0
-                val igst = if (lineStoredTax > 0.0) ln.igst else if (isInter) tax else 0.0
+                val lineStoredTax = if (v.isBillOfSupply) 0.0 else ln.cgst + ln.sgst + ln.igst
+                val tax = if (v.isBillOfSupply) 0.0 else if (lineStoredTax > 0.0) lineStoredTax else taxable * (rate / 100.0)
+                val cgst = if (v.isBillOfSupply) 0.0 else if (lineStoredTax > 0.0) ln.cgst else if (!isInter) tax / 2.0 else 0.0
+                val sgst = if (v.isBillOfSupply) 0.0 else if (lineStoredTax > 0.0) ln.sgst else if (!isInter) tax / 2.0 else 0.0
+                val igst = if (v.isBillOfSupply) 0.0 else if (lineStoredTax > 0.0) ln.igst else if (isInter) tax else 0.0
                 grouped.getOrPut(rate) { mutableListOf() }.add(
                     GstRateLineItem(
                         voucherId = v.id,
@@ -235,21 +230,21 @@ private fun computeGstRateReport(
                         dateLabel = v.dateLabel,
                         partyName = party?.name ?: v.partyName,
                         isPurchase = isPurchase,
-                        taxableValue = taxable,
-                        cgst = cgst,
-                        sgst = sgst,
-                        igst = igst,
-                        grossValue = taxable + tax
+                        taxableValue = taxable * sign,
+                        cgst = cgst * sign,
+                        sgst = sgst * sign,
+                        igst = igst * sign,
+                        grossValue = (taxable + tax) * sign
                     )
                 )
             }
         } else {
-            val rate = v.gstPercent.coerceAtLeast(0)
+            val rate = if (v.isBillOfSupply) 0 else v.gstPercent.coerceAtLeast(0)
             val taxable = if (v.taxableValue > 0.0) v.taxableValue else if (rate > 0) v.amount / (1.0 + rate / 100.0) else v.amount
-            val tax = (v.amount - taxable).coerceAtLeast(0.0)
-            val cgst = if (v.cgst > 0.0 || v.sgst > 0.0 || v.igst > 0.0) v.cgst else if (!isInter) tax / 2.0 else 0.0
-            val sgst = if (v.cgst > 0.0 || v.sgst > 0.0 || v.igst > 0.0) v.sgst else if (!isInter) tax / 2.0 else 0.0
-            val igst = if (v.cgst > 0.0 || v.sgst > 0.0 || v.igst > 0.0) v.igst else if (isInter) tax else 0.0
+            val tax = if (v.isBillOfSupply) 0.0 else (v.amount - taxable).coerceAtLeast(0.0)
+            val cgst = if (v.isBillOfSupply) 0.0 else if (v.cgst > 0.0 || v.sgst > 0.0 || v.igst > 0.0) v.cgst else if (!isInter) tax / 2.0 else 0.0
+            val sgst = if (v.isBillOfSupply) 0.0 else if (v.cgst > 0.0 || v.sgst > 0.0 || v.igst > 0.0) v.sgst else if (!isInter) tax / 2.0 else 0.0
+            val igst = if (v.isBillOfSupply) 0.0 else if (v.cgst > 0.0 || v.sgst > 0.0 || v.igst > 0.0) v.igst else if (isInter) tax else 0.0
             grouped.getOrPut(rate) { mutableListOf() }.add(
                 GstRateLineItem(
                     voucherId = v.id,
@@ -257,11 +252,11 @@ private fun computeGstRateReport(
                     dateLabel = v.dateLabel,
                     partyName = party?.name ?: v.partyName,
                     isPurchase = isPurchase,
-                    taxableValue = taxable,
-                    cgst = cgst,
-                    sgst = sgst,
-                    igst = igst,
-                    grossValue = v.amount
+                    taxableValue = taxable * sign,
+                    cgst = cgst * sign,
+                    sgst = sgst * sign,
+                    igst = igst * sign,
+                    grossValue = v.amount * sign
                 )
             )
         }
@@ -289,7 +284,7 @@ private fun computeGstRateReport(
     return GstRateReportComputed(
         companyName = company.name,
         companyGstin = gstin,
-        fyLabel = "FY 2026-27",
+        fyLabel = fyLabel,
         periodLabel = periodLabel,
         dateRangeLabel = dateRange,
         slabs = slabs,
@@ -375,7 +370,7 @@ fun GstRateReportScreen(
 ) {
     BackHandler(onBack = onBack)
 
-    var selectedPeriod by remember { mutableStateOf("Nov 2026") }
+    var selectedPeriod by remember { mutableStateOf("Full Year") }
     var selectedScope by remember { mutableStateOf(GstRateScope.ALL) }
     var selectedRateFilter by remember { mutableStateOf<Int?>(null) }
     var searchQuery by remember { mutableStateOf("") }
@@ -385,7 +380,9 @@ fun GstRateReportScreen(
 
     val computed = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
         uiState.vouchers,
+        uiState.voucherLineItems,
         uiState.parties,
         uiState.stockItems,
         selectedPeriod,
@@ -479,7 +476,11 @@ fun GstRateReportScreen(
         }
     }
 
-    val periodOptions = listOf("Full Year", "Nov 2026", "Oct 2026", "Q3 (Oct–Dec)", "Q2 (Jul–Sep)", "Q1 (Apr–Jun)")
+    val periodOptions = remember {
+        listOf("Full Year") +
+            recentMonthPeriodLabels(count = 2, fullMonthName = false) +
+            listOf("Q1 (Apr–Jun)", "Q2 (Jul–Sep)", "Q3 (Oct–Dec)", "Q4 (Jan–Mar)", "All Time")
+    }
 
     Column(
         modifier = Modifier

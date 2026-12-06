@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
+import com.example.ui.screens.reports.formatDecimalQty
 import com.example.util.reports.PartyReportStatementAndPnlPdfRenderer.LeftBarKpiSpec
 import com.example.util.reports.PartyReportStatementAndPnlPdfRenderer.colDesktopNavy
 import com.example.util.reports.PartyReportStatementAndPnlPdfRenderer.colGroupPillBg
@@ -83,7 +84,7 @@ internal object PartyReportItemAndSummaryPdfRenderer {
             ),
             LeftBarKpiSpec(
                 label = "GROSS QTY",
-                value = "${doc.grossQty}",
+                value = formatDecimalQty(doc.grossQty),
                 subtitle = "Dispatched",
                 accentColor = colSkyAccent,
                 labelColor = colSkyAccent,
@@ -92,7 +93,7 @@ internal object PartyReportItemAndSummaryPdfRenderer {
             ),
             LeftBarKpiSpec(
                 label = "RETURN QTY",
-                value = "${doc.returnQty}",
+                value = formatDecimalQty(doc.returnQty),
                 subtitle = "Sales Returns",
                 accentColor = pal.colRoseText,
                 labelColor = pal.colRoseText,
@@ -101,7 +102,7 @@ internal object PartyReportItemAndSummaryPdfRenderer {
             ),
             LeftBarKpiSpec(
                 label = "NET QTY",
-                value = "${doc.netQty}",
+                value = formatDecimalQty(doc.netQty),
                 subtitle = "Retained Vol",
                 accentColor = pal.colEmeraldText,
                 labelColor = pal.colEmeraldText,
@@ -285,9 +286,9 @@ internal object PartyReportItemAndSummaryPdfRenderer {
                 canvas.drawText(pal.ellipsize(row.itemCode, codeP, colX[4] - colX[3] - 6f), colX[3] + 4f, cy, codeP)
                 canvas.drawText(pal.ellipsize(row.hsnCode, codeP, colX[5] - colX[4] - 6f), colX[4] + 4f, cy, codeP)
 
-                canvas.drawText("${row.grossQty}", colX[6] - 4f, cy, numBoldR)
-                canvas.drawText(if (row.returnQty > 0) "${row.returnQty}" else "-", colX[7] - 4f, cy, numRoseR)
-                canvas.drawText("${row.netQty}", colX[8] - 4f, cy, numBoldR)
+                canvas.drawText(formatDecimalQty(row.grossQty), colX[6] - 4f, cy, numBoldR)
+                canvas.drawText(if (row.returnQty > 0.0001) formatDecimalQty(row.returnQty) else "-", colX[7] - 4f, cy, numRoseR)
+                canvas.drawText(formatDecimalQty(row.netQty), colX[8] - 4f, cy, numBoldR)
                 canvas.drawText(
                     if (row.discount > 0.004) TransactionReportPdfBuilder.formatRsTight(row.discount) else "-",
                     colX[9] - 4f,
@@ -331,9 +332,9 @@ internal object PartyReportItemAndSummaryPdfRenderer {
             ty,
             totLblP
         )
-        canvas.drawText("${doc.grossQty}", colX[6] - 4f, ty, numBoldR)
-        canvas.drawText(if (doc.returnQty > 0) "${doc.returnQty}" else "-", colX[7] - 4f, ty, numRoseR)
-        canvas.drawText("${doc.netQty}", colX[8] - 4f, ty, numBoldR)
+        canvas.drawText(formatDecimalQty(doc.grossQty), colX[6] - 4f, ty, numBoldR)
+        canvas.drawText(if (doc.returnQty > 0.0001) formatDecimalQty(doc.returnQty) else "-", colX[7] - 4f, ty, numRoseR)
+        canvas.drawText(formatDecimalQty(doc.netQty), colX[8] - 4f, ty, numBoldR)
         canvas.drawText(TransactionReportPdfBuilder.formatRsTight(doc.totalDiscount), colX[9] - 4f, ty, numAmberR)
         canvas.drawText(TransactionReportPdfBuilder.formatRsTight(doc.grossSales), colX[10] - 4f, ty, numBoldR)
         canvas.drawText(TransactionReportPdfBuilder.formatRsTight(doc.returnValue), colX[11] - 4f, ty, numRoseR)

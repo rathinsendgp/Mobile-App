@@ -1242,6 +1242,11 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun navigateTo(screen: AppScreen, initialPartyFilter: PartyFilter? = null) {
+        if ((screen == AppScreen.REPORTS_HUB || screen == AppScreen.REPORT_PNL || screen == AppScreen.TRANSACTION_REPORT) &&
+            !checkPermission("reports.view")
+        ) {
+            return
+        }
         controls.update {
             val profileReturn = if (screen == AppScreen.BUSINESS_PROFILE && it.currentScreen != AppScreen.BUSINESS_PROFILE) {
                 it.currentScreen
@@ -1295,6 +1300,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun openTransactionReport(reportId: String) {
+        if (!checkPermission("reports.view")) return
         controls.update {
             it.copy(
                 activeTransactionReportId = reportId,
@@ -1427,20 +1433,54 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         )
     }
 
-    fun exportFirmBackupJson() {
+    fun exportFirmBackupJson(passphrase: String = "") {
+        if (!checkPermission("settings.manage")) return
+        val passChars = passphrase.trim().takeIf { it.isNotEmpty() }?.toCharArray()
         viewModelScope.launch(Dispatchers.IO) {
-            val state = uiState.value
-            val res = com.example.util.LocalBackupManager.exportFirmBackupJson(
-                context = getApplication(),
-                dao = database.buildXDao(),
-                companyId = state.activeCompany.id,
-                firmKey = state.activeFirmSettings.firmKey,
-                firmName = state.activeCompany.name
-            )
-            res.onSuccess { (fileName, count) ->
-                showMessage("Backup saved to Downloads/$fileName ($count records)")
-            }.onFailure { err ->
-                showMessage("Backup failed: ${err.message ?: "error"}")
+            try {
+                val state = uiState.value
+                val res = com.example.util.LocalBackupManager.exportFirmBackupJson(
+                    context = getApplication(),
+                    dao = database.buildXDao(),
+                    companyId = state.activeCompany.id,
+                    firmKey = state.activeFirmSettings.firmKey,
+                    firmName = state.activeCompany.name,
+                    passphrase = passChars
+                )
+                res.onSuccess { (fileName, count) ->
+                    val encLabel = if (passChars != null) "Encrypted backup" else "Backup"
+                    showMessage("$encLabel saved to Downloads/$fileName ($count records)")
+                }.onFailure { err ->
+                    showMessage("Backup failed: ${err.message ?: "error"}")
+                }
+            } finally {
+                passChars?.fill('\u0000')
+            }
+        }
+    }
+
+    fun restoreFirmSettingsFromBackupBytes(rawBytes: ByteArray, passphrase: String = "") {
+        if (!checkPermission("settings.manage")) return
+        val passChars = passphrase.trim().takeIf { it.isNotEmpty() }?.toCharArray()
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val state = uiState.value
+                val res = com.example.util.LocalBackupManager.restoreFirmSettingsFromBackupBytes(
+                    context = getApplication(),
+                    dao = database.buildXDao(),
+                    companyId = state.activeCompany.id,
+                    firmKey = state.activeFirmSettings.firmKey,
+                    rawBytes = rawBytes,
+                    passphrase = passChars
+                )
+                res.onSuccess { restoredCount ->
+                    refreshActiveFirmKey()
+                    showMessage("Restored $restoredCount setting group(s) from backup")
+                }.onFailure { err ->
+                    showMessage("Restore failed: ${err.message ?: "invalid backup file"}")
+                }
+            } finally {
+                passChars?.fill('\u0000')
             }
         }
     }
@@ -1466,6 +1506,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun exportTallyXml(fromDate: String, toDate: String, scope: String) {
+        if (!checkPermission("reports.view")) return
         viewModelScope.launch(Dispatchers.IO) {
             val state = uiState.value
             val res = com.example.util.LocalBackupManager.exportTallyXml(
@@ -1486,6 +1527,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun exportMasterExcelCsv(fromDate: String, toDate: String, scope: String) {
+        if (!checkPermission("reports.view")) return
         viewModelScope.launch(Dispatchers.IO) {
             val state = uiState.value
             val res = com.example.util.LocalBackupManager.exportMasterExcelCsv(
@@ -2306,15 +2348,19 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         }
         if (!checkPermission("staff.manage")) return
         viewModelScope.launch(Dispatchers.IO) {
-            val existingRoom = database.buildXDao().getStaffById(member.id)
-            repository.saveStaffMember(
-                existing = existingRoom,
-                name = member.name,
-                phone = member.phone,
-                email = member.emailOrOrg,
-                role = member.role,
-                status = if (member.isSuspended) "SUSPENDED" else "ACTIVE"
-            )
+            runCatching {
+                val existingRoom = database.buildXDao().getStaffById(member.id)
+                repository.saveStaffMember(
+                    existing = existingRoom,
+                    name = member.name,
+                    phone = member.phone,
+                    email = member.emailOrOrg,
+                    role = member.role,
+                    status = if (member.isSuspended) "SUSPENDED" else "ACTIVE"
+                )
+            }.onFailure { err ->
+                showMessage(err.message ?: "Unable to save staff member")
+            }
         }
         controls.update { current ->
             val exists = current.staffMembers.any { it.id == member.id }
@@ -2721,7 +2767,10 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                         assignedFirms = firms,
                         permissions = perms,
                         auditNotes = obj.optString("auditNotes", ""),
-                        activationToken = obj.optString("activationToken", ""),
+                        activationToken = obj.optString("activationToken", "").let { stored ->
+                            if (stored.startsWith("GCM:")) lanSyncManager.tokenStore.decryptString(stored).orEmpty()
+                            else stored
+                        },
                         isSuspended = obj.optBoolean("isSuspended", false),
                         createdAtLabel = obj.optString("createdAtLabel", "")
                     )
@@ -2749,7 +2798,8 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 rec.permissions.forEach { permsArr.put(it) }
                 obj.put("permissions", permsArr)
                 obj.put("auditNotes", rec.auditNotes)
-                obj.put("activationToken", rec.activationToken)
+                val encToken = lanSyncManager.tokenStore.encryptString(rec.activationToken)
+                obj.put("activationToken", if (encToken.startsWith("GCM:")) encToken else rec.activationToken)
                 obj.put("isSuspended", rec.isSuspended)
                 obj.put("createdAtLabel", rec.createdAtLabel)
                 arr.put(obj)

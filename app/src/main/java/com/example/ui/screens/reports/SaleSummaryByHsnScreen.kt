@@ -113,7 +113,7 @@ private data class HsnSummaryItem(
     val skuName: String,
     val uqc: String,
     val gstRate: Int,
-    val quantity: Int,
+    val quantity: Double,
     val taxableValue: Double,
     val cgst: Double,
     val sgst: Double,
@@ -122,6 +122,7 @@ private data class HsnSummaryItem(
     val invoices: List<HsnIncludedInvoice>
 ) {
     val totalTax: Double get() = cgst + sgst + igst
+    val rowKey: String get() = "$rawHsn|$gstRate|$uqc"
 }
 
 private data class HsnSummaryComputed(
@@ -147,7 +148,7 @@ private fun formatHsnCodeDisplay(raw: String): String {
         digits.length == 8 -> "${digits.substring(0, 4)} ${digits.substring(4, 6)} ${digits.substring(6, 8)}"
         digits.length == 6 -> "${digits.substring(0, 4)} ${digits.substring(4, 6)}"
         digits.isNotBlank() -> digits
-        else -> "3304 91 90"
+        else -> "UNMAPPED"
     }
 }
 
@@ -162,34 +163,22 @@ private fun computeSaleSummaryByHsn(
         ?: com.example.domain.WindowsInvoiceMathEngine.extractStateCode(company.state)
         ?: "19"
 
-    val dateRange = when (periodLabel) {
-        "Nov 2026" -> "2026-11-01 to 2026-11-30 • 30 Days"
-        "Oct 2026" -> "2026-10-01 to 2026-10-31 • 31 Days"
-        "Q3 (Oct–Dec)" -> "2026-10-01 to 2026-12-31 • 92 Days"
-        "Q1 (Apr–Jun)" -> "2026-04-01 to 2026-06-30 • 91 Days"
-        "Q2 (Jul–Sep)" -> "2026-07-01 to 2026-09-30 • 92 Days"
-        else -> "2026-04-01 to 2027-03-31 • 365 Days"
-    }
+    val fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings)
+    val returnRange = resolveGstPeriodIsoRange(fyLabel, periodLabel)
+    val (rangeText, daysText) = formatIsoRangeWithDays(returnRange)
+    val dateRange = if (daysText.isNotBlank()) "$rangeText • $daysText" else rangeText
 
-    fun matchesPeriod(v: VoucherEntity): Boolean {
-        if (periodLabel == "Full Year" || periodLabel == "Nov 2026" || periodLabel == "Q3 (Oct–Dec)") return true
-        val lower = v.dateLabel.lowercase(Locale.getDefault())
-        return when (periodLabel) {
-            "Oct 2026" -> lower.contains("oct") || lower.contains("-10-")
-            "Q1 (Apr–Jun)" -> lower.contains("apr") || lower.contains("may") || lower.contains("jun")
-            "Q2 (Jul–Sep)" -> lower.contains("jul") || lower.contains("aug") || lower.contains("sep")
-            else -> true
-        }
-    }
-
+    val activeParties = uiState.parties.filter { !it.isDeleted }
     val allGroups = com.example.util.ItemDisplaySanitizer.normalizePartyGroupOptions(
         uiState.partyGroups.filter { it.isActive && !it.isDeleted }.map { it.name } +
-            uiState.parties.map { it.partyGroup }
+            activeParties.map { it.partyGroup }
     )
-    val sales = uiState.vouchers.filter { v ->
-        if (v.voucherType != VoucherType.SALE || !matchesPeriod(v)) return@filter false
+    val outwardVouchers = uiState.vouchers.filter { v ->
+        if (!isValidReportVoucher(v)) return@filter false
+        if (v.voucherType != VoucherType.SALE && v.voucherType != VoucherType.CREDIT_NOTE) return@filter false
+        if (!matchesGstReturnPeriod(v, returnRange)) return@filter false
         if (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedGroup)) return@filter true
-        val pGroup = matchPartyForVoucher(v, uiState.parties)?.partyGroup ?: "General"
+        val pGroup = matchPartyForVoucher(v, activeParties)?.partyGroup ?: "General"
         pGroup.equals(selectedGroup, ignoreCase = true)
     }
 
@@ -197,72 +186,90 @@ private fun computeSaleSummaryByHsn(
     val stockById = uiState.stockItems.associateBy { it.id }
     val acc = linkedMapOf<String, HsnSummaryItem>()
 
-    sales.filter { !it.isDeleted && !it.status.equals("CANCELLED", true) }.forEach { v ->
-        val party = matchPartyForVoucher(v, uiState.parties)
+    outwardVouchers.forEach { v ->
+        val sign = if (v.voucherType == VoucherType.CREDIT_NOTE) -1.0 else 1.0
+        val party = matchPartyForVoucher(v, activeParties)
         val rawPartyGstin = party?.gstin?.trim()?.ifBlank { v.partyGstin.trim() } ?: v.partyGstin.trim()
         val isReg = rawPartyGstin.length >= 15 && !rawPartyGstin.equals("URP", ignoreCase = true)
         val pState = if (isReg && rawPartyGstin.take(2).all(Char::isDigit)) rawPartyGstin.take(2)
         else party?.stateCode?.takeIf { it.length == 2 } ?: companyStateCode
         val isInter = v.isInterState || v.igst > 0.0 || pState != companyStateCode
-        val invNo = (v.officialDocNo ?: v.voucherNumber).ifBlank { "INV-${String.format(Locale.US, "%04d", v.id)}" }
+        val invNo = (v.officialDocNo ?: v.voucherNumber).ifBlank {
+            if (v.voucherType == VoucherType.CREDIT_NOTE) "CN-${String.format(Locale.US, "%04d", v.id)}"
+            else "INV-${String.format(Locale.US, "%04d", v.id)}"
+        }
 
         val storedLines = linesByVoucher[v.id].orEmpty()
         if (storedLines.isNotEmpty()) {
             for (line in storedLines) {
                 val stockItem = stockById[line.itemId]
-                val rawHsn = line.hsnCode.ifBlank { stockItem?.hsnCode ?: "UNSPECIFIED" }
+                val rawHsn = line.hsnCode.ifBlank { stockItem?.hsnCode ?: "UNSPECIFIED" }.trim().ifBlank { "UNSPECIFIED" }
                 val skuName = line.itemName.ifBlank { stockItem?.name ?: "Outward Goods" }
                 val category = stockItem?.category?.ifBlank { "General" } ?: "General"
                 val uqc = line.unit.uppercase(Locale.US).ifBlank { "PCS" }
-                val qty = line.qty.roundToInt().coerceAtLeast(1)
-                val lineTax = line.cgst + line.sgst + line.igst + line.cessAmount
+                val lineRate = if (v.isBillOfSupply) 0 else line.gstRate.roundToInt().coerceAtLeast(0)
+                val qty = line.qty.coerceAtLeast(0.0) * sign
+                val lineTaxable = roundReportMoney(line.taxableAmount * sign)
+                val lineCgst = roundReportMoney(line.cgst * sign)
+                val lineSgst = roundReportMoney(line.sgst * sign)
+                val lineIgst = roundReportMoney(line.igst * sign)
+                val lineGross = roundReportMoney(line.totalAmount * sign)
+                val lineTax = roundReportMoney((line.cgst + line.sgst + line.igst + line.cessAmount) * sign)
                 val invLine = HsnIncludedInvoice(
                     voucherId = v.id,
                     invoiceNo = invNo,
                     dateLabel = v.dateLabel,
                     partyName = party?.name ?: v.partyName,
-                    taxableValue = line.taxableAmount,
+                    taxableValue = lineTaxable,
                     totalTax = lineTax,
-                    grossTotal = line.totalAmount
+                    grossTotal = lineGross
                 )
-                val prev = acc[rawHsn]
-                acc[rawHsn] = if (prev == null) {
+                val groupKey = "$rawHsn|$lineRate|$uqc"
+                val prev = acc[groupKey]
+                acc[groupKey] = if (prev == null) {
                     HsnSummaryItem(
                         rawHsn = rawHsn,
                         formattedHsn = formatHsnCodeDisplay(rawHsn),
                         category = category,
                         skuName = skuName,
                         uqc = uqc,
-                        gstRate = line.gstRate.roundToInt(),
+                        gstRate = lineRate,
                         quantity = qty,
-                        taxableValue = line.taxableAmount,
-                        cgst = line.cgst,
-                        sgst = line.sgst,
-                        igst = line.igst,
-                        grossValue = line.totalAmount,
+                        taxableValue = lineTaxable,
+                        cgst = lineCgst,
+                        sgst = lineSgst,
+                        igst = lineIgst,
+                        grossValue = lineGross,
                         invoices = listOf(invLine)
                     )
                 } else {
                     prev.copy(
                         quantity = prev.quantity + qty,
-                        taxableValue = prev.taxableValue + line.taxableAmount,
-                        cgst = prev.cgst + line.cgst,
-                        sgst = prev.sgst + line.sgst,
-                        igst = prev.igst + line.igst,
-                        grossValue = prev.grossValue + line.totalAmount,
+                        taxableValue = roundReportMoney(prev.taxableValue + lineTaxable),
+                        cgst = roundReportMoney(prev.cgst + lineCgst),
+                        sgst = roundReportMoney(prev.sgst + lineSgst),
+                        igst = roundReportMoney(prev.igst + lineIgst),
+                        grossValue = roundReportMoney(prev.grossValue + lineGross),
                         invoices = prev.invoices + invLine
                     )
                 }
             }
         } else if (v.amount > 0.0) {
-            val rate = v.gstPercent.coerceAtLeast(0)
+            val rate = if (v.isBillOfSupply) 0 else v.gstPercent.coerceAtLeast(0)
             val storedTax = v.cgst + v.sgst + v.igst
-            val taxable = if (v.taxableValue > 0.0) v.taxableValue else if (rate > 0) v.amount / (1.0 + rate / 100.0) else v.amount
-            val tax = if (storedTax > 0.0) storedTax else (v.amount - taxable).coerceAtLeast(0.0)
-            val cgst = if (storedTax > 0.0) v.cgst else if (!isInter) tax / 2.0 else 0.0
-            val sgst = if (storedTax > 0.0) v.sgst else if (!isInter) tax / 2.0 else 0.0
-            val igst = if (storedTax > 0.0) v.igst else if (isInter) tax else 0.0
+            val rawTaxable = if (v.taxableValue > 0.0) v.taxableValue else if (rate > 0) v.amount / (1.0 + rate / 100.0) else v.amount
+            val rawTax = if (v.isBillOfSupply) 0.0 else if (storedTax > 0.0) storedTax else (v.amount - rawTaxable).coerceAtLeast(0.0)
+            val rawCgst = if (v.isBillOfSupply) 0.0 else if (storedTax > 0.0) v.cgst else if (!isInter) roundReportMoney(rawTax / 2.0) else 0.0
+            val rawSgst = if (v.isBillOfSupply) 0.0 else if (storedTax > 0.0) v.sgst else if (!isInter) roundReportMoney(rawTax - rawCgst) else 0.0
+            val rawIgst = if (v.isBillOfSupply) 0.0 else if (storedTax > 0.0) v.igst else if (isInter) roundReportMoney(rawTax) else 0.0
+            val taxable = roundReportMoney(rawTaxable * sign)
+            val cgst = roundReportMoney(rawCgst * sign)
+            val sgst = roundReportMoney(rawSgst * sign)
+            val igst = roundReportMoney(rawIgst * sign)
+            val gross = roundReportMoney(v.amount * sign)
+            val tax = roundReportMoney((rawCgst + rawSgst + rawIgst) * sign)
             val rawHsn = "UNCLASSIFIED"
+            val uqc = "NOS"
             val invLine = HsnIncludedInvoice(
                 voucherId = v.id,
                 invoiceNo = invNo,
@@ -270,33 +277,34 @@ private fun computeSaleSummaryByHsn(
                 partyName = party?.name ?: v.partyName,
                 taxableValue = taxable,
                 totalTax = tax,
-                grossTotal = v.amount
+                grossTotal = gross
             )
-            val prev = acc[rawHsn]
-            acc[rawHsn] = if (prev == null) {
+            val groupKey = "$rawHsn|$rate|$uqc"
+            val prev = acc[groupKey]
+            acc[groupKey] = if (prev == null) {
                 HsnSummaryItem(
                     rawHsn = rawHsn,
                     formattedHsn = rawHsn,
                     category = "General",
                     skuName = "Invoice Summary ($invNo)",
-                    uqc = "NOS",
+                    uqc = uqc,
                     gstRate = rate,
-                    quantity = 1,
+                    quantity = 1.0 * sign,
                     taxableValue = taxable,
                     cgst = cgst,
                     sgst = sgst,
                     igst = igst,
-                    grossValue = v.amount,
+                    grossValue = gross,
                     invoices = listOf(invLine)
                 )
             } else {
                 prev.copy(
-                    quantity = prev.quantity + 1,
-                    taxableValue = prev.taxableValue + taxable,
-                    cgst = prev.cgst + cgst,
-                    sgst = prev.sgst + sgst,
-                    igst = prev.igst + igst,
-                    grossValue = prev.grossValue + v.amount,
+                    quantity = prev.quantity + (1.0 * sign),
+                    taxableValue = roundReportMoney(prev.taxableValue + taxable),
+                    cgst = roundReportMoney(prev.cgst + cgst),
+                    sgst = roundReportMoney(prev.sgst + sgst),
+                    igst = roundReportMoney(prev.igst + igst),
+                    grossValue = roundReportMoney(prev.grossValue + gross),
                     invoices = prev.invoices + invLine
                 )
             }
@@ -306,10 +314,12 @@ private fun computeSaleSummaryByHsn(
     return HsnSummaryComputed(
         companyName = company.name,
         companyGstin = gstin,
-        fyLabel = "FY 2026-27",
+        fyLabel = fyLabel,
         periodLabel = periodLabel,
         dateRangeLabel = dateRange,
-        items = acc.values.sortedByDescending { it.grossValue },
+        items = acc.values
+            .filter { kotlin.math.abs(it.grossValue) > 0.004 || kotlin.math.abs(it.quantity) > 0.0001 }
+            .sortedByDescending { it.grossValue },
         partyGroups = allGroups
     )
 }
@@ -333,7 +343,7 @@ private fun buildHsnExportPayload(data: HsnSummaryComputed, items: List<HsnSumma
                 it.formattedHsn,
                 "${it.category} (${it.skuName})",
                 it.uqc,
-                "${it.quantity}",
+                formatDecimalQty(it.quantity),
                 "${it.gstRate}%",
                 formatInrExact(it.taxableValue),
                 formatInrExact(it.cgst),
@@ -392,7 +402,9 @@ fun SaleSummaryByHsnScreen(
 
     val computed = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
         uiState.vouchers,
+        uiState.voucherLineItems,
         uiState.parties,
         uiState.stockItems,
         uiState.itemCategories,
@@ -486,7 +498,9 @@ fun SaleSummaryByHsnScreen(
         )
     }
 
-    val periodOptions = listOf("Full Year", "Nov 2026", "Oct 2026", "Q3 (Oct–Dec)", "Q1 (Apr–Jun)", "Q2 (Jul–Sep)")
+    val periodOptions = remember {
+        listOf("Full Year") + recentMonthPeriodLabels(2, false) + listOf("Q1 (Apr–Jun)", "Q2 (Jul–Sep)", "Q3 (Oct–Dec)", "Q4 (Jan–Mar)", "All Time")
+    }
 
     Column(
         modifier = Modifier
@@ -926,9 +940,9 @@ fun SaleSummaryByHsnScreen(
                         }
                     }
                 } else {
-                    items(filteredItems.size, key = { filteredItems[it].rawHsn }) { index ->
+                    items(filteredItems.size, key = { filteredItems[it].rowKey }) { index ->
                         val item = filteredItems[index]
-                        val isInvOpen = expandedInvoices[item.rawHsn] == true
+                        val isInvOpen = expandedInvoices[item.rowKey] == true
                         HsnRegisterItemCard(
                             item = item,
                             isInvoicesExpanded = isInvOpen,
@@ -937,7 +951,7 @@ fun SaleSummaryByHsnScreen(
                                     expandedInvoices.clear()
                                 } else {
                                     expandedInvoices.clear()
-                                    expandedInvoices[item.rawHsn] = true
+                                    expandedInvoices[item.rowKey] = true
                                 }
                             },
                             onOpenInvoiceDetail = onOpenInvoiceDetail
@@ -1164,7 +1178,7 @@ private fun HsnRegisterItemCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ReportPillTag("UQC: ${item.uqc}", TxSurfaceMuted, TxInk)
-                ReportPillTag("Qty: ${item.quantity} ${item.uqc}", TxSurfaceMuted, TxInk)
+                ReportPillTag("Qty: ${formatDecimalQty(item.quantity)} ${item.uqc}", TxSurfaceMuted, TxInk)
                 Surface(
                     shape = RoundedCornerShape(6.dp),
                     color = TxSkyBg,

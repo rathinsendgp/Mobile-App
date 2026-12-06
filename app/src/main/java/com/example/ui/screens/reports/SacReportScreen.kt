@@ -146,37 +146,23 @@ private fun computeSacReport(
         ?: com.example.domain.WindowsInvoiceMathEngine.extractStateCode(company.state)
         ?: "19"
 
-    val dateRange = when (periodLabel) {
-        "November 2026" -> "2026-11-01 to 2026-11-30 (30 Days)"
-        "October 2026" -> "2026-10-01 to 2026-10-31 (31 Days)"
-        "Q3 (Oct–Dec)" -> "2026-10-01 to 2026-12-31 (92 Days)"
-        "Q1 (Apr–Jun)" -> "2026-04-01 to 2026-06-30 (91 Days)"
-        "Q2 (Jul–Sep)" -> "2026-07-01 to 2026-09-30 (92 Days)"
-        else -> "2026-04-01 to 2027-03-31 (365 Days)"
-    }
-
-    fun matchesPeriod(v: VoucherEntity): Boolean {
-        if (periodLabel == "Full Year" || periodLabel == "November 2026" || periodLabel == "Q3 (Oct–Dec)") return true
-        val lower = v.dateLabel.lowercase(Locale.getDefault())
-        return when (periodLabel) {
-            "October 2026" -> lower.contains("oct") || lower.contains("-10-")
-            "Q1 (Apr–Jun)" -> lower.contains("apr") || lower.contains("may") || lower.contains("jun")
-            "Q2 (Jul–Sep)" -> lower.contains("jul") || lower.contains("aug") || lower.contains("sep")
-            else -> true
-        }
-    }
+    val fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings)
+    val returnRange = resolveGstPeriodIsoRange(fyLabel, periodLabel)
+    val (rangeStr, daysStr) = formatIsoRangeWithDays(returnRange)
+    val dateRange = "$rangeStr ($daysStr)"
 
     val allGroups = com.example.util.ItemDisplaySanitizer.normalizePartyGroupOptions(
-        uiState.partyGroups.map { it.name } + uiState.parties.map { it.partyGroup }
+        uiState.partyGroups.filter { it.isActive && !it.isDeleted }.map { it.name } +
+            uiState.parties.filter { !it.isDeleted }.map { it.partyGroup }
     )
     val candidateVouchers = uiState.vouchers.filter { v ->
-        if (v.voucherType != VoucherType.SALE && v.voucherType != VoucherType.PURCHASE) return@filter false
-        if (!matchesPeriod(v)) return@filter false
+        if (!isValidReportVoucher(v)) return@filter false
+        if (v.voucherType != VoucherType.SALE && v.voucherType != VoucherType.CREDIT_NOTE) return@filter false
+        if (!matchesGstReturnPeriod(v, returnRange)) return@filter false
         if (!com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedGroup)) {
             val pGroup = matchPartyForVoucher(v, uiState.parties)?.partyGroup ?: "General"
             if (!pGroup.equals(selectedGroup, ignoreCase = true)) return@filter false
         }
-        if (selectedRateFilter != null && v.gstPercent != selectedRateFilter) return@filter false
         true
     }
 
@@ -185,7 +171,8 @@ private fun computeSacReport(
     val sacAcc = linkedMapOf<String, SacRegisterRow>()
     var goodsCount = 0
 
-    candidateVouchers.filter { !it.isDeleted && !it.status.equals("CANCELLED", true) }.forEach { v ->
+    candidateVouchers.forEach { v ->
+        val sign = if (v.voucherType == VoucherType.CREDIT_NOTE) -1 else 1
         val storedLines = linesByVoucher[v.id].orEmpty()
         if (storedLines.isNotEmpty()) {
             var hasGoodsLine = false
@@ -203,39 +190,41 @@ private fun computeSacReport(
                 val unit = rawUnit.uppercase(Locale.US).ifBlank { "SRV" }
                 val rate = line.gstRate.roundToInt()
                 if (selectedRateFilter != null && rate != selectedRateFilter) continue
-                val qty = line.qty.roundToInt().coerceAtLeast(1)
-                val prev = sacAcc[sacCode]
-                sacAcc[sacCode] = if (prev == null) {
+                val qty = line.qty.roundToInt().coerceAtLeast(1) * sign
+                val accKey = "$sacCode|$rate|$unit"
+                val prev = sacAcc[accKey]
+                sacAcc[accKey] = if (prev == null) {
                     SacRegisterRow(
                         sacCode = sacCode,
                         description = desc,
                         unit = unit,
                         gstRate = rate,
                         unitsCount = qty,
-                        taxableValue = line.taxableAmount,
-                        cgst = line.cgst,
-                        sgst = line.sgst,
-                        igst = line.igst,
-                        totalValue = line.totalAmount
+                        taxableValue = line.taxableAmount * sign,
+                        cgst = line.cgst * sign,
+                        sgst = line.sgst * sign,
+                        igst = line.igst * sign,
+                        totalValue = line.totalAmount * sign
                     )
                 } else {
                     prev.copy(
                         unitsCount = prev.unitsCount + qty,
-                        taxableValue = prev.taxableValue + line.taxableAmount,
-                        cgst = prev.cgst + line.cgst,
-                        sgst = prev.sgst + line.sgst,
-                        igst = prev.igst + line.igst,
-                        totalValue = prev.totalValue + line.totalAmount
+                        taxableValue = prev.taxableValue + line.taxableAmount * sign,
+                        cgst = prev.cgst + line.cgst * sign,
+                        sgst = prev.sgst + line.sgst * sign,
+                        igst = prev.igst + line.igst * sign,
+                        totalValue = prev.totalValue + line.totalAmount * sign
                     )
                 }
             }
-            if (hasGoodsLine) goodsCount++
+            if (hasGoodsLine && sign > 0) goodsCount++
         } else {
             val isServiceNote = isChapter99ServiceCode("", "", v.note)
             if (!isServiceNote) {
-                goodsCount++
+                if (sign > 0) goodsCount++
             } else {
                 val rate = v.gstPercent.coerceAtLeast(0)
+                if (selectedRateFilter != null && rate != selectedRateFilter) return@forEach
                 val storedTax = v.cgst + v.sgst + v.igst
                 val taxable = if (v.taxableValue > 0.0) v.taxableValue else if (rate > 0) v.amount / (1.0 + rate / 100.0) else v.amount
                 val tax = if (storedTax > 0.0) storedTax else (v.amount - taxable).coerceAtLeast(0.0)
@@ -244,28 +233,29 @@ private fun computeSacReport(
                 val sgst = if (storedTax > 0.0) v.sgst else if (!isInter) tax / 2.0 else 0.0
                 val igst = if (storedTax > 0.0) v.igst else if (isInter) tax else 0.0
                 val sacCode = "99"
-                val prev = sacAcc[sacCode]
-                sacAcc[sacCode] = if (prev == null) {
+                val accKey = "$sacCode|$rate|SRV"
+                val prev = sacAcc[accKey]
+                sacAcc[accKey] = if (prev == null) {
                     SacRegisterRow(
                         sacCode = sacCode,
                         description = v.note.ifBlank { "Service Voucher" },
                         unit = "SRV",
                         gstRate = rate,
-                        unitsCount = 1,
-                        taxableValue = taxable,
-                        cgst = cgst,
-                        sgst = sgst,
-                        igst = igst,
-                        totalValue = v.amount
+                        unitsCount = sign,
+                        taxableValue = taxable * sign,
+                        cgst = cgst * sign,
+                        sgst = sgst * sign,
+                        igst = igst * sign,
+                        totalValue = v.amount * sign
                     )
                 } else {
                     prev.copy(
-                        unitsCount = prev.unitsCount + 1,
-                        taxableValue = prev.taxableValue + taxable,
-                        cgst = prev.cgst + cgst,
-                        sgst = prev.sgst + sgst,
-                        igst = prev.igst + igst,
-                        totalValue = prev.totalValue + v.amount
+                        unitsCount = prev.unitsCount + sign,
+                        taxableValue = prev.taxableValue + taxable * sign,
+                        cgst = prev.cgst + cgst * sign,
+                        sgst = prev.sgst + sgst * sign,
+                        igst = prev.igst + igst * sign,
+                        totalValue = prev.totalValue + v.amount * sign
                     )
                 }
             }
@@ -275,12 +265,12 @@ private fun computeSacReport(
     return SacComputedData(
         companyName = company.name,
         companyGstin = gstin,
-        fyLabel = "FY 2026-27",
+        fyLabel = fyLabel,
         periodLabel = periodLabel,
         dateRangeLabel = dateRange,
         partyGroups = allGroups,
         totalGoodsInvoices = goodsCount,
-        rows = sacAcc.values.sortedByDescending { it.totalValue }
+        rows = sacAcc.values.filter { kotlin.math.abs(it.totalValue) > 0.004 || it.unitsCount != 0 }.sortedByDescending { it.totalValue }
     )
 }
 
@@ -353,7 +343,7 @@ fun SacReportScreen(
 ) {
     BackHandler(onBack = onBack)
 
-    var selectedPeriod by remember { mutableStateOf("November 2026") }
+    var selectedPeriod by remember { mutableStateOf("Full Year") }
     var selectedGroup by remember { mutableStateOf("All Party Groups") }
     var selectedRate by remember { mutableStateOf<Int?>(null) }
     var searchQuery by remember { mutableStateOf("") }
@@ -363,7 +353,9 @@ fun SacReportScreen(
 
     val computed = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
         uiState.vouchers,
+        uiState.voucherLineItems,
         uiState.parties,
         uiState.stockItems,
         selectedPeriod,
@@ -454,7 +446,11 @@ fun SacReportScreen(
         )
     }
 
-    val periodOptions = listOf("November 2026", "October 2026", "Full Year", "Q3 (Oct–Dec)", "Q1 (Apr–Jun)", "Q2 (Jul–Sep)")
+    val periodOptions = remember {
+        listOf("Full Year") +
+            recentMonthPeriodLabels(count = 2, fullMonthName = true) +
+            listOf("Q1 (Apr–Jun)", "Q2 (Jul–Sep)", "Q3 (Oct–Dec)", "Q4 (Jan–Mar)", "All Time")
+    }
     val rateOptions: List<Pair<String, Int?>> = listOf(
         "All GST Rates" to null,
         "GST 5%" to 5,

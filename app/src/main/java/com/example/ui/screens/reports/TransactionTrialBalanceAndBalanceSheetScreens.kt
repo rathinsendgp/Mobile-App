@@ -58,11 +58,11 @@ internal data class TrialBalanceAccount(
     val creditAmount: Double
 )
 
-internal fun computeTrialBalanceAccounts(
+internal fun computeUnfilteredTrialBalanceAccounts(
     uiState: BuildXUiState,
     filter: ReportFilterState
 ): List<TrialBalanceAccount> {
-    // Aggregate strictly from Room's double-entry journal_lines + opening balances (zero hardcoded cash!)
+    // Aggregate strictly from Room's double-entry journal_lines (non-voided, on/before period end) + opening balances
     data class AccSum(val group: String, var dr: Double = 0.0, var cr: Double = 0.0)
     val ledgerMap = linkedMapOf<String, AccSum>()
 
@@ -73,9 +73,9 @@ internal fun computeTrialBalanceAccounts(
         entry.cr += cr
     }
 
-    // 1. Party opening balances
+    // 1. Active party opening balances
     var openingCapitalNetCr = 0.0
-    for (p in uiState.parties) {
+    for (p in uiState.parties.filter { !it.isDeleted }) {
         if (p.openingBalance > 0.004) {
             if (p.openingBalanceType.equals("TO_PAY", ignoreCase = true)) {
                 post("Sundry Creditors - ${p.name}", "LIABILITY", cr = p.openingBalance)
@@ -104,9 +104,9 @@ internal fun computeTrialBalanceAccounts(
         }
     }
 
-    // 3. Opening inventory
+    // 3. Active opening inventory
     val openingInventoryVal = uiState.stockItems
-        .filter { it.trackInventory && !it.isService }
+        .filter { !it.isDeleted && it.trackInventory && !it.isService }
         .sumOf { it.openingStock.coerceAtLeast(0.0) * (if (it.purchasePrice > 0.0) it.purchasePrice else it.salePrice) }
     if (openingInventoryVal > 0.004) {
         post("Opening Inventory", "ASSET", dr = openingInventoryVal)
@@ -121,8 +121,16 @@ internal fun computeTrialBalanceAccounts(
         }
     }
 
-    // 4. Double-entry Journal Lines from Room v5
+    // 4. Double-entry Journal Lines from Room (exclude voided journals and journals after period end)
+    val jvById = uiState.journalVouchers.associateBy { it.id }
     for (jl in uiState.journalLines) {
+        val jv = jvById[jl.journalVoucherId]
+        if (jv != null) {
+            if (jv.isVoided) continue
+            if (!isOnOrBeforePeriodEnd(jv.isoDate, filter.periodPreset, filter.customStartIso, filter.customEndIso)) {
+                continue
+            }
+        }
         val mappedGroup = when (jl.accountGroup.uppercase(Locale.US)) {
             "INCOME", "REVENUE" -> "REVENUE"
             "EXPENSE" -> "EXPENSE"
@@ -145,8 +153,8 @@ internal fun computeTrialBalanceAccounts(
         bucket.cr += sum.cr
     }
 
-    val allAccounts = consolidated.mapNotNull { (name, sum) ->
-        val net = sum.dr - sum.cr
+    return consolidated.mapNotNull { (name, sum) ->
+        val net = roundReportMoney(sum.dr - sum.cr)
         if (abs(net) <= 0.004) return@mapNotNull null
         val drBal = if (net > 0.0) net else 0.0
         val crBal = if (net < 0.0) abs(net) else 0.0
@@ -165,7 +173,13 @@ internal fun computeTrialBalanceAccounts(
             creditAmount = crBal
         )
     }
+}
 
+internal fun computeTrialBalanceAccounts(
+    uiState: BuildXUiState,
+    filter: ReportFilterState
+): List<TrialBalanceAccount> {
+    val allAccounts = computeUnfilteredTrialBalanceAccounts(uiState, filter)
     val q = filter.searchQuery.trim().lowercase(Locale.getDefault())
     return allAccounts.filter { acc ->
         (filter.txType == "All Types" || acc.groupKey.equals(filter.txType, true)) &&
@@ -181,19 +195,21 @@ internal fun buildTrialBalanceExport(
     filter: ReportFilterState
 ): ReportExportPayload {
     val accounts = computeTrialBalanceAccounts(uiState, filter)
-    val totalDr = accounts.sumOf { it.debitAmount }
-    val totalCr = accounts.sumOf { it.creditAmount }
-    val diff = abs(totalDr - totalCr)
+    val allAccounts = computeUnfilteredTrialBalanceAccounts(uiState, filter)
+    val totalDr = roundReportMoney(accounts.sumOf { it.debitAmount })
+    val totalCr = roundReportMoney(accounts.sumOf { it.creditAmount })
+    val fullDiff = roundReportMoney(abs(allAccounts.sumOf { it.debitAmount } - allAccounts.sumOf { it.creditAmount }))
     return ReportExportPayload(
         title = "Trial Balance Report",
         subtitle = "Double-Entry General Ledger Verification",
         companyName = uiState.activeCompany.name,
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
         periodLabel = "${filter.periodPreset} (${filter.dateRangeSubtitle(false)})",
         kpiPairs = listOf(
             "Total Accounts" to "${accounts.size}",
             "Total Debit (Dr)" to formatInrExact(totalDr),
             "Total Credit (Cr)" to formatInrExact(totalCr),
-            "Difference" to formatInrExact(diff)
+            "Book Difference" to formatInrExact(fullDiff)
         ),
         headers = listOf("Account Head", "Classification", "Debit (Dr)", "Credit (Cr)"),
         rows = accounts.map {
@@ -213,13 +229,33 @@ internal fun TrialBalanceReportBody(
     uiState: BuildXUiState,
     filter: ReportFilterState
 ) {
-    val accounts = remember(uiState.journalLines, uiState.vouchers, uiState.parties, uiState.stockItems, uiState.activeCompany, filter) {
-        computeTrialBalanceAccounts(uiState, filter)
+    val allAccounts = remember(
+        uiState.journalLines,
+        uiState.journalVouchers,
+        uiState.vouchers,
+        uiState.parties,
+        uiState.stockItems,
+        uiState.bankAccounts,
+        uiState.activeCompany,
+        filter
+    ) {
+        computeUnfilteredTrialBalanceAccounts(uiState, filter)
     }
-    val totalDr = accounts.sumOf { it.debitAmount }
-    val totalCr = accounts.sumOf { it.creditAmount }
-    val diff = abs(totalDr - totalCr)
-    val isBalanced = diff < 1.0
+    val accounts = remember(allAccounts, filter.txType, filter.searchQuery) {
+        val q = filter.searchQuery.trim().lowercase(Locale.getDefault())
+        allAccounts.filter { acc ->
+            (filter.txType == "All Types" || acc.groupKey.equals(filter.txType, true)) &&
+                (q.isEmpty() ||
+                    acc.name.lowercase(Locale.getDefault()).contains(q) ||
+                    acc.groupBadge.lowercase(Locale.getDefault()).contains(q) ||
+                    acc.subtitle.lowercase(Locale.getDefault()).contains(q))
+        }
+    }
+    val totalDr = roundReportMoney(accounts.sumOf { it.debitAmount })
+    val totalCr = roundReportMoney(accounts.sumOf { it.creditAmount })
+    val fullDiff = roundReportMoney(abs(allAccounts.sumOf { it.debitAmount } - allAccounts.sumOf { it.creditAmount }))
+    val diff = fullDiff
+    val isBalanced = fullDiff < 1.0
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // 4-col Trial Balance Summary
@@ -500,49 +536,77 @@ internal data class BalanceSheetData(
     val currentAssets: Double,
     val currentLiabilities: Double,
     val workingCapital: Double,
-    val difference: Double
+    val difference: Double,
+    val creditorPartiesCount: Int = 0,
+    val creditorParties: List<PartyEntity> = emptyList(),
+    val valuationMethodUsed: String = "FIFO"
 )
 
 internal fun computeBalanceSheetData(
     uiState: BuildXUiState,
     filter: ReportFilterState
 ): BalanceSheetData {
-    val pnl = computePnlMetrics(uiState, filter)
-    val cf = computeCashFlowSummary(uiState, filter)
+    // Balance Sheet is cumulative "as of" the selected period end date (ignoring search/flow view filters)
+    val asOfRange = resolvePeriodIsoRange(filter.periodPreset, filter.customStartIso, filter.customEndIso)
+    val asOfFilter = if (asOfRange != null) {
+        ReportFilterState(
+            periodPreset = "Custom Range",
+            customStartIso = "1900-01-01",
+            customEndIso = asOfRange.second,
+            valuationMethod = filter.valuationMethod
+        )
+    } else {
+        ReportFilterState(
+            periodPreset = "All Time",
+            valuationMethod = filter.valuationMethod
+        )
+    }
+    val pnl = computePnlMetrics(uiState, asOfFilter)
+    val cf = computeCashFlowSummary(uiState, asOfFilter)
 
-    // Real Cash & Bank from actual cash-flow / journal movements (zero hardcoded +12,500!)
+    // Real Cash & Bank from cumulative cash-flow movements up to as-of date
     val rawCash = cf.cashIn - cf.cashOut
-    val cashInHand = rawCash.coerceAtLeast(0.0)
+    val cashInHand = roundReportMoney(rawCash.coerceAtLeast(0.0))
     val rawBank = cf.openingBalance + cf.bankIn - cf.bankOut + (if (rawCash < 0.0) rawCash else 0.0)
-    val bankBalance = rawBank.coerceAtLeast(0.0)
-    val bankOverdraft = if (rawBank < 0.0) abs(rawBank) else 0.0
-    val cashAndBank = cashInHand + bankBalance
+    val bankBalance = roundReportMoney(rawBank.coerceAtLeast(0.0))
+    val bankOverdraft = roundReportMoney(if (rawBank < 0.0) abs(rawBank) else 0.0)
+    val cashAndBank = roundReportMoney(cashInHand + bankBalance)
 
-    val debtorParties = uiState.parties
-        .filter { it.type == PartyType.RECEIVABLE && it.balance > 0.0 }
+    val activeParties = uiState.parties.filter { !it.isDeleted }
+    val vouchersUpToAsOf = uiState.vouchers.filter { v ->
+        isValidReportVoucher(v) &&
+            (asOfRange == null || isOnOrBeforePeriodEnd(v.isoDate.ifBlank { v.dateLabel }, "Custom Range", "1900-01-01", asOfRange.second))
+    }
+    val reconciledParties = com.example.domain.PartyOutstandingEngine.reconcileParties(
+        parties = activeParties,
+        vouchers = vouchersUpToAsOf
+    )
+    val debtorParties = reconciledParties.parties
+        .filter { it.type == PartyType.RECEIVABLE && it.balance > 0.004 }
         .sortedByDescending { it.balance }
-    val sundryDebtors = debtorParties.sumOf { it.balance }
+    val sundryDebtors = roundReportMoney(debtorParties.sumOf { it.balance })
 
-    val sundryCreditors = uiState.parties
-        .filter { it.type == PartyType.PAYABLE && it.balance > 0.0 }
-        .sumOf { it.balance }
+    val creditorParties = reconciledParties.parties
+        .filter { it.type == PartyType.PAYABLE && it.balance > 0.004 }
+        .sortedByDescending { it.balance }
+    val sundryCreditors = roundReportMoney(creditorParties.sumOf { it.balance })
 
     val inputGstItc = pnl.inputGst
     val outputGstPayable = pnl.outputGst
     val closingStock = pnl.closingStock
     val supplierAdvances = 0.0
 
-    // Real Opening Capital + Net Profit
-    val openingDebtors = uiState.parties.filter { !it.openingBalanceType.equals("TO_PAY", true) }.sumOf { it.openingBalance }
-    val openingCreditors = uiState.parties.filter { it.openingBalanceType.equals("TO_PAY", true) }.sumOf { it.openingBalance }
-    val openingCapital = openingDebtors - openingCreditors + cf.openingBalance + pnl.openingStock
-    val totalAssets = cashAndBank + sundryDebtors + inputGstItc + closingStock + supplierAdvances
+    // Real Opening Capital + Cumulative Net Profit up to as-of date
+    val openingDebtors = activeParties.filter { !it.openingBalanceType.equals("TO_PAY", true) }.sumOf { it.openingBalance }
+    val openingCreditors = activeParties.filter { it.openingBalanceType.equals("TO_PAY", true) }.sumOf { it.openingBalance }
+    val openingCapital = roundReportMoney(openingDebtors - openingCreditors + cf.openingBalance + pnl.openingStock)
+    val totalAssets = roundReportMoney(cashAndBank + sundryDebtors + inputGstItc + closingStock + supplierAdvances)
     val currentAssets = totalAssets
-    val currentLiabilities = sundryCreditors + outputGstPayable + bankOverdraft
-    val capitalAndReserves = openingCapital + pnl.netProfit
-    val totalLiabEq = capitalAndReserves + currentLiabilities
-    val workingCapital = currentAssets - currentLiabilities
-    val diff = totalAssets - totalLiabEq
+    val currentLiabilities = roundReportMoney(sundryCreditors + outputGstPayable + bankOverdraft)
+    val capitalAndReserves = roundReportMoney(openingCapital + pnl.netProfit)
+    val totalLiabEq = roundReportMoney(capitalAndReserves + currentLiabilities)
+    val workingCapital = roundReportMoney(currentAssets - currentLiabilities)
+    val diff = roundReportMoney(totalAssets - totalLiabEq)
 
     return BalanceSheetData(
         capitalAndReserves = capitalAndReserves,
@@ -562,7 +626,10 @@ internal fun computeBalanceSheetData(
         currentAssets = currentAssets,
         currentLiabilities = currentLiabilities,
         workingCapital = workingCapital,
-        difference = diff
+        difference = diff,
+        creditorPartiesCount = creditorParties.size,
+        creditorParties = creditorParties,
+        valuationMethodUsed = pnl.valuationMethodUsed
     )
 }
 
@@ -573,8 +640,9 @@ internal fun buildBalanceSheetExport(
     val bs = computeBalanceSheetData(uiState, filter)
     return ReportExportPayload(
         title = "Balance Sheet",
-        subtitle = "Schedule III Statement of Financial Position (${filter.valuationMethod})",
+        subtitle = "Schedule III Statement of Financial Position (${bs.valuationMethodUsed})",
         companyName = uiState.activeCompany.name,
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
         periodLabel = "As of ${filter.dateRangeSubtitle(true)}",
         kpiPairs = listOf(
             "Total Assets" to formatInrExact(bs.totalAssets),
@@ -605,7 +673,19 @@ internal fun BalanceSheetReportBody(
     uiState: BuildXUiState,
     filter: ReportFilterState
 ) {
-    val bs = remember(uiState.vouchers, uiState.parties, uiState.stockItems, uiState.activeCompany, filter) {
+    val bs = remember(
+        uiState.vouchers,
+        uiState.parties,
+        uiState.stockItems,
+        uiState.stockMovements,
+        uiState.bankAccounts,
+        uiState.expenses,
+        uiState.incomes,
+        uiState.contraVouchers,
+        uiState.activeCompany,
+        uiState.activeFirmSettings,
+        filter
+    ) {
         computeBalanceSheetData(uiState, filter)
     }
     var cashBankExpanded by remember { mutableStateOf(false) }
@@ -757,7 +837,7 @@ internal fun BalanceSheetReportBody(
 
                 BalanceSheetStaticRow("Capital Account & Reserves", "Proprietor equity & retained surplus", bs.capitalAndReserves)
                 HorizontalDivider(color = TxSurfaceMuted, thickness = 1.dp)
-                BalanceSheetStaticRow("Sundry Creditors", "${uiState.payablePartiesCount} supplier payables", bs.sundryCreditors)
+                BalanceSheetStaticRow("Sundry Creditors", "${bs.creditorPartiesCount} supplier payables", bs.sundryCreditors)
                 HorizontalDivider(color = TxSurfaceMuted, thickness = 1.dp)
                 BalanceSheetStaticRow("Duties & Taxes (Output GST)", "Statutory tax payable ledger", bs.outputGstPayable)
                 HorizontalDivider(color = TxSurfaceMuted, thickness = 1.dp)
@@ -890,7 +970,8 @@ internal fun BalanceSheetReportBody(
                         ) {
                             SubLedgerBreakdownRow("Cash in Hand", bs.cashInHand)
                             SubLedgerBreakdownRow(
-                                uiState.activeCompany.bankAccounts.firstOrNull()?.bankName?.ifBlank { "Primary Current Bank A/c" }
+                                uiState.bankAccounts.firstOrNull { !it.isDeleted && it.isActive }?.bankName?.ifBlank { null }
+                                    ?: uiState.activeCompany.bankAccounts.firstOrNull()?.bankName?.ifBlank { "Primary Current Bank A/c" }
                                     ?: "Primary Current Bank A/c",
                                 bs.bankBalance
                             )
@@ -988,7 +1069,7 @@ internal fun BalanceSheetReportBody(
                 HorizontalDivider(color = TxSurfaceMuted, thickness = 1.dp)
                 BalanceSheetStaticRow(
                     "Closing Stock (Inventory)",
-                    "${uiState.stockItems.size} SKUs valued via ${filter.valuationMethod}",
+                    "${uiState.stockItems.count { !it.isDeleted && it.trackInventory && !it.isService }} SKUs valued via ${bs.valuationMethodUsed}",
                     bs.closingStock
                 )
                 HorizontalDivider(color = TxSurfaceMuted, thickness = 1.dp)

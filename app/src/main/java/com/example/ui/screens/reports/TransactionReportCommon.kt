@@ -245,13 +245,19 @@ data class ReportFilterState(
                     }
                     isoFmt.format(c.time)
                 }
-                "FY 2026-27", "Full Financial Year" -> "$fyEnd-03-31"
+                "Full Financial Year" -> "$fyEnd-03-31"
                 "All Time" -> isoFmt.format(cal.time)
-                else -> {
-                    val c = (cal.clone() as java.util.Calendar).apply {
-                        set(java.util.Calendar.DAY_OF_MONTH, getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+                else -> when {
+                    periodPreset.startsWith("FY ", ignoreCase = true) -> {
+                        val parsedStart = parseFyStartYear(periodPreset) ?: fyStart
+                        "${parsedStart + 1}-03-31"
                     }
-                    isoFmt.format(c.time)
+                    else -> {
+                        val c = (cal.clone() as java.util.Calendar).apply {
+                            set(java.util.Calendar.DAY_OF_MONTH, getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+                        }
+                        isoFmt.format(c.time)
+                    }
                 }
             }
         } else {
@@ -280,14 +286,20 @@ data class ReportFilterState(
                     }
                     "${shortFmt.format(c1.time)} - ${shortFmt.format(c2.time)}"
                 }
-                "FY 2026-27", "Full Financial Year" -> "Apr 01, $fyStart - Mar 31, $fyEnd"
+                "Full Financial Year" -> "Apr 01, $fyStart - Mar 31, $fyEnd"
                 "All Time" -> "All Recorded Dates"
-                else -> {
-                    val c1 = (cal.clone() as java.util.Calendar).apply { set(java.util.Calendar.DAY_OF_MONTH, 1) }
-                    val c2 = (cal.clone() as java.util.Calendar).apply {
-                        set(java.util.Calendar.DAY_OF_MONTH, getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+                else -> when {
+                    periodPreset.startsWith("FY ", ignoreCase = true) -> {
+                        val parsedStart = parseFyStartYear(periodPreset) ?: fyStart
+                        "Apr 01, $parsedStart - Mar 31, ${parsedStart + 1}"
                     }
-                    "${shortFmt.format(c1.time)} - ${shortFmt.format(c2.time)}"
+                    else -> {
+                        val c1 = (cal.clone() as java.util.Calendar).apply { set(java.util.Calendar.DAY_OF_MONTH, 1) }
+                        val c2 = (cal.clone() as java.util.Calendar).apply {
+                            set(java.util.Calendar.DAY_OF_MONTH, getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+                        }
+                        "${shortFmt.format(c1.time)} - ${shortFmt.format(c2.time)}"
+                    }
                 }
             }
         }
@@ -309,12 +321,278 @@ data class ReportFilterState(
     }
 }
 
+internal fun currentIndianFyStartYear(): Int {
+    val cal = java.util.Calendar.getInstance()
+    val year = cal.get(java.util.Calendar.YEAR)
+    val month = cal.get(java.util.Calendar.MONTH)
+    return if (month >= java.util.Calendar.APRIL) year else year - 1
+}
+
+internal fun parseFyStartYear(label: String): Int? {
+    val m = Regex("(\\d{4})").find(label) ?: return null
+    return m.groupValues[1].toIntOrNull()
+}
+
+internal fun currentFyLabel(fyStartYear: Int = currentIndianFyStartYear()): String {
+    val endShort = (fyStartYear + 1) % 100
+    return String.format(Locale.US, "FY %04d-%02d", fyStartYear, endShort)
+}
+
+internal fun currentFyFileSlug(fyStartYear: Int = currentIndianFyStartYear()): String {
+    val startShort = fyStartYear % 100
+    val endShort = (fyStartYear + 1) % 100
+    return String.format(Locale.US, "FY%02d%02d", startShort, endShort)
+}
+
+internal fun resolveActiveFyLabel(firmSettings: com.example.data.FirmSettingsEntity? = null): String {
+    val raw = firmSettings?.financialYearLabel?.trim().orEmpty()
+    if (raw.isNotBlank()) {
+        return if (raw.startsWith("FY", ignoreCase = true)) raw else "FY $raw"
+    }
+    return currentFyLabel()
+}
+
+internal fun isValidReportVoucher(v: VoucherEntity): Boolean {
+    if (v.isDeleted) return false
+    val st = v.status.trim().uppercase(Locale.US)
+    return st != "CANCELLED" && st != "VOID" && st != "DELETED" && st != "DRAFT"
+}
+
+internal fun roundReportMoney(value: Double): Double {
+    if (!value.isFinite()) return 0.0
+    return kotlin.math.round(value * 100.0) / 100.0
+}
+
+internal fun recentIndianFyOptions(
+    firmSettings: com.example.data.FirmSettingsEntity? = null,
+    count: Int = 3
+): List<String> {
+    val active = resolveActiveFyLabel(firmSettings)
+    val baseStart = parseFyStartYear(active) ?: currentIndianFyStartYear()
+    return (0 until count).map { offset -> currentFyLabel(baseStart - offset) }
+}
+
+internal fun recentMonthPeriodLabels(
+    count: Int = 3,
+    fullMonthName: Boolean = false
+): List<String> {
+    val fmt = java.text.SimpleDateFormat(if (fullMonthName) "MMMM yyyy" else "MMM yyyy", Locale.US)
+    val cal = java.util.Calendar.getInstance()
+    return (0 until count).map { offset ->
+        val c = (cal.clone() as java.util.Calendar).apply { add(java.util.Calendar.MONTH, -offset) }
+        fmt.format(c.time)
+    }
+}
+
+internal fun resolveGstPeriodIsoRange(
+    fyLabel: String,
+    periodLabel: String
+): Pair<String, String>? {
+    val fyStartYear = parseFyStartYear(fyLabel) ?: currentIndianFyStartYear()
+    val fyEndYear = fyStartYear + 1
+    val clean = periodLabel.trim()
+    val lower = clean.lowercase(Locale.US)
+    val explicitYear = Regex("""\b(20\d{2})\b""").find(clean)?.groupValues?.getOrNull(1)?.toIntOrNull()
+    return when {
+        lower.contains("all time") || lower.contains("all dates") -> null
+        lower.contains("full year") || lower.contains("full financial year") ||
+            lower == "full fy" || lower.contains("annual") ->
+            "$fyStartYear-04-01" to "$fyEndYear-03-31"
+        lower.startsWith("h1") || lower.contains("apr–sep") || lower.contains("apr-sep") -> {
+            val y = explicitYear ?: fyStartYear
+            "$y-04-01" to "$y-09-30"
+        }
+        lower.startsWith("h2") || lower.contains("oct–mar") || lower.contains("oct-mar") -> {
+            val y = explicitYear ?: fyStartYear
+            "$y-10-01" to "${y + 1}-03-31"
+        }
+        lower.startsWith("q1") || lower.contains("apr–jun") || lower.contains("apr-jun") -> {
+            val y = explicitYear ?: fyStartYear
+            "$y-04-01" to "$y-06-30"
+        }
+        lower.startsWith("q2") || lower.contains("jul–sep") || lower.contains("jul-sep") -> {
+            val y = explicitYear ?: fyStartYear
+            "$y-07-01" to "$y-09-30"
+        }
+        lower.startsWith("q3") || lower.contains("oct–dec") || lower.contains("oct-dec") -> {
+            val y = explicitYear ?: fyStartYear
+            "$y-10-01" to "$y-12-31"
+        }
+        lower.startsWith("q4") || lower.contains("jan–mar") || lower.contains("jan-mar") -> {
+            val y = explicitYear ?: fyEndYear
+            "$y-01-01" to "$y-03-31"
+        }
+        else -> {
+            val monthNumber = when {
+                lower.contains("jan") -> 1
+                lower.contains("feb") -> 2
+                lower.contains("mar") -> 3
+                lower.contains("apr") -> 4
+                lower.contains("may") -> 5
+                lower.contains("jun") -> 6
+                lower.contains("jul") -> 7
+                lower.contains("aug") -> 8
+                lower.contains("sep") -> 9
+                lower.contains("oct") -> 10
+                lower.contains("nov") -> 11
+                lower.contains("dec") -> 12
+                else -> null
+            }
+            if (monthNumber != null) {
+                val y = explicitYear ?: if (monthNumber >= 4) fyStartYear else fyEndYear
+                val cal = java.util.GregorianCalendar(y, monthNumber - 1, 1)
+                val lastDay = cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
+                val mm = monthNumber.toString().padStart(2, '0')
+                val dd = lastDay.toString().padStart(2, '0')
+                "$y-$mm-01" to "$y-$mm-$dd"
+            } else {
+                "$fyStartYear-04-01" to "$fyEndYear-03-31"
+            }
+        }
+    }
+}
+
+internal fun matchesGstReturnPeriod(v: VoucherEntity, range: Pair<String, String>?): Boolean {
+    if (range == null) return true
+    val iso = com.example.domain.DateAndSeriesUtils.toIsoDateOrNull(v.isoDate)
+        ?: com.example.domain.DateAndSeriesUtils.toIsoDateOrNull(v.dateLabel)
+        ?: return false
+    return iso >= range.first && iso <= range.second
+}
+
+internal fun formatIsoRangeWithDays(range: Pair<String, String>?): Pair<String, String> {
+    if (range == null) return "All Recorded Dates" to "All Dates"
+    val startMs = isoToUtcMillis(range.first)
+    val endMs = isoToUtcMillis(range.second)
+    val days = if (startMs != null && endMs != null && endMs >= startMs) {
+        (((endMs - startMs) / 86_400_000L) + 1L).toInt()
+    } else 0
+    val daysLabel = if (days > 0) "$days Days" else ""
+    return "${range.first} to ${range.second}" to daysLabel
+}
+
+internal fun formatPortalDateDdMmYyyy(isoDate: String, dateLabel: String): String {
+    val iso = com.example.domain.DateAndSeriesUtils.toIsoDateOrNull(isoDate)
+        ?: com.example.domain.DateAndSeriesUtils.toIsoDateOrNull(dateLabel)
+    if (iso != null && iso.length >= 10) {
+        return "${iso.substring(8, 10)}-${iso.substring(5, 7)}-${iso.substring(0, 4)}"
+    }
+    return dateLabel
+}
+
+internal fun computePortalReturnPeriodMmYyyy(range: Pair<String, String>?, fyLabel: String): String {
+    val endIso = range?.second
+    if (endIso != null && endIso.length >= 7) {
+        return "${endIso.substring(5, 7)}${endIso.substring(0, 4)}"
+    }
+    val fyStart = parseFyStartYear(fyLabel) ?: currentIndianFyStartYear()
+    return "03${fyStart + 1}"
+}
+
+internal fun formatDecimalQty(qty: Double): String {
+    if (!qty.isFinite()) return "0"
+    val rounded = kotlin.math.round(qty * 100.0) / 100.0
+    return if (abs(rounded - rounded.toLong().toDouble()) < 0.005) {
+        "${rounded.toLong()}"
+    } else {
+        String.format(Locale.US, "%.2f", rounded).trimEnd('0').trimEnd('.')
+    }
+}
+
+internal fun resolvePeriodIsoRange(
+    preset: String,
+    customStartIso: String = "",
+    customEndIso: String = ""
+): Pair<String, String>? {
+    if (preset.equals("All Time", ignoreCase = true) || preset.equals("All Dates", ignoreCase = true)) {
+        return null
+    }
+    val cal = java.util.Calendar.getInstance()
+    val isoFmt = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    val todayIso = isoFmt.format(cal.time)
+    val year = cal.get(java.util.Calendar.YEAR)
+    val month = cal.get(java.util.Calendar.MONTH)
+    val fyStart = if (month >= java.util.Calendar.APRIL) year else year - 1
+    if (preset.equals("Custom Range", ignoreCase = true) || preset.equals("Custom", ignoreCase = true)) {
+        val rawStart = customStartIso.ifBlank { defaultCustomStartIso() }
+        val rawEnd = customEndIso.ifBlank { defaultCustomEndIso() }
+        return if (rawStart <= rawEnd) rawStart to rawEnd else rawEnd to rawStart
+    }
+    return when {
+        preset.equals("Today", ignoreCase = true) -> todayIso to todayIso
+        preset.equals("This Month", ignoreCase = true) -> {
+            val start = (cal.clone() as java.util.Calendar).apply { set(java.util.Calendar.DAY_OF_MONTH, 1) }
+            val end = (cal.clone() as java.util.Calendar).apply {
+                set(java.util.Calendar.DAY_OF_MONTH, getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+            }
+            isoFmt.format(start.time) to isoFmt.format(end.time)
+        }
+        preset.equals("Last Month", ignoreCase = true) -> {
+            val start = (cal.clone() as java.util.Calendar).apply {
+                add(java.util.Calendar.MONTH, -1)
+                set(java.util.Calendar.DAY_OF_MONTH, 1)
+            }
+            val end = (start.clone() as java.util.Calendar).apply {
+                set(java.util.Calendar.DAY_OF_MONTH, getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+            }
+            isoFmt.format(start.time) to isoFmt.format(end.time)
+        }
+        preset.equals("This Quarter", ignoreCase = true) -> {
+            val qStartMonth = (month / 3) * 3
+            val start = (cal.clone() as java.util.Calendar).apply {
+                set(java.util.Calendar.MONTH, qStartMonth)
+                set(java.util.Calendar.DAY_OF_MONTH, 1)
+            }
+            val end = (cal.clone() as java.util.Calendar).apply {
+                set(java.util.Calendar.MONTH, qStartMonth + 2)
+                set(java.util.Calendar.DAY_OF_MONTH, getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+            }
+            isoFmt.format(start.time) to isoFmt.format(end.time)
+        }
+        preset.equals("Full Financial Year", ignoreCase = true) ||
+            preset.equals("Full Year", ignoreCase = true) ||
+            preset.equals("Full FY", ignoreCase = true) ||
+            preset.equals("This FY", ignoreCase = true) -> {
+            "$fyStart-04-01" to "${fyStart + 1}-03-31"
+        }
+        preset.startsWith("FY ", ignoreCase = true) -> {
+            val parsedStart = parseFyStartYear(preset) ?: fyStart
+            "$parsedStart-04-01" to "${parsedStart + 1}-03-31"
+        }
+        else -> null
+    }
+}
+
+internal fun isBeforePeriodStart(
+    dateLabel: String,
+    preset: String,
+    customStartIso: String = "",
+    customEndIso: String = ""
+): Boolean {
+    val range = resolvePeriodIsoRange(preset, customStartIso, customEndIso) ?: return false
+    if (dateLabel.isBlank()) return false
+    val iso = com.example.domain.DateAndSeriesUtils.toIsoDate(dateLabel)
+    return iso.length >= 10 && iso < range.first
+}
+
+internal fun isOnOrBeforePeriodEnd(
+    dateLabel: String,
+    preset: String,
+    customStartIso: String = "",
+    customEndIso: String = ""
+): Boolean {
+    val range = resolvePeriodIsoRange(preset, customStartIso, customEndIso) ?: return true
+    if (dateLabel.isBlank()) return false
+    val iso = com.example.domain.DateAndSeriesUtils.toIsoDate(dateLabel)
+    return iso.length >= 10 && iso <= range.second
+}
+
 @Immutable
 data class ReportExportPayload(
     val title: String,
     val subtitle: String,
     val companyName: String,
-    val fyLabel: String = "FY 2026-27",
+    val fyLabel: String = currentFyLabel(),
     val periodLabel: String,
     val kpiPairs: List<Pair<String, String>>,
     val headers: List<String>,
@@ -348,6 +626,7 @@ internal fun formatInrWhole(amount: Double): String {
 }
 
 internal fun formatInrCompactMetric(amount: Double): String {
+    if (!amount.isFinite()) return "₹0"
     val absVal = abs(amount)
     val prefix = if (amount < -0.004) "-₹" else "₹"
     return when {
@@ -371,11 +650,15 @@ internal fun extractPaymentMode(note: String, status: String): String {
 
 internal fun isBankMode(mode: String): Boolean {
     val m = mode.lowercase(Locale.getDefault())
-    return m.contains("bank") || m.contains("upi") || m.contains("cheque") || m.contains("neft")
+    return m.contains("bank") || m.contains("upi") || m.contains("cheque") || m.contains("neft") || m.contains("rtgs") || m.contains("imps")
 }
 
 internal fun resolveVoucherStatus(voucher: VoucherEntity): String {
     val st = voucher.status.uppercase(Locale.getDefault()).trim()
+    if (voucher.isDeleted || st == "DELETED") return "Deleted"
+    if (st == "CANCELLED") return "Cancelled"
+    if (st == "VOID") return "Void"
+    if (st == "DRAFT") return "Draft"
     val isExplicitPaid = st == "PAID" ||
         st == "SETTLED" ||
         st == "FULLY SETTLED" ||
@@ -402,35 +685,12 @@ internal fun matchesPeriod(
     customStartIso: String = "",
     customEndIso: String = ""
 ): Boolean {
-    if (preset.equals("All Time", ignoreCase = true) ||
-        preset.equals("Full Financial Year", ignoreCase = true) ||
-        preset.startsWith("FY ", ignoreCase = true)
-    ) return true
-    if (dateLabel.isBlank()) return true
-    val iso = com.example.domain.DateAndSeriesUtils.toIsoDate(dateLabel)
-    if (preset.equals("Custom Range", ignoreCase = true) || preset.equals("Custom", ignoreCase = true)) {
-        val rawStart = customStartIso.ifBlank { defaultCustomStartIso() }
-        val rawEnd = customEndIso.ifBlank { defaultCustomEndIso() }
-        val start = if (rawStart <= rawEnd) rawStart else rawEnd
-        val end = if (rawStart <= rawEnd) rawEnd else rawStart
-        return iso >= start && iso <= end
-    }
-    val cal = java.util.Calendar.getInstance()
-    val todayIso = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
-    val thisYm = todayIso.substring(0, 7)
-    val lastCal = (cal.clone() as java.util.Calendar).apply { add(java.util.Calendar.MONTH, -1) }
-    val lastYm = java.text.SimpleDateFormat("yyyy-MM", Locale.US).format(lastCal.time)
-    val qStartMonth = (cal.get(java.util.Calendar.MONTH) / 3) * 3 + 1
-    val qYear = cal.get(java.util.Calendar.YEAR)
-    val qMonths = (0..2).map { String.format(Locale.US, "%04d-%02d", qYear, qStartMonth + it) }.toSet()
+    val range = resolvePeriodIsoRange(preset, customStartIso, customEndIso) ?: return true
+    if (dateLabel.isBlank()) return false
     val lower = dateLabel.lowercase(Locale.getDefault())
-    return when (preset) {
-        "Today" -> iso == todayIso || lower.contains("today")
-        "This Month" -> iso.startsWith(thisYm)
-        "Last Month" -> iso.startsWith(lastYm)
-        "This Quarter" -> iso.take(7) in qMonths
-        else -> true
-    }
+    if (preset.equals("Today", ignoreCase = true) && lower.contains("today")) return true
+    val iso = com.example.domain.DateAndSeriesUtils.toIsoDate(dateLabel)
+    return iso.length >= 10 && iso >= range.first && iso <= range.second
 }
 
 internal fun matchesPeriod(dateLabel: String, filter: ReportFilterState): Boolean =
@@ -624,7 +884,7 @@ internal fun TransactionReportHeader(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "$companyName • FY 2026-27",
+                            text = "$companyName • ${currentFyLabel()}",
                             fontFamily = InterFontFamily,
                             fontSize = 12.sp,
                             lineHeight = 16.sp,
@@ -918,7 +1178,7 @@ internal fun ReportFilterBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var draft by remember(initialState) { mutableStateOf(initialState) }
 
-    val periodOptions = listOf("This Month", "Today", "Last Month", "This Quarter", "FY 2026-27", "Custom Range")
+    val periodOptions = listOf("This Month", "Today", "Last Month", "This Quarter", currentFyLabel(), "All Time", "Custom Range")
     val paymentModes = listOf("All Modes", "Cash", "Bank / UPI", "Credit", "Cheque")
     val paymentStatuses = listOf("All Status", "Paid", "Partial", "Unpaid", "Overdue")
     val txTypes = listOf("All Types", "SALE", "PURCHASE", "PAYMENT-IN", "PAYMENT-OUT")

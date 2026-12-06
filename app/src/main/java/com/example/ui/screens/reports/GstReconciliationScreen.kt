@@ -110,6 +110,9 @@ private data class ReconComputedData(
     val inwardEligibleItc: Double,
     val inwardBlockedItc: Double,
     val inwardSummaryLine: String,
+    val gstr3bCgst: Double = 0.0,
+    val gstr3bSgst: Double = 0.0,
+    val gstr3bIgst: Double = 0.0,
     val gstr3bOutputTax: Double = 0.0
 ) {
     val totalOutputTax: Double get() = outwardCgst + outwardSgst + outwardIgst
@@ -131,46 +134,29 @@ private fun computeGstReconciliation(
         ?: com.example.domain.WindowsInvoiceMathEngine.extractStateCode(company.state)
         ?: "19"
 
-    val dateRange = when (periodLabel) {
-        "Nov 2026" -> "2026-11-01 to 2026-11-30"
-        "Oct 2026" -> "2026-10-01 to 2026-10-31"
-        "Q3 (Oct–Dec)" -> "2026-10-01 to 2026-12-31"
-        "Q1 (Apr–Jun)" -> "2026-04-01 to 2026-06-30"
-        "Q2 (Jul–Sep)" -> "2026-07-01 to 2026-09-30"
-        else -> "2026-04-01 to 2027-03-31"
-    }
-
-    fun matchesPeriod(v: VoucherEntity): Boolean {
-        if (periodLabel == "Full Financial Year" || periodLabel.equals("All Time", ignoreCase = true)) return true
-        val iso = v.isoDate.ifBlank { com.example.domain.DateAndSeriesUtils.toIsoDate(v.dateLabel) }
-        val lower = v.dateLabel.lowercase(Locale.getDefault())
-        return when (periodLabel) {
-            "Nov 2026" -> iso.startsWith("2026-11") || lower.contains("nov")
-            "Oct 2026" -> iso.startsWith("2026-10") || lower.contains("oct")
-            "Q1 (Apr–Jun)" -> iso.startsWith("2026-04") || iso.startsWith("2026-05") || iso.startsWith("2026-06") ||
-                lower.contains("apr") || lower.contains("may") || lower.contains("jun")
-            "Q2 (Jul–Sep)" -> iso.startsWith("2026-07") || iso.startsWith("2026-08") || iso.startsWith("2026-09") ||
-                lower.contains("jul") || lower.contains("aug") || lower.contains("sep")
-            "Q3 (Oct–Dec)" -> iso.startsWith("2026-10") || iso.startsWith("2026-11") || iso.startsWith("2026-12") ||
-                lower.contains("oct") || lower.contains("nov") || lower.contains("dec")
-            else -> true
-        }
-    }
+    val fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings)
+    val returnRange = resolveGstPeriodIsoRange(fyLabel, periodLabel)
+    val (dateRange, _) = formatIsoRangeWithDays(returnRange)
 
     val sales = uiState.vouchers.filter {
-        it.voucherType == VoucherType.SALE && !it.isDeleted && !it.status.equals("CANCELLED", true) && matchesPeriod(it)
+        it.voucherType == VoucherType.SALE && isValidReportVoucher(it) && matchesGstReturnPeriod(it, returnRange)
     }
     val creditNotes = uiState.vouchers.filter {
-        it.voucherType == VoucherType.CREDIT_NOTE && !it.isDeleted && !it.status.equals("CANCELLED", true) && matchesPeriod(it)
+        it.voucherType == VoucherType.CREDIT_NOTE && isValidReportVoucher(it) && matchesGstReturnPeriod(it, returnRange)
     }
     val purchases = uiState.vouchers.filter {
-        it.voucherType == VoucherType.PURCHASE && !it.isDeleted && !it.status.equals("CANCELLED", true) && matchesPeriod(it)
+        it.voucherType == VoucherType.PURCHASE && isValidReportVoucher(it) && matchesGstReturnPeriod(it, returnRange)
     }
     val debitNotes = uiState.vouchers.filter {
-        it.voucherType == VoucherType.DEBIT_NOTE && !it.isDeleted && !it.status.equals("CANCELLED", true) && matchesPeriod(it)
+        it.voucherType == VoucherType.DEBIT_NOTE && isValidReportVoucher(it) && matchesGstReturnPeriod(it, returnRange)
     }
 
-    fun splitTax(v: VoucherEntity): Triple<Double, Double, Double> {
+    data class TaxComponents(val base: Double, val cgst: Double, val sgst: Double, val igst: Double) {
+        val totalTax: Double get() = cgst + sgst + igst
+    }
+
+    fun splitTax(v: VoucherEntity): TaxComponents {
+        if (v.isBillOfSupply) return TaxComponents(v.amount, 0.0, 0.0, 0.0)
         val party = matchPartyForVoucher(v, uiState.parties)
         val rawGstin = party?.gstin?.trim()?.ifBlank { v.partyGstin.trim() } ?: v.partyGstin.trim()
         val isReg = rawGstin.length >= 15 && !rawGstin.equals("URP", ignoreCase = true)
@@ -184,7 +170,7 @@ private fun computeGstReconciliation(
         val cgst = if (storedTax > 0.0) v.cgst else if (!isInter) tax / 2.0 else 0.0
         val sgst = if (storedTax > 0.0) v.sgst else if (!isInter) tax / 2.0 else 0.0
         val igst = if (storedTax > 0.0) v.igst else if (isInter) tax else 0.0
-        return Triple(base, cgst + sgst + igst, igst)
+        return TaxComponents(base, cgst, sgst, igst)
     }
 
     var outTaxable = 0.0
@@ -193,50 +179,55 @@ private fun computeGstReconciliation(
     var outIgst = 0.0
 
     sales.forEach { v ->
-        val party = matchPartyForVoucher(v, uiState.parties)
-        val rawGstin = party?.gstin?.trim()?.ifBlank { v.partyGstin.trim() } ?: v.partyGstin.trim()
-        val isReg = rawGstin.length >= 15 && !rawGstin.equals("URP", ignoreCase = true)
-        val pState = if (isReg && rawGstin.take(2).all(Char::isDigit)) rawGstin.take(2)
-        else party?.stateCode?.takeIf { it.length == 2 } ?: companyStateCode
-        val isInter = v.isInterState || v.igst > 0.0 || pState != companyStateCode
-        val rate = v.gstPercent.coerceAtLeast(0)
-        val storedTax = v.cgst + v.sgst + v.igst
-        if (rate > 0 || storedTax > 0.0) {
-            val base = if (v.taxableValue > 0.0) v.taxableValue else v.amount / (1.0 + rate / 100.0)
-            val tax = if (storedTax > 0.0) storedTax else (v.amount - base).coerceAtLeast(0.0)
-            outTaxable += base
-            outCgst += if (storedTax > 0.0) v.cgst else if (!isInter) tax / 2.0 else 0.0
-            outSgst += if (storedTax > 0.0) v.sgst else if (!isInter) tax / 2.0 else 0.0
-            outIgst += if (storedTax > 0.0) v.igst else if (isInter) tax else 0.0
+        if (v.isBillOfSupply) return@forEach
+        val sp = splitTax(v)
+        if (v.gstPercent > 0 || sp.totalTax > 0.004) {
+            outTaxable += sp.base
+            outCgst += sp.cgst
+            outSgst += sp.sgst
+            outIgst += sp.igst
         }
     }
-    var cnTaxTotal = 0.0
     creditNotes.forEach { cn ->
-        val (_, t, _) = splitTax(cn)
-        cnTaxTotal += t
+        if (cn.isBillOfSupply) return@forEach
+        val sp = splitTax(cn)
+        if (cn.gstPercent > 0 || sp.totalTax > 0.004) {
+            outTaxable = (outTaxable - sp.base).coerceAtLeast(0.0)
+            outCgst = (outCgst - sp.cgst).coerceAtLeast(0.0)
+            outSgst = (outSgst - sp.sgst).coerceAtLeast(0.0)
+            outIgst = (outIgst - sp.igst).coerceAtLeast(0.0)
+        }
     }
-    outTaxable = (outTaxable - creditNotes.sumOf { splitTax(it).first }).coerceAtLeast(0.0)
-    // Scale credit notes off GSTR-1 net outward tax too
-    val gstr1NetOutputTax = (outCgst + outSgst + outIgst - cnTaxTotal).coerceAtLeast(0.0)
 
     var inTaxable = 0.0
     var inEligible = 0.0
     var inBlocked = 0.0
-    var rcmTax = 0.0
+    var rcmCgst = 0.0
+    var rcmSgst = 0.0
+    var rcmIgst = 0.0
 
     purchases.forEach { v ->
-        val (base, tax, _) = splitTax(v)
-        if (v.isRcm) rcmTax += tax
+        val sp = splitTax(v)
+        val tax = sp.totalTax
+        if (v.isRcm) {
+            rcmCgst += sp.cgst
+            rcmSgst += sp.sgst
+            rcmIgst += sp.igst
+        }
         if (tax > 0.0) {
             val noteLower = v.note.lowercase(Locale.getDefault())
             val isBlocked = noteLower.contains("17(5)") || noteLower.contains("blocked") || noteLower.contains("ineligible")
-            inTaxable += base
+            inTaxable += sp.base
             if (isBlocked) inBlocked += tax else inEligible += tax
         }
     }
-    val dnItc = debitNotes.sumOf { splitTax(it).second }
+    val dnItc = debitNotes.sumOf { splitTax(it).totalTax }
     inEligible = (inEligible - dnItc).coerceAtLeast(0.0)
-    val computedGstr3bOutput = gstr1NetOutputTax + rcmTax
+
+    val gstr3bCgst = outCgst + rcmCgst
+    val gstr3bSgst = outSgst + rcmSgst
+    val gstr3bIgst = outIgst + rcmIgst
+    val computedGstr3bOutput = gstr3bCgst + gstr3bSgst + gstr3bIgst
 
     val firstBill = purchases.firstOrNull()
     val inwardSummary = if (firstBill != null) {
@@ -250,7 +241,7 @@ private fun computeGstReconciliation(
     return ReconComputedData(
         companyName = company.name,
         companyGstin = gstin,
-        fyLabel = "FY 2026-27",
+        fyLabel = fyLabel,
         periodLabel = periodLabel,
         dateRangeLabel = dateRange,
         outwardTaxable = outTaxable,
@@ -262,6 +253,9 @@ private fun computeGstReconciliation(
         inwardEligibleItc = inEligible,
         inwardBlockedItc = inBlocked,
         inwardSummaryLine = inwardSummary,
+        gstr3bCgst = gstr3bCgst,
+        gstr3bSgst = gstr3bSgst,
+        gstr3bIgst = gstr3bIgst,
         gstr3bOutputTax = computedGstr3bOutput
     )
 }
@@ -307,9 +301,9 @@ private fun buildReconExportPayload(
         headers = listOf("Particulars", "GSTR-1 / Books", "GSTR-3B / 2B", "Difference", "Status"),
         rows = listOf(
             listOf("Taxable Turnover", formatInrExact(data.outwardTaxable), formatInrExact(data.outwardTaxable), "₹0.00", "Matched"),
-            listOf("Central Tax (CGST)", formatInrExact(data.outwardCgst), formatInrExact(data.outwardCgst), "₹0.00", "Matched"),
-            listOf("State Tax (SGST)", formatInrExact(data.outwardSgst), formatInrExact(data.outwardSgst), "₹0.00", "Matched"),
-            listOf("Integrated Tax (IGST)", formatInrExact(data.outwardIgst), formatInrExact(data.outwardIgst), "₹0.00", "Matched"),
+            listOf("Central Tax (CGST)", formatInrExact(data.outwardCgst), formatInrExact(data.gstr3bCgst), formatInrExact(data.outwardCgst - data.gstr3bCgst), if (abs(data.outwardCgst - data.gstr3bCgst) < 0.01) "Matched" else "Variance"),
+            listOf("State Tax (SGST)", formatInrExact(data.outwardSgst), formatInrExact(data.gstr3bSgst), formatInrExact(data.outwardSgst - data.gstr3bSgst), if (abs(data.outwardSgst - data.gstr3bSgst) < 0.01) "Matched" else "Variance"),
+            listOf("Integrated Tax (IGST)", formatInrExact(data.outwardIgst), formatInrExact(data.gstr3bIgst), formatInrExact(data.outwardIgst - data.gstr3bIgst), if (abs(data.outwardIgst - data.gstr3bIgst) < 0.01) "Matched" else "Variance"),
             listOf("TOTAL OUTPUT GST", formatInrExact(data.totalOutputTax), formatInrExact(data.gstr3bOutputTax), formatInrExact(data.outputVariance), outputStatus),
             listOf("Books Purchase ITC", formatInrExact(data.inwardEligibleItc), gstr2bVal, portal2b?.let { formatInrExact(data.inwardEligibleItc - it.totalItc) } ?: "--", if (portal2b == null) "Pending 2B" else "Synced"),
             listOf("Ineligible Sec 17(5)", formatInrExact(data.inwardBlockedItc), formatInrExact(data.inwardBlockedItc), "₹0.00", if (data.inwardBlockedItc <= 0.01) "Nil Blocked" else "Blocked")
@@ -318,6 +312,7 @@ private fun buildReconExportPayload(
 }
 
 private fun buildReconJson(data: ReconComputedData, portal2b: ImportedPortal2bSummary?): String {
+    val isOutputMatched = abs(data.outputVariance) < 0.01
     val root = JSONObject()
     root.put("report", "GST_MULTIWAY_RECONCILIATION")
     root.put("gstin", data.companyGstin)
@@ -329,12 +324,16 @@ private fun buildReconJson(data: ReconComputedData, portal2b: ImportedPortal2bSu
         JSONObject().apply {
             put("taxable_gstr1", data.outwardTaxable)
             put("taxable_gstr3b", data.outwardTaxable)
-            put("cgst", data.outwardCgst)
-            put("sgst", data.outwardSgst)
-            put("igst", data.outwardIgst)
-            put("total_output_gst", data.totalOutputTax)
-            put("variance", 0.0)
-            put("status", "MATCHED")
+            put("cgst_gstr1", data.outwardCgst)
+            put("sgst_gstr1", data.outwardSgst)
+            put("igst_gstr1", data.outwardIgst)
+            put("cgst_gstr3b", data.gstr3bCgst)
+            put("sgst_gstr3b", data.gstr3bSgst)
+            put("igst_gstr3b", data.gstr3bIgst)
+            put("total_output_gstr1", data.totalOutputTax)
+            put("total_output_gstr3b", data.gstr3bOutputTax)
+            put("variance", roundReportMoney(data.outputVariance))
+            put("status", if (isOutputMatched) "MATCHED" else "VARIANCE")
         }
     )
     root.put(
@@ -366,6 +365,7 @@ fun GstReconciliationScreen(
 
     val data = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
         uiState.vouchers,
         uiState.parties,
         uiState.stockItems,
@@ -474,7 +474,13 @@ fun GstReconciliationScreen(
     fun matches(vararg terms: String): Boolean =
         q.isEmpty() || terms.any { it.lowercase(Locale.getDefault()).contains(q) }
 
-    val periodOptions = listOf("Full Financial Year", "Nov 2026", "Oct 2026", "Q3 (Oct–Dec)", "Q1 (Apr–Jun)", "Q2 (Jul–Sep)")
+    val recentMonths = remember { recentMonthPeriodLabels(count = 2, fullMonthName = false) }
+    val periodOptions = remember(recentMonths) {
+        listOf("Full Financial Year") +
+            recentMonths +
+            listOf("Q1 (Apr–Jun)", "Q2 (Jul–Sep)", "Q3 (Oct–Dec)", "Q4 (Jan–Mar)", "All Time")
+    }
+    val isOutputMatched = abs(data.outputVariance) < 0.01
 
     Column(
         modifier = Modifier
@@ -525,7 +531,11 @@ fun GstReconciliationScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            ReportPillTag("ALL MATCHED", TxEmeraldBg, TxEmeraldDark)
+                            ReportPillTag(
+                                if (isOutputMatched) "ALL MATCHED" else "VARIANCE",
+                                if (isOutputMatched) TxEmeraldBg else TxRoseBg,
+                                if (isOutputMatched) TxEmeraldDark else TxRoseDark
+                            )
                         }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -657,7 +667,7 @@ fun GstReconciliationScreen(
                                 badge = "Table 3.1",
                                 badgeBg = TxSkyBg,
                                 badgeText = TxSkyDark,
-                                value = formatInrExact(data.totalOutputTax),
+                                value = formatInrExact(data.gstr3bOutputTax),
                                 valueColor = TxInk,
                                 subtitle = "Summary declared",
                                 modifier = Modifier.weight(1f)
@@ -666,22 +676,22 @@ fun GstReconciliationScreen(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ReconSummaryCard(
                                 label = "VARIANCE",
-                                badge = "0.00",
-                                badgeBg = TxEmeraldBg,
-                                badgeText = TxEmeraldDark,
+                                badge = if (isOutputMatched) "0.00" else "DIFF",
+                                badgeBg = if (isOutputMatched) TxEmeraldBg else TxRoseBg,
+                                badgeText = if (isOutputMatched) TxEmeraldDark else TxRoseDark,
                                 value = formatInrExact(data.outputVariance),
-                                valueColor = TxEmeraldDark,
-                                subtitle = "Zero Diff (Matched)",
+                                valueColor = if (isOutputMatched) TxEmeraldDark else TxRoseDark,
+                                subtitle = if (isOutputMatched) "Zero Diff (Matched)" else "RCM / Tax Variance",
                                 modifier = Modifier.weight(1f)
                             )
                             ReconSummaryCard(
                                 label = "AUDIT HEALTH",
-                                badge = "100% OK",
-                                badgeBg = TxEmeraldBg,
-                                badgeText = TxEmeraldDark,
-                                value = "MATCHED",
-                                valueColor = TxEmeraldDark,
-                                subtitle = "Balance verified",
+                                badge = if (isOutputMatched) "100% OK" else "REVIEW",
+                                badgeBg = if (isOutputMatched) TxEmeraldBg else TxRoseBg,
+                                badgeText = if (isOutputMatched) TxEmeraldDark else TxRoseDark,
+                                value = if (isOutputMatched) "MATCHED" else "VARIANCE",
+                                valueColor = if (isOutputMatched) TxEmeraldDark else TxRoseDark,
+                                subtitle = if (isOutputMatched) "Balance verified" else "Check 3B Table 3.1(d)",
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -749,7 +759,7 @@ fun GstReconciliationScreen(
                                     .horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                listOf("Full Financial Year", "Nov 2026", "Q3 (Oct–Dec)").forEach { chip ->
+                                listOf("Full Financial Year", recentMonths.firstOrNull() ?: "Q1 (Apr–Jun)", "Q3 (Oct–Dec)").distinct().forEach { chip ->
                                     val selected = selectedPeriod == chip
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
@@ -895,14 +905,18 @@ fun GstReconciliationScreen(
                                         )
                                         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                             ReportPillTag("Outward", TxSkyBg, TxSkyDark)
-                                            Surface(shape = RoundedCornerShape(999.dp), color = TxEmeraldBg, border = BorderStroke(1.dp, TxEmeraldBorder)) {
+                                            Surface(
+                                                shape = RoundedCornerShape(999.dp),
+                                                color = if (isOutputMatched) TxEmeraldBg else TxRoseBg,
+                                                border = BorderStroke(1.dp, if (isOutputMatched) TxEmeraldBorder else TxRoseDark.copy(alpha = 0.25f))
+                                            ) {
                                                 Row(
                                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                                                 ) {
-                                                    Icon(Icons.Rounded.Check, contentDescription = null, tint = TxEmeraldDark, modifier = Modifier.size(11.dp))
-                                                    Text("Matched", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 10.sp, color = TxEmeraldDark)
+                                                    Icon(Icons.Rounded.Check, contentDescription = null, tint = if (isOutputMatched) TxEmeraldDark else TxRoseDark, modifier = Modifier.size(11.dp))
+                                                    Text(if (isOutputMatched) "Matched" else "Variance", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 10.sp, color = if (isOutputMatched) TxEmeraldDark else TxRoseDark)
                                                 }
                                             }
                                         }
@@ -927,7 +941,7 @@ fun GstReconciliationScreen(
                                     ReconComparisonRowCard(
                                         title = "Central Tax (CGST)",
                                         gstr1Value = data.outwardCgst,
-                                        gstr3bValue = data.outwardCgst,
+                                        gstr3bValue = data.gstr3bCgst,
                                         note = "Central GST tax liability"
                                     )
                                 }
@@ -935,7 +949,7 @@ fun GstReconciliationScreen(
                                     ReconComparisonRowCard(
                                         title = "State Tax (SGST)",
                                         gstr1Value = data.outwardSgst,
-                                        gstr3bValue = data.outwardSgst,
+                                        gstr3bValue = data.gstr3bSgst,
                                         note = "State GST tax liability"
                                     )
                                 }
@@ -943,7 +957,7 @@ fun GstReconciliationScreen(
                                     ReconComparisonRowCard(
                                         title = "Integrated Tax (IGST)",
                                         gstr1Value = data.outwardIgst,
-                                        gstr3bValue = data.outwardIgst,
+                                        gstr3bValue = data.gstr3bIgst,
                                         note = "Inter-state IGST tax liability"
                                     )
                                 }
@@ -970,7 +984,11 @@ fun GstReconciliationScreen(
                                                         color = TxInk
                                                     )
                                                 }
-                                                ReportPillTag("100% Matched", TxEmeraldBg, TxEmeraldDark)
+                                                ReportPillTag(
+                                                    if (isOutputMatched) "100% Matched" else "Variance Detected",
+                                                    if (isOutputMatched) TxEmeraldBg else TxRoseBg,
+                                                    if (isOutputMatched) TxEmeraldDark else TxRoseDark
+                                                )
                                             }
                                             Surface(
                                                 shape = RoundedCornerShape(10.dp),
@@ -984,8 +1002,8 @@ fun GstReconciliationScreen(
                                                         .padding(vertical = 8.dp, horizontal = 6.dp)
                                                 ) {
                                                     ReconTripleMetricCell("GSTR-1", formatInrExact(data.totalOutputTax), TxSkyDark, Modifier.weight(1f))
-                                                    ReconTripleMetricCell("GSTR-3B", formatInrExact(data.totalOutputTax), TxSkyDark, Modifier.weight(1f))
-                                                    ReconTripleMetricCell("Net Diff", "₹0.00", TxEmeraldDark, Modifier.weight(1f))
+                                                    ReconTripleMetricCell("GSTR-3B", formatInrExact(data.gstr3bOutputTax), TxSkyDark, Modifier.weight(1f))
+                                                    ReconTripleMetricCell("Net Diff", formatInrExact(data.outputVariance), if (isOutputMatched) TxEmeraldDark else TxRoseDark, Modifier.weight(1f))
                                                 }
                                             }
                                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {

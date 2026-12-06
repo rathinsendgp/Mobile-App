@@ -3,13 +3,17 @@ package com.example.ui.screens.reports.gstr9
 import com.example.data.VoucherEntity
 import com.example.data.VoucherType
 import com.example.ui.screens.reports.ReportExportPayload
+import com.example.ui.screens.reports.formatDecimalQty
 import com.example.ui.screens.reports.formatInrExact
+import com.example.ui.screens.reports.formatIsoRangeWithDays
+import com.example.ui.screens.reports.isValidReportVoucher
 import com.example.ui.screens.reports.matchPartyForVoucher
+import com.example.ui.screens.reports.matchesGstReturnPeriod
+import com.example.ui.screens.reports.resolveGstPeriodIsoRange
 import com.example.viewmodel.BuildXUiState
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
-import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -51,7 +55,7 @@ data class Gstr9HsnOutwardRow(
     val category: String,
     val uqc: String,
     val gstRate: Int,
-    val quantity: Int,
+    val quantity: Double,
     val taxableValue: Double,
     val cgst: Double,
     val sgst: Double,
@@ -73,7 +77,7 @@ data class Gstr9HsnInwardRow(
     val formattedHsn: String,
     val description: String,
     val uqc: String,
-    val quantity: Int,
+    val quantity: Double,
     val gstRate: Int,
     val taxableValue: Double,
     val cgst: Double,
@@ -121,6 +125,9 @@ data class Gstr9ComputedData(
     val itcCapitalTax: Double,
     val itcServicesTaxable: Double,
     val itcServicesTax: Double,
+    val itcServicesCgst: Double = 0.0,
+    val itcServicesSgst: Double = 0.0,
+    val itcServicesIgst: Double = 0.0,
     val itcBlockedIneligible: Double,
     // Table 9 (Tax Paid via Section 49/49A/49B)
     val cgstPaidItc: Double,
@@ -147,9 +154,9 @@ data class Gstr9ComputedData(
     val totalOutputTax: Double get() = net4NCgst + net4NSgst + net4NIgst
 
     // Table 6 Totals (6A & 6O)
-    val totalItcCgst: Double get() = itcInputsCgst
-    val totalItcSgst: Double get() = itcInputsSgst
-    val totalItcIgst: Double get() = itcInputsIgst
+    val totalItcCgst: Double get() = itcInputsCgst + itcServicesCgst
+    val totalItcSgst: Double get() = itcInputsSgst + itcServicesSgst
+    val totalItcIgst: Double get() = itcInputsIgst + itcServicesIgst
     val totalItcAvailed: Double get() = totalItcCgst + totalItcSgst + totalItcIgst
     val table6Variance: Double get() = 0.0
 
@@ -168,7 +175,7 @@ data class Gstr9ComputedData(
     val itcPercent: Double get() = if (totalDischarged > 0.0) (totalPaidItc / totalDischarged) * 100.0 else 0.0
 
     // Table 17 & 18 Aggregates
-    val hsnOutwardQty: Int get() = hsnOutwardRows.sumOf { it.quantity }
+    val hsnOutwardQty: Double get() = hsnOutwardRows.sumOf { it.quantity }
     val hsnOutwardTaxable: Double get() = hsnOutwardRows.sumOf { it.taxableValue }
     val hsnOutwardCgst: Double get() = hsnOutwardRows.sumOf { it.cgst }
     val hsnOutwardSgst: Double get() = hsnOutwardRows.sumOf { it.sgst }
@@ -204,44 +211,21 @@ internal fun computeGstr9Data(
         ?: com.example.domain.WindowsInvoiceMathEngine.extractStateCode(company.state)
         ?: "19"
 
-    val fyStartYear = Regex("""(20\d{2})""").find(fyLabel)?.value?.toIntOrNull() ?: 2026
-    val fyEndYear = fyStartYear + 1
+    val returnRange = resolveGstPeriodIsoRange(fyLabel, periodLabel)
+    val (dateRangeLabel, daysCountLabel) = formatIsoRangeWithDays(returnRange)
 
-    val (dateRangeLabel, daysCountLabel) = when (periodLabel) {
-        "H1 (Apr–Sep)" -> "$fyStartYear-04-01 to $fyStartYear-09-30" to "183 Days"
-        "H2 (Oct–Mar)" -> "$fyStartYear-10-01 to $fyEndYear-03-31" to "182 Days"
-        "Q3 (Oct–Dec)" -> "$fyStartYear-10-01 to $fyStartYear-12-31" to "92 Days"
-        else -> "$fyStartYear-04-01 to $fyEndYear-03-31" to "365 Days"
+    val sales = uiState.vouchers.filter {
+        it.voucherType == VoucherType.SALE && isValidReportVoucher(it) && matchesGstReturnPeriod(it, returnRange)
     }
-
-    fun matchesPeriod(v: VoucherEntity): Boolean {
-        if (periodLabel == "Full Year (Consolidated)" || periodLabel.equals("All Time", ignoreCase = true)) {
-            return true
-        }
-        val iso = v.isoDate.ifBlank { com.example.domain.DateAndSeriesUtils.toIsoDate(v.dateLabel) }
-        val lower = v.dateLabel.lowercase(Locale.getDefault())
-        return when (periodLabel) {
-            "H1 (Apr–Sep)" -> iso.startsWith("$fyStartYear-04") || iso.startsWith("$fyStartYear-05") ||
-                iso.startsWith("$fyStartYear-06") || iso.startsWith("$fyStartYear-07") ||
-                iso.startsWith("$fyStartYear-08") || iso.startsWith("$fyStartYear-09") ||
-                lower.contains("apr") || lower.contains("may") || lower.contains("jun") ||
-                lower.contains("jul") || lower.contains("aug") || lower.contains("sep")
-            "H2 (Oct–Mar)" -> iso.startsWith("$fyStartYear-10") || iso.startsWith("$fyStartYear-11") ||
-                iso.startsWith("$fyStartYear-12") || iso.startsWith("$fyEndYear-01") ||
-                iso.startsWith("$fyEndYear-02") || iso.startsWith("$fyEndYear-03") ||
-                lower.contains("oct") || lower.contains("nov") || lower.contains("dec") ||
-                lower.contains("jan") || lower.contains("feb") || lower.contains("mar")
-            "Q3 (Oct–Dec)" -> iso.startsWith("$fyStartYear-10") || iso.startsWith("$fyStartYear-11") ||
-                iso.startsWith("$fyStartYear-12") ||
-                lower.contains("oct") || lower.contains("nov") || lower.contains("dec")
-            else -> true
-        }
+    val purchases = uiState.vouchers.filter {
+        it.voucherType == VoucherType.PURCHASE && isValidReportVoucher(it) && matchesGstReturnPeriod(it, returnRange)
     }
-
-    val sales = uiState.vouchers.filter { it.voucherType == VoucherType.SALE && matchesPeriod(it) }
-    val purchases = uiState.vouchers.filter { it.voucherType == VoucherType.PURCHASE && matchesPeriod(it) }
-    val creditNotes = uiState.vouchers.filter { it.voucherType == VoucherType.CREDIT_NOTE && matchesPeriod(it) }
-    val debitNotes = uiState.vouchers.filter { it.voucherType == VoucherType.DEBIT_NOTE && matchesPeriod(it) }
+    val creditNotes = uiState.vouchers.filter {
+        it.voucherType == VoucherType.CREDIT_NOTE && isValidReportVoucher(it) && matchesGstReturnPeriod(it, returnRange)
+    }
+    val debitNotes = uiState.vouchers.filter {
+        it.voucherType == VoucherType.DEBIT_NOTE && isValidReportVoucher(it) && matchesGstReturnPeriod(it, returnRange)
+    }
 
     var grossTurnover = 0.0
     var exemptTurnover = 0.0
@@ -261,7 +245,7 @@ internal fun computeGstr9Data(
     val stockById = uiState.stockItems.associateBy { it.id }
     val outHsnAcc = linkedMapOf<String, Gstr9HsnOutwardRow>()
 
-    sales.filter { !it.isDeleted && !it.status.equals("CANCELLED", true) }.forEach { v ->
+    sales.forEach { v ->
         grossTurnover += v.amount
         val party = matchPartyForVoucher(v, uiState.parties)
         val rawGstin = party?.gstin?.trim()?.ifBlank { v.partyGstin.trim() } ?: v.partyGstin.trim()
@@ -272,7 +256,7 @@ internal fun computeGstr9Data(
         val rate = v.gstPercent.coerceAtLeast(0)
         val invNo = (v.officialDocNo ?: v.voucherNumber).ifBlank { "INV-${String.format(Locale.US, "%04d", v.id)}" }
 
-        if (rate == 0 && (v.cgst + v.sgst + v.igst) <= 0.0) {
+        if (v.isBillOfSupply || (rate == 0 && (v.cgst + v.sgst + v.igst) <= 0.004)) {
             exemptTurnover += v.amount
         } else {
             val storedTax = v.cgst + v.sgst + v.igst
@@ -316,16 +300,18 @@ internal fun computeGstr9Data(
                     val desc = line.itemName.ifBlank { matched?.name ?: "Outward Supply" }
                     val cat = matched?.category?.ifBlank { "Taxable Goods" } ?: "Taxable Goods"
                     val uqc = line.unit.uppercase(Locale.US).ifBlank { "PCS" }
-                    val qty = line.qty.roundToInt().coerceAtLeast(1)
-                    val prev = outHsnAcc[rawHsn]
-                    outHsnAcc[rawHsn] = if (prev == null) {
+                    val qty = line.qty.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
+                    val lineRate = line.gstRate.roundToInt()
+                    val accKey = "$rawHsn|$lineRate|$uqc"
+                    val prev = outHsnAcc[accKey]
+                    outHsnAcc[accKey] = if (prev == null) {
                         Gstr9HsnOutwardRow(
                             hsnCode = rawHsn,
                             formattedHsn = formatHsn8Digit(rawHsn),
                             description = desc,
                             category = cat,
                             uqc = uqc,
-                            gstRate = line.gstRate.roundToInt(),
+                            gstRate = lineRate,
                             quantity = qty,
                             taxableValue = line.taxableAmount,
                             cgst = line.cgst,
@@ -346,8 +332,9 @@ internal fun computeGstr9Data(
                 }
             } else {
                 val rawHsn = "UNCLASSIFIED"
-                val prev = outHsnAcc[rawHsn]
-                outHsnAcc[rawHsn] = if (prev == null) {
+                val accKey = "$rawHsn|$rate|NOS"
+                val prev = outHsnAcc[accKey]
+                outHsnAcc[accKey] = if (prev == null) {
                     Gstr9HsnOutwardRow(
                         hsnCode = rawHsn,
                         formattedHsn = rawHsn,
@@ -355,7 +342,7 @@ internal fun computeGstr9Data(
                         category = "Taxable Goods",
                         uqc = "NOS",
                         gstRate = rate,
-                        quantity = 1,
+                        quantity = 1.0,
                         taxableValue = base,
                         cgst = cgst,
                         sgst = sgst,
@@ -364,7 +351,7 @@ internal fun computeGstr9Data(
                     )
                 } else {
                     prev.copy(
-                        quantity = prev.quantity + 1,
+                        quantity = prev.quantity + 1.0,
                         taxableValue = prev.taxableValue + base,
                         cgst = prev.cgst + cgst,
                         sgst = prev.sgst + sgst,
@@ -376,9 +363,59 @@ internal fun computeGstr9Data(
         }
     }
 
+    // Deduct Credit Notes from Table 17 HSN summary so Table 17 reconciles with Table 4N
+    creditNotes.forEach { cn ->
+        if (cn.isBillOfSupply || (cn.gstPercent <= 0 && (cn.cgst + cn.sgst + cn.igst) <= 0.004)) {
+            exemptTurnover = (exemptTurnover - cn.amount).coerceAtLeast(0.0)
+            grossTurnover = (grossTurnover - cn.amount).coerceAtLeast(0.0)
+            return@forEach
+        }
+        grossTurnover = (grossTurnover - cn.amount).coerceAtLeast(0.0)
+        val storedLines = linesByVoucher[cn.id].orEmpty()
+        if (storedLines.isNotEmpty()) {
+            for (line in storedLines) {
+                val matched = stockById[line.itemId]
+                val rawHsn = line.hsnCode.ifBlank { matched?.hsnCode ?: "UNSPECIFIED" }
+                val uqc = line.unit.uppercase(Locale.US).ifBlank { "PCS" }
+                val lineRate = line.gstRate.roundToInt()
+                val accKey = "$rawHsn|$lineRate|$uqc"
+                val prev = outHsnAcc[accKey] ?: continue
+                val qty = line.qty.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
+                outHsnAcc[accKey] = prev.copy(
+                    quantity = (prev.quantity - qty).coerceAtLeast(0.0),
+                    taxableValue = (prev.taxableValue - line.taxableAmount).coerceAtLeast(0.0),
+                    cgst = (prev.cgst - line.cgst).coerceAtLeast(0.0),
+                    sgst = (prev.sgst - line.sgst).coerceAtLeast(0.0),
+                    igst = (prev.igst - line.igst).coerceAtLeast(0.0),
+                    grossTotal = (prev.grossTotal - line.totalAmount).coerceAtLeast(0.0)
+                )
+            }
+        } else {
+            val rate = cn.gstPercent.coerceAtLeast(0)
+            val accKey = "UNCLASSIFIED|$rate|NOS"
+            val prev = outHsnAcc[accKey]
+            if (prev != null) {
+                val storedTax = cn.cgst + cn.sgst + cn.igst
+                val base = if (cn.taxableValue > 0.0) cn.taxableValue else if (rate > 0) cn.amount / (1.0 + rate / 100.0) else cn.amount
+                val tax = if (storedTax > 0.0) storedTax else (cn.amount - base).coerceAtLeast(0.0)
+                val cgst = if (storedTax > 0.0) cn.cgst else if (!cn.isInterState) tax / 2.0 else 0.0
+                val sgst = if (storedTax > 0.0) cn.sgst else if (!cn.isInterState) tax / 2.0 else 0.0
+                val igst = if (storedTax > 0.0) cn.igst else if (cn.isInterState) tax else 0.0
+                outHsnAcc[accKey] = prev.copy(
+                    quantity = (prev.quantity - 1.0).coerceAtLeast(0.0),
+                    taxableValue = (prev.taxableValue - base).coerceAtLeast(0.0),
+                    cgst = (prev.cgst - cgst).coerceAtLeast(0.0),
+                    sgst = (prev.sgst - sgst).coerceAtLeast(0.0),
+                    igst = (prev.igst - igst).coerceAtLeast(0.0),
+                    grossTotal = (prev.grossTotal - cn.amount).coerceAtLeast(0.0)
+                )
+            }
+        }
+    }
+
     fun sumNotes(list: List<VoucherEntity>): List<Double> {
         var taxable = 0.0; var cgst = 0.0; var sgst = 0.0; var igst = 0.0
-        list.filter { !it.isDeleted && !it.status.equals("CANCELLED", true) }.forEach { v ->
+        list.forEach { v ->
             val party = matchPartyForVoucher(v, uiState.parties)
             val rawGstin = party?.gstin?.trim()?.ifBlank { v.partyGstin.trim() } ?: v.partyGstin.trim()
             val isReg = rawGstin.length >= 15 && !rawGstin.equals("URP", ignoreCase = true)
@@ -397,17 +434,21 @@ internal fun computeGstr9Data(
         return listOf(taxable, cgst, sgst, igst)
     }
 
-    val cnSums = sumNotes(creditNotes)
+    val cnSums = sumNotes(creditNotes.filter { !it.isBillOfSupply && (it.gstPercent > 0 || (it.cgst + it.sgst + it.igst) > 0.004) })
     val dnSums = sumNotes(debitNotes)
 
     var itcInputsTaxable = 0.0
     var itcInputsCgst = 0.0
     var itcInputsSgst = 0.0
     var itcInputsIgst = 0.0
+    var itcServicesTaxable = 0.0
+    var itcServicesCgst = 0.0
+    var itcServicesSgst = 0.0
+    var itcServicesIgst = 0.0
     var itcBlockedIneligible = 0.0
     val inwardRows = mutableListOf<Gstr9HsnInwardRow>()
 
-    purchases.filter { !it.isDeleted && !it.status.equals("CANCELLED", true) }.forEach { v ->
+    purchases.forEach { v ->
         val party = matchPartyForVoucher(v, uiState.parties)
         val rawGstin = party?.gstin?.trim()?.ifBlank { v.partyGstin.trim() } ?: v.partyGstin.trim()
         val isReg = rawGstin.length >= 15 && !rawGstin.equals("URP", ignoreCase = true)
@@ -425,8 +466,28 @@ internal fun computeGstr9Data(
         val noteLower = v.note.lowercase(Locale.getDefault())
         val isBlocked = noteLower.contains("17(5)") || noteLower.contains("blocked") || noteLower.contains("ineligible")
 
+        val billNo = (v.officialDocNo ?: v.voucherNumber).ifBlank { "PB-${String.format(Locale.US, "%04d", v.id)}" }
+        val storedLines = linesByVoucher[v.id].orEmpty()
+
         if (isBlocked) {
             itcBlockedIneligible += tax
+        } else if (storedLines.isNotEmpty()) {
+            for (line in storedLines) {
+                val matched = stockById[line.itemId]
+                val rawHsn = line.hsnCode.ifBlank { matched?.hsnCode ?: "" }.filter { it.isDigit() }
+                val isSvc = matched?.isService == true || rawHsn.startsWith("99")
+                if (isSvc) {
+                    itcServicesTaxable += line.taxableAmount
+                    itcServicesCgst += line.cgst
+                    itcServicesSgst += line.sgst
+                    itcServicesIgst += line.igst
+                } else {
+                    itcInputsTaxable += line.taxableAmount
+                    itcInputsCgst += line.cgst
+                    itcInputsSgst += line.sgst
+                    itcInputsIgst += line.igst
+                }
+            }
         } else {
             itcInputsTaxable += base
             itcInputsCgst += cgst
@@ -434,8 +495,6 @@ internal fun computeGstr9Data(
             itcInputsIgst += igst
         }
 
-        val billNo = (v.officialDocNo ?: v.voucherNumber).ifBlank { "PB-${String.format(Locale.US, "%04d", v.id)}" }
-        val storedLines = linesByVoucher[v.id].orEmpty()
         if (storedLines.isNotEmpty()) {
             for (line in storedLines) {
                 val matched = stockById[line.itemId]
@@ -452,7 +511,7 @@ internal fun computeGstr9Data(
                     formattedHsn = formatHsn8Digit(rawHsn),
                     description = line.itemName,
                     uqc = line.unit.uppercase(Locale.US).ifBlank { "PCS" },
-                    quantity = line.qty.roundToInt().coerceAtLeast(1),
+                    quantity = line.qty.takeIf { it.isFinite() && it > 0.0 } ?: 1.0,
                     gstRate = line.gstRate.roundToInt(),
                     taxableValue = line.taxableAmount,
                     cgst = line.cgst,
@@ -474,7 +533,7 @@ internal fun computeGstr9Data(
                 formattedHsn = "UNCLASSIFIED",
                 description = "Purchase Bill Summary ($billNo)",
                 uqc = "NOS",
-                quantity = 1,
+                quantity = 1.0,
                 gstRate = rate,
                 taxableValue = base,
                 cgst = cgst,
@@ -501,16 +560,16 @@ internal fun computeGstr9Data(
     var remOutCgst = netOutCgst
     var remOutSgst = netOutSgst
 
-    var remItcIgst = itcInputsIgst
+    var remItcIgst = itcInputsIgst + itcServicesIgst
     val igstOnIgst = min(remItcIgst, remOutIgst); remItcIgst -= igstOnIgst; remOutIgst -= igstOnIgst
     val igstOnCgst = min(remItcIgst, remOutCgst); remItcIgst -= igstOnCgst; remOutCgst -= igstOnCgst
     val igstOnSgst = min(remItcIgst, remOutSgst); remItcIgst -= igstOnSgst; remOutSgst -= igstOnSgst
 
-    var remItcCgst = itcInputsCgst
+    var remItcCgst = itcInputsCgst + itcServicesCgst
     val cgstOnCgst = min(remItcCgst, remOutCgst); remItcCgst -= cgstOnCgst; remOutCgst -= cgstOnCgst
     val cgstOnIgst = min(remItcCgst, remOutIgst); remItcCgst -= cgstOnIgst; remOutIgst -= cgstOnIgst
 
-    var remItcSgst = itcInputsSgst
+    var remItcSgst = itcInputsSgst + itcServicesSgst
     val sgstOnSgst = min(remItcSgst, remOutSgst); remItcSgst -= sgstOnSgst; remOutSgst -= sgstOnSgst
     val sgstOnIgst = min(remItcSgst, remOutIgst); remItcSgst -= sgstOnIgst; remOutIgst -= sgstOnIgst
 
@@ -551,8 +610,11 @@ internal fun computeGstr9Data(
         itcInputsIgst = itcInputsIgst,
         itcCapitalTaxable = 0.0,
         itcCapitalTax = 0.0,
-        itcServicesTaxable = 0.0,
-        itcServicesTax = 0.0,
+        itcServicesTaxable = itcServicesTaxable,
+        itcServicesTax = itcServicesCgst + itcServicesSgst + itcServicesIgst,
+        itcServicesCgst = itcServicesCgst,
+        itcServicesSgst = itcServicesSgst,
+        itcServicesIgst = itcServicesIgst,
         itcBlockedIneligible = itcBlockedIneligible,
         cgstPaidItc = cgstPaidItc,
         cgstPaidCash = remOutCgst.coerceAtLeast(0.0),
@@ -560,7 +622,7 @@ internal fun computeGstr9Data(
         sgstPaidCash = remOutSgst.coerceAtLeast(0.0),
         igstPaidItc = igstPaidItc,
         igstPaidCash = remOutIgst.coerceAtLeast(0.0),
-        hsnOutwardRows = outHsnAcc.values.toList(),
+        hsnOutwardRows = outHsnAcc.values.filter { it.taxableValue > 0.004 || it.quantity > 0.0 },
         hsnInwardRows = inwardRows
     )
 }
@@ -588,8 +650,8 @@ internal fun buildGstr9ExportPayload(
                 listOf("4B", "Supplies to Registered Persons (B2B)", formatInrExact(data.b2bTaxable), formatInrExact(data.b2bIgst), formatInrExact(data.b2bCgst), formatInrExact(data.b2bSgst)),
                 listOf("4H", "Sub-total (A to G)", formatInrExact(data.subTotal4HTaxable), formatInrExact(data.subTotal4HIgst), formatInrExact(data.subTotal4HCgst), formatInrExact(data.subTotal4HSgst)),
                 listOf("4I", "Credit Notes Issued", formatInrExact(data.creditNotesTaxable), formatInrExact(data.creditNotesIgst), formatInrExact(data.creditNotesCgst), formatInrExact(data.creditNotesSgst)),
-                listOf("4J", "Debit Notes Issued", formatInrExact(data.debitNotesTaxable), formatInrExact(data.debitNotesIgst), formatInrExact(data.debitNotesCgst), formatInrExact(data.debitNotesSgst)),
-                listOf("4N", "Net Taxable Supplies (H - I + J)", formatInrExact(data.net4NTaxable), formatInrExact(data.net4NIgst), formatInrExact(data.net4NCgst), formatInrExact(data.net4NSgst))
+                listOf("4J", "Debit Notes (Purchase Return - See Table 6)", formatInrExact(data.debitNotesTaxable), formatInrExact(data.debitNotesIgst), formatInrExact(data.debitNotesCgst), formatInrExact(data.debitNotesSgst)),
+                listOf("4N", "Net Taxable Supplies (H - I)", formatInrExact(data.net4NTaxable), formatInrExact(data.net4NIgst), formatInrExact(data.net4NCgst), formatInrExact(data.net4NSgst))
             )
         )
 
@@ -607,7 +669,8 @@ internal fun buildGstr9ExportPayload(
             headers = listOf("Clause", "Category", "CGST", "SGST", "IGST", "Total"),
             rows = listOf(
                 listOf("6A", "Total ITC availed via GSTR-3B", formatInrExact(data.totalItcCgst), formatInrExact(data.totalItcSgst), formatInrExact(data.totalItcIgst), formatInrExact(data.totalItcAvailed)),
-                listOf("6B", "Inward Supplies – Inputs", formatInrExact(data.itcInputsCgst), formatInrExact(data.itcInputsSgst), formatInrExact(data.itcInputsIgst), formatInrExact(data.totalItcAvailed)),
+                listOf("6B", "Inward Supplies – Inputs", formatInrExact(data.itcInputsCgst), formatInrExact(data.itcInputsSgst), formatInrExact(data.itcInputsIgst), formatInrExact(data.itcInputsCgst + data.itcInputsSgst + data.itcInputsIgst)),
+                listOf("6B", "Inward Supplies – Input Services", formatInrExact(data.itcServicesCgst), formatInrExact(data.itcServicesSgst), formatInrExact(data.itcServicesIgst), formatInrExact(data.itcServicesTax)),
                 listOf("6O", "Total ITC Availed (6B to 6H)", formatInrExact(data.totalItcCgst), formatInrExact(data.totalItcSgst), formatInrExact(data.totalItcIgst), formatInrExact(data.totalItcAvailed))
             )
         )
@@ -647,9 +710,9 @@ internal fun buildGstr9ExportPayload(
             ),
             headers = listOf("Tax Head", "Payable", "Paid via Cash", "Paid via ITC", "Total Paid"),
             rows = listOf(
-                listOf("Central Tax (CGST)", formatInrExact(data.net4NCgst), formatInrExact(data.cgstPaidCash), formatInrExact(data.cgstPaidItc), formatInrExact(data.net4NCgst)),
-                listOf("State/UT Tax (SGST)", formatInrExact(data.net4NSgst), formatInrExact(data.sgstPaidCash), formatInrExact(data.sgstPaidItc), formatInrExact(data.net4NSgst)),
-                listOf("Integrated Tax (IGST)", formatInrExact(data.net4NIgst), formatInrExact(data.igstPaidCash), formatInrExact(data.igstPaidItc), formatInrExact(data.net4NIgst)),
+                listOf("Central Tax (CGST)", formatInrExact(data.net4NCgst), formatInrExact(data.cgstPaidCash), formatInrExact(data.cgstPaidItc), formatInrExact(data.cgstPaidCash + data.cgstPaidItc)),
+                listOf("State/UT Tax (SGST)", formatInrExact(data.net4NSgst), formatInrExact(data.sgstPaidCash), formatInrExact(data.sgstPaidItc), formatInrExact(data.sgstPaidCash + data.sgstPaidItc)),
+                listOf("Integrated Tax (IGST)", formatInrExact(data.net4NIgst), formatInrExact(data.igstPaidCash), formatInrExact(data.igstPaidItc), formatInrExact(data.igstPaidCash + data.igstPaidItc)),
                 listOf("Cess / Interest / Late Fee", formatInrExact(0.0), formatInrExact(0.0), formatInrExact(0.0), formatInrExact(0.0))
             )
         )
@@ -662,13 +725,13 @@ internal fun buildGstr9ExportPayload(
             periodLabel = data.dateRangeLabel,
             kpiPairs = listOf(
                 "Distinct HSN" to "${data.hsnOutwardRows.size}",
-                "Total Qty" to "${data.hsnOutwardQty} PCS",
+                "Total Qty" to "${formatDecimalQty(data.hsnOutwardQty)} Units",
                 "Taxable Base" to formatInrExact(data.hsnOutwardTaxable),
                 "Total Tax" to formatInrExact(data.hsnOutwardTax)
             ),
             headers = listOf("HSN", "Description", "UQC", "Qty", "Rate", "Taxable", "CGST", "SGST", "IGST"),
             rows = data.hsnOutwardRows.map {
-                listOf(it.formattedHsn, it.description, it.uqc, "${it.quantity}", "${it.gstRate}%", formatInrExact(it.taxableValue), formatInrExact(it.cgst), formatInrExact(it.sgst), formatInrExact(it.igst))
+                listOf(it.formattedHsn, it.description, it.uqc, formatDecimalQty(it.quantity), "${it.gstRate}%", formatInrExact(it.taxableValue), formatInrExact(it.cgst), formatInrExact(it.sgst), formatInrExact(it.igst))
             }
         )
 
@@ -685,7 +748,7 @@ internal fun buildGstr9ExportPayload(
             ),
             headers = listOf("Bill No", "Supplier", "HSN", "Qty", "Taxable", "CGST", "SGST", "IGST"),
             rows = data.hsnInwardRows.map {
-                listOf(it.billNo, it.supplierName, it.formattedHsn, "${it.quantity} ${it.uqc}", formatInrExact(it.taxableValue), formatInrExact(it.cgst), formatInrExact(it.sgst), formatInrExact(it.igst))
+                listOf(it.billNo, it.supplierName, it.formattedHsn, "${formatDecimalQty(it.quantity)} ${it.uqc}", formatInrExact(it.taxableValue), formatInrExact(it.cgst), formatInrExact(it.sgst), formatInrExact(it.igst))
             }
         )
 

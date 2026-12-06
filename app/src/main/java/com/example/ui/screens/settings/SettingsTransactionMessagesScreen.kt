@@ -368,66 +368,16 @@ fun SettingsTransactionMessagesScreen(
                 }
             },
             bottomBar = {
-                Surface(color = Color.White, shadowElevation = 8.dp, modifier = Modifier.fillMaxWidth()) {
-                    Column {
-                        HorizontalDivider(color = MsgSlate200)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(if (hasUnsavedChanges) MsgAmber500 else MsgEmerald500)
-                                )
-                                Column {
-                                    Text(
-                                        text = if (hasUnsavedChanges) "Unsaved changes" else "All changes saved",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp,
-                                        color = MsgSlate900
-                                    )
-                                    Text(
-                                        text = "Auto-sync with cloud ledger",
-                                        fontFamily = InterFontFamily,
-                                        fontSize = 10.sp,
-                                        color = MsgSlate500
-                                    )
-                                }
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(
-                                    onClick = onBack,
-                                    shape = RoundedCornerShape(10.dp),
-                                    border = BorderStroke(1.dp, MsgSlate200),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                                ) {
-                                    Text("Cancel", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = MsgSlate700)
-                                }
-                                Button(
-                                    onClick = { persistAll() },
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = MsgSlate900),
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                                ) {
-                                    Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(15.dp))
-                                    Spacer(Modifier.width(5.dp))
-                                    Text("Save Changes", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                                }
-                            }
-                        }
-                    }
-                }
+                SettingsUnifiedFooterBar(
+                    hasUnsavedChanges = hasUnsavedChanges,
+                    onCancel = {
+                        hasUnsavedChanges = false
+                        onBack()
+                    },
+                    onSave = { persistAll() },
+                    cancelTestTag = "transaction_messages_cancel_btn",
+                    saveTestTag = "transaction_messages_save_changes_btn"
+                )
             }
         ) { innerPadding ->
             LazyColumn(

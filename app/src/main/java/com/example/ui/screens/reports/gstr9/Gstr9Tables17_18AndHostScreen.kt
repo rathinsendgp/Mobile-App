@@ -98,7 +98,9 @@ import com.example.ui.screens.reports.TxSurfaceMuted
 import com.example.ui.screens.reports.TxSurfaceSoft
 import com.example.ui.screens.reports.buildCsvPayload
 import com.example.ui.screens.reports.buildShareText
+import com.example.ui.screens.reports.formatDecimalQty
 import com.example.ui.screens.reports.formatInrExact
+import com.example.ui.screens.reports.resolveActiveFyLabel
 import com.example.ui.screens.reports.writePdfReportToStream
 import com.example.ui.screens.reports.writeXlsxReportToStream
 import com.example.ui.screens.reports.printReportPayload
@@ -120,7 +122,9 @@ fun Gstr9ReportScreen(
     onShowFeedback: (String) -> Unit
 ) {
     var activeSection by remember { mutableStateOf(Gstr9Section.OVERVIEW) }
-    var selectedFy by remember { mutableStateOf("FY 2026–27") }
+    var selectedFy by remember(uiState.activeFirmSettings) {
+        mutableStateOf(resolveActiveFyLabel(uiState.activeFirmSettings))
+    }
     var selectedPeriod by remember { mutableStateOf("Full Year (Consolidated)") }
     var searchQuery by remember { mutableStateOf("") }
 
@@ -136,7 +140,9 @@ fun Gstr9ReportScreen(
 
     val data = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
         uiState.vouchers,
+        uiState.voucherLineItems,
         uiState.parties,
         uiState.stockItems,
         selectedFy,
@@ -596,7 +602,7 @@ internal fun Gstr9Table17HsnOutwardBody(
                 Surface(shape = RoundedCornerShape(10.dp), color = TxSurfaceSoft, border = BorderStroke(1.dp, TxBorder), modifier = Modifier.weight(1f)) {
                     Column(modifier = Modifier.padding(10.dp)) {
                         Text("TOTAL VOLUME", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TxMuted)
-                        Text("${data.hsnOutwardQty} PCS", fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = TxInk, modifier = Modifier.padding(top = 3.dp))
+                        Text("${formatDecimalQty(data.hsnOutwardQty)} Units", fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = TxInk, modifier = Modifier.padding(top = 3.dp))
                         Text("UQC: Pieces (NOS)", fontFamily = InterFontFamily, fontSize = 10.sp, color = TxMuted, modifier = Modifier.padding(top = 2.dp))
                     }
                 }
@@ -736,7 +742,7 @@ internal fun Gstr9Table17HsnOutwardBody(
                     }
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Gstr9MiniMetricCell("Outward Qty", "${row.quantity} ${row.uqc}", TxInk, TxSurfaceSoft, Modifier.weight(1f))
+                        Gstr9MiniMetricCell("Outward Qty", "${formatDecimalQty(row.quantity)} ${row.uqc}", TxInk, TxSurfaceSoft, Modifier.weight(1f))
                         Gstr9MiniMetricCell("Taxable Val", formatInrExact(row.taxableValue), TxInk, TxSurfaceSoft, Modifier.weight(1f))
                         Gstr9MiniMetricCell("Total Tax", formatInrExact(row.totalTax), TxSkyDark, TxSkyBg, Modifier.weight(1f))
                     }
@@ -974,7 +980,7 @@ internal fun Gstr9Table18HsnInwardBody(
                             ReportPillTag("GST ${row.gstRate}%", TxSkyBg, TxSkyDark)
                         }
                         Text("Description: ${row.description}", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxInkSub)
-                        Text("UQC: ${row.uqc}  •  Quantity: ${row.quantity}.00 ${row.uqc}", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
+                        Text("UQC: ${row.uqc}  •  Quantity: ${formatDecimalQty(row.quantity)} ${row.uqc}", fontFamily = InterFontFamily, fontSize = 12.sp, color = TxMuted)
                     }
 
                     // Tax Breakdown Matrix

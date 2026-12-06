@@ -856,8 +856,17 @@ private fun Gstr9OverviewFilterCard(
 ) {
     var fyMenuExpanded by remember { mutableStateOf(false) }
     var periodMenuExpanded by remember { mutableStateOf(false) }
-    val fyOptions = listOf("FY 2026–27", "FY 2025–26", "FY 2024–25")
-    val periodOptions = listOf("Full Year (Consolidated)", "H1 (Apr–Sep)", "H2 (Oct–Mar)", "Q3 (Oct–Dec)")
+    val fyOptions = remember { com.example.ui.screens.reports.recentIndianFyOptions() }
+    val periodOptions = listOf(
+        "Full Year (Consolidated)",
+        "H1 (Apr–Sep)",
+        "H2 (Oct–Mar)",
+        "Q1 (Apr–Jun)",
+        "Q2 (Jul–Sep)",
+        "Q3 (Oct–Dec)",
+        "Q4 (Jan–Mar)",
+        "All Time"
+    )
 
     Surface(
         shape = RoundedCornerShape(12.dp),

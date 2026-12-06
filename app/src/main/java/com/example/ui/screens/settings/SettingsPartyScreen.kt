@@ -176,7 +176,12 @@ fun SettingsPartyScreen(
             ((100.0 * initialLoyaltyPointValue) / initialLoyaltyAccrualPct).roundToInt().coerceAtLeast(10).toString()
         } else "100"
     }
-    var loyaltyEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("loyaltyEnabled", initialLoyaltyEnabled)) }
+    var loyaltyEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt, initialLoyaltyEnabled) {
+        mutableStateOf(
+            if (saved.has("loyaltyEnabled")) saved.optBoolean("loyaltyEnabled", initialLoyaltyEnabled)
+            else initialLoyaltyEnabled
+        )
+    }
     var earnRupeesPerPoint by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("earnRupeesPerPoint", initialEarnRupees)) }
     var pointCashValue by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(saved.optString("pointCashValue", String.format("%.2f", initialLoyaltyPointValue.coerceAtLeast(0.1))))
@@ -409,58 +414,16 @@ fun SettingsPartyScreen(
                 }
             },
             bottomBar = {
-                Surface(color = Color.White, shadowElevation = 8.dp, modifier = Modifier.fillMaxWidth()) {
-                    Column {
-                        HorizontalDivider(color = PtySlate200)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(if (hasUnsavedChanges) PtyAmber500 else PtyEmerald500)
-                                )
-                                Text(
-                                    text = if (hasUnsavedChanges) "Unsaved changes" else "All changes saved",
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 12.sp,
-                                    color = PtySlate900
-                                )
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(
-                                    onClick = onBack,
-                                    shape = RoundedCornerShape(10.dp),
-                                    border = BorderStroke(1.dp, PtySlate200),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                                ) {
-                                    Text("Cancel", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = PtySlate700)
-                                }
-                                Button(
-                                    onClick = { persistAll() },
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = PtyBlue700),
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                                ) {
-                                    Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(15.dp))
-                                    Spacer(Modifier.width(5.dp))
-                                    Text("Save Changes", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                                }
-                            }
-                        }
-                    }
-                }
+                SettingsUnifiedFooterBar(
+                    hasUnsavedChanges = hasUnsavedChanges,
+                    onCancel = {
+                        hasUnsavedChanges = false
+                        onBack()
+                    },
+                    onSave = { persistAll() },
+                    cancelTestTag = "party_settings_cancel_btn",
+                    saveTestTag = "party_settings_save_changes_btn"
+                )
             }
         ) { innerPadding ->
             LazyColumn(
@@ -763,8 +726,15 @@ fun SettingsPartyScreen(
                         trailingToggle = {
                             Switch(
                                 checked = loyaltyEnabled,
-                                onCheckedChange = { loyaltyEnabled = it; hasUnsavedChanges = true },
-                                colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = PtyAmber600)
+                                onCheckedChange = { next ->
+                                    loyaltyEnabled = next
+                                    persistAll(
+                                        feedback = if (next) "Loyalty Points turned ON (visible in sidebar)"
+                                        else "Loyalty Points turned OFF (hidden from sidebar)"
+                                    )
+                                },
+                                colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = PtyAmber600),
+                                modifier = Modifier.testTag("party_settings_loyalty_switch")
                             )
                         }
                     ) {

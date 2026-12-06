@@ -54,7 +54,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
-import kotlin.math.roundToInt
 
 private val PnlAmberDark = Color(0xFFB45309)
 
@@ -84,24 +83,25 @@ private data class ItemWisePnlRow(
     val category: String,
     val hsnCode: String,
     val unit: String,
-    val qtySold: Int,
-    val currentStock: Int,
+    val qtySold: Double,
+    val currentStock: Double,
     val grossSales: Double,
     val discountGiven: Double,
     val netSales: Double,
     val cogs: Double,
     val invoices: List<ItemPnlInvoiceRef>
 ) {
-    val grossProfit: Double get() = netSales - cogs
-    val marginPercent: Double get() = if (netSales > 0.0) (grossProfit / netSales) * 100.0 else 0.0
-    val avgSellingRate: Double get() = if (qtySold > 0) netSales / qtySold else 0.0
-    val avgCostRate: Double get() = if (qtySold > 0) cogs / qtySold else 0.0
+    val grossProfit: Double get() = roundReportMoney(netSales - cogs)
+    val marginPercent: Double get() = if (kotlin.math.abs(netSales) > 0.0001) (grossProfit / netSales) * 100.0 else 0.0
+    val avgSellingRate: Double get() = if (kotlin.math.abs(qtySold) > 0.0001) netSales / qtySold else 0.0
+    val avgCostRate: Double get() = if (kotlin.math.abs(qtySold) > 0.0001) cogs / qtySold else 0.0
 }
 
 private data class ItemWisePnlComputed(
     val companyName: String,
     val fyLabel: String,
     val periodLabel: String,
+    val valuationMethodLabel: String,
     val rows: List<ItemWisePnlRow>,
     val categories: List<String>
 )
@@ -115,73 +115,153 @@ private fun computeItemWisePnl(
     val company = uiState.activeCompany
     val periodDisplay = formatItemStockHeaderPeriodPill(periodPreset, customStartIso, customEndIso)
 
-    val stockById = uiState.stockItems.associateBy { it.id }
-    val stockByName = uiState.stockItems.associateBy { it.name.trim().lowercase(Locale.US) }
+    val activeStockItems = uiState.stockItems.filter { !it.isDeleted }
+    val activeParties = uiState.parties.filter { !it.isDeleted }
+    val stockById = activeStockItems.associateBy { it.id }
+    val stockByName = activeStockItems.associateBy { it.name.trim().lowercase(Locale.US) }
     val linesByVoucher = uiState.voucherLineItems.groupBy { it.voucherId }
-    val sales = uiState.vouchers.filter { v ->
-        v.voucherType == VoucherType.SALE &&
-            !v.isDeleted &&
-            !v.status.equals("CANCELLED", true) &&
-            !v.status.equals("VOID", true) &&
+
+    val valuationMethod = runCatching {
+        org.json.JSONObject(uiState.activeFirmSettings.extraSettingsJson.ifBlank { "{}" })
+            .optString("stockValuationMethod", "FIFO")
+            .ifBlank { "FIFO" }
+    }.getOrDefault("FIFO")
+    val valuationByItemId = if (uiState.stockMovements.isNotEmpty()) {
+        com.example.domain.WindowsStockValuationEngine.evaluateClosingStock(
+            items = activeStockItems,
+            movements = uiState.stockMovements,
+            method = valuationMethod
+        ).items.associateBy { it.itemId }
+    } else {
+        emptyMap()
+    }
+
+    val docs = uiState.vouchers.filter { v ->
+        isValidReportVoucher(v) &&
+            (v.voucherType == VoucherType.SALE || v.voucherType == VoucherType.CREDIT_NOTE) &&
             matchesItemStockDate(v.isoDate.ifBlank { v.dateLabel }, periodPreset, customStartIso, customEndIso)
     }
 
     val acc = linkedMapOf<String, ItemWisePnlRow>()
 
-    sales.forEach { v ->
-        val party = matchPartyForVoucher(v, uiState.parties)
+    docs.forEach { v ->
+        val isReturn = v.voucherType == VoucherType.CREDIT_NOTE
+        val party = matchPartyForVoucher(v, activeParties)
         val pName = party?.name ?: v.partyName.ifBlank { "Walk-in Customer" }
+        val defaultPrefix = if (isReturn) "CN" else "INV"
         val docNo = (v.officialDocNo ?: v.voucherNumber)
-            .ifBlank { "INV-${String.format(Locale.US, "%04d", v.id)}" }
+            .ifBlank { "$defaultPrefix-${String.format(Locale.US, "%04d", v.id)}" }
             .removePrefix("#")
         val storedLines = linesByVoucher[v.id].orEmpty()
-        for (line in storedLines) {
-            val stockItem = stockById[line.itemId] ?: stockByName[line.itemName.trim().lowercase(Locale.US)]
-            val itemKey = stockItem?.let { "sku_${it.id}" } ?: "name_${line.itemName.lowercase(Locale.US)}"
-            val itemName = line.itemName.ifBlank { stockItem?.name ?: "Item" }
-            val category = stockItem?.category?.ifBlank { "General" }
-                ?: stockItem?.let { uiState.itemCategories[it.id] }?.ifBlank { "General" }
-                ?: "General"
-            val hsn = line.hsnCode.ifBlank { stockItem?.hsnCode ?: "" }
-            val unit = line.unit.ifBlank { stockItem?.unit ?: "PCS" }.uppercase(Locale.US)
-            val currentStock = stockItem?.quantity ?: 0
-            val qty = line.qty.roundToInt().coerceAtLeast(1)
-            val netTaxable = line.taxableAmount
-            val discountAmt = line.discountAmount
-            val grossBeforeDisc = netTaxable + discountAmt
-            val unitCost = stockItem?.purchasePrice ?: 0.0
-            val cogs = line.qty * unitCost
+        if (storedLines.isNotEmpty()) {
+            for (line in storedLines) {
+                val stockItem = (if (line.itemId > 0L) stockById[line.itemId] else null)
+                    ?: stockByName[line.itemName.trim().lowercase(Locale.US)]
+                val itemKey = stockItem?.let { "sku_${it.id}" } ?: "name_${line.itemName.lowercase(Locale.US)}"
+                val itemName = line.itemName.ifBlank { stockItem?.name ?: "Item" }
+                val category = stockItem?.category?.takeIf { it.isNotBlank() }
+                    ?: stockItem?.let { uiState.itemCategories[it.id] }?.takeIf { it.isNotBlank() }
+                    ?: "General"
+                val hsn = line.hsnCode.ifBlank { stockItem?.hsnCode ?: "" }
+                val unit = line.unit.ifBlank { stockItem?.unit ?: "PCS" }.uppercase(Locale.US)
+                val currentStock = stockItem?.stockQuantity?.takeIf { it.isFinite() } ?: (stockItem?.quantity?.toDouble() ?: 0.0)
+                val qty = line.qty.takeIf { it.isFinite() } ?: 0.0
+                val rate = line.rate.takeIf { it.isFinite() } ?: 0.0
+                val discountAmt = roundReportMoney(line.discountAmount.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0)
+                val grossLine = roundReportMoney((qty * rate).coerceAtLeast(0.0))
+                val netTaxable = roundReportMoney(
+                    if (line.taxableAmount > 0.0 && line.taxableAmount.isFinite()) line.taxableAmount
+                    else (grossLine - discountAmt).coerceAtLeast(0.0)
+                )
+                val valItem = stockItem?.let { valuationByItemId[it.id] }
+                val unitCost = when {
+                    valItem != null && valItem.closingQty > 0.0001 && valItem.closingValue > 0.0 ->
+                        valItem.closingValue / valItem.closingQty
+                    stockItem != null && stockItem.purchasePrice > 0.0 && stockItem.purchasePrice.isFinite() ->
+                        stockItem.purchasePrice
+                    else -> 0.0
+                }
+                val lineCogs = roundReportMoney(qty * unitCost)
 
+                val signedQty = if (isReturn) -qty else qty
+                val signedNet = if (isReturn) -netTaxable else netTaxable
+                val signedCogs = if (isReturn) -lineCogs else lineCogs
+                val addGross = if (isReturn) 0.0 else (netTaxable + discountAmt)
+                val addDisc = if (isReturn) 0.0 else discountAmt
+
+                val invRef = ItemPnlInvoiceRef(
+                    voucherId = v.id,
+                    docNumber = docNo,
+                    dateLabel = v.dateLabel,
+                    partyName = pName,
+                    netSales = signedNet
+                )
+                val prev = acc[itemKey]
+                acc[itemKey] = if (prev == null) {
+                    ItemWisePnlRow(
+                        key = itemKey,
+                        itemName = itemName,
+                        category = category,
+                        hsnCode = hsn,
+                        unit = unit,
+                        qtySold = signedQty,
+                        currentStock = currentStock,
+                        grossSales = addGross,
+                        discountGiven = addDisc,
+                        netSales = signedNet,
+                        cogs = signedCogs,
+                        invoices = listOf(invRef)
+                    )
+                } else {
+                    prev.copy(
+                        qtySold = prev.qtySold + signedQty,
+                        grossSales = roundReportMoney(prev.grossSales + addGross),
+                        discountGiven = roundReportMoney(prev.discountGiven + addDisc),
+                        netSales = roundReportMoney(prev.netSales + signedNet),
+                        cogs = roundReportMoney(prev.cogs + signedCogs),
+                        invoices = prev.invoices + invRef
+                    )
+                }
+            }
+        } else {
+            val gstPct = v.gstPercent.coerceAtLeast(0)
+            val safeAmt = if (v.amount.isFinite()) v.amount else 0.0
+            val netTaxable = roundReportMoney(
+                if (v.taxableValue > 0.0 && v.taxableValue.isFinite()) v.taxableValue
+                else if (gstPct > 0) safeAmt / (1.0 + gstPct / 100.0) else safeAmt
+            )
+            val signedQty = if (isReturn) -1.0 else 1.0
+            val signedNet = if (isReturn) -netTaxable else netTaxable
+            val addGross = if (isReturn) 0.0 else netTaxable
+            val itemKey = "hdr_general"
             val invRef = ItemPnlInvoiceRef(
                 voucherId = v.id,
                 docNumber = docNo,
                 dateLabel = v.dateLabel,
                 partyName = pName,
-                netSales = netTaxable
+                netSales = signedNet
             )
             val prev = acc[itemKey]
             acc[itemKey] = if (prev == null) {
                 ItemWisePnlRow(
                     key = itemKey,
-                    itemName = itemName,
-                    category = category,
-                    hsnCode = hsn,
-                    unit = unit,
-                    qtySold = qty,
-                    currentStock = currentStock,
-                    grossSales = grossBeforeDisc,
-                    discountGiven = discountAmt,
-                    netSales = netTaxable,
-                    cogs = cogs,
+                    itemName = "Invoice Supply (No Line Items)",
+                    category = "General",
+                    hsnCode = "",
+                    unit = "PCS",
+                    qtySold = signedQty,
+                    currentStock = 0.0,
+                    grossSales = addGross,
+                    discountGiven = 0.0,
+                    netSales = signedNet,
+                    cogs = 0.0,
                     invoices = listOf(invRef)
                 )
             } else {
                 prev.copy(
-                    qtySold = prev.qtySold + qty,
-                    grossSales = prev.grossSales + grossBeforeDisc,
-                    discountGiven = prev.discountGiven + discountAmt,
-                    netSales = prev.netSales + netTaxable,
-                    cogs = prev.cogs + cogs,
+                    qtySold = prev.qtySold + signedQty,
+                    grossSales = roundReportMoney(prev.grossSales + addGross),
+                    netSales = roundReportMoney(prev.netSales + signedNet),
                     invoices = prev.invoices + invRef
                 )
             }
@@ -189,13 +269,14 @@ private fun computeItemWisePnl(
     }
 
     val allCategories = ItemDisplaySanitizer.normalizeItemCategoryOptions(
-        uiState.itemCategories.values + uiState.stockItems.map { it.category } + acc.values.map { it.category }
+        uiState.itemCategories.values + activeStockItems.map { it.category } + acc.values.map { it.category }
     )
 
     return ItemWisePnlComputed(
         companyName = company.name,
-        fyLabel = "FY 2026-27",
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
         periodLabel = periodDisplay,
+        valuationMethodLabel = valuationMethod,
         rows = acc.values.toList(),
         categories = allCategories
     )
@@ -205,13 +286,13 @@ private fun buildItemWisePnlExportPayload(
     data: ItemWisePnlComputed,
     rows: List<ItemWisePnlRow>
 ): ReportExportPayload {
-    val netSales = rows.sumOf { it.netSales }
-    val totalCogs = rows.sumOf { it.cogs }
-    val totalProfit = netSales - totalCogs
-    val marginPct = if (netSales > 0.0) (totalProfit / netSales) * 100.0 else 0.0
+    val netSales = roundReportMoney(rows.sumOf { it.netSales })
+    val totalCogs = roundReportMoney(rows.sumOf { it.cogs })
+    val totalProfit = roundReportMoney(netSales - totalCogs)
+    val marginPct = if (kotlin.math.abs(netSales) > 0.0001) (totalProfit / netSales) * 100.0 else 0.0
     return ReportExportPayload(
         title = "Item Wise Profit And Loss",
-        subtitle = "${data.companyName} • ${data.periodLabel} • FIFO Cost Basis",
+        subtitle = "${data.companyName} • ${data.periodLabel} • ${data.valuationMethodLabel} Cost Basis",
         companyName = data.companyName,
         fyLabel = data.fyLabel,
         periodLabel = data.periodLabel,
@@ -226,7 +307,7 @@ private fun buildItemWisePnlExportPayload(
             listOf(
                 r.itemName,
                 r.category,
-                "${r.qtySold} ${r.unit}",
+                "${formatDecimalQty(r.qtySold)} ${r.unit}",
                 formatInrExact(r.grossSales),
                 formatInrExact(r.discountGiven),
                 formatInrExact(r.netSales),
@@ -259,7 +340,9 @@ fun ItemWisePnlReportScreen(
 
     val computed = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
         uiState.stockItems,
+        uiState.stockMovements,
         uiState.inactiveItemIds,
         uiState.itemCategories,
         uiState.itemDiscounts,
@@ -498,6 +581,7 @@ fun ItemWisePnlReportScreen(
                     val isExpanded = expandedKeys[row.key] == true
                     ItemWisePnlCard(
                         row = row,
+                        valuationMethodLabel = computed.valuationMethodLabel,
                         isExpanded = isExpanded,
                         onToggle = {
                             if (isExpanded) {
@@ -565,6 +649,7 @@ fun ItemWisePnlReportScreen(
 @Composable
 private fun ItemWisePnlCard(
     row: ItemWisePnlRow,
+    valuationMethodLabel: String,
     isExpanded: Boolean,
     onToggle: () -> Unit,
     onOpenInvoice: (Long) -> Unit
@@ -595,7 +680,7 @@ private fun ItemWisePnlCard(
                     color = TxInk
                 )
                 Text(
-                    text = "${row.category} • HSN: ${row.hsnCode.ifBlank { "-" }} • ${row.qtySold} ${row.unit} Sold",
+                    text = "${row.category} • HSN: ${row.hsnCode.ifBlank { "-" }} • ${formatDecimalQty(row.qtySold)} ${row.unit} Sold",
                     fontFamily = InterFontFamily,
                     fontSize = 10.sp,
                     color = TxMuted
@@ -694,7 +779,7 @@ private fun ItemWisePnlCard(
                                 color = TxInk
                             )
                             Text(
-                                text = "FIFO Cost: ${formatInrExact(row.avgCostRate)}/${row.unit}",
+                                text = "$valuationMethodLabel Cost: ${formatInrExact(row.avgCostRate)}/${row.unit}",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 10.sp,
@@ -702,7 +787,7 @@ private fun ItemWisePnlCard(
                             )
                         }
                         Text(
-                            text = "Closing Stock on Hand: ${row.currentStock} ${row.unit}",
+                            text = "Closing Stock on Hand: ${formatDecimalQty(row.currentStock)} ${row.unit}",
                             fontFamily = InterFontFamily,
                             fontSize = 10.sp,
                             color = TxSkyDark

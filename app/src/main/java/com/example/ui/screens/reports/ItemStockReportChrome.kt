@@ -64,14 +64,16 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.InterFontFamily
 import com.example.util.ItemDisplaySanitizer
 
-internal val ITEM_STOCK_PERIOD_PRESETS = listOf(
-    "This Month",
-    "Today",
-    "Last Month",
-    "This Quarter",
-    "FY 2026-27",
-    "Custom Range"
-)
+internal val ITEM_STOCK_PERIOD_PRESETS: List<String>
+    get() = listOf(
+        "This Month",
+        "Today",
+        "Last Month",
+        "This Quarter",
+        currentFyLabel(),
+        "All Time",
+        "Custom Range"
+    )
 
 internal enum class ItemStockKpiTone {
     SLATE,
@@ -113,9 +115,10 @@ internal data class ItemStockFilterResult(
 internal fun normalizeItemStockPreset(preset: String): String = when {
     preset.equals("This FY", ignoreCase = true) ||
         preset.equals("Full Financial Year", ignoreCase = true) ||
-        preset.equals("All Dates", ignoreCase = true) ||
+        preset.equals("Full Year", ignoreCase = true) -> currentFyLabel()
+    preset.equals("All Dates", ignoreCase = true) ||
         preset.equals("All Time", ignoreCase = true) ||
-        preset.equals("All", ignoreCase = true) -> "FY 2026-27"
+        preset.equals("All", ignoreCase = true) -> "All Time"
     preset.equals("Custom", ignoreCase = true) -> "Custom Range"
     else -> preset
 }
@@ -161,7 +164,7 @@ internal fun matchesItemStockDate(
 
 /**
  * Exact Sales-Report-style header for all 10 Item & Stock Report screens:
- * - Row 1: rounded square Back button + bold Title + muted "Company • FY 2026-27"
+ * - Row 1: rounded square Back button + bold Title + muted "Company • Active FY"
  * - Row 2 (TxSurfaceSoft): left "Period: ..." pill + right 4 compact 38.dp icon-only buttons (PDF, Excel, Share, Print)
  */
 @Composable
@@ -174,7 +177,7 @@ internal fun ItemStockReportHeader(
     onExportExcel: () -> Unit,
     onShare: () -> Unit,
     onPrint: () -> Unit,
-    fyLabel: String = "FY 2026-27"
+    fyLabel: String = currentFyLabel()
 ) {
     Surface(
         color = TxCard.copy(alpha = 0.96f),

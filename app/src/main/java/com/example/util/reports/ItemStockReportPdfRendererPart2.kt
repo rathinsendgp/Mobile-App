@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
+import com.example.ui.screens.reports.formatDecimalQty
 import com.example.util.reports.ItemStockReportPdfRendererPart1.ColDef
 import com.example.util.reports.ItemStockReportPdfRendererPart1.MARGIN
 import com.example.util.reports.ItemStockReportPdfRendererPart1.PORT_H
@@ -92,7 +93,7 @@ internal object ItemStockReportPdfRendererPart2 {
             val amberCol = Color.parseColor("#D97706")
             val profitCol = if (doc.grossProfit >= 0.0) pal.colEmeraldText else pal.colRoseText
 
-            canvas.drawText("${doc.totalUnitsSold} Units", (bounds[2].first + bounds[2].second) / 2f, cy, pal.textPaint(6.8f, pal.colInk, bold = true, align = Paint.Align.CENTER))
+            canvas.drawText("${formatDecimalQty(doc.totalUnitsSold)} Units", (bounds[2].first + bounds[2].second) / 2f, cy, pal.textPaint(6.8f, pal.colInk, bold = true, align = Paint.Align.CENTER))
             canvas.drawText(formatRsTight(doc.totalGrossSales), bounds[3].second - 4f, cy, pal.textPaint(6.8f, pal.colInk, bold = true, mono = true, align = Paint.Align.RIGHT))
             canvas.drawText(formatRsTight(doc.totalDiscountGiven), bounds[4].second - 4f, cy, pal.textPaint(6.8f, amberCol, bold = true, mono = true, align = Paint.Align.RIGHT))
             canvas.drawText(formatRsTight(doc.netSalesTurnover), bounds[5].second - 4f, cy, pal.textPaint(6.8f, pal.colInk, bold = true, mono = true, align = Paint.Align.RIGHT))
@@ -168,7 +169,7 @@ internal object ItemStockReportPdfRendererPart2 {
         val kpiH = 38f
         val amberCol = Color.parseColor("#D97706")
         val row1 = listOf(
-            Triple("TOTAL ITEMS TRADED", "${doc.totalItemsTraded} (${doc.totalUnitsSold} Units)", pal.colInk) to Pair(pal.colWhite, pal.colBorder),
+            Triple("TOTAL ITEMS TRADED", "${doc.totalItemsTraded} (${formatDecimalQty(doc.totalUnitsSold)} Units)", pal.colInk) to Pair(pal.colWhite, pal.colBorder),
             Triple("TOTAL DISCOUNT GIVEN", formatRsTight(doc.totalDiscountGiven), amberCol) to Pair(pal.colAmberBg, pal.colAmberBorder),
             Triple("NET SALES TURNOVER", formatRsTight(doc.netSalesTurnover), pal.colInk) to Pair(pal.colWhite, pal.colBorder),
             Triple("COST OF GOODS (COGS)", formatRsTight(doc.totalCogs), pal.colInk) to Pair(pal.colWhite, pal.colBorder)
@@ -246,7 +247,7 @@ internal object ItemStockReportPdfRendererPart2 {
                     canvas.drawText(line, bounds[1].first + 4f, ty, skuP)
                     ty += 7.6f
                 }
-                canvas.drawText("${row.soldQty} ${row.unit}", (bounds[2].first + bounds[2].second) / 2f, cy, qtyP)
+                canvas.drawText("${formatDecimalQty(row.soldQty)} ${row.unit}", (bounds[2].first + bounds[2].second) / 2f, cy, qtyP)
                 canvas.drawText(formatRsTight(row.grossSales), bounds[3].second - 4f, cy, numR)
                 canvas.drawText(formatRsTight(row.discount), bounds[4].second - 4f, cy, amberR)
                 canvas.drawText(formatRsTight(row.netSales), bounds[5].second - 4f, cy, boldR)
@@ -276,7 +277,7 @@ internal object ItemStockReportPdfRendererPart2 {
         canvas.drawLine(MARGIN, footY - 4f, rightX, footY - 4f, pal.strokePaint(pal.colBorderLight, 0.7f))
         val noticeBold = pal.textPaint(6.2f, pal.colInkSub, bold = true)
         val noticeBody = pal.textPaint(6.2f, pal.colMuted)
-        val fullNotice = "Statutory Inventory Costing & Profitability Notice: Gross Profit is calculated in compliance with Indian Accounting Standard (AS 2 / Ind AS 2) Valuation of Inventories using standard purchase rate cost basis. This document is a computer-generated financial report authenticated by buildXGST ERP."
+        val fullNotice = "Statutory Inventory Costing & Profitability Notice: Gross Profit is calculated in compliance with Indian Accounting Standard (AS 2 / Ind AS 2) Valuation of Inventories using ${doc.valuationMethodLabel} cost basis. This document is a computer-generated financial report authenticated by buildXGST ERP."
         val nLines = pal.wrapLines(fullNotice, noticeBody, usableW, maxLines = 3)
         nLines.forEachIndexed { idx, line ->
             val ly = footY + 7f + idx * 8.6f
@@ -336,7 +337,7 @@ internal object ItemStockReportPdfRendererPart2 {
 
             canvas.drawText("TOTAL:", bounds[1].second - 4f, cy, lblP)
             canvas.drawText("${doc.totalCategories}", (bounds[2].first + bounds[2].second) / 2f, cy, boldC)
-            canvas.drawText("${doc.totalSoldQty}", (bounds[3].first + bounds[3].second) / 2f, cy, boldC)
+            canvas.drawText(formatDecimalQty(doc.totalSoldQty), (bounds[3].first + bounds[3].second) / 2f, cy, boldC)
             canvas.drawText(formatRsTight(doc.totalGrossSales), bounds[4].second - 3f, cy, boldR)
             canvas.drawText(formatRsTight(doc.totalDiscount), bounds[5].second - 3f, cy, amberR)
             canvas.drawText("-${formatRsTight(doc.totalReturns)}", bounds[6].second - 3f, cy, redR)
@@ -416,7 +417,7 @@ internal object ItemStockReportPdfRendererPart2 {
                 val itemCx = (bounds[2].first + bounds[2].second) / 2f
                 canvas.drawText("${row.itemCount}", itemCx, y + 10.5f, itemsP)
                 canvas.drawText("items", itemCx, y + 18.5f, itemsP)
-                canvas.drawText("${row.soldQty}", (bounds[3].first + bounds[3].second) / 2f, cy, qtyP)
+                canvas.drawText(formatDecimalQty(row.soldQty), (bounds[3].first + bounds[3].second) / 2f, cy, qtyP)
                 canvas.drawText(formatRsTight(row.grossSales), bounds[4].second - 3f, cy, numR)
                 canvas.drawText(formatRsTight(row.discount), bounds[5].second - 3f, cy, amberR)
                 canvas.drawText("-${formatRsTight(row.returns)}", bounds[6].second - 3f, cy, redR)
@@ -484,7 +485,7 @@ internal object ItemStockReportPdfRendererPart2 {
                 cy,
                 pal.textPaint(6.8f, pal.colInk, bold = true)
             )
-            canvas.drawText("${doc.totalUnits}", bounds[4].second - 4f, cy, pal.textPaint(6.7f, pal.colInk, bold = true, mono = true, align = Paint.Align.RIGHT))
+            canvas.drawText(formatDecimalQty(doc.totalUnits), bounds[4].second - 4f, cy, pal.textPaint(6.7f, pal.colInk, bold = true, mono = true, align = Paint.Align.RIGHT))
             canvas.drawText(formatRsTight(doc.totalGross), bounds[5].second - 4f, cy, pal.textPaint(6.7f, pal.colInk, bold = true, mono = true, align = Paint.Align.RIGHT))
             canvas.drawText(formatRsTight(doc.totalDiscount), bounds[6].second - 4f, cy, pal.textPaint(6.7f, amberCol, bold = true, mono = true, align = Paint.Align.RIGHT))
             canvas.drawText(formatRsTight(doc.totalReturn), bounds[7].second - 4f, cy, pal.textPaint(6.7f, pal.colRoseText, bold = true, mono = true, align = Paint.Align.RIGHT))
@@ -534,7 +535,7 @@ internal object ItemStockReportPdfRendererPart2 {
                 RichKpiSpec(
                     if (isP) "DISTINCT ITEMS PURCHASED" else "DISTINCT ITEMS SOLD",
                     "${doc.distinctItemsCount}",
-                    "${doc.totalUnits} $unitsSuffix",
+                    "${formatDecimalQty(doc.totalUnits)} $unitsSuffix",
                     colDesktopNavy
                 ),
                 RichKpiSpec(
@@ -546,7 +547,7 @@ internal object ItemStockReportPdfRendererPart2 {
                 RichKpiSpec(
                     if (isP) "NET PURCHASE VALUE" else "NET SALES VALUE",
                     formatRsTight(doc.totalNet),
-                    "Gross ${formatRsTight(doc.totalGross)} − Disc ${formatRsTight(doc.totalDiscount)} − Ret ${formatRsTight(doc.totalReturn)} • ${doc.totalUnits} Units",
+                    "Gross ${formatRsTight(doc.totalGross)} − Disc ${formatRsTight(doc.totalDiscount)} − Ret ${formatRsTight(doc.totalReturn)} • ${formatDecimalQty(doc.totalUnits)} Units",
                     pal.colEmeraldText
                 )
             )
@@ -625,7 +626,7 @@ internal object ItemStockReportPdfRendererPart2 {
                     iy += 8.8f
                 }
 
-                canvas.drawText("${row.qty} ${row.unit}", bounds[4].second - 4f, cy, qtyR)
+                canvas.drawText("${formatDecimalQty(row.qty)} ${row.unit}", bounds[4].second - 4f, cy, qtyR)
                 canvas.drawText(if (row.grossAmount > 0.004) formatRsTight(row.grossAmount) else "—", bounds[5].second - 4f, cy, greenR)
                 canvas.drawText(if (row.discountAmount > 0.004) formatRsTight(row.discountAmount) else "—", bounds[6].second - 4f, cy, amberR)
                 canvas.drawText(if (row.returnAmount > 0.004) formatRsTight(row.returnAmount) else "—", bounds[7].second - 4f, cy, redR)
@@ -684,7 +685,7 @@ internal object ItemStockReportPdfRendererPart2 {
             val cy = rect.centerY() + 2.3f
 
             canvas.drawText("TOTAL:", bounds[2].second - 4f, cy, pal.textPaint(7.0f, pal.colInk, bold = true, align = Paint.Align.RIGHT))
-            canvas.drawText("${doc.totalSaleQty}", (bounds[3].first + bounds[3].second) / 2f, cy, pal.textPaint(7.0f, pal.colInk, bold = true, mono = true, align = Paint.Align.CENTER))
+            canvas.drawText(formatDecimalQty(doc.totalSaleQty), (bounds[3].first + bounds[3].second) / 2f, cy, pal.textPaint(7.0f, pal.colInk, bold = true, mono = true, align = Paint.Align.CENTER))
             canvas.drawText(formatRsTight(doc.totalGrossSales), bounds[4].second - 4f, cy, pal.textPaint(6.9f, pal.colInk, bold = true, mono = true, align = Paint.Align.RIGHT))
             canvas.drawText(formatRsTight(doc.totalDiscountGiven), bounds[5].second - 4f, cy, pal.textPaint(6.9f, colRoyalBlue, bold = true, mono = true, align = Paint.Align.RIGHT))
             canvas.drawText(formatRsTight(doc.netRealizedValue), bounds[6].second - 4f, cy, pal.textPaint(6.9f, pal.colEmeraldText, bold = true, mono = true, align = Paint.Align.RIGHT))
@@ -765,7 +766,7 @@ internal object ItemStockReportPdfRendererPart2 {
                 canvas.drawText(pal.ellipsize(row.sku, skuP, col1MaxW), bounds[1].first + 4f, ty, skuP)
 
                 canvas.drawText(pal.ellipsize(row.category, catP, bounds[2].second - bounds[2].first - 6f), bounds[2].first + 3f, cy, catP)
-                canvas.drawText("${row.saleQty} ${row.unit}", (bounds[3].first + bounds[3].second) / 2f, cy, qtyP)
+                canvas.drawText("${formatDecimalQty(row.saleQty)} ${row.unit}", (bounds[3].first + bounds[3].second) / 2f, cy, qtyP)
                 canvas.drawText(formatRsTight(row.grossAmount), bounds[4].second - 4f, cy, numR)
                 canvas.drawText(formatRsTight(row.discountAmount), bounds[5].second - 4f, cy, blueR)
                 canvas.drawText(formatRsTight(row.netSalesValue), bounds[6].second - 4f, cy, greenR)

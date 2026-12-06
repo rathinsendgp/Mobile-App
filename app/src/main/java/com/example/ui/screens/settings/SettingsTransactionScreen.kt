@@ -457,93 +457,17 @@ fun SettingsTransactionScreen(
                 }
             },
             bottomBar = {
-                // Slim Compact Sticky Bottom Action Bar
-                Surface(
-                    color = Color.White,
-                    shadowElevation = 8.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column {
-                        HorizontalDivider(color = TxSlate200, thickness = 1.dp)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(if (hasUnsavedChanges) TxAmber400 else TxEmerald500)
-                                )
-                                Column {
-                                    Text(
-                                        text = if (hasUnsavedChanges) "Unsaved changes" else "Synced",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp,
-                                        color = TxSlate800,
-                                        lineHeight = 16.sp
-                                    )
-                                    Text(
-                                        text = "Auto-sync with cloud",
-                                        fontFamily = InterFontFamily,
-                                        fontSize = 10.sp,
-                                        color = TxSlate600
-                                    )
-                                }
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = TxSlate100,
-                                    modifier = Modifier.clickable {
-                                        hasUnsavedChanges = false
-                                        toastMessage = "Discarded unsaved modifications."
-                                        onBack()
-                                    }
-                                ) {
-                                    Text(
-                                        text = "Cancel",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp,
-                                        color = TxSlate600,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                                    )
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = TxPrimary,
-                                    shadowElevation = 1.dp,
-                                    modifier = Modifier.clickable { persistAll() }
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(13.dp))
-                                        Text(
-                                            text = "Save",
-                                            fontFamily = InterFontFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 12.sp,
-                                            color = Color.White
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                SettingsUnifiedFooterBar(
+                    hasUnsavedChanges = hasUnsavedChanges,
+                    onCancel = {
+                        hasUnsavedChanges = false
+                        toastMessage = "Discarded unsaved modifications."
+                        onBack()
+                    },
+                    onSave = { persistAll() },
+                    cancelTestTag = "transaction_cancel_btn",
+                    saveTestTag = "transaction_save_changes_btn"
+                )
             }
         ) { innerPadding ->
             LazyColumn(

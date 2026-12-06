@@ -96,16 +96,22 @@ private enum class BankFlowFilter(val label: String) {
     MONEY_OUT("Money Out")
 }
 
-private enum class BankStatementPeriod(
-    val presetKey: String,
-    val startDate: String,
-    val endDate: String
-) {
-    THIS_MONTH("This Month", "01 Nov 2026", "30 Nov 2026"),
-    LAST_MONTH("Last Month", "01 Oct 2026", "31 Oct 2026"),
-    THIS_QUARTER("This Quarter", "01 Oct 2026", "31 Dec 2026"),
-    FY_2026_27("FY 2026-27", "01 Apr 2026", "31 Mar 2027"),
-    TODAY("Today", "29 Nov 2026", "29 Nov 2026")
+private enum class BankStatementPeriod(val labelKey: String) {
+    THIS_MONTH("This Month"),
+    LAST_MONTH("Last Month"),
+    THIS_QUARTER("This Quarter"),
+    CURRENT_FY("Full Financial Year"),
+    TODAY("Today");
+
+    fun presetKeyFor(fyLabel: String): String =
+        if (this == CURRENT_FY) fyLabel else labelKey
+
+    fun isoRange(fyLabel: String): Pair<String, String> =
+        resolvePeriodIsoRange(presetKeyFor(fyLabel))
+            ?: (defaultCustomStartIso() to defaultCustomEndIso())
+
+    fun startDateDisplay(fyLabel: String): String = formatIsoShortDisplay(isoRange(fyLabel).first)
+    fun endDateDisplay(fyLabel: String): String = formatIsoShortDisplay(isoRange(fyLabel).second)
 }
 
 private data class BankAccountOption(
@@ -118,6 +124,7 @@ private data class BankAccountOption(
     val branchName: String,
     val upiId: String,
     val openingBalance: Double,
+    val isPrimary: Boolean = false,
     val isAllAccounts: Boolean = false
 )
 
@@ -137,7 +144,9 @@ private data class BankLedgerEntry(
     val paymentModeLabel: String,
     val isBankChannel: Boolean,
     val partyGstin: String,
-    val statusLabel: String
+    val statusLabel: String,
+    val sortIso: String = "",
+    val sortId: Long = 0L
 )
 
 private data class BankStatementComputed(
@@ -180,6 +189,29 @@ private fun shortenBankName(bankName: String): String {
     }
 }
 
+private fun resolveAuthoritativeBankProfiles(uiState: BuildXUiState): List<BankAccountProfile> {
+    val activeRoom = uiState.bankAccounts.filter { !it.isDeleted && it.isActive }
+    return if (activeRoom.isNotEmpty()) {
+        activeRoom.map { b ->
+            BankAccountProfile(
+                id = b.id,
+                accountHolderName = b.accountHolderName,
+                bankName = b.bankName,
+                accountType = b.accountType,
+                accountNumber = b.accountNumber,
+                ifscCode = b.ifscCode,
+                branchName = b.branchName,
+                openingBalance = b.openingBalance,
+                asOfDate = b.asOfDate,
+                upiId = b.upiId,
+                isPrimary = b.isPrimary
+            )
+        }
+    } else {
+        uiState.activeCompany.bankAccounts
+    }
+}
+
 private fun buildAccountOptions(accounts: List<BankAccountProfile>): List<BankAccountOption> {
     if (accounts.isEmpty()) {
         return listOf(
@@ -192,7 +224,8 @@ private fun buildAccountOptions(accounts: List<BankAccountProfile>): List<BankAc
                 ifscCode = "—",
                 branchName = "Main Branch",
                 upiId = "—",
-                openingBalance = 0.0
+                openingBalance = 0.0,
+                isPrimary = true
             )
         )
     }
@@ -210,7 +243,8 @@ private fun buildAccountOptions(accounts: List<BankAccountProfile>): List<BankAc
             ifscCode = acc.ifscCode.ifBlank { "—" },
             branchName = acc.branchName.ifBlank { "Main Branch" },
             upiId = acc.upiId.ifBlank { "—" },
-            openingBalance = acc.openingBalance
+            openingBalance = acc.openingBalance,
+            isPrimary = acc.isPrimary
         )
     }
 
@@ -254,42 +288,41 @@ private fun computeBankStatement(
     includeCashAndBank: Boolean
 ): BankStatementComputed {
     val companyName = uiState.activeCompany.name.ifBlank { "BuildX Enterprise" }
-    val opening = selectedAccount.openingBalance
+    val fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings)
+    val presetKey = period.presetKeyFor(fyLabel)
+    val endDateLabel = period.endDateDisplay(fyLabel)
+    val baseOpening = selectedAccount.openingBalance
     val shortAcct = selectedAccount.shortBadge.replace(" A/C ", " ")
+    val activeParties = uiState.parties.filter { !it.isDeleted }
+    val allBankProfiles = resolveAuthoritativeBankProfiles(uiState)
 
-    val rawItems = uiState.vouchers.mapNotNull { v ->
-        if (v.isDeleted || v.status.equals("CANCELLED", ignoreCase = true)) return@mapNotNull null
-        if (!matchesPeriod(v.isoDate.ifBlank { v.dateLabel }, period.presetKey)) return@mapNotNull null
-
-        val party = matchPartyForVoucher(v, uiState.parties)
-        val gstin = party?.gstin?.takeIf { it.isNotBlank() } ?: "URP / Unregistered"
-        val (modeLabel, isBank) = resolveDetailedMode(v.paymentMode, v.note, v.status)
-
-        if (!includeCashAndBank && !isBank) return@mapNotNull null
-
-        // If multiple accounts exist and a specific non-primary account is selected,
-        // filter vouchers mentioning that bank/account, or show primary vouchers on primary account.
-        if (!selectedAccount.isAllAccounts && uiState.activeCompany.bankAccounts.size > 1) {
-            val primaryId = uiState.activeCompany.bankAccounts.firstOrNull { it.isPrimary }?.id
-                ?: uiState.activeCompany.bankAccounts.firstOrNull()?.id
-            val noteLower = v.note.lowercase(Locale.getDefault())
-            val bankHint = shortenBankName(selectedAccount.bankName).lowercase(Locale.getDefault())
-            val last4 = selectedAccount.accountNumber.takeLast(4).lowercase(Locale.getDefault())
-            val explicitlyMentionsThis = (bankHint.isNotBlank() && noteLower.contains(bankHint)) ||
-                (last4.length == 4 && noteLower.contains(last4))
-            val mentionsOther = uiState.activeCompany.bankAccounts.any { other ->
-                other.id != selectedAccount.id && (
-                    noteLower.contains(shortenBankName(other.bankName).lowercase(Locale.getDefault())) ||
-                        (other.accountNumber.length >= 4 && noteLower.contains(other.accountNumber.takeLast(4).lowercase(Locale.getDefault())))
-                    )
-            }
-            if (selectedAccount.id != primaryId && !explicitlyMentionsThis) {
-                return@mapNotNull null
-            }
-            if (selectedAccount.id == primaryId && mentionsOther && !explicitlyMentionsThis) {
-                return@mapNotNull null
-            }
+    fun matchesSelectedBankAccount(hintText: String): Boolean {
+        if (selectedAccount.isAllAccounts || allBankProfiles.size <= 1) return true
+        val primaryId = allBankProfiles.firstOrNull { it.isPrimary }?.id ?: allBankProfiles.firstOrNull()?.id
+        val noteLower = hintText.lowercase(Locale.getDefault())
+        val bankHint = shortenBankName(selectedAccount.bankName).lowercase(Locale.getDefault())
+        val last4 = selectedAccount.accountNumber.takeLast(4).lowercase(Locale.getDefault())
+        val explicitlyMentionsThis = (bankHint.isNotBlank() && noteLower.contains(bankHint)) ||
+            (last4.length == 4 && noteLower.contains(last4))
+        val mentionsOther = allBankProfiles.any { other ->
+            other.id != selectedAccount.id && (
+                noteLower.contains(shortenBankName(other.bankName).lowercase(Locale.getDefault())) ||
+                    (other.accountNumber.length >= 4 && noteLower.contains(other.accountNumber.takeLast(4).lowercase(Locale.getDefault())))
+                )
         }
+        if (selectedAccount.id != primaryId && !explicitlyMentionsThis) return false
+        if (selectedAccount.id == primaryId && mentionsOther && !explicitlyMentionsThis) return false
+        return true
+    }
+
+    val voucherEntries = uiState.vouchers.mapNotNull { v ->
+        if (!isValidReportVoucher(v)) return@mapNotNull null
+        val (modeLabel, isBank) = resolveDetailedMode(v.paymentMode, v.note, v.status)
+        if (!includeCashAndBank && !isBank) return@mapNotNull null
+        if (!matchesSelectedBankAccount("${v.paymentMode} ${v.note}")) return@mapNotNull null
+
+        val party = matchPartyForVoucher(v, activeParties)
+        val gstin = party?.gstin?.takeIf { it.isNotBlank() } ?: "URP / Unregistered"
 
         val eventTuple = when (v.voucherType) {
             VoucherType.PAY_IN -> Triple(
@@ -337,45 +370,172 @@ private fun computeBankStatement(
             v.remainingBalance <= 0.01 -> "Settled"
             else -> "Partial"
         }
+        val iso = v.isoDate.ifBlank { com.example.domain.DateAndSeriesUtils.toIsoDate(v.dateLabel) }
 
         BankLedgerEntry(
             entryKey = "${v.id}_${v.voucherType}_$refNo",
             voucherId = v.id,
             isInvoiceOpenable = v.voucherType == VoucherType.SALE || v.voucherType == VoucherType.PURCHASE,
             partyName = v.partyName.ifBlank { "Counterparty Ledger" },
-            dateLabel = v.dateLabel.ifBlank { period.endDate },
+            dateLabel = v.dateLabel.ifBlank { endDateLabel },
             refNumber = refNo,
             accountShort = shortAcct,
             narration = narration,
             isMoneyIn = isIn,
-            amount = amt,
+            amount = roundReportMoney(amt),
             runningBalance = 0.0,
             voucherTypeLabel = vTypeLabel,
             paymentModeLabel = modeLabel,
             isBankChannel = isBank,
             partyGstin = gstin,
-            statusLabel = statusText
+            statusLabel = statusText,
+            sortIso = iso,
+            sortId = v.id
         )
     }
 
+    val expenseEntries = uiState.expenses.filter { !it.isDeleted && it.amount > 0.004 }.mapNotNull { e ->
+        val (modeLabel, isBank) = resolveDetailedMode(e.paymentMode, e.notes, "PAID")
+        if (!includeCashAndBank && !isBank) return@mapNotNull null
+        if (!matchesSelectedBankAccount("${e.paymentMode} ${e.notes}")) return@mapNotNull null
+        val iso = e.isoDate.ifBlank { com.example.domain.DateAndSeriesUtils.todayIsoDate() }
+        val refNo = e.voucherNo.ifBlank { "EXP-${e.id}" }
+        BankLedgerEntry(
+            entryKey = "exp_${e.id}_$refNo",
+            voucherId = -1_000_000L - e.id,
+            isInvoiceOpenable = false,
+            partyName = e.partyName.ifBlank { e.category.ifBlank { "Business Expense" } },
+            dateLabel = com.example.domain.DateAndSeriesUtils.formatDisplayDate(iso),
+            refNumber = refNo,
+            accountShort = shortAcct,
+            narration = e.notes.ifBlank { "Expense • ${e.category}" },
+            isMoneyIn = false,
+            amount = roundReportMoney(e.amount),
+            runningBalance = 0.0,
+            voucherTypeLabel = "Expense",
+            paymentModeLabel = modeLabel,
+            isBankChannel = isBank,
+            partyGstin = "—",
+            statusLabel = "Settled",
+            sortIso = iso,
+            sortId = 1_000_000L + e.id
+        )
+    }
+
+    val incomeEntries = uiState.incomes.filter { !it.isDeleted && it.amount > 0.004 }.mapNotNull { inc ->
+        val (modeLabel, isBank) = resolveDetailedMode(inc.paymentMode, inc.notes, "PAID")
+        if (!includeCashAndBank && !isBank) return@mapNotNull null
+        if (!matchesSelectedBankAccount("${inc.paymentMode} ${inc.notes}")) return@mapNotNull null
+        val iso = inc.isoDate.ifBlank { com.example.domain.DateAndSeriesUtils.todayIsoDate() }
+        val refNo = inc.voucherNo.ifBlank { "INC-${inc.id}" }
+        BankLedgerEntry(
+            entryKey = "inc_${inc.id}_$refNo",
+            voucherId = -2_000_000L - inc.id,
+            isInvoiceOpenable = false,
+            partyName = inc.partyName.ifBlank { inc.category.ifBlank { "Other Income" } },
+            dateLabel = com.example.domain.DateAndSeriesUtils.formatDisplayDate(iso),
+            refNumber = refNo,
+            accountShort = shortAcct,
+            narration = inc.notes.ifBlank { "Other Income • ${inc.category}" },
+            isMoneyIn = true,
+            amount = roundReportMoney(inc.amount),
+            runningBalance = 0.0,
+            voucherTypeLabel = "Other Income",
+            paymentModeLabel = modeLabel,
+            isBankChannel = isBank,
+            partyGstin = "—",
+            statusLabel = "Settled",
+            sortIso = iso,
+            sortId = 2_000_000L + inc.id
+        )
+    }
+
+    val contraEntries = uiState.contraVouchers.filter { !it.isDeleted && it.amount > 0.004 }.flatMap { c ->
+        val iso = c.isoDate.ifBlank { com.example.domain.DateAndSeriesUtils.todayIsoDate() }
+        val dl = com.example.domain.DateAndSeriesUtils.formatDisplayDate(iso)
+        val refNo = c.voucherNo.ifBlank { "CTR-${c.id}" }
+        val (fromMode, fromBank) = resolveDetailedMode(c.fromAccount, c.narration, "CONTRA")
+        val (toMode, toBank) = resolveDetailedMode(c.toAccount, c.narration, "CONTRA")
+        buildList {
+            if ((includeCashAndBank || fromBank) && matchesSelectedBankAccount(c.fromAccount)) {
+                add(
+                    BankLedgerEntry(
+                        entryKey = "ctr_out_${c.id}_$refNo",
+                        voucherId = -3_000_000L - c.id * 2,
+                        isInvoiceOpenable = false,
+                        partyName = "Transfer to ${c.toAccount}",
+                        dateLabel = dl,
+                        refNumber = refNo,
+                        accountShort = shortAcct,
+                        narration = c.narration.ifBlank { "Contra out from ${c.fromAccount} to ${c.toAccount}" },
+                        isMoneyIn = false,
+                        amount = roundReportMoney(c.amount),
+                        runningBalance = 0.0,
+                        voucherTypeLabel = "Contra Out",
+                        paymentModeLabel = fromMode,
+                        isBankChannel = fromBank,
+                        partyGstin = "—",
+                        statusLabel = "Settled",
+                        sortIso = iso,
+                        sortId = 3_000_000L + c.id * 2
+                    )
+                )
+            }
+            if ((includeCashAndBank || toBank) && matchesSelectedBankAccount(c.toAccount)) {
+                add(
+                    BankLedgerEntry(
+                        entryKey = "ctr_in_${c.id}_$refNo",
+                        voucherId = -3_000_000L - c.id * 2 - 1,
+                        isInvoiceOpenable = false,
+                        partyName = "Transfer from ${c.fromAccount}",
+                        dateLabel = dl,
+                        refNumber = refNo,
+                        accountShort = shortAcct,
+                        narration = c.narration.ifBlank { "Contra in to ${c.toAccount} from ${c.fromAccount}" },
+                        isMoneyIn = true,
+                        amount = roundReportMoney(c.amount),
+                        runningBalance = 0.0,
+                        voucherTypeLabel = "Contra In",
+                        paymentModeLabel = toMode,
+                        isBankChannel = toBank,
+                        partyGstin = "—",
+                        statusLabel = "Settled",
+                        sortIso = iso,
+                        sortId = 3_000_000L + c.id * 2 + 1
+                    )
+                )
+            }
+        }
+    }
+
+    val allChrono = (voucherEntries + expenseEntries + incomeEntries + contraEntries)
+        .sortedWith(compareBy<BankLedgerEntry>({ it.sortIso }, { it.sortId }))
+
+    val prePeriodDelta = allChrono
+        .filter { isBeforePeriodStart(it.sortIso, presetKey) }
+        .sumOf { if (it.isMoneyIn) it.amount else -it.amount }
+    val opening = roundReportMoney(baseOpening + prePeriodDelta)
+
+    val inPeriodChrono = allChrono.filter { matchesPeriod(it.sortIso, presetKey) }
+
     // Compute chronological running balance (oldest -> newest), then present latest first
     var running = opening
-    val entriesWithRunning = rawItems.reversed().map { entry ->
-        running = if (entry.isMoneyIn) running + entry.amount else running - entry.amount
+    val entriesWithRunning = inPeriodChrono.map { entry ->
+        running = roundReportMoney(if (entry.isMoneyIn) running + entry.amount else running - entry.amount)
         entry.copy(runningBalance = running)
     }.reversed()
 
     val moneyInEntries = entriesWithRunning.filter { it.isMoneyIn }
     val moneyOutEntries = entriesWithRunning.filter { !it.isMoneyIn }
-    val totalIn = moneyInEntries.sumOf { it.amount }
-    val totalOut = moneyOutEntries.sumOf { it.amount }
-    val closing = opening + totalIn - totalOut
+    val totalIn = roundReportMoney(moneyInEntries.sumOf { it.amount })
+    val totalOut = roundReportMoney(moneyOutEntries.sumOf { it.amount })
+    val closing = roundReportMoney(opening + totalIn - totalOut)
     val expectedClosing = entriesWithRunning.firstOrNull()?.runningBalance ?: opening
     val reconciled = abs(closing - expectedClosing) < 0.01
 
     return BankStatementComputed(
         companyName = companyName,
-        fyLabel = "FY 2026-27",
+        fyLabel = fyLabel,
         activeAccount = selectedAccount,
         openingBalance = opening,
         totalMoneyIn = totalIn,
@@ -384,10 +544,10 @@ private fun computeBankStatement(
         isReconciled = reconciled,
         moneyInCount = moneyInEntries.size,
         moneyOutCount = moneyOutEntries.size,
-        bankChannelIn = moneyInEntries.filter { it.isBankChannel }.sumOf { it.amount },
-        bankChannelOut = moneyOutEntries.filter { it.isBankChannel }.sumOf { it.amount },
-        cashChannelIn = moneyInEntries.filter { !it.isBankChannel }.sumOf { it.amount },
-        cashChannelOut = moneyOutEntries.filter { !it.isBankChannel }.sumOf { it.amount },
+        bankChannelIn = roundReportMoney(moneyInEntries.filter { it.isBankChannel }.sumOf { it.amount }),
+        bankChannelOut = roundReportMoney(moneyOutEntries.filter { it.isBankChannel }.sumOf { it.amount }),
+        cashChannelIn = roundReportMoney(moneyInEntries.filter { !it.isBankChannel }.sumOf { it.amount }),
+        cashChannelOut = roundReportMoney(moneyOutEntries.filter { !it.isBankChannel }.sumOf { it.amount }),
         allEntries = entriesWithRunning
     )
 }
@@ -399,17 +559,20 @@ private fun buildBankStatementExportPayload(
     includeCashAndBank: Boolean
 ): ReportExportPayload {
     val scopeLabel = if (includeCashAndBank) "Cash + Bank" else "Bank Only"
+    val isFiltered = visibleEntries.size != data.allEntries.size
+    val exportIn = if (isFiltered) roundReportMoney(visibleEntries.filter { it.isMoneyIn }.sumOf { it.amount }) else data.totalMoneyIn
+    val exportOut = if (isFiltered) roundReportMoney(visibleEntries.filter { !it.isMoneyIn }.sumOf { it.amount }) else data.totalMoneyOut
     return ReportExportPayload(
         title = "Bank Statement",
         subtitle = "STATUTORY BANK LEDGER • ${data.activeAccount.shortBadge} • $scopeLabel",
         companyName = data.companyName,
         fyLabel = data.fyLabel,
-        periodLabel = "${period.startDate} to ${period.endDate}",
+        periodLabel = "${period.startDateDisplay(data.fyLabel)} to ${period.endDateDisplay(data.fyLabel)}",
         kpiPairs = listOf(
             "Account" to data.activeAccount.displayLabel,
             "Opening Balance" to formatInrExact(data.openingBalance),
-            "Total Money In (Credit)" to formatInrExact(data.totalMoneyIn, showSign = true),
-            "Total Money Out (Debit)" to "-${formatInrExact(data.totalMoneyOut)}",
+            (if (isFiltered) "Visible Money In (Credit)" else "Total Money In (Credit)") to formatInrExact(exportIn, showSign = true),
+            (if (isFiltered) "Visible Money Out (Debit)" else "Total Money Out (Debit)") to "-${formatInrExact(exportOut)}",
             "Closing Balance" to formatInrExact(data.closingBalance),
             "Reconciliation" to if (data.isReconciled) "Reconciled (Zero Discrepancy)" else "Review Required"
         ),
@@ -451,8 +614,8 @@ fun BankStatementScreen(
 ) {
     BackHandler(onBack = onBack)
 
-    val accountOptions = remember(uiState.activeCompany.bankAccounts) {
-        buildAccountOptions(uiState.activeCompany.bankAccounts)
+    val accountOptions = remember(uiState.bankAccounts, uiState.activeCompany.bankAccounts) {
+        buildAccountOptions(resolveAuthoritativeBankProfiles(uiState))
     }
 
     var selectedAccountId by remember(accountOptions) {
@@ -472,8 +635,13 @@ fun BankStatementScreen(
 
     val computed = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
+        uiState.bankAccounts,
         uiState.vouchers,
         uiState.parties,
+        uiState.expenses,
+        uiState.incomes,
+        uiState.contraVouchers,
         activeAccount,
         selectedPeriod,
         includeCashAndBank
@@ -484,6 +652,9 @@ fun BankStatementScreen(
             period = selectedPeriod,
             includeCashAndBank = includeCashAndBank
         )
+    }
+    val fySlug = remember(computed.fyLabel) {
+        currentFyFileSlug(parseFyStartYear(computed.fyLabel) ?: currentIndianFyStartYear())
     }
 
     val queryLower = searchQuery.trim().lowercase(Locale.getDefault())
@@ -683,7 +854,7 @@ fun BankStatementScreen(
                         bg = TxRoseBg,
                         border = TxRoseBorder,
                         tag = "bank_statement_pdf_btn",
-                        onClick = { pdfLauncher.launch("BuildX_Bank_Statement_FY2627.pdf") }
+                        onClick = { pdfLauncher.launch("BuildX_Bank_Statement_$fySlug.pdf") }
                     )
                     BankExportChip(
                         label = "Excel",
@@ -692,7 +863,7 @@ fun BankStatementScreen(
                         bg = TxEmeraldBg,
                         border = TxEmeraldBorder,
                         tag = "bank_statement_excel_btn",
-                        onClick = { excelLauncher.launch("BuildX_Bank_Statement_FY2627.xlsx") }
+                        onClick = { excelLauncher.launch("BuildX_Bank_Statement_$fySlug.xlsx") }
                     )
                     BankExportChip(
                         label = "Share",
@@ -890,7 +1061,7 @@ fun BankStatementScreen(
                                             modifier = Modifier.size(16.dp)
                                         )
                                         Text(
-                                            text = selectedPeriod.startDate,
+                                            text = selectedPeriod.startDateDisplay(computed.fyLabel),
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 12.sp,
@@ -905,7 +1076,7 @@ fun BankStatementScreen(
                                             color = TxMutedLight
                                         )
                                         Text(
-                                            text = selectedPeriod.endDate,
+                                            text = selectedPeriod.endDateDisplay(computed.fyLabel),
                                             fontFamily = InterFontFamily,
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 12.sp,
@@ -930,14 +1101,14 @@ fun BankStatementScreen(
                                                 text = {
                                                     Column {
                                                         Text(
-                                                            text = p.presetKey,
+                                                            text = p.presetKeyFor(computed.fyLabel),
                                                             fontFamily = InterFontFamily,
                                                             fontWeight = if (p == selectedPeriod) FontWeight.Bold else FontWeight.Medium,
                                                             fontSize = 12.sp,
                                                             color = if (p == selectedPeriod) TxTealDark else TxInk
                                                         )
                                                         Text(
-                                                            text = "${p.startDate} → ${p.endDate}",
+                                                            text = "${p.startDateDisplay(computed.fyLabel)} → ${p.endDateDisplay(computed.fyLabel)}",
                                                             fontFamily = InterFontFamily,
                                                             fontSize = 12.sp,
                                                             color = TxMuted
@@ -1102,7 +1273,7 @@ fun BankStatementScreen(
                                 labelColor = TxMuted,
                                 value = formatInrExact(computed.openingBalance),
                                 valueColor = TxInk,
-                                subtitle = "As on ${selectedPeriod.startDate}",
+                                subtitle = "As on ${selectedPeriod.startDateDisplay(computed.fyLabel)}",
                                 badgeText = null,
                                 badgeBg = TxSurfaceMuted,
                                 badgeTextColor = TxMuted,
@@ -1191,7 +1362,7 @@ fun BankStatementScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "Closing As on ${selectedPeriod.endDate}",
+                                        text = "Closing As on ${selectedPeriod.endDateDisplay(computed.fyLabel)}",
                                         fontFamily = InterFontFamily,
                                         fontSize = 10.sp,
                                         lineHeight = 14.sp,
@@ -1626,7 +1797,7 @@ fun BankStatementScreen(
             onDismiss = { showAuditSheet = false },
             onExportPdf = {
                 showAuditSheet = false
-                pdfLauncher.launch("BuildX_Bank_Statement_Audit_FY2627.pdf")
+                pdfLauncher.launch("BuildX_Bank_Statement_Audit_$fySlug.pdf")
             }
         )
     }
@@ -2029,7 +2200,7 @@ private fun BankStatementAuditSheet(
                         color = TxInk
                     )
                     Text(
-                        text = "${computed.companyName} • ${period.startDate} to ${period.endDate}",
+                        text = "${computed.companyName} • ${period.startDateDisplay(computed.fyLabel)} to ${period.endDateDisplay(computed.fyLabel)}",
                         fontFamily = InterFontFamily,
                         fontSize = 12.sp,
                         color = TxMuted

@@ -40,12 +40,21 @@ class SecureTokenStore(context: Context) {
         prefs.edit().putString(KEY_DEVICE_NAME, name.trim()).apply()
     }
 
-    fun getHostUrl(): String = prefs.getString(KEY_HOST_URL, "") ?: ""
-    fun getCertFingerprint(): String = prefs.getString(KEY_CERT_FP, "") ?: ""
+    fun getHostUrl(): String = readProtectedString(KEY_HOST_URL)
+    fun getCertFingerprint(): String = readProtectedString(KEY_CERT_FP)
     fun getActiveFirmId(): String = prefs.getString(KEY_FIRM_ID, "") ?: ""
     fun getActiveFirmName(): String = prefs.getString(KEY_FIRM_NAME, "") ?: ""
     fun getUserName(): String = prefs.getString(KEY_USER_NAME, "") ?: ""
     fun getUserIdentifier(): String = prefs.getString(KEY_USER_IDENTIFIER, "") ?: ""
+
+    /** Encrypts arbitrary sensitive strings (e.g., queued credentials, activation tokens) with Keystore AES-256-GCM. */
+    fun encryptString(plain: String): String {
+        if (plain.isEmpty()) return ""
+        return encrypt(plain)
+    }
+
+    /** Decrypts a `GCM:`-prefixed string produced by [encryptString]; returns null on failure or tampering. */
+    fun decryptString(stored: String?): String? = decrypt(stored)
 
     fun getAccessToken(): String = readToken(KEY_ACCESS_TOKEN)
     fun getRefreshToken(): String = readToken(KEY_REFRESH_TOKEN)
@@ -64,12 +73,12 @@ class SecureTokenStore(context: Context) {
         userIdentifier: String
     ) {
         val editor = prefs.edit()
-            .putString(KEY_HOST_URL, hostUrl.trim().trimEnd('/'))
-            .putString(KEY_CERT_FP, certFingerprint.trim())
             .putString(KEY_FIRM_ID, firmId.trim())
             .putString(KEY_FIRM_NAME, firmName.trim())
             .putString(KEY_USER_NAME, userName.trim())
             .putString(KEY_USER_IDENTIFIER, userIdentifier.trim())
+        writeProtectedString(KEY_HOST_URL, hostUrl.trim().trimEnd('/'), editor)
+        writeProtectedString(KEY_CERT_FP, certFingerprint.trim(), editor)
         writeToken(KEY_ACCESS_TOKEN, accessToken, editor)
         writeToken(KEY_REFRESH_TOKEN, refreshToken, editor)
         editor.apply()
@@ -149,6 +158,45 @@ class SecureTokenStore(context: Context) {
             // Fail closed on real Android devices: never persist plaintext tokens
             editor.remove(key)
         }
+    }
+
+    private fun writeProtectedString(
+        key: String,
+        plain: String,
+        editor: android.content.SharedPreferences.Editor
+    ) {
+        if (plain.isEmpty()) {
+            editor.remove(key)
+            if (isRobolectricRuntime()) robolectricMap().remove(key)
+            return
+        }
+        val encrypted = encrypt(plain)
+        if (encrypted.startsWith("GCM:")) {
+            editor.putString(key, encrypted)
+            if (isRobolectricRuntime()) robolectricMap().remove(key)
+        } else if (isRobolectricRuntime()) {
+            robolectricMap()[key] = plain
+            editor.remove(key)
+        } else {
+            editor.remove(key)
+        }
+    }
+
+    private fun readProtectedString(key: String): String {
+        val stored = prefs.getString(key, null)
+        if (!stored.isNullOrEmpty()) {
+            if (stored.startsWith("GCM:")) {
+                return decrypt(stored).orEmpty()
+            }
+            // Legacy pre-hardening plaintext migration: return value cleanly
+            return stored
+        }
+        if (isRobolectricRuntime()) {
+            return synchronized(robolectricStoreLock) {
+                robolectricMemoryStore[appContext]?.get(key).orEmpty()
+            }
+        }
+        return ""
     }
 
     private fun readToken(key: String): String {

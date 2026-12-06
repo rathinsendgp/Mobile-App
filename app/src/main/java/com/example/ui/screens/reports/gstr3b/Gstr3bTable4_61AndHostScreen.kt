@@ -97,6 +97,7 @@ import com.example.ui.screens.reports.printReportPayload
 import com.example.ui.screens.reports.writeXlsxReportToStream
 import com.example.ui.screens.reports.buildShareText
 import com.example.ui.screens.reports.formatInrExact
+import com.example.ui.screens.reports.resolveActiveFyLabel
 import com.example.ui.screens.reports.writePdfReportToStream
 import com.example.ui.theme.InterFontFamily
 import com.example.viewmodel.BuildXUiState
@@ -116,7 +117,9 @@ fun Gstr3bReportScreen(
     onShowFeedback: (String) -> Unit
 ) {
     var activeSection by remember { mutableStateOf(Gstr3bSection.OVERVIEW) }
-    var selectedFy by remember { mutableStateOf("FY 2026–27") }
+    var selectedFy by remember(uiState.activeFirmSettings) {
+        mutableStateOf(resolveActiveFyLabel(uiState.activeFirmSettings))
+    }
     var selectedPeriod by remember { mutableStateOf("Full Financial Year") }
     var searchQuery by remember { mutableStateOf("") }
     var showChallanDialog by remember { mutableStateOf(false) }
@@ -132,6 +135,7 @@ fun Gstr3bReportScreen(
 
     val data = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
         uiState.vouchers,
         uiState.parties,
         uiState.stockItems,

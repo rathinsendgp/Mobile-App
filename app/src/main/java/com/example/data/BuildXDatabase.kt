@@ -1,11 +1,13 @@
 package com.example.data
 
 import android.content.Context
+import android.os.Build
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 @Database(
     entities = [
@@ -746,15 +748,34 @@ abstract class BuildXDatabase : RoomDatabase() {
 
         fun getInstance(context: Context): BuildXDatabase {
             return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    BuildXDatabase::class.java,
-                    "buildx_gst_db"
-                )
-                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
-                    // Destructive migration is permanently removed to guarantee zero offline data loss.
-                    .build()
-                    .also { INSTANCE = it }
+                INSTANCE ?: run {
+                    val appCtx = context.applicationContext
+                    val isRobolectric = Build.FINGERPRINT.equals("robolectric", ignoreCase = true)
+                    val builder = if (isRobolectric) {
+                        Room.databaseBuilder(
+                            appCtx,
+                            BuildXDatabase::class.java,
+                            DatabaseKeyManager.LEGACY_PLAINTEXT_DB_NAME
+                        )
+                    } else {
+                        System.loadLibrary("sqlcipher")
+                        val passphrase = DatabaseKeyManager.getOrCreatePassphrase(appCtx)
+                        DatabaseKeyManager.migratePlaintextDatabaseIfNeeded(appCtx, passphrase)
+                        val factory = SupportOpenHelperFactory(passphrase)
+                        Room.databaseBuilder(
+                            appCtx,
+                            BuildXDatabase::class.java,
+                            DatabaseKeyManager.ENCRYPTED_DB_NAME
+                        ).openHelperFactory(factory)
+                    }
+                    builder
+                        .addMigrations(
+                            MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
+                            MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11
+                        )
+                        // Destructive migration is permanently removed to guarantee zero offline data loss.
+                        .build()
+                }.also { INSTANCE = it }
             }
         }
     }

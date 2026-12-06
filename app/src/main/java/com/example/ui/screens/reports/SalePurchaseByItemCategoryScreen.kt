@@ -72,8 +72,8 @@ private data class CatSpChildItem(
     val totalPurchase: Double,
     val purchaseReturns: Double
 ) {
-    val netSales: Double get() = (totalSales - salesReturns).coerceAtLeast(0.0)
-    val netPurchase: Double get() = (totalPurchase - purchaseReturns).coerceAtLeast(0.0)
+    val netSales: Double get() = roundReportMoney(totalSales - salesReturns)
+    val netPurchase: Double get() = roundReportMoney(totalPurchase - purchaseReturns)
     val hasMovement: Boolean get() = totalSales > 0.0 || salesReturns > 0.0 || totalPurchase > 0.0 || purchaseReturns > 0.0
 }
 
@@ -82,15 +82,17 @@ private data class CatSpCategoryRow(
     val items: List<CatSpChildItem>
 ) {
     val itemCount: Int get() = items.size
-    val totalSales: Double get() = items.sumOf { it.totalSales }
-    val salesReturns: Double get() = items.sumOf { it.salesReturns }
-    val netSales: Double get() = (totalSales - salesReturns).coerceAtLeast(0.0)
-    val totalPurchase: Double get() = items.sumOf { it.totalPurchase }
-    val purchaseReturns: Double get() = items.sumOf { it.purchaseReturns }
-    val netPurchase: Double get() = (totalPurchase - purchaseReturns).coerceAtLeast(0.0)
-    val hasActivity: Boolean get() = netSales > 0.0 || netPurchase > 0.0 || totalSales > 0.0 || totalPurchase > 0.0
+    val totalSales: Double get() = roundReportMoney(items.sumOf { it.totalSales })
+    val salesReturns: Double get() = roundReportMoney(items.sumOf { it.salesReturns })
+    val netSales: Double get() = roundReportMoney(totalSales - salesReturns)
+    val totalPurchase: Double get() = roundReportMoney(items.sumOf { it.totalPurchase })
+    val purchaseReturns: Double get() = roundReportMoney(items.sumOf { it.purchaseReturns })
+    val netPurchase: Double get() = roundReportMoney(totalPurchase - purchaseReturns)
+    val hasActivity: Boolean
+        get() = kotlin.math.abs(netSales) > 0.0001 || kotlin.math.abs(netPurchase) > 0.0001 ||
+            totalSales > 0.0 || totalPurchase > 0.0 || salesReturns > 0.0 || purchaseReturns > 0.0
     val netMarginPct: Double
-        get() = if (netSales > 0.0) ((netSales - netPurchase) / netSales) * 100.0 else 0.0
+        get() = if (kotlin.math.abs(netSales) > 0.0001) ((netSales - netPurchase) / netSales) * 100.0 else 0.0
 }
 
 private data class CatSpComputed(
@@ -122,11 +124,14 @@ private fun computeSalePurchaseByCategory(
     )
 
     val byCategory = linkedMapOf<String, LinkedHashMap<String, ItemAcc>>()
-    val stockById = uiState.stockItems.associateBy { it.id }
-    val stockByName = uiState.stockItems.associateBy { it.name.lowercase(Locale.getDefault()) }
+    val activeStockItems = uiState.stockItems.filter {
+        !it.isDeleted && it.isActive && it.id !in uiState.inactiveItemIds
+    }
+    val stockById = activeStockItems.associateBy { it.id }
+    val stockByName = activeStockItems.associateBy { it.name.lowercase(Locale.getDefault()) }
     val linesByVoucher = uiState.voucherLineItems.groupBy { it.voucherId }
 
-    uiState.stockItems.forEach { item ->
+    activeStockItems.forEach { item ->
         val cat = item.category.takeIf { it.isNotBlank() }
             ?: uiState.itemCategories[item.id]?.takeIf { it.isNotBlank() }
             ?: "General"
@@ -136,16 +141,14 @@ private fun computeSalePurchaseByCategory(
     }
 
     fun taxableAmount(v: VoucherEntity): Double {
-        if (v.taxableValue > 0.0) return v.taxableValue
+        if (v.taxableValue > 0.0 && v.taxableValue.isFinite()) return roundReportMoney(v.taxableValue)
+        val safeAmt = if (v.amount.isFinite()) v.amount else 0.0
         val gstRate = v.gstPercent.coerceAtLeast(0)
-        return if (gstRate > 0) v.amount / (1.0 + gstRate / 100.0) else v.amount
+        return roundReportMoney(if (gstRate > 0) safeAmt / (1.0 + gstRate / 100.0) else safeAmt)
     }
 
     val filteredVouchers = uiState.vouchers.filter { v ->
-        !v.isDeleted &&
-            !v.status.equals("CANCELLED", ignoreCase = true) &&
-            !v.status.equals("VOID", ignoreCase = true) &&
-            matchesVoucherPeriod(v)
+        isValidReportVoucher(v) && matchesVoucherPeriod(v)
     }
 
     filteredVouchers.forEach { v ->
@@ -162,13 +165,17 @@ private fun computeSalePurchaseByCategory(
                     ?: "General"
                 val key = stockItem?.let { "sku_${it.id}" } ?: "line_${line.itemName.lowercase(Locale.getDefault())}"
                 val unit = line.unit.ifBlank { stockItem?.unit ?: "PCS" }.uppercase(Locale.US)
-                val amt = if (line.taxableAmount > 0.0) line.taxableAmount else (line.qty * line.rate - line.discountAmount).coerceAtLeast(0.0)
+                val safeQty = if (line.qty.isFinite()) line.qty else 0.0
+                val safeRate = if (line.rate.isFinite()) line.rate else 0.0
+                val safeDisc = if (line.discountAmount.isFinite()) line.discountAmount else 0.0
+                val rawAmt = if (line.taxableAmount > 0.0 && line.taxableAmount.isFinite()) line.taxableAmount else (safeQty * safeRate - safeDisc).coerceAtLeast(0.0)
+                val amt = roundReportMoney(rawAmt)
                 val acc = byCategory.getOrPut(cat) { linkedMapOf() }.getOrPut(key) { ItemAcc(line.itemName, unit) }
                 when (v.voucherType) {
-                    VoucherType.SALE -> acc.totalSales += amt
-                    VoucherType.CREDIT_NOTE -> acc.salesReturns += amt
-                    VoucherType.PURCHASE -> acc.totalPurchase += amt
-                    VoucherType.DEBIT_NOTE -> acc.purchaseReturns += amt
+                    VoucherType.SALE -> acc.totalSales = roundReportMoney(acc.totalSales + amt)
+                    VoucherType.CREDIT_NOTE -> acc.salesReturns = roundReportMoney(acc.salesReturns + amt)
+                    VoucherType.PURCHASE -> acc.totalPurchase = roundReportMoney(acc.totalPurchase + amt)
+                    VoucherType.DEBIT_NOTE -> acc.purchaseReturns = roundReportMoney(acc.purchaseReturns + amt)
                     else -> Unit
                 }
             }
@@ -177,10 +184,10 @@ private fun computeSalePurchaseByCategory(
             val acc = byCategory.getOrPut("General") { linkedMapOf() }
                 .getOrPut("hdr_general") { ItemAcc("Voucher Supply (No Line Items)", "PCS") }
             when (v.voucherType) {
-                VoucherType.SALE -> acc.totalSales += amt
-                VoucherType.CREDIT_NOTE -> acc.salesReturns += amt
-                VoucherType.PURCHASE -> acc.totalPurchase += amt
-                VoucherType.DEBIT_NOTE -> acc.purchaseReturns += amt
+                VoucherType.SALE -> acc.totalSales = roundReportMoney(acc.totalSales + amt)
+                VoucherType.CREDIT_NOTE -> acc.salesReturns = roundReportMoney(acc.salesReturns + amt)
+                VoucherType.PURCHASE -> acc.totalPurchase = roundReportMoney(acc.totalPurchase + amt)
+                VoucherType.DEBIT_NOTE -> acc.purchaseReturns = roundReportMoney(acc.purchaseReturns + amt)
                 else -> Unit
             }
         }
@@ -212,7 +219,7 @@ private fun computeSalePurchaseByCategory(
 
     return CatSpComputed(
         companyName = company.name,
-        fyLabel = "FY 2026-27",
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
         periodLabel = formatItemStockPeriodBarText(periodLabel, customStartIso, customEndIso),
         rows = rows,
         categoryOptions = ItemDisplaySanitizer.normalizeItemCategoryOptions(catOptions)
@@ -276,7 +283,7 @@ private fun buildSalePurchaseByCatExportPayload(
                 formatInrExact(totalPurch),
                 formatInrExact(totalPurchRet),
                 formatInrExact(netPurch),
-                if (netSales > 0.0) String.format(Locale.US, "%.1f%%", ((netSales - netPurch) / netSales) * 100.0) else "0.0%"
+                if (kotlin.math.abs(netSales) > 0.0001) String.format(Locale.US, "%.1f%%", ((netSales - netPurch) / netSales) * 100.0) else "0.0%"
             )
         )
     )
@@ -301,6 +308,7 @@ fun SalePurchaseByItemCategoryScreen(
 
     val computed = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
         uiState.stockItems,
         uiState.inactiveItemIds,
         uiState.itemCategories,

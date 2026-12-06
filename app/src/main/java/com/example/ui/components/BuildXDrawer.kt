@@ -99,6 +99,8 @@ fun BuildXDrawerContent(
     activeCompany: CompanyProfile,
     companies: List<CompanyProfile> = listOf(activeCompany),
     firmSettings: FirmSettingsEntity = FirmSettingsEntity("local_0"),
+    showUsersModule: Boolean = firmSettings.userManagementEnabled,
+    loyaltyEngineEnabled: Boolean? = null,
     currentScreen: AppScreen,
     activeSalesDocMode: SalesDocMode = SalesDocMode.SALE,
     selectedStockSection: StockSection = StockSection.ITEM_AND_STOCK,
@@ -129,7 +131,7 @@ fun BuildXDrawerContent(
     val showSaleOrder = generalPrefs.optBoolean("enableSaleOrder", true)
     val showPurchaseOrder = generalPrefs.optBoolean("enablePurchaseOrder", true)
     val showItemModule = itemPrefs.optBoolean("enableItemModule", true)
-    val showLoyaltyModule = partyPrefs.optBoolean("loyaltyEnabled", true)
+    val showLoyaltyModule = loyaltyEngineEnabled ?: partyPrefs.optBoolean("loyaltyEnabled", true)
     val isInventoryActive = currentScreen == AppScreen.STOCK_ITEMS ||
         currentScreen == AppScreen.ITEM_MASTER ||
         currentScreen == AppScreen.ITEM_STATUS ||
@@ -421,13 +423,15 @@ fun BuildXDrawerContent(
                         testTag = "drawer_dashboard_item",
                         onClick = { onNavigate(AppScreen.DASHBOARD) }
                     )
-                    DrawerNavRow(
-                        icon = Icons.Rounded.Group,
-                        label = "Users",
-                        selected = currentScreen == AppScreen.USERS,
-                        testTag = "drawer_users_item",
-                        onClick = { onNavigate(AppScreen.USERS) }
-                    )
+                    if (showUsersModule) {
+                        DrawerNavRow(
+                            icon = Icons.Rounded.Group,
+                            label = "Users",
+                            selected = currentScreen == AppScreen.USERS,
+                            testTag = "drawer_users_item",
+                            onClick = { onNavigate(AppScreen.USERS) }
+                        )
+                    }
                     DrawerAccordion(
                         icon = Icons.Rounded.Groups,
                         iconTint = if (isPartiesActive) Secondary else SlateMuted,

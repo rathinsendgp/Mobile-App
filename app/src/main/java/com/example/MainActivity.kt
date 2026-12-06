@@ -138,6 +138,12 @@ private val SCREENS_WITH_GLOBAL_BOTTOM_NAV = setOf(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!BuildConfig.DEBUG) {
+            window.setFlags(
+                android.view.WindowManager.LayoutParams.FLAG_SECURE,
+                android.view.WindowManager.LayoutParams.FLAG_SECURE
+            )
+        }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(
                 scrim = Color.White.toArgb(),
@@ -256,6 +262,8 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                     activeCompany = uiState.activeCompany,
                     companies = uiState.companies,
                     firmSettings = uiState.activeFirmSettings,
+                    showUsersModule = uiState.activeFirmSettings.userManagementEnabled,
+                    loyaltyEngineEnabled = uiState.loyaltyEngineEnabled,
                     currentScreen = uiState.currentScreen,
                     activeSalesDocMode = uiState.activeSalesDocMode,
                     selectedStockSection = uiState.selectedStockSection,
@@ -1591,6 +1599,9 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         onSyncLoyaltyEngine = { enabled, pct, pointVal ->
                             viewModel.syncLoyaltyFromSettings(enabled, pct, pointVal)
                         },
+                        onToggleUserManagement = { enabled ->
+                            viewModel.setUserManagementEnabled(enabled)
+                        },
                         onUpdateFirmSettings = { updated -> viewModel.saveFirmSettings(updated) },
                         onPairOrLoginLan = { hostUrl, certFp, token, identifier, password, cb ->
                             viewModel.pairOrLoginLan(hostUrl, certFp, token, identifier, password, cb)
@@ -1602,7 +1613,11 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         onDiscardFailedLanOp = { viewModel.discardFailedLanOperation(it) },
                         onResetLocalData = { clearPair -> viewModel.resetAllLocalBusinessData(clearPair) },
                         onExportBackupJson = { viewModel.exportFirmBackupJson() },
+                        onExportEncryptedBackup = { passphrase -> viewModel.exportFirmBackupJson(passphrase) },
                         onRestoreBackupJson = { rawJson -> viewModel.restoreFirmSettingsFromBackupJson(rawJson) },
+                        onRestoreEncryptedBackup = { bytes, passphrase ->
+                            viewModel.restoreFirmSettingsFromBackupBytes(bytes, passphrase)
+                        },
                         onExportTallyXml = { fromDate, toDate, scope -> viewModel.exportTallyXml(fromDate, toDate, scope) },
                         onExportMasterExcel = { fromDate, toDate, scope -> viewModel.exportMasterExcelCsv(fromDate, toDate, scope) },
                         onDeleteCompany = { idx -> viewModel.deleteCompanyByIndex(idx) },

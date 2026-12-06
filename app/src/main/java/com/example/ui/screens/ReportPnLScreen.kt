@@ -112,15 +112,86 @@ private data class PnlPeriodOption(
     val shortLabel: String,
     val dropdownLabel: String,
     val rangeDisplay: String,
-    val scaleFactor: Double
+    val presetKey: String,
+    val startIso: String,
+    val endIso: String
 )
 
-private val PnlPeriodOptions = listOf(
-    PnlPeriodOption("This Month", "This Month (Nov 2026)", "Nov 01 - Nov 30", 1.0),
-    PnlPeriodOption("Previous Month", "Previous Month (Oct 2026)", "Oct 01 - Oct 31", 0.86),
-    PnlPeriodOption("Current Quarter", "Current Quarter (Q3 FY 26-27)", "Oct 01 - Dec 31", 2.45),
-    PnlPeriodOption("Entire FY 2026-27", "Entire FY 2026-27", "Apr 01 - Mar 31", 6.2)
-)
+private fun buildPnlPeriodOptions(fyLabel: String): List<PnlPeriodOption> {
+    val monthFmt = java.text.SimpleDateFormat("MMM yyyy", Locale.US)
+    val shortFmt = java.text.SimpleDateFormat("MMM dd", Locale.US)
+    val isoFmt = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    val cal = java.util.Calendar.getInstance()
+    val curMonthLabel = monthFmt.format(cal.time)
+    val curMonthStart = (cal.clone() as java.util.Calendar).apply { set(java.util.Calendar.DAY_OF_MONTH, 1) }
+    val curMonthEnd = (cal.clone() as java.util.Calendar).apply {
+        set(java.util.Calendar.DAY_OF_MONTH, getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+    }
+
+    val prevStart = (cal.clone() as java.util.Calendar).apply {
+        add(java.util.Calendar.MONTH, -1)
+        set(java.util.Calendar.DAY_OF_MONTH, 1)
+    }
+    val prevEnd = (prevStart.clone() as java.util.Calendar).apply {
+        set(java.util.Calendar.DAY_OF_MONTH, getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+    }
+    val prevMonthLabel = monthFmt.format(prevStart.time)
+
+    val monthIdx = cal.get(java.util.Calendar.MONTH)
+    val qStartMonth = (monthIdx / 3) * 3
+    val qStart = (cal.clone() as java.util.Calendar).apply {
+        set(java.util.Calendar.MONTH, qStartMonth)
+        set(java.util.Calendar.DAY_OF_MONTH, 1)
+    }
+    val qEnd = (cal.clone() as java.util.Calendar).apply {
+        set(java.util.Calendar.MONTH, qStartMonth + 2)
+        set(java.util.Calendar.DAY_OF_MONTH, getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+    }
+    val indianQ = when (qStartMonth) {
+        3 -> "Q1"
+        6 -> "Q2"
+        9 -> "Q3"
+        else -> "Q4"
+    }
+    val fyStartYear = com.example.ui.screens.reports.parseFyStartYear(fyLabel)
+        ?: com.example.ui.screens.reports.currentIndianFyStartYear()
+    val fyEndYear = fyStartYear + 1
+
+    return listOf(
+        PnlPeriodOption(
+            shortLabel = "This Month",
+            dropdownLabel = "This Month ($curMonthLabel)",
+            rangeDisplay = "${shortFmt.format(curMonthStart.time)} - ${shortFmt.format(curMonthEnd.time)}",
+            presetKey = "This Month",
+            startIso = isoFmt.format(curMonthStart.time),
+            endIso = isoFmt.format(curMonthEnd.time)
+        ),
+        PnlPeriodOption(
+            shortLabel = "Previous Month",
+            dropdownLabel = "Previous Month ($prevMonthLabel)",
+            rangeDisplay = "${shortFmt.format(prevStart.time)} - ${shortFmt.format(prevEnd.time)}",
+            presetKey = "Last Month",
+            startIso = isoFmt.format(prevStart.time),
+            endIso = isoFmt.format(prevEnd.time)
+        ),
+        PnlPeriodOption(
+            shortLabel = "Current Quarter",
+            dropdownLabel = "Current Quarter ($indianQ $fyLabel)",
+            rangeDisplay = "${shortFmt.format(qStart.time)} - ${shortFmt.format(qEnd.time)}",
+            presetKey = "This Quarter",
+            startIso = isoFmt.format(qStart.time),
+            endIso = isoFmt.format(qEnd.time)
+        ),
+        PnlPeriodOption(
+            shortLabel = "Entire $fyLabel",
+            dropdownLabel = "Entire $fyLabel",
+            rangeDisplay = "Apr 01, $fyStartYear - Mar 31, $fyEndYear",
+            presetKey = fyLabel,
+            startIso = "$fyStartYear-04-01",
+            endIso = "$fyEndYear-03-31"
+        )
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -131,50 +202,48 @@ fun ReportPnLScreen(
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
+    val activeFyLabel = remember(uiState.activeFirmSettings) {
+        com.example.ui.screens.reports.resolveActiveFyLabel(uiState.activeFirmSettings)
+    }
+    val periodOptions = remember(activeFyLabel) { buildPnlPeriodOptions(activeFyLabel) }
 
-    var selectedPeriod by remember { mutableStateOf(PnlPeriodOptions.first()) }
-    var selectedEntity by remember { mutableStateOf("${uiState.activeCompany.name} (Primary)") }
+    var selectedPeriod by remember(periodOptions) { mutableStateOf(periodOptions.first()) }
     var valuationBasis by remember { mutableStateOf("Accrual Basis") }
     var showFilterSheet by remember { mutableStateOf(false) }
 
     // Draft filter state inside bottom sheet
-    var draftPeriod by remember { mutableStateOf(selectedPeriod) }
-    var draftEntity by remember { mutableStateOf(selectedEntity) }
+    var draftPeriod by remember(periodOptions) { mutableStateOf(selectedPeriod) }
     var draftValuation by remember { mutableStateOf(valuationBasis) }
 
-    val activeFilterCount = remember(selectedPeriod, selectedEntity, valuationBasis) {
+    val activeFilterCount = remember(selectedPeriod, valuationBasis) {
         var count = 1 // Period always active
-        if (selectedEntity.contains("Consolidated", ignoreCase = true)) count++
         if (valuationBasis == "Cash Basis") count++
         count
     }
 
-    // Compute live P&L numbers strictly from authoritative Room vouchers & stock items (zero synthetic multipliers!)
-    val metrics = remember(uiState.vouchers, uiState.stockItems, selectedPeriod, valuationBasis) {
-        val todayCal = java.util.Calendar.getInstance()
-        val curYear = todayCal.get(java.util.Calendar.YEAR)
-        val curMonth = todayCal.get(java.util.Calendar.MONTH) + 1 // 1..12
-        val prevMonth = if (curMonth == 1) 12 else curMonth - 1
-        val prevMonthYear = if (curMonth == 1) curYear - 1 else curYear
-
-        fun matchesSelectedPeriod(v: com.example.data.VoucherEntity): Boolean {
-            if (v.isDeleted || v.status.equals("CANCELLED", ignoreCase = true)) return false
-            val iso = v.isoDate.ifBlank { com.example.domain.DateAndSeriesUtils.toIsoDate(v.dateLabel) }
-            val parts = iso.split("-")
-            val y = parts.getOrNull(0)?.toIntOrNull() ?: curYear
-            val m = parts.getOrNull(1)?.toIntOrNull() ?: curMonth
-            return when (selectedPeriod.shortLabel) {
-                "This Month" -> y == curYear && m == curMonth
-                "Previous Month" -> y == prevMonthYear && m == prevMonth
-                "Current Quarter" -> {
-                    val qStart = ((curMonth - 1) / 3) * 3 + 1
-                    y == curYear && m in qStart..(qStart + 2)
-                }
-                else -> true // Entire FY
-            }
+    // Compute live P&L numbers strictly from authoritative Room vouchers, expenses, incomes & stock items
+    val metrics = remember(
+        uiState.vouchers,
+        uiState.stockItems,
+        uiState.stockMovements,
+        uiState.expenses,
+        uiState.incomes,
+        uiState.activeFirmSettings,
+        selectedPeriod,
+        valuationBasis
+    ) {
+        fun inSelectedRange(isoRaw: String, dateLabelFallback: String = ""): Boolean {
+            val iso = com.example.domain.DateAndSeriesUtils.toIsoDateOrNull(isoRaw)
+                ?: com.example.domain.DateAndSeriesUtils.toIsoDateOrNull(dateLabelFallback)
+                ?: return false
+            return iso >= selectedPeriod.startIso && iso <= selectedPeriod.endIso
         }
 
-        val scoped = uiState.vouchers.filter { matchesSelectedPeriod(it) }
+        val scoped = uiState.vouchers.filter { v ->
+            com.example.ui.screens.reports.isValidReportVoucher(v) && inSelectedRange(v.isoDate, v.dateLabel)
+        }
+        val dedicatedExpenses = uiState.expenses.filter { !it.isDeleted && inSelectedRange(it.isoDate) }
+        val dedicatedIncomes = uiState.incomes.filter { !it.isDeleted && inSelectedRange(it.isoDate) }
         val cashBasisOnly = valuationBasis == "Cash Basis"
 
         fun cashFraction(v: com.example.data.VoucherEntity): Double {
@@ -201,46 +270,75 @@ fun ReportPnLScreen(
         val payInVouchers = scoped.filter { it.voucherType == VoucherType.PAY_IN }
         val payOutVouchers = scoped.filter { it.voucherType == VoucherType.PAY_OUT }
 
-        val taxableSale = saleVouchers.sumOf { voucherTaxable(it) }
-        val creditNoteTaxable = cnVouchers.sumOf { voucherTaxable(it) }
+        val taxableSale = com.example.ui.screens.reports.roundReportMoney(saleVouchers.sumOf { voucherTaxable(it) })
+        val creditNoteTaxable = com.example.ui.screens.reports.roundReportMoney(cnVouchers.sumOf { voucherTaxable(it) })
         val saleFa = 0.0
-        val netSales = (taxableSale - creditNoteTaxable + saleFa).coerceAtLeast(0.0)
+        val netSales = com.example.ui.screens.reports.roundReportMoney(taxableSale - creditNoteTaxable + saleFa)
 
-        val taxablePurchase = purchaseVouchers.sumOf { voucherTaxable(it) }
-        val debitNoteTaxable = dnVouchers.sumOf { voucherTaxable(it) }
+        val taxablePurchase = com.example.ui.screens.reports.roundReportMoney(purchaseVouchers.sumOf { voucherTaxable(it) })
+        val debitNoteTaxable = com.example.ui.screens.reports.roundReportMoney(dnVouchers.sumOf { voucherTaxable(it) })
         val purchaseFa = 0.0
-        val netPurchases = (taxablePurchase - debitNoteTaxable + purchaseFa).coerceAtLeast(0.0)
+        val netPurchases = com.example.ui.screens.reports.roundReportMoney(taxablePurchase - debitNoteTaxable + purchaseFa)
 
-        val outputGst = (saleVouchers.sumOf { voucherGst(it) } - cnVouchers.sumOf { voucherGst(it) }).coerceAtLeast(0.0)
-        val inputItc = (purchaseVouchers.sumOf { voucherGst(it) } - dnVouchers.sumOf { voucherGst(it) }).coerceAtLeast(0.0)
-        val netTaxImpact = outputGst - inputItc
+        val outputGst = com.example.ui.screens.reports.roundReportMoney(
+            (saleVouchers.sumOf { voucherGst(it) } - cnVouchers.sumOf { voucherGst(it) } + dedicatedIncomes.sumOf { it.gstAmount }).coerceAtLeast(0.0)
+        )
+        val inputItc = com.example.ui.screens.reports.roundReportMoney(
+            (purchaseVouchers.sumOf { voucherGst(it) } - dnVouchers.sumOf { voucherGst(it) } + dedicatedExpenses.sumOf { it.gstAmount }).coerceAtLeast(0.0)
+        )
+        val netTaxImpact = com.example.ui.screens.reports.roundReportMoney(outputGst - inputItc)
 
         val recordedExpenses = payOutVouchers
             .filter { it.note.startsWith("[EXPENSE]", ignoreCase = true) || it.partyName.startsWith("EXPENSE:", ignoreCase = true) }
             .sumOf { it.amount }
-        val otherDirectExp = purchaseVouchers.sumOf { it.additionalCharges } + recordedExpenses
-        val paymentInDiscount = (payInVouchers.sumOf { it.discountAmount } + saleVouchers.sumOf { it.loyaltyDiscount } - payOutVouchers.sumOf { it.discountAmount }).coerceAtLeast(0.0)
-        val totalDirectExpenses = otherDirectExp + paymentInDiscount
+        val dedicatedExpenseTaxable = dedicatedExpenses.sumOf { (it.amount - it.gstAmount).coerceAtLeast(0.0) }
+        val otherIncomeTaxable = com.example.ui.screens.reports.roundReportMoney(
+            dedicatedIncomes.sumOf { (it.amount - it.gstAmount).coerceAtLeast(0.0) }
+        )
+        val otherDirectExp = com.example.ui.screens.reports.roundReportMoney(
+            purchaseVouchers.sumOf { it.additionalCharges }.coerceAtLeast(0.0) + recordedExpenses + dedicatedExpenseTaxable
+        )
+        val paymentInDiscount = com.example.ui.screens.reports.roundReportMoney(
+            (payInVouchers.sumOf { it.discountAmount } + saleVouchers.sumOf { it.loyaltyDiscount } - payOutVouchers.sumOf { it.discountAmount }).coerceAtLeast(0.0)
+        )
+        val totalDirectExpenses = com.example.ui.screens.reports.roundReportMoney(otherDirectExp + paymentInDiscount)
 
-        val openingStockValue = uiState.stockItems
-            .filter { it.trackInventory && !it.isService }
-            .sumOf { item ->
-                val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
-                item.openingStock.coerceAtLeast(0.0) * unitCost
+        val activeStockItems = uiState.stockItems.filter { !it.isDeleted }
+        val openingStockValue = com.example.ui.screens.reports.roundReportMoney(
+            activeStockItems
+                .filter { it.trackInventory && !it.isService }
+                .sumOf { item ->
+                    val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
+                    item.openingStock.coerceAtLeast(0.0) * unitCost
+                }
+        )
+        val firmStockMethod = runCatching {
+            val raw = uiState.activeFirmSettings.extraSettingsJson
+            if (raw.startsWith("{")) org.json.JSONObject(raw).optString("stockValuationMethod", "FIFO").ifBlank { "FIFO" } else "FIFO"
+        }.getOrDefault("FIFO")
+        val closingStockValue = com.example.ui.screens.reports.roundReportMoney(
+            if (uiState.stockMovements.isNotEmpty()) {
+                com.example.domain.WindowsStockValuationEngine.evaluateClosingStock(
+                    items = activeStockItems,
+                    movements = uiState.stockMovements,
+                    method = firmStockMethod
+                ).totalClosingValue
+            } else {
+                activeStockItems
+                    .filter { it.trackInventory && !it.isService }
+                    .sumOf { item ->
+                        val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
+                        item.stockQuantity.coerceAtLeast(0.0) * unitCost
+                    }
             }
-        val closingStockValue = uiState.stockItems
-            .filter { it.trackInventory && !it.isService }
-            .sumOf { item ->
-                val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
-                item.stockQuantity.coerceAtLeast(0.0) * unitCost
-            }
-        val netStockAdjustment = closingStockValue - openingStockValue
+        )
+        val netStockAdjustment = com.example.ui.screens.reports.roundReportMoney(closingStockValue - openingStockValue)
 
-        val grossProfit = netSales - netPurchases + netStockAdjustment
-        val netProfit = grossProfit - totalDirectExpenses
+        val grossProfit = com.example.ui.screens.reports.roundReportMoney(netSales - netPurchases + netStockAdjustment)
+        val netProfit = com.example.ui.screens.reports.roundReportMoney(grossProfit + otherIncomeTaxable - totalDirectExpenses)
         val totalProfit = if (netProfit >= 0.0) netProfit else 0.0
         val totalLoss = if (netProfit < 0.0) abs(netProfit) else 0.0
-        val marginPct = if (netSales > 0.0) (netProfit / netSales) * 100.0 else 0.0
+        val marginPct = if (netSales > 0.01) (netProfit / netSales) * 100.0 else 0.0
 
         PnlMetrics(
             sale = taxableSale,
@@ -262,11 +360,12 @@ fun ReportPnLScreen(
             openingStockFa = 0.0,
             closingStockFa = 0.0,
             netStockAdjustment = netStockAdjustment,
+            otherIncome = otherIncomeTaxable,
             grossProfit = grossProfit,
             netProfit = netProfit,
             totalProfit = totalProfit,
             totalLoss = totalLoss,
-            marginPercent = marginPct
+            marginPercent = if (marginPct.isFinite()) marginPct else 0.0
         )
     }
 
@@ -290,6 +389,7 @@ fun ReportPnLScreen(
         listOf("Closing Stock Valuation", "Inventory", formatInr(metrics.closingStock)),
         listOf("Net Stock Adjustment", "Inventory", formatInr(metrics.netStockAdjustment)),
         listOf("GROSS PROFIT", "Summary", formatInr(metrics.grossProfit)),
+        listOf("Indirect / Other Income", "Other Income", formatInr(metrics.otherIncome)),
         listOf("Other Direct & Business Expenses", "Expenses", formatInr(metrics.otherDirectExpenses)),
         listOf("Payment-In / Loyalty Discounts", "Expenses", formatInr(metrics.paymentInDiscount)),
         listOf("Total Direct Expenses", "Expenses", formatInr(metrics.totalDirectExpenses)),
@@ -311,7 +411,7 @@ fun ReportPnLScreen(
             title = "Profit And Loss",
             badgeText = "TRANSACTION REPORT",
             companyName = uiState.activeCompany.name,
-            fiscalYear = "FY 2026-27",
+            fiscalYear = activeFyLabel,
             onBack = onBack,
             backTestTag = "pnl_back_button",
             bottomContent = {
@@ -331,7 +431,6 @@ fun ReportPnLScreen(
                             .clip(RoundedCornerShape(9.dp))
                             .clickable {
                                 draftPeriod = selectedPeriod
-                                draftEntity = selectedEntity
                                 draftValuation = valuationBasis
                                 showFilterSheet = true
                             }
@@ -368,15 +467,13 @@ fun ReportPnLScreen(
 
                     // 4 Export Action Buttons matching Windows Profit & Loss Statement PDF
                     val buildPnlDocument: () -> com.example.util.reports.ProfitAndLossReportDoc = {
-                        val mappedPreset = when (selectedPeriod.shortLabel) {
-                            "Previous Month" -> "Last Month"
-                            "Current Quarter" -> "This Quarter"
-                            "Entire FY 2026-27" -> "FY 2026-27"
-                            else -> "This Month"
-                        }
                         com.example.util.reports.TransactionReportPdfBuilder.buildProfitAndLossDoc(
                             uiState = uiState,
-                            filter = com.example.ui.screens.reports.ReportFilterState(periodPreset = mappedPreset)
+                            filter = com.example.ui.screens.reports.ReportFilterState(
+                                periodPreset = "Custom Range",
+                                customStartIso = selectedPeriod.startIso,
+                                customEndIso = selectedPeriod.endIso
+                            )
                         )
                     }
                     Row(
@@ -451,7 +548,7 @@ fun ReportPnLScreen(
                                     title = "PROFIT & LOSS STATEMENT",
                                     subtitle = pnlSubtitle,
                                     periodLabel = selectedPeriod.shortLabel,
-                                    fyLabel = "FY 2026-27",
+                                    fyLabel = activeFyLabel,
                                     kpiPairs = pnlKpis(),
                                     headers = pnlHeaders,
                                     rows = pnlRows(),
@@ -506,7 +603,6 @@ fun ReportPnLScreen(
                         .clip(RoundedCornerShape(10.dp))
                         .clickable {
                             draftPeriod = selectedPeriod
-                            draftEntity = selectedEntity
                             draftValuation = valuationBasis
                             showFilterSheet = true
                         }
@@ -550,7 +646,6 @@ fun ReportPnLScreen(
                         .clip(RoundedCornerShape(10.dp))
                         .clickable {
                             draftPeriod = selectedPeriod
-                            draftEntity = selectedEntity
                             draftValuation = valuationBasis
                             showFilterSheet = true
                         }
@@ -913,6 +1008,40 @@ fun ReportPnLScreen(
                 )
             }
 
+            if (metrics.otherIncome > 0.004) {
+                BuildXSectionCard(
+                    title = "Other Income",
+                    icon = Icons.Rounded.Payments,
+                    iconBg = TealTileBg,
+                    iconTint = ReceivableText,
+                    sectionBadge = "SECTION 06",
+                    footerBg = ReceivableBg,
+                    footerBorderColor = EmeraldBorderStrong,
+                    footerContent = {
+                        Text(
+                            text = "Total Other Income",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ReceivableText
+                        )
+                        Text(
+                            text = formatInr(metrics.otherIncome),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = ReceivableText
+                        )
+                    }
+                ) {
+                    BuildXSignLedgerRow(
+                        label = "Indirect / Other Income (Net of GST)",
+                        amountText = formatInr(metrics.otherIncome),
+                        isPositive = true,
+                        isZeroMuted = false,
+                        showDivider = false
+                    )
+                }
+            }
+
             // GROSS PROFIT Outcome Card
             val grossPositive = metrics.grossProfit >= 0.0
             Surface(
@@ -1011,11 +1140,6 @@ fun ReportPnLScreen(
     if (showFilterSheet) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         var periodMenuExpanded by remember { mutableStateOf(false) }
-        var entityMenuExpanded by remember { mutableStateOf(false) }
-        val entityOptions = listOf(
-            "${uiState.activeCompany.name} (Primary)",
-            "All Consolidated Entities"
-        )
 
         ModalBottomSheet(
             onDismissRequest = { showFilterSheet = false },
@@ -1125,7 +1249,7 @@ fun ReportPnLScreen(
                             onDismissRequest = { periodMenuExpanded = false },
                             containerColor = Color.White
                         ) {
-                            PnlPeriodOptions.forEach { option ->
+                            periodOptions.forEach { option ->
                                 DropdownMenuItem(
                                     text = {
                                         Text(
@@ -1155,67 +1279,27 @@ fun ReportPnLScreen(
                     }
                 }
 
-                // Company / Branch Dropdown
+                // Active Firm Scope (Read-Only Indicator)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "COMPANY / BRANCH",
+                        text = "ACTIVE FIRM SCOPE",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = SlateLight,
                     )
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = Color.White,
-                            border = BorderStroke(1.dp, CardStroke),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable { entityMenuExpanded = true }
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 11.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = draftEntity,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = OnSurface
-                                )
-                                Icon(
-                                    imageVector = Icons.Rounded.ExpandMore,
-                                    contentDescription = null,
-                                    tint = SlateMuted,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                        DropdownMenu(
-                            expanded = entityMenuExpanded,
-                            onDismissRequest = { entityMenuExpanded = false },
-                            containerColor = Color.White
-                        ) {
-                            entityOptions.forEach { entity ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = entity,
-                                            fontSize = 14.sp,
-                                            fontWeight = if (entity == draftEntity) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (entity == draftEntity) Secondary else OnSurface
-                                        )
-                                    },
-                                    onClick = {
-                                        draftEntity = entity
-                                        entityMenuExpanded = false
-                                    }
-                                )
-                            }
-                        }
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = SurfaceContainer,
+                        border = BorderStroke(1.dp, CardStroke),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "${uiState.activeCompany.name} • $activeFyLabel",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = OnSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp)
+                        )
                     }
                 }
 
@@ -1264,8 +1348,7 @@ fun ReportPnLScreen(
                 ) {
                     OutlinedButton(
                         onClick = {
-                            selectedPeriod = PnlPeriodOptions.first()
-                            selectedEntity = "${uiState.activeCompany.name} (Primary)"
+                            selectedPeriod = periodOptions.first()
                             valuationBasis = "Accrual Basis"
                             showFilterSheet = false
                         },
@@ -1286,7 +1369,6 @@ fun ReportPnLScreen(
                     Button(
                         onClick = {
                             selectedPeriod = draftPeriod
-                            selectedEntity = draftEntity
                             valuationBasis = draftValuation
                             showFilterSheet = false
                         },
@@ -1383,6 +1465,7 @@ private fun OutcomeMetricColumn(
 }
 
 private fun compactInr(amount: Double): String {
+    if (!amount.isFinite()) return "₹0"
     val absAmt = abs(amount)
     return when {
         absAmt >= 1_00_000.0 -> String.format(Locale.US, "₹%.2fL", absAmt / 1_00_000.0)
@@ -1411,6 +1494,7 @@ private data class PnlMetrics(
     val openingStockFa: Double,
     val closingStockFa: Double,
     val netStockAdjustment: Double,
+    val otherIncome: Double = 0.0,
     val grossProfit: Double,
     val netProfit: Double,
     val totalProfit: Double,

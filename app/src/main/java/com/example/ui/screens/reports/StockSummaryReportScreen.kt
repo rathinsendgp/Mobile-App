@@ -80,10 +80,10 @@ private data class StockSummaryRow(
     val category: String,
     val hsnCode: String,
     val unit: String,
-    val quantity: Int,
+    val quantity: Double,
     val salePrice: Double,
     val gstRate: Int,
-    val reorderLevel: Int,
+    val reorderLevel: Double,
     val barcode: String,
     val stockValue: Double,
     val health: StockHealthState
@@ -92,7 +92,7 @@ private data class StockSummaryRow(
 private data class StockCategorySummary(
     val name: String,
     val itemCount: Int,
-    val totalQty: Int,
+    val totalQty: Double,
     val totalValue: Double,
     val lowOrOutCount: Int
 )
@@ -107,20 +107,23 @@ private data class StockSummaryComputed(
     val categoryBreakdown: List<StockCategorySummary>
 ) {
     val totalItems: Int get() = rows.size
-    val totalQty: Int get() = rows.sumOf { it.quantity }
+    val totalQty: Double get() = rows.sumOf { it.quantity }
     val totalValuation: Double get() = rows.sumOf { it.stockValue }
     val inStockCount: Int get() = rows.count { it.health == StockHealthState.IN_STOCK }
     val lowStockCount: Int get() = rows.count { it.health == StockHealthState.LOW_STOCK }
     val outOfStockCount: Int get() = rows.count { it.health == StockHealthState.ZERO_STOCK || it.health == StockHealthState.NEGATIVE_STOCK }
 }
 
-private fun formatStockQty(qty: Int): String {
-    val absQty = kotlin.math.abs(qty)
-    val sign = if (qty < 0) "-" else ""
+private fun formatStockQty(qty: Double): String {
+    val safe = if (qty.isFinite()) qty else 0.0
+    val absQty = kotlin.math.abs(safe)
+    val sign = if (safe < -0.0001) "-" else ""
     return when {
-        absQty >= 100_000 -> String.format(Locale.US, "%s%.1fL", sign, absQty / 100_000.0)
-        absQty >= 10_000 -> String.format(Locale.US, "%s%.1fK", sign, absQty / 1_000.0)
-        else -> "$sign${com.example.viewmodel.formatIndianLong(absQty.toLong())}"
+        absQty >= 100_000.0 -> String.format(Locale.US, "%s%.1fL", sign, absQty / 100_000.0)
+        absQty >= 10_000.0 -> String.format(Locale.US, "%s%.1fK", sign, absQty / 1_000.0)
+        kotlin.math.abs(absQty - kotlin.math.round(absQty)) <= 0.0005 ->
+            "$sign${com.example.viewmodel.formatIndianLong(kotlin.math.round(absQty).toLong())}"
+        else -> formatDecimalQty(safe)
     }
 }
 
@@ -133,7 +136,9 @@ private fun computeStockSummary(
     val company = uiState.activeCompany
     val periodDisplay = formatItemStockPeriodBarText(periodLabel, customStartIso, customEndIso)
 
-    val activeItems = uiState.stockItems.filter { it.isActive && it.id !in uiState.inactiveItemIds && !it.isService }
+    val activeItems = uiState.stockItems.filter {
+        !it.isDeleted && it.isActive && it.trackInventory && it.id !in uiState.inactiveItemIds && !it.isService
+    }
     val valuationMethod = runCatching {
         org.json.JSONObject(uiState.activeFirmSettings.extraSettingsJson.ifBlank { "{}" })
             .optString("stockValuationMethod", "FIFO")
@@ -151,15 +156,17 @@ private fun computeStockSummary(
         val category = item.category.takeIf { it.isNotBlank() }
             ?: uiState.itemCategories[item.id]?.takeIf { it.isNotBlank() }
             ?: "General"
-        val reorder = (if (item.minStockAlert > 0.0) item.minStockAlert.toInt() else (uiState.itemLowStockAlerts[item.id] ?: 10)).coerceAtLeast(1)
+        val qty = if (item.stockQuantity.isFinite()) item.stockQuantity else item.quantity.toDouble()
+        val reorder = (if (item.minStockAlert > 0.0) item.minStockAlert else (uiState.itemLowStockAlerts[item.id]?.toDouble() ?: 10.0)).coerceAtLeast(1.0)
         val barcode = item.barcode.ifBlank { uiState.itemBarcodes[item.id].orEmpty() }
         val unit = item.unit.ifBlank { "PCS" }.uppercase(Locale.US)
-        val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
-        val stockValue = fifoResult[item.id]?.closingValue ?: (item.stockQuantity.coerceAtLeast(0.0) * unitCost)
+        val unitCost = if (item.purchasePrice > 0.0 && item.purchasePrice.isFinite()) item.purchasePrice else item.salePrice.takeIf { it.isFinite() } ?: 0.0
+        val rawValue = fifoResult[item.id]?.closingValue ?: (qty.coerceAtLeast(0.0) * unitCost)
+        val stockValue = roundReportMoney(if (rawValue.isFinite()) rawValue else 0.0)
         val health = when {
-            item.quantity < 0 -> StockHealthState.NEGATIVE_STOCK
-            item.quantity == 0 -> StockHealthState.ZERO_STOCK
-            item.quantity <= reorder -> StockHealthState.LOW_STOCK
+            qty < -0.0001 -> StockHealthState.NEGATIVE_STOCK
+            kotlin.math.abs(qty) <= 0.0001 -> StockHealthState.ZERO_STOCK
+            qty <= reorder + 0.0001 -> StockHealthState.LOW_STOCK
             else -> StockHealthState.IN_STOCK
         }
         StockSummaryRow(
@@ -168,7 +175,7 @@ private fun computeStockSummary(
             category = category,
             hsnCode = item.hsnCode.ifBlank { "—" },
             unit = unit,
-            quantity = item.quantity,
+            quantity = qty,
             salePrice = unitCost,
             gstRate = item.gstRate,
             reorderLevel = reorder,
@@ -185,14 +192,14 @@ private fun computeStockSummary(
             name = cat,
             itemCount = catRows.size,
             totalQty = catRows.sumOf { it.quantity },
-            totalValue = catRows.sumOf { it.stockValue },
+            totalValue = roundReportMoney(catRows.sumOf { it.stockValue }),
             lowOrOutCount = catRows.count { it.health != StockHealthState.IN_STOCK }
         )
     }.sortedByDescending { it.totalValue }
 
     return StockSummaryComputed(
         companyName = company.name,
-        fyLabel = "FY 2026-27",
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
         periodLabel = periodLabel,
         periodDisplay = periodDisplay,
         rows = rows,
@@ -230,7 +237,7 @@ private fun buildStockSummaryExportPayload(
                 row.name,
                 row.category,
                 row.hsnCode,
-                "${row.quantity}",
+                formatDecimalQty(row.quantity),
                 row.unit,
                 formatInrExact(row.salePrice),
                 "${row.gstRate}%",
@@ -260,6 +267,7 @@ fun StockSummaryReportScreen(
 
     val computed = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
         uiState.stockItems,
         uiState.inactiveItemIds,
         uiState.itemCategories,
@@ -500,7 +508,7 @@ fun StockSummaryReportScreen(
                                     )
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         ReportPillTag("${cat.itemCount} Items", TxSurfaceSoft, TxMuted)
-                                        ReportPillTag("${formatStockQty(cat.totalQty)} PCS", TxEmeraldBg, TxEmeraldDark)
+                                        ReportPillTag("${formatStockQty(cat.totalQty)} Units", TxEmeraldBg, TxEmeraldDark)
                                         if (cat.lowOrOutCount > 0) {
                                             ReportPillTag("${cat.lowOrOutCount} Alerts", StockAmberBg, StockAmberDark)
                                         }
@@ -660,7 +668,7 @@ private fun StockSummaryItemCard(
                         color = qtyPillBg
                     ) {
                         Text(
-                            text = "${row.quantity} ${row.unit}",
+                            text = "${formatDecimalQty(row.quantity)} ${row.unit}",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
@@ -731,7 +739,7 @@ private fun StockSummaryItemCard(
                                 color = TxMuted
                             )
                             Text(
-                                text = "Reorder Alert: ≤ ${row.reorderLevel}",
+                                text = "Reorder Alert: ≤ ${formatDecimalQty(row.reorderLevel)}",
                                 fontFamily = InterFontFamily,
                                 fontSize = 10.sp,
                                 color = TxMuted

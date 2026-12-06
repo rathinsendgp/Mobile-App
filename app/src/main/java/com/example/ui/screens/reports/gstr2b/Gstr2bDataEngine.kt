@@ -3,8 +3,14 @@ package com.example.ui.screens.reports.gstr2b
 import com.example.data.VoucherEntity
 import com.example.data.VoucherType
 import com.example.ui.screens.reports.ReportExportPayload
+import com.example.ui.screens.reports.computePortalReturnPeriodMmYyyy
 import com.example.ui.screens.reports.formatInrExact
+import com.example.ui.screens.reports.formatPortalDateDdMmYyyy
+import com.example.ui.screens.reports.isValidReportVoucher
 import com.example.ui.screens.reports.matchPartyForVoucher
+import com.example.ui.screens.reports.matchesGstReturnPeriod
+import com.example.ui.screens.reports.resolveGstPeriodIsoRange
+import com.example.ui.screens.reports.roundReportMoney
 import com.example.viewmodel.BuildXUiState
 import org.json.JSONArray
 import org.json.JSONObject
@@ -58,6 +64,7 @@ data class Gstr2bBillRow(
     val voucherId: Long,
     val billNo: String,
     val dateLabel: String,
+    val isoDate: String = "",
     val supplierName: String,
     val supplierCategory: String,
     val supplierGstin: String,
@@ -69,12 +76,13 @@ data class Gstr2bBillRow(
     val cgst: Double,
     val sgst: Double,
     val igst: Double,
+    val cess: Double = 0.0,
     val isBlockedSec17: Boolean,
     val blockedReason: String,
     val portal2bTax: Double,
     val isMatchedIn2b: Boolean
 ) {
-    val totalItc: Double get() = cgst + sgst + igst
+    val totalItc: Double get() = cgst + sgst + igst + cess
     val varianceTax: Double get() = totalItc - portal2bTax
 }
 
@@ -88,9 +96,10 @@ data class Gstr2bSupplierRow(
     val cgst: Double,
     val sgst: Double,
     val igst: Double,
+    val cess: Double = 0.0,
     val isEligible: Boolean
 ) {
-    val totalItc: Double get() = cgst + sgst + igst
+    val totalItc: Double get() = cgst + sgst + igst + cess
 }
 
 data class Gstr2bComputedData(
@@ -104,19 +113,26 @@ data class Gstr2bComputedData(
     val blockedBills: List<Gstr2bBillRow>,
     val supplierSummaries: List<Gstr2bSupplierRow>,
     val portalJsonLoaded: Boolean,
-    val portalFileName: String?
+    val portalFileName: String?,
+    val debitNoteTaxable: Double = 0.0,
+    val debitNoteCgst: Double = 0.0,
+    val debitNoteSgst: Double = 0.0,
+    val debitNoteIgst: Double = 0.0,
+    val debitNoteCess: Double = 0.0
 ) {
     val totalTaxable: Double get() = allBills.sumOf { it.taxableValue }
-    val eligibleTaxable: Double get() = eligibleBills.sumOf { it.taxableValue }
-    val eligibleCgst: Double get() = eligibleBills.sumOf { it.cgst }
-    val eligibleSgst: Double get() = eligibleBills.sumOf { it.sgst }
-    val eligibleIgst: Double get() = eligibleBills.sumOf { it.igst }
-    val eligibleItc: Double get() = eligibleBills.sumOf { it.totalItc }
+    val eligibleTaxable: Double get() = (eligibleBills.sumOf { it.taxableValue } - debitNoteTaxable).coerceAtLeast(0.0)
+    val eligibleCgst: Double get() = (eligibleBills.sumOf { it.cgst } - debitNoteCgst).coerceAtLeast(0.0)
+    val eligibleSgst: Double get() = (eligibleBills.sumOf { it.sgst } - debitNoteSgst).coerceAtLeast(0.0)
+    val eligibleIgst: Double get() = (eligibleBills.sumOf { it.igst } - debitNoteIgst).coerceAtLeast(0.0)
+    val eligibleCess: Double get() = (eligibleBills.sumOf { it.cess } - debitNoteCess).coerceAtLeast(0.0)
+    val eligibleItc: Double get() = eligibleCgst + eligibleSgst + eligibleIgst + eligibleCess
     val blockedCgst: Double get() = blockedBills.sumOf { it.cgst }
     val blockedSgst: Double get() = blockedBills.sumOf { it.sgst }
     val blockedIgst: Double get() = blockedBills.sumOf { it.igst }
+    val blockedCess: Double get() = blockedBills.sumOf { it.cess }
     val blockedItc: Double get() = blockedBills.sumOf { it.totalItc }
-    val portalTotalTax: Double get() = allBills.sumOf { it.portal2bTax }
+    val portalTotalTax: Double get() = eligibleBills.sumOf { it.portal2bTax }
     val netVariance: Double get() = eligibleItc - portalTotalTax
     val pendingMatchCount: Int get() = eligibleBills.count { !it.isMatchedIn2b }
     val matchedCount: Int get() = eligibleBills.count { it.isMatchedIn2b }
@@ -135,49 +151,67 @@ internal fun computeGstr2bData(
         ?: com.example.domain.WindowsInvoiceMathEngine.extractStateCode(company.state)
         ?: "19"
 
-    val dateRangeLabel = when (periodLabel) {
-        "Nov 2026" -> "01/11/2026 - 30/11/2026"
-        "Oct 2026" -> "01/10/2026 - 31/10/2026"
-        "Sep 2026" -> "01/09/2026 - 30/09/2026"
-        else -> "01/04/2026 - 31/03/2027"
-    }
-
-    fun matchesPeriod(v: VoucherEntity): Boolean {
-        if (periodLabel == "Full FY" || periodLabel == "Nov 2026") return true
-        val lower = v.dateLabel.lowercase(Locale.getDefault())
-        return when (periodLabel) {
-            "Oct 2026" -> lower.contains("oct") || lower.contains("-10-")
-            "Sep 2026" -> lower.contains("sep") || lower.contains("-09-")
-            else -> true
-        }
+    val returnRange = resolveGstPeriodIsoRange(fyLabel, periodLabel)
+    val dateRangeLabel = if (returnRange != null) {
+        "${returnRange.first} to ${returnRange.second}"
+    } else {
+        "All Dates"
     }
 
     val purchaseVouchers = uiState.vouchers.filter { v ->
-        !v.isDeleted &&
-            !v.status.equals("CANCELLED", ignoreCase = true) &&
-            !v.status.equals("VOID", ignoreCase = true) &&
+        isValidReportVoucher(v) &&
             v.voucherType == VoucherType.PURCHASE &&
-            matchesPeriod(v)
+            matchesGstReturnPeriod(v, returnRange)
+    }
+    val debitNoteVouchers = uiState.vouchers.filter { v ->
+        isValidReportVoucher(v) &&
+            v.voucherType == VoucherType.DEBIT_NOTE &&
+            matchesGstReturnPeriod(v, returnRange)
     }
 
-    val portalIndex = portalEntries.associateBy {
-        it.invoiceNo.trim().uppercase(Locale.getDefault())
+    fun splitPurchaseVoucher(v: VoucherEntity): List<Double> {
+        val party = matchPartyForVoucher(v, uiState.parties)
+        val rawGstin = party?.gstin?.trim()?.ifBlank { v.partyGstin.trim() } ?: v.partyGstin.trim()
+        val isReg = rawGstin.length >= 15 && !rawGstin.equals("URP", ignoreCase = true)
+        val supplierStateCode = when {
+            isReg && rawGstin.take(2).all(Char::isDigit) -> rawGstin.take(2)
+            party != null && party.stateCode.length == 2 -> party.stateCode
+            else -> com.example.domain.WindowsInvoiceMathEngine.extractStateCode(v.placeOfSupply) ?: companyStateCode
+        }
+        val isInter = v.isInterState || v.igst > 0.0 || supplierStateCode != companyStateCode
+        val rate = if (v.isBillOfSupply) 0 else v.gstPercent.coerceAtLeast(0)
+        val cess = if (v.isBillOfSupply) 0.0 else v.cessAmount.coerceAtLeast(0.0)
+        val hasStoredTax = !v.isBillOfSupply && (v.cgst > 0.0 || v.sgst > 0.0 || v.igst > 0.0)
+        val taxable = when {
+            v.isBillOfSupply -> v.amount
+            v.taxableValue > 0.0 -> v.taxableValue
+            rate > 0 -> roundReportMoney((v.amount - cess) / (1.0 + rate / 100.0))
+            else -> v.amount
+        }
+        val taxTotal = if (v.isBillOfSupply) 0.0 else if (hasStoredTax) (v.cgst + v.sgst + v.igst) else roundReportMoney((v.amount - taxable - cess).coerceAtLeast(0.0))
+        val cgst = if (v.isBillOfSupply) 0.0 else if (hasStoredTax) v.cgst else if (!isInter) roundReportMoney(taxTotal / 2.0) else 0.0
+        val sgst = if (v.isBillOfSupply) 0.0 else if (hasStoredTax) v.sgst else if (!isInter) roundReportMoney(taxTotal - cgst) else 0.0
+        val igst = if (v.isBillOfSupply) 0.0 else if (hasStoredTax) v.igst else if (isInter) taxTotal else 0.0
+        return listOf(taxable, cgst, sgst, igst, cess, if (isInter) 1.0 else 0.0, if (isReg) 1.0 else 0.0)
+    }
+
+    val portalByInvoice = portalEntries.groupBy {
+        it.invoiceNo.trim().uppercase(Locale.US)
     }
 
     val bills = purchaseVouchers.map { v ->
         val party = matchPartyForVoucher(v, uiState.parties)
-        val rawGstin = party?.gstin?.trim().orEmpty()
-        val isReg = rawGstin.length >= 15 && !rawGstin.equals("URP", ignoreCase = true)
-        val supplierStateCode = if (isReg && rawGstin.take(2).all(Char::isDigit)) rawGstin.take(2) else companyStateCode
-        val isInter = supplierStateCode != companyStateCode
-
-        val rate = v.gstPercent.coerceAtLeast(0)
-        val hasStoredTax = v.cgst > 0.0 || v.sgst > 0.0 || v.igst > 0.0
-        val taxable = if (v.taxableValue > 0.0) v.taxableValue else if (rate > 0) v.amount / (1.0 + rate / 100.0) else v.amount
-        val taxTotal = if (hasStoredTax) (v.cgst + v.sgst + v.igst) else (v.amount - taxable).coerceAtLeast(0.0)
-        val cgst = if (hasStoredTax) v.cgst else if (!isInter) taxTotal / 2.0 else 0.0
-        val sgst = if (hasStoredTax) v.sgst else if (!isInter) taxTotal / 2.0 else 0.0
-        val igst = if (hasStoredTax) v.igst else if (isInter) taxTotal else 0.0
+        val rawGstin = party?.gstin?.trim()?.ifBlank { v.partyGstin.trim() } ?: v.partyGstin.trim()
+        val sp = splitPurchaseVoucher(v)
+        val taxable = sp[0]
+        val cgst = sp[1]
+        val sgst = sp[2]
+        val igst = sp[3]
+        val cess = sp[4]
+        val isInter = sp[5] > 0.5
+        val isReg = sp[6] > 0.5
+        val rate = if (v.isBillOfSupply) 0 else v.gstPercent.coerceAtLeast(0)
+        val taxTotal = cgst + sgst + igst + cess
 
         val noteLower = v.note.lowercase(Locale.getDefault())
         val isExplicitBlocked = noteLower.contains("17(5)") ||
@@ -185,12 +219,12 @@ internal fun computeGstr2bData(
             noteLower.contains("ineligible") ||
             noteLower.contains("personal")
 
-        val billNo = v.voucherNumber.ifBlank { "PB-${String.format(Locale.US, "%04d", v.id)}" }
-        val normalizedBill = billNo.trim().uppercase(Locale.getDefault())
-        val matchedPortal = portalIndex[normalizedBill]
-            ?: portalEntries.firstOrNull {
-                it.supplierGstin.equals(rawGstin, ignoreCase = true) && rawGstin.isNotBlank()
-            }
+        val billNo = (v.officialDocNo ?: v.voucherNumber).ifBlank { "PB-${String.format(Locale.US, "%04d", v.id)}" }
+        val normalizedBill = billNo.trim().uppercase(Locale.US)
+        val candidates = portalByInvoice[normalizedBill].orEmpty()
+        val matchedPortal = candidates.firstOrNull {
+            rawGstin.isNotBlank() && it.supplierGstin.equals(rawGstin, ignoreCase = true)
+        } ?: candidates.firstOrNull()
 
         val portalTax = matchedPortal?.taxAmount ?: 0.0
         val isMatched = matchedPortal != null && kotlin.math.abs(taxTotal - portalTax) <= 1.0
@@ -199,6 +233,7 @@ internal fun computeGstr2bData(
             voucherId = v.id,
             billNo = billNo,
             dateLabel = v.dateLabel,
+            isoDate = v.isoDate,
             supplierName = party?.name ?: v.partyName,
             supplierCategory = party?.partyGroup?.ifBlank { "Registered Supplier" } ?: "Registered Supplier",
             supplierGstin = if (isReg) rawGstin else "URP",
@@ -210,11 +245,26 @@ internal fun computeGstr2bData(
             cgst = cgst,
             sgst = sgst,
             igst = igst,
+            cess = cess,
             isBlockedSec17 = isExplicitBlocked,
             blockedReason = if (isExplicitBlocked) "Blocked under CGST Sec 17(5)" else "",
             portal2bTax = portalTax,
             isMatchedIn2b = isMatched
         )
+    }
+
+    var dnTaxable = 0.0
+    var dnCgst = 0.0
+    var dnSgst = 0.0
+    var dnIgst = 0.0
+    var dnCess = 0.0
+    debitNoteVouchers.forEach { dn ->
+        val sp = splitPurchaseVoucher(dn)
+        dnTaxable += sp[0]
+        dnCgst += sp[1]
+        dnSgst += sp[2]
+        dnIgst += sp[3]
+        dnCess += sp[4]
     }
 
     val eligible = bills.filter { !it.isBlockedSec17 }
@@ -238,6 +288,7 @@ internal fun computeGstr2bData(
                 cgst = list.sumOf { it.cgst },
                 sgst = list.sumOf { it.sgst },
                 igst = list.sumOf { it.igst },
+                cess = list.sumOf { it.cess },
                 isEligible = true
             )
         }
@@ -254,7 +305,12 @@ internal fun computeGstr2bData(
         blockedBills = blocked,
         supplierSummaries = suppliers,
         portalJsonLoaded = portalEntries.isNotEmpty() || portalFileName != null,
-        portalFileName = portalFileName
+        portalFileName = portalFileName,
+        debitNoteTaxable = dnTaxable,
+        debitNoteCgst = dnCgst,
+        debitNoteSgst = dnSgst,
+        debitNoteIgst = dnIgst,
+        debitNoteCess = dnCess
     )
 }
 
@@ -276,7 +332,8 @@ internal fun parseGstr2bPortalJson(rawJson: String): List<Gstr2bPortalEntry> {
                 val inum = invObj.optString("inum", "")
                 var taxSum = invObj.optDouble("igst", 0.0) +
                     invObj.optDouble("cgst", 0.0) +
-                    invObj.optDouble("sgst", 0.0)
+                    invObj.optDouble("sgst", 0.0) +
+                    invObj.optDouble("cess", 0.0)
                 if (taxSum == 0.0) {
                     val items = invObj.optJSONArray("items") ?: invObj.optJSONArray("itms")
                     if (items != null) {
@@ -285,7 +342,8 @@ internal fun parseGstr2bPortalJson(rawJson: String): List<Gstr2bPortalEntry> {
                             val det = itemObj.optJSONObject("itm_det") ?: itemObj
                             taxSum += det.optDouble("igst", det.optDouble("iamt", 0.0)) +
                                 det.optDouble("cgst", det.optDouble("camt", 0.0)) +
-                                det.optDouble("sgst", det.optDouble("samt", 0.0))
+                                det.optDouble("sgst", det.optDouble("samt", 0.0)) +
+                                det.optDouble("cess", det.optDouble("csamt", 0.0))
                         }
                     }
                 }
@@ -329,6 +387,36 @@ internal fun buildGstr2bExportPayload(
                 )
             },
             footerNote = "Rule 36(4) & Sec 16(2)(aa) Validated • BuildX GST"
+        )
+
+        Gstr2bSection.INELIGIBLE_ITC -> ReportExportPayload(
+            title = "GSTR-2B – Ineligible & Blocked ITC (Sec 17(5))",
+            subtitle = "GSTIN: ${data.companyGstin} • ${data.fyLabel} (${data.periodLabel})",
+            companyName = data.companyName,
+            fyLabel = data.fyLabel,
+            periodLabel = data.dateRangeLabel,
+            kpiPairs = listOf(
+                "Blocked Bills" to "${data.blockedBills.size}",
+                "Blocked CGST + SGST" to formatInrExact(data.blockedCgst + data.blockedSgst),
+                "Blocked IGST" to formatInrExact(data.blockedIgst),
+                "Total Blocked ITC" to formatInrExact(data.blockedItc)
+            ),
+            headers = listOf("Bill #", "Date", "Supplier", "GSTIN", "Reason", "Taxable", "CGST", "SGST", "IGST", "Blocked ITC"),
+            rows = data.blockedBills.map {
+                listOf(
+                    it.billNo,
+                    it.dateLabel,
+                    it.supplierName,
+                    it.supplierGstin,
+                    it.blockedReason,
+                    formatInrExact(it.taxableValue),
+                    formatInrExact(it.cgst),
+                    formatInrExact(it.sgst),
+                    formatInrExact(it.igst),
+                    formatInrExact(it.totalItc)
+                )
+            },
+            footerNote = "CGST Sec 17(5) Blocked ITC Register • BuildX GST"
         )
 
         Gstr2bSection.RECONCILIATION -> ReportExportPayload(
@@ -401,12 +489,13 @@ internal fun buildGstr2bPortalJson(data: Gstr2bComputedData): String {
             invArr.put(
                 JSONObject()
                     .put("inum", bill.billNo)
-                    .put("dt", bill.dateLabel)
-                    .put("val", String.format(Locale.US, "%.2f", bill.grossValue).toDouble())
-                    .put("txval", String.format(Locale.US, "%.2f", bill.taxableValue).toDouble())
-                    .put("cgst", String.format(Locale.US, "%.2f", bill.cgst).toDouble())
-                    .put("sgst", String.format(Locale.US, "%.2f", bill.sgst).toDouble())
-                    .put("igst", String.format(Locale.US, "%.2f", bill.igst).toDouble())
+                    .put("dt", formatPortalDateDdMmYyyy(bill.isoDate, bill.dateLabel))
+                    .put("val", roundReportMoney(bill.grossValue))
+                    .put("txval", roundReportMoney(bill.taxableValue))
+                    .put("cgst", roundReportMoney(bill.cgst))
+                    .put("sgst", roundReportMoney(bill.sgst))
+                    .put("igst", roundReportMoney(bill.igst))
+                    .put("cess", roundReportMoney(bill.cess))
                     .put("itcavl", if (bill.isBlockedSec17) "N" else "Y")
             )
         }
@@ -414,9 +503,10 @@ internal fun buildGstr2bPortalJson(data: Gstr2bComputedData): String {
         b2bArr.put(supObj)
     }
     docData.put("b2b", b2bArr)
+    val range = resolveGstPeriodIsoRange(data.fyLabel, data.periodLabel)
     root.put("data", JSONObject()
         .put("gstin", data.companyGstin)
-        .put("rtnprd", "112026")
+        .put("rtnprd", computePortalReturnPeriodMmYyyy(range, data.fyLabel))
         .put("docdata", docData)
     )
     return root.toString(2)

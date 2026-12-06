@@ -152,10 +152,12 @@ class HostLanApiClient {
     }
 
     private fun logInfo(msg: String) {
+        if (!com.example.BuildConfig.DEBUG) return
         try { Log.i("BuildX-LanApi", msg) } catch (_: Throwable) {}
     }
 
     private fun logWarn(msg: String) {
+        if (!com.example.BuildConfig.DEBUG) return
         try { Log.w("BuildX-LanApi", msg) } catch (_: Throwable) {}
     }
 
@@ -166,6 +168,11 @@ class HostLanApiClient {
         } catch (_: Exception) {
             false
         }
+    }
+
+    private fun isValidSha256Pin(rawFingerprint: String): Boolean {
+        val clean = rawFingerprint.replace(":", "").trim()
+        return clean.length == 64 && clean.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }
     }
 
     private suspend fun executeJson(
@@ -181,12 +188,21 @@ class HostLanApiClient {
     ): ApiCallResult = withContext(Dispatchers.IO) {
         try {
             val fullUrl = "${hostUrl.trimEnd('/')}$path"
-            if (fullUrl.startsWith("http://", ignoreCase = true) && !isLoopbackUrl(fullUrl)) {
+            val loopback = isLoopbackUrl(fullUrl)
+            if (fullUrl.startsWith("http://", ignoreCase = true) && !loopback) {
                 return@withContext ApiCallResult(
                     ok = false,
                     statusCode = 0,
                     errorCode = "INSECURE_TRANSPORT",
                     errorMessage = "Cleartext HTTP is blocked for non-loopback hosts. Use HTTPS with SHA-256 pinning."
+                )
+            }
+            if (!loopback && !isValidSha256Pin(certFingerprint)) {
+                return@withContext ApiCallResult(
+                    ok = false,
+                    statusCode = 0,
+                    errorCode = "MISSING_TLS_PIN",
+                    errorMessage = "A valid 64-character SHA-256 Host certificate pin is required. Scan the Windows Host QR code."
                 )
             }
             val client = buildClient(certFingerprint, timeoutSec)
@@ -246,11 +262,20 @@ class HostLanApiClient {
                 throw CancellationException(e.message ?: "Request cancelled", e)
             }
             logWarn("HTTP $method $path failed (${e.javaClass.simpleName}): ${e.message}")
+            val safeUserMessage = when (e) {
+                is javax.net.ssl.SSLHandshakeException,
+                is java.security.cert.CertificateException ->
+                    "TLS certificate verification failed. Re-pair with the Windows Host QR code."
+                is java.net.SocketTimeoutException ->
+                    "Connection to Windows Host timed out. Check local Wi-Fi."
+                else ->
+                    "Unable to reach Windows Host PC. Check Wi-Fi and Host status."
+            }
             ApiCallResult(
                 ok = false,
                 statusCode = 0,
                 errorCode = "NETWORK_ERROR",
-                errorMessage = e.message ?: "Unable to reach Windows Host PC"
+                errorMessage = safeUserMessage
             )
         }
     }
@@ -443,8 +468,14 @@ class HostLanApiClient {
             .replaceFirst("https://", "wss://", ignoreCase = true)
             .replaceFirst("http://", "ws://", ignoreCase = true) + "/ws/realtime"
 
-        if (wsUrl.startsWith("ws://", ignoreCase = true) && !isLoopbackUrl(hostUrl)) {
+        val loopback = isLoopbackUrl(hostUrl)
+        if (wsUrl.startsWith("ws://", ignoreCase = true) && !loopback) {
             logWarn("WS_BLOCKED cleartext non-loopback WebSocket rejected")
+            onConnectionChanged(false)
+            return null
+        }
+        if (!loopback && !isValidSha256Pin(certFingerprint)) {
+            logWarn("WS_BLOCKED missing SHA-256 TLS pin rejected")
             onConnectionChanged(false)
             return null
         }

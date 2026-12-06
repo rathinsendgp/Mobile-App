@@ -58,7 +58,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
-import kotlin.math.roundToInt
 
 private enum class ItemPartyLedgerMode(val label: String) {
     SALE("Sale Ledger"),
@@ -77,7 +76,7 @@ private data class ItemPartyRecord(
     val category: String,
     val skuOrHsn: String,
     val unit: String,
-    val quantity: Int,
+    val quantity: Double,
     val unitRate: Double,
     val grossValue: Double,
     val discountValue: Double,
@@ -107,8 +106,10 @@ private fun computeItemReportByParty(
     val periodDisplay = formatItemStockHeaderPeriodPill(periodPreset, customStartIso, customEndIso)
     val periodBadge = formatItemStockPeriodBarText(periodPreset, customStartIso, customEndIso)
 
-    val stockById = uiState.stockItems.associateBy { it.id }
-    val stockByName = uiState.stockItems.associateBy { it.name.lowercase(Locale.getDefault()) }
+    val activeItems = uiState.stockItems.filter { !it.isDeleted }
+    val activeParties = uiState.parties.filter { !it.isDeleted }
+    val stockById = activeItems.associateBy { it.id }
+    val stockByName = activeItems.associateBy { it.name.lowercase(Locale.getDefault()) }
     val linesByVoucher = uiState.voucherLineItems.groupBy { it.voucherId }
 
     fun mapVouchers(isPurchase: Boolean): List<ItemPartyRecord> {
@@ -117,15 +118,13 @@ private fun computeItemReportByParty(
         val out = mutableListOf<ItemPartyRecord>()
         uiState.vouchers
             .filter { v ->
-                !v.isDeleted &&
-                    !v.status.equals("CANCELLED", ignoreCase = true) &&
-                    !v.status.equals("VOID", ignoreCase = true) &&
+                isValidReportVoucher(v) &&
                     (v.voucherType == targetType || v.voucherType == returnType) &&
                     matchesItemStockDate(v.isoDate.ifBlank { v.dateLabel }, periodPreset, customStartIso, customEndIso)
             }
             .forEachIndexed { vIdx, v ->
                 val isReturn = v.voucherType == returnType
-                val party = matchPartyForVoucher(v, uiState.parties)
+                val party = matchPartyForVoucher(v, activeParties)
                 val pName = party?.name ?: v.partyName.ifBlank { if (isPurchase) "Cash Supplier" else "Walk-in Customer" }
                 val pGroup = party?.partyGroup?.takeIf { it.isNotBlank() } ?: "General"
                 val rawGstin = party?.gstin?.trim().orEmpty()
@@ -145,9 +144,12 @@ private fun computeItemReportByParty(
                         val category = stockItem?.category?.takeIf { it.isNotBlank() }
                             ?: stockItem?.let { uiState.itemCategories[it.id] }?.takeIf { it.isNotBlank() }
                             ?: "General"
-                        val grossVal = (line.qty * line.rate).coerceAtLeast(0.0)
-                        val discVal = line.discountAmount.coerceAtLeast(0.0)
-                        val netTaxable = if (line.taxableAmount > 0.0) line.taxableAmount else (grossVal - discVal).coerceAtLeast(0.0)
+                        val safeQty = if (line.qty.isFinite()) line.qty else 0.0
+                        val safeRate = if (line.rate.isFinite()) line.rate else 0.0
+                        val grossVal = roundReportMoney((safeQty * safeRate).coerceAtLeast(0.0))
+                        val discVal = roundReportMoney(line.discountAmount.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0)
+                        val rawNetTaxable = if (line.taxableAmount > 0.0 && line.taxableAmount.isFinite()) line.taxableAmount else (grossVal - discVal).coerceAtLeast(0.0)
+                        val netTaxable = roundReportMoney(rawNetTaxable)
                         out.add(
                             ItemPartyRecord(
                                 id = "${if (isPurchase) "pur" else "sal"}_${v.id}_$lIdx",
@@ -161,8 +163,8 @@ private fun computeItemReportByParty(
                                 category = category,
                                 skuOrHsn = line.hsnCode.ifBlank { stockItem?.hsnCode.orEmpty() }.ifBlank { "-" },
                                 unit = line.unit.ifBlank { stockItem?.unit ?: "PCS" }.uppercase(Locale.US),
-                                quantity = if (isReturn) -line.qty.roundToInt() else line.qty.roundToInt(),
-                                unitRate = line.rate,
+                                quantity = if (isReturn) -safeQty else safeQty,
+                                unitRate = safeRate,
                                 grossValue = if (isReturn) 0.0 else grossVal,
                                 discountValue = if (isReturn) 0.0 else discVal,
                                 returnValue = if (isReturn) netTaxable else 0.0,
@@ -173,7 +175,9 @@ private fun computeItemReportByParty(
                     }
                 } else {
                     val rate = v.gstPercent.coerceAtLeast(0)
-                    val netTaxable = if (v.taxableValue > 0.0) v.taxableValue else if (rate > 0) v.amount / (1.0 + rate / 100.0) else v.amount
+                    val safeAmt = if (v.amount.isFinite()) v.amount else 0.0
+                    val rawNetTaxable = if (v.taxableValue > 0.0 && v.taxableValue.isFinite()) v.taxableValue else if (rate > 0) safeAmt / (1.0 + rate / 100.0) else safeAmt
+                    val netTaxable = roundReportMoney(rawNetTaxable)
                     out.add(
                         ItemPartyRecord(
                             id = "${if (isPurchase) "pur" else "sal"}_${v.id}_hdr_$vIdx",
@@ -187,7 +191,7 @@ private fun computeItemReportByParty(
                             category = "General",
                             skuOrHsn = "-",
                             unit = "PCS",
-                            quantity = if (isReturn) -1 else 1,
+                            quantity = if (isReturn) -1.0 else 1.0,
                             unitRate = netTaxable,
                             grossValue = if (isReturn) 0.0 else netTaxable,
                             discountValue = 0.0,
@@ -205,19 +209,19 @@ private fun computeItemReportByParty(
     val purchaseRecords = mapVouchers(isPurchase = true)
     val allCategories = ItemDisplaySanitizer.normalizeItemCategoryOptions(
         uiState.itemCategories.values +
-            uiState.stockItems.map { it.category } +
+            activeItems.map { it.category } +
             saleRecords.map { it.category } +
             purchaseRecords.map { it.category }
     )
     val allPartyGroups = ItemDisplaySanitizer.normalizePartyGroupOptions(
-        uiState.parties.map { it.partyGroup } +
+        activeParties.map { it.partyGroup } +
             saleRecords.map { it.partyGroup } +
             purchaseRecords.map { it.partyGroup }
     )
 
     return ItemPartyComputed(
         companyName = company.name,
-        fyLabel = "FY 2026-27",
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
         periodLabel = periodDisplay,
         periodBadge = periodBadge,
         saleRecords = saleRecords,
@@ -241,7 +245,7 @@ private fun buildItemByPartyExportPayload(
         periodLabel = data.periodLabel,
         kpiPairs = listOf(
             (if (mode == ItemPartyLedgerMode.SALE) "Customers" else "Suppliers") to "${records.map { it.partyName }.distinct().size}",
-            "Total Volume" to "${records.sumOf { it.quantity }} PCS",
+            "Total Volume" to "${formatDecimalQty(records.sumOf { it.quantity })} Units",
             "Gross Value" to formatInrExact(records.sumOf { it.grossValue }),
             (if (mode == ItemPartyLedgerMode.SALE) "Net Sales" else "Net Purchase") to formatInrExact(records.sumOf { it.netValue })
         ),
@@ -252,7 +256,7 @@ private fun buildItemByPartyExportPayload(
                 r.docNumber,
                 r.itemName,
                 r.category,
-                "${r.quantity} ${r.unit}",
+                "${formatDecimalQty(r.quantity)} ${r.unit}",
                 formatInrExact(r.unitRate),
                 formatInrExact(r.grossValue),
                 formatInrExact(r.discountValue),
@@ -282,6 +286,7 @@ fun ItemReportByPartyScreen(
 
     val computed = remember(
         uiState.activeCompany,
+        uiState.activeFirmSettings,
         uiState.stockItems,
         uiState.inactiveItemIds,
         uiState.itemCategories,
@@ -483,7 +488,7 @@ fun ItemReportByPartyScreen(
                         tiles = listOf(
                             ItemStockKpiTile(
                                 label = "Volume",
-                                value = "$totalQty PCS",
+                                value = "${formatDecimalQty(totalQty)} Units",
                                 tone = ItemStockKpiTone.SLATE
                             ),
                             ItemStockKpiTile(
@@ -659,7 +664,7 @@ private fun ItemPartyTransactionCard(
                     border = BorderStroke(1.dp, TxBorder)
                 ) {
                     Text(
-                        text = "${record.quantity} ${record.unit}",
+                        text = "${formatDecimalQty(record.quantity)} ${record.unit}",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,

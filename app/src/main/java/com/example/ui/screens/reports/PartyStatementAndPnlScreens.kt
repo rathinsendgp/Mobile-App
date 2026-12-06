@@ -77,22 +77,26 @@ internal fun computePartyStatementData(
     uiState: BuildXUiState,
     filter: ReportFilterState
 ): PartyStatementData {
+    val activeParties = uiState.parties.filter { !it.isDeleted }
     val groupFiltered = if (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup)) {
-        uiState.parties
+        activeParties
     } else {
-        uiState.parties.filter { it.partyGroup.equals(filter.partyGroup, ignoreCase = true) }
+        activeParties.filter { it.partyGroup.equals(filter.partyGroup, ignoreCase = true) }
     }
 
     val selectedParty = when {
-        filter.partyName != "All Parties" -> uiState.parties.firstOrNull {
+        filter.partyName != "All Parties" -> activeParties.firstOrNull {
             it.name.equals(filter.partyName, ignoreCase = true)
         }
         else -> {
             // Prefer the first party that actually has vouchers so the ledger looks rich immediately
-            val voucherPartyNames = uiState.vouchers.map { it.partyName.lowercase(Locale.getDefault()) }.toSet()
+            val voucherPartyNames = uiState.vouchers
+                .filter { isValidReportVoucher(it) }
+                .map { it.partyName.lowercase(Locale.getDefault()) }
+                .toSet()
             groupFiltered.firstOrNull { it.name.lowercase(Locale.getDefault()) in voucherPartyNames }
                 ?: groupFiltered.firstOrNull()
-                ?: uiState.parties.firstOrNull()
+                ?: activeParties.firstOrNull()
         }
     }
 
@@ -101,40 +105,56 @@ internal fun computePartyStatementData(
     }
 
     val q = filter.searchQuery.trim().lowercase(Locale.getDefault())
-    val partyVouchers = uiState.vouchers.filter { v ->
-        val st = v.status.uppercase(Locale.US)
-        !v.isDeleted && st != "CANCELLED" && st != "VOID" && st != "DELETED" &&
-            ((v.partyId > 0L && v.partyId == selectedParty.id) ||
-                v.partyName.equals(selectedParty.name, ignoreCase = true)) &&
-            matchesPeriod(v.dateLabel, filter)
-    }
+    val allPartyVouchers = uiState.vouchers
+        .filter { v ->
+            isValidReportVoucher(v) &&
+                com.example.domain.PartyOutstandingEngine.isActiveFinancialVoucher(v) &&
+                ((v.partyId > 0L && v.partyId == selectedParty.id) ||
+                    v.partyName.equals(selectedParty.name, ignoreCase = true))
+        }
+        .sortedWith(
+            compareBy<com.example.data.VoucherEntity> {
+                com.example.domain.DateAndSeriesUtils.toIsoDate(it.isoDate.ifBlank { it.dateLabel })
+            }.thenBy { it.id }
+        )
 
     // Real signed Opening Balance from PartyEntity (TO_RECEIVE = +Dr, TO_PAY = -Cr)
-    val openingNet = if (selectedParty.openingBalance > 0.004) {
+    val baseOpeningSigned = if (selectedParty.openingBalance > 0.004) {
         if (selectedParty.openingBalanceType.equals("TO_PAY", ignoreCase = true)) -abs(selectedParty.openingBalance)
         else abs(selectedParty.openingBalance)
-    } else 0.0
-
-    // Track separate PAY_IN / PAY_OUT gross totals so payments already represented as standalone
-    // vouchers are never double-counted via bill.paidAmount updated during FIFO allocation.
-    val chronoVouchers = partyVouchers.reversed()
-    var remainingSeparatePayIn = chronoVouchers
-        .filter { it.voucherType == VoucherType.PAY_IN }
-        .sumOf { it.amount + it.discountAmount }
-    var remainingSeparatePayOut = chronoVouchers
-        .filter { it.voucherType == VoucherType.PAY_OUT && !it.note.trim().startsWith("[EXPENSE]", ignoreCase = true) }
-        .sumOf { it.amount + it.discountAmount }
-
-    // Build chronological double-entry ledger entries starting from real openingNet
-    var running = openingNet
-    val builtEntries = mutableListOf<PartyLedgerEntry>()
-    chronoVouchers.forEach { v ->
-        if (v.voucherType == VoucherType.PAY_OUT && v.note.trim().startsWith("[EXPENSE]", ignoreCase = true)) {
-            return@forEach
+    } else if (allPartyVouchers.isEmpty()) {
+        when (selectedParty.type) {
+            PartyType.RECEIVABLE -> abs(selectedParty.balance)
+            PartyType.PAYABLE -> -abs(selectedParty.balance)
+            else -> 0.0
         }
+    } else {
+        0.0
+    }
+
+    // Track separate PAY_IN / PAY_OUT gross totals across all periods so payments already
+    // represented as standalone vouchers are never double-counted via bill.paidAmount.
+    var remainingSeparatePayIn = allPartyVouchers
+        .filter { it.voucherType == VoucherType.PAY_IN }
+        .sumOf { com.example.domain.PartyOutstandingEngine.effectivePaymentGross(it) }
+    var remainingSeparatePayOut = allPartyVouchers
+        .filter { it.voucherType == VoucherType.PAY_OUT }
+        .sumOf { com.example.domain.PartyOutstandingEngine.effectivePaymentGross(it) }
+
+    // Walk chronologically from base opening so pre-period vouchers roll into brought-forward Opening Balance
+    var running = baseOpeningSigned
+    var broughtForwardOpening = baseOpeningSigned
+    val periodEntries = mutableListOf<PartyLedgerEntry>()
+
+    allPartyVouchers.forEach { v ->
+        val vIso = com.example.domain.DateAndSeriesUtils.toIsoDate(v.isoDate.ifBlank { v.dateLabel })
+        val beforeStart = isBeforePeriodStart(vIso, filter.periodPreset, filter.customStartIso, filter.customEndIso)
+        val inPeriod = !beforeStart && matchesPeriod(vIso, filter)
+        if (!beforeStart && !inPeriod) return@forEach
+
         val mode = extractPaymentMode(v.paymentMode.ifBlank { v.note }, v.status)
         val docRef = (v.officialDocNo ?: v.voucherNumber).ifBlank { "VCH-${v.id}" }
-        val settledGross = v.amount + v.discountAmount
+        val settledGross = com.example.domain.PartyOutstandingEngine.effectivePaymentGross(v)
         val (badge, dr, cr, desc) = when (v.voucherType) {
             VoucherType.SALE -> Quad("SALE", v.amount, 0.0, "Tax Invoice $docRef • ${v.note.ifBlank { "Outward Supply" }}")
             VoucherType.PURCHASE -> Quad("PURCHASE", 0.0, v.amount, "Purchase Bill $docRef • ${v.note.ifBlank { "Inward Supply" }}")
@@ -144,78 +164,94 @@ internal fun computePartyStatementData(
             VoucherType.DEBIT_NOTE -> Quad("DEBIT NOTE", v.amount, 0.0, "Purchase Return / Debit Note $docRef")
             else -> return@forEach
         }
-        running += (dr - cr)
-        builtEntries.add(
-            PartyLedgerEntry(
-                docNumber = docRef,
-                typeBadge = badge,
-                dateLabel = v.dateLabel,
-                modeLabel = mode,
-                particulars = desc,
-                debitAmount = dr,
-                creditAmount = cr,
-                runningNet = running
+        running = roundReportMoney(running + dr - cr)
+        if (beforeStart) {
+            broughtForwardOpening = running
+        } else if (inPeriod) {
+            periodEntries.add(
+                PartyLedgerEntry(
+                    docNumber = docRef,
+                    typeBadge = badge,
+                    dateLabel = v.dateLabel,
+                    modeLabel = mode,
+                    particulars = desc,
+                    debitAmount = dr,
+                    creditAmount = cr,
+                    runningNet = running
+                )
             )
-        )
+        }
+
         // Post only truly immediate cash/bank settlement on Sale & Purchase bills (excluding separate PAY_IN/PAY_OUT)
-        if (v.voucherType == VoucherType.SALE && v.paidAmount > 0.009) {
-            val coveredByPayIn = minOf(v.paidAmount, remainingSeparatePayIn)
+        val billPaid = (abs(v.amount) - com.example.domain.PartyOutstandingEngine.effectiveBillRemaining(v)).coerceAtLeast(0.0)
+        if (v.voucherType == VoucherType.SALE && billPaid > 0.009) {
+            val coveredByPayIn = minOf(billPaid, remainingSeparatePayIn)
             remainingSeparatePayIn = (remainingSeparatePayIn - coveredByPayIn).coerceAtLeast(0.0)
-            val immediateReceipt = (v.paidAmount - coveredByPayIn).coerceAtLeast(0.0)
+            val immediateReceipt = roundReportMoney((billPaid - coveredByPayIn).coerceAtLeast(0.0))
             if (immediateReceipt > 0.009) {
-                running -= immediateReceipt
-                builtEntries.add(
-                    PartyLedgerEntry(
-                        docNumber = docRef,
-                        typeBadge = "RECEIPT",
-                        dateLabel = v.dateLabel,
-                        modeLabel = mode,
-                        particulars = "Immediate $mode receipt against $docRef",
-                        debitAmount = 0.0,
-                        creditAmount = immediateReceipt,
-                        runningNet = running
+                running = roundReportMoney(running - immediateReceipt)
+                if (beforeStart) {
+                    broughtForwardOpening = running
+                } else if (inPeriod) {
+                    periodEntries.add(
+                        PartyLedgerEntry(
+                            docNumber = docRef,
+                            typeBadge = "RECEIPT",
+                            dateLabel = v.dateLabel,
+                            modeLabel = mode,
+                            particulars = "Immediate $mode receipt against $docRef",
+                            debitAmount = 0.0,
+                            creditAmount = immediateReceipt,
+                            runningNet = running
+                        )
                     )
-                )
+                }
             }
-        } else if (v.voucherType == VoucherType.PURCHASE && v.paidAmount > 0.009) {
-            val coveredByPayOut = minOf(v.paidAmount, remainingSeparatePayOut)
+        } else if (v.voucherType == VoucherType.PURCHASE && billPaid > 0.009) {
+            val coveredByPayOut = minOf(billPaid, remainingSeparatePayOut)
             remainingSeparatePayOut = (remainingSeparatePayOut - coveredByPayOut).coerceAtLeast(0.0)
-            val immediatePayment = (v.paidAmount - coveredByPayOut).coerceAtLeast(0.0)
+            val immediatePayment = roundReportMoney((billPaid - coveredByPayOut).coerceAtLeast(0.0))
             if (immediatePayment > 0.009) {
-                running += immediatePayment
-                builtEntries.add(
-                    PartyLedgerEntry(
-                        docNumber = docRef,
-                        typeBadge = "PAYMENT",
-                        dateLabel = v.dateLabel,
-                        modeLabel = mode,
-                        particulars = "Immediate $mode payment against $docRef",
-                        debitAmount = immediatePayment,
-                        creditAmount = 0.0,
-                        runningNet = running
+                running = roundReportMoney(running + immediatePayment)
+                if (beforeStart) {
+                    broughtForwardOpening = running
+                } else if (inPeriod) {
+                    periodEntries.add(
+                        PartyLedgerEntry(
+                            docNumber = docRef,
+                            typeBadge = "PAYMENT",
+                            dateLabel = v.dateLabel,
+                            modeLabel = mode,
+                            particulars = "Immediate $mode payment against $docRef",
+                            debitAmount = immediatePayment,
+                            creditAmount = 0.0,
+                            runningNet = running
+                        )
                     )
-                )
+                }
             }
         }
     }
-    val rawEntries = builtEntries.filter { e ->
+
+    // Keep Opening, Total Debit/Credit, and Closing Balance invariant across search filter
+    val totalDr = roundReportMoney(periodEntries.sumOf { it.debitAmount })
+    val totalCr = roundReportMoney(periodEntries.sumOf { it.creditAmount })
+    val closingNet = roundReportMoney(broughtForwardOpening + totalDr - totalCr)
+
+    val visibleEntries = periodEntries.filter { e ->
         q.isEmpty() ||
             e.docNumber.lowercase(Locale.getDefault()).contains(q) ||
             e.particulars.lowercase(Locale.getDefault()).contains(q) ||
             e.typeBadge.lowercase(Locale.getDefault()).contains(q)
     }
 
-    val totalDr = rawEntries.sumOf { it.debitAmount }
-    val totalCr = rawEntries.sumOf { it.creditAmount }
-    val closingNet = openingNet + totalDr - totalCr
-
     return PartyStatementData(
         party = selectedParty,
-        openingNet = openingNet,
+        openingNet = broughtForwardOpening,
         totalDebit = totalDr,
         totalCredit = totalCr,
         closingNet = closingNet,
-        entries = rawEntries
+        entries = visibleEntries
     )
 }
 
@@ -236,6 +272,7 @@ internal fun buildPartyStatementExport(
         title = "Party Statement — $pName",
         subtitle = "Double-Entry Account Ledger Statement",
         companyName = uiState.activeCompany.name,
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
         periodLabel = "${filter.periodPreset} (${filter.dateRangeSubtitle(false)})",
         kpiPairs = listOf(
             "Party Name" to pName,
@@ -456,7 +493,7 @@ internal fun PartyStatementReportBody(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     ReportKpiCell(
-                        label = "Opening (Dr)",
+                        label = if (data.openingNet >= -0.004) "Opening (Dr)" else "Opening (Cr)",
                         value = formatInrCompactMetric(abs(data.openingNet)),
                         sublabel = "Brought Fwd",
                         modifier = Modifier.weight(1f)
@@ -706,37 +743,58 @@ internal fun computePartyWisePnlRows(
     filter: ReportFilterState
 ): List<PartyPnlRow> {
     val q = filter.searchQuery.trim().lowercase(Locale.getDefault())
-    val sales = uiState.vouchers.filter {
-        it.voucherType == VoucherType.SALE && !it.isDeleted && !it.status.equals("CANCELLED", true) && matchesPeriod(it.dateLabel, filter)
+    val activeParties = uiState.parties.filter { !it.isDeleted }
+    val outwardVouchers = uiState.vouchers.filter { v ->
+        isValidReportVoucher(v) &&
+            (v.voucherType == VoucherType.SALE || v.voucherType == VoucherType.CREDIT_NOTE) &&
+            matchesPeriod(v.isoDate.ifBlank { v.dateLabel }, filter)
     }
     val stockById = uiState.stockItems.associateBy { it.id }
     val stockByName = uiState.stockItems.associateBy { it.name.trim().lowercase(Locale.US) }
     val linesByVoucher = uiState.voucherLineItems.groupBy { it.voucherId }
 
-    val grouped = sales.groupBy { it.partyName.lowercase(Locale.getDefault()) }
+    val valuationMethod = filter.valuationMethod.ifBlank { "FIFO" }
+    val valuedCostById = if (uiState.stockMovements.isNotEmpty()) {
+        com.example.domain.WindowsStockValuationEngine
+            .evaluateClosingStock(uiState.stockItems, uiState.stockMovements, valuationMethod)
+            .items
+            .associate { it.itemId to it.unitCost }
+    } else {
+        emptyMap()
+    }
+
+    val grouped = outwardVouchers.groupBy { it.partyName.lowercase(Locale.getDefault()) }
 
     return grouped.entries.map { (_, list) ->
         val sample = list.first()
-        val party = matchPartyForVoucher(sample, uiState.parties)
+        val party = matchPartyForVoucher(sample, activeParties)
         val group = party?.partyGroup ?: "General"
         val gstin = party?.gstin?.takeIf { it.isNotBlank() } ?: sample.partyGstin.ifBlank { "URP" }
-        val turnover = list.sumOf { v ->
-            val rate = v.gstPercent.coerceAtLeast(0)
-            if (v.taxableValue > 0.0) v.taxableValue else if (rate > 0) v.amount / (1.0 + rate / 100.0) else v.amount
-        }
-        val cogs = list.sumOf { v ->
-            linesByVoucher[v.id].orEmpty().sumOf { line ->
-                val item = stockById[line.itemId] ?: stockByName[line.itemName.trim().lowercase(Locale.US)]
-                line.qty * (item?.purchasePrice ?: 0.0)
+        val turnover = roundReportMoney(
+            list.sumOf { v ->
+                val sign = if (v.voucherType == VoucherType.CREDIT_NOTE) -1.0 else 1.0
+                val rate = if (v.isBillOfSupply) 0 else v.gstPercent.coerceAtLeast(0)
+                val taxable = if (v.taxableValue > 0.0) v.taxableValue else if (rate > 0) v.amount / (1.0 + rate / 100.0) else v.amount
+                taxable * sign
             }
-        }
-        val profit = turnover - cogs
+        )
+        val cogs = roundReportMoney(
+            list.sumOf { v ->
+                val sign = if (v.voucherType == VoucherType.CREDIT_NOTE) -1.0 else 1.0
+                linesByVoucher[v.id].orEmpty().sumOf { line ->
+                    val item = stockById[line.itemId] ?: stockByName[line.itemName.trim().lowercase(Locale.US)]
+                    val unitCost = (if (item != null) valuedCostById[item.id] else null) ?: item?.purchasePrice ?: 0.0
+                    line.qty * unitCost * sign
+                }
+            }
+        )
+        val profit = roundReportMoney(turnover - cogs)
         val margin = if (turnover > 0.01) (profit / turnover) * 100.0 else 0.0
         PartyPnlRow(
             partyName = party?.name ?: sample.partyName,
             partyGroup = group,
             gstin = gstin,
-            invoiceCount = list.size,
+            invoiceCount = list.count { it.voucherType == VoucherType.SALE },
             turnover = turnover,
             cogs = cogs,
             grossProfit = profit,
@@ -763,8 +821,9 @@ internal fun buildPartyWisePnlExport(
     val avgMargin = if (turnover > 0.01) (gross / turnover) * 100.0 else 0.0
     return ReportExportPayload(
         title = "Party Wise Profit & Loss",
-        subtitle = "FIFO Valuation (Tax Exclusive)",
+        subtitle = "${filter.valuationMethod} Valuation (Tax Exclusive)",
         companyName = uiState.activeCompany.name,
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
         periodLabel = "${filter.periodPreset} (${filter.dateRangeSubtitle(false)})",
         kpiPairs = listOf(
             "Evaluated Parties" to "${rows.size}",
@@ -786,7 +845,7 @@ internal fun buildPartyWisePnlExport(
                 String.format(Locale.US, "%.1f%%", it.marginPct)
             )
         },
-        footerNote = "FIFO Valuation (Tax Exclusive) • Margin = (Sale - COGS) / Sale × 100 • BuildX GST"
+        footerNote = "${filter.valuationMethod} Valuation (Tax Exclusive) • Margin = (Sale - COGS) / Sale × 100 • BuildX GST"
     )
 }
 
@@ -797,7 +856,15 @@ internal fun PartyWisePnlReportBody(
     onOpenPartyLedger: (String) -> Unit,
     onShowFeedback: (String) -> Unit
 ) {
-    val rows = remember(uiState.vouchers, uiState.voucherLineItems, uiState.stockItems, uiState.parties, filter) {
+    val rows = remember(
+        uiState.vouchers,
+        uiState.voucherLineItems,
+        uiState.stockItems,
+        uiState.stockMovements,
+        uiState.parties,
+        uiState.activeFirmSettings,
+        filter
+    ) {
         computePartyWisePnlRows(uiState, filter)
     }
     val totalTurnover = rows.sumOf { it.turnover }

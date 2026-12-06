@@ -93,7 +93,7 @@ private data class BatchExpiryRecord(
     val expDateLabel: String,
     val expDateIso: String,
     val daysRemaining: Int,
-    val stockQty: Int,
+    val stockQty: Double,
     val unit: String,
     val stockValue: Double,
     val warehouseSlot: String,
@@ -110,6 +110,15 @@ private data class ExpiryManagementComputed(
     val categoryOptions: List<String>
 )
 
+private fun readConfiguredExpiryAlertDays(extraSettingsJson: String): Int {
+    return runCatching {
+        val raw = org.json.JSONObject(extraSettingsJson.ifBlank { "{}" })
+            .optString("expiryAlertDays", "30")
+            .trim()
+        raw.toIntOrNull()?.coerceIn(1, 365) ?: 30
+    }.getOrDefault(30)
+}
+
 private fun computeBatchExpiryReport(
     uiState: BuildXUiState,
     alertThresholdDays: Int,
@@ -118,71 +127,148 @@ private fun computeBatchExpiryReport(
     customEndIso: String
 ): ExpiryManagementComputed {
     val company = uiState.activeCompany
-    val stockById = uiState.stockItems.associateBy { it.id }
+    val activeFyLabel = resolveActiveFyLabel(uiState.activeFirmSettings)
+    val stockById = uiState.stockItems.filter { !it.isDeleted }.associateBy { it.id }
     val voucherById = uiState.vouchers.associateBy { it.id }
     val todayMillis = System.currentTimeMillis()
     val dateFmt = SimpleDateFormat("dd MMM yyyy", Locale.US)
+    val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     val normPreset = normalizeItemStockPreset(periodPreset)
     val periodDisplay = formatItemStockHeaderPeriodPill(normPreset, customStartIso, customEndIso)
 
-    // Aggregate ONLY real batch/expiry lines recorded in Room VoucherLineItemEntity
-    val realBatchLines = uiState.voucherLineItems.filter { it.expDate.isNotBlank() }
-    val batches = realBatchLines.mapNotNull { line ->
-        val voucher = voucherById[line.voucherId]
-        if (voucher != null && (voucher.isDeleted || voucher.status.equals("CANCELLED", true))) return@mapNotNull null
-        val item = stockById[line.itemId]
-        val isoExp = com.example.domain.DateAndSeriesUtils.toIsoDate(line.expDate)
-        val parsedExp = runCatching { SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(isoExp) }.getOrNull()
-            ?: return@mapNotNull null
+    data class BatchAcc(
+        val itemId: Long,
+        var itemName: String,
+        val batchNumber: String,
+        var expDateIso: String,
+        var expMillis: Long,
+        var mfgDateLabel: String = "—",
+        var unit: String,
+        var itemCode: String,
+        var inwardQty: Double = 0.0,
+        var outwardQty: Double = 0.0,
+        var unitRate: Double = 0.0,
+        var supplierName: String = "Opening Stock"
+    )
 
-        // For FY 2026-27 (default full view), include all active batches; for narrower presets / Custom Range, filter by expiry date
-        if (normPreset != "FY 2026-27" && !matchesItemStockDate(isoExp, normPreset, customStartIso, customEndIso)) {
+    val batchMap = linkedMapOf<String, BatchAcc>()
+
+    // Pass 1: Seed batches from inward purchase / credit-note / opening lines that carry an expiry date
+    uiState.voucherLineItems.forEach { line ->
+        val voucher = voucherById[line.voucherId]
+        if (voucher != null && !isValidReportVoucher(voucher)) return@forEach
+        val item = stockById[line.itemId]
+        if (line.itemId > 0L && item == null) return@forEach
+
+        val vType = voucher?.voucherType
+        val isInward = vType == null ||
+            vType == com.example.data.VoucherType.PURCHASE ||
+            vType == com.example.data.VoucherType.CREDIT_NOTE
+        if (!isInward || line.expDate.isBlank()) return@forEach
+
+        val isoExp = com.example.domain.DateAndSeriesUtils.toIsoDate(line.expDate)
+        val parsedExp = runCatching { isoFmt.parse(isoExp) }.getOrNull() ?: return@forEach
+        val batchNo = line.batchNo.trim().ifBlank { "BATCH-${line.id}" }
+        val key = "${line.itemId}_${batchNo.uppercase(Locale.US)}"
+        val safeQty = abs((line.qty.takeIf { it.isFinite() } ?: 0.0) + (line.freeQty.takeIf { it.isFinite() } ?: 0.0))
+        val lineRate = line.rate.takeIf { it > 0.0 && it.isFinite() }
+            ?: item?.purchasePrice?.takeIf { it > 0.0 && it.isFinite() }
+            ?: 0.0
+        val supplier = if (vType == com.example.data.VoucherType.PURCHASE) {
+            voucher.partyName.ifBlank { "Purchase Supplier" }
+        } else {
+            "Opening Stock"
+        }
+
+        val acc = batchMap.getOrPut(key) {
+            BatchAcc(
+                itemId = line.itemId,
+                itemName = line.itemName.ifBlank { item?.name ?: "Item #${line.itemId}" },
+                batchNumber = batchNo,
+                expDateIso = isoExp,
+                expMillis = parsedExp.time,
+                unit = line.unit.ifBlank { item?.unit ?: "PCS" }.uppercase(Locale.US),
+                itemCode = line.itemCode.ifBlank { item?.itemCode.orEmpty() },
+                unitRate = lineRate,
+                supplierName = supplier
+            )
+        }
+        acc.inwardQty += safeQty
+        if (lineRate > 0.0 && acc.unitRate <= 0.0) acc.unitRate = lineRate
+        if (vType == com.example.data.VoucherType.PURCHASE && voucher.partyName.isNotBlank()) {
+            acc.supplierName = voucher.partyName
+        }
+    }
+
+    // Pass 2: Deduct outward consumption (SALE / DEBIT_NOTE / DELIVERY_CHALLAN) against matching batches
+    uiState.voucherLineItems.forEach { line ->
+        val voucher = voucherById[line.voucherId] ?: return@forEach
+        if (!isValidReportVoucher(voucher)) return@forEach
+        val isOutward = voucher.voucherType == com.example.data.VoucherType.SALE ||
+            voucher.voucherType == com.example.data.VoucherType.DEBIT_NOTE ||
+            voucher.voucherType == com.example.data.VoucherType.DELIVERY_CHALLAN
+        if (!isOutward || line.batchNo.isBlank()) return@forEach
+
+        val key = "${line.itemId}_${line.batchNo.trim().uppercase(Locale.US)}"
+        val acc = batchMap[key] ?: return@forEach
+        val safeQty = abs((line.qty.takeIf { it.isFinite() } ?: 0.0) + (line.freeQty.takeIf { it.isFinite() } ?: 0.0))
+        acc.outwardQty += safeQty
+    }
+
+    val batches = batchMap.values.mapNotNull { acc ->
+        val remainingQty = (acc.inwardQty - acc.outwardQty).coerceAtLeast(0.0)
+        if (remainingQty <= 0.0001) return@mapNotNull null
+
+        // For active FY or All Time, include all on-hand batches; for narrower presets / Custom Range, filter by expiry date
+        val showAllBatches = normPreset.equals(activeFyLabel, ignoreCase = true) ||
+            normPreset.equals("All Time", ignoreCase = true)
+        if (!showAllBatches && !matchesItemStockDate(acc.expDateIso, normPreset, customStartIso, customEndIso)) {
             return@mapNotNull null
         }
 
-        val daysRem = ((parsedExp.time - todayMillis) / 86_400_000L).toInt()
+        val item = stockById[acc.itemId]
+        val daysRem = ((acc.expMillis - todayMillis) / 86_400_000L).toInt()
         val status = when {
             daysRem < 0 -> BatchExpiryStatus.EXPIRED
             daysRem <= alertThresholdDays -> BatchExpiryStatus.EXPIRING_SOON
             else -> BatchExpiryStatus.VALID
         }
-        val qty = (item?.quantity ?: line.qty.toInt()).coerceAtLeast(0)
-        val unitRate = if ((item?.purchasePrice ?: 0.0) > 0.0) item!!.purchasePrice else line.rate
-        val batchNo = line.batchNo.ifBlank { "BATCH-${line.id}" }
-        val cat = item?.category?.ifBlank { "General" }
-            ?: item?.let { uiState.itemCategories[it.id] }?.ifBlank { "General" }
+        val unitRate = item?.purchasePrice?.takeIf { it > 0.0 && it.isFinite() } ?: acc.unitRate
+        val cat = item?.category?.takeIf { it.isNotBlank() }
+            ?: item?.let { uiState.itemCategories[it.id] }?.takeIf { it.isNotBlank() }
             ?: "General"
         val sku = ItemDisplaySanitizer.sanitizeDisplaySku(
-            line.itemCode.ifBlank { item?.itemCode.orEmpty() },
+            acc.itemCode.ifBlank { item?.itemCode.orEmpty() },
             item?.serverId
-        ) ?: "SKU-${line.itemId}"
+        ) ?: "SKU-${acc.itemId}"
+
         BatchExpiryRecord(
-            batchKey = "${line.itemId}_${batchNo}_${line.id}",
-            itemId = line.itemId,
-            itemName = line.itemName,
+            batchKey = "${acc.itemId}_${acc.batchNumber}",
+            itemId = acc.itemId,
+            itemName = acc.itemName,
             category = cat,
             skuCode = sku,
-            batchNumber = batchNo,
-            mfgDateLabel = "—",
-            expDateLabel = dateFmt.format(parsedExp),
-            expDateIso = isoExp,
+            batchNumber = acc.batchNumber,
+            mfgDateLabel = acc.mfgDateLabel,
+            expDateLabel = dateFmt.format(java.util.Date(acc.expMillis)),
+            expDateIso = acc.expDateIso,
             daysRemaining = daysRem,
-            stockQty = qty,
-            unit = line.unit.uppercase(Locale.US).ifBlank { "PCS" },
-            stockValue = qty * unitRate,
+            stockQty = remainingQty,
+            unit = acc.unit,
+            stockValue = roundReportMoney(remainingQty * unitRate),
             warehouseSlot = "Main Store",
-            supplierName = voucher?.partyName ?: "Opening Stock",
+            supplierName = acc.supplierName,
             status = status
         )
-    }.distinctBy { "${it.itemId}_${it.batchNumber}" }.sortedBy { it.daysRemaining }
+    }.sortedBy { it.daysRemaining }
 
     val categories = ItemDisplaySanitizer.normalizeItemCategoryOptions(
-        uiState.itemCategories.values + uiState.stockItems.map { it.category } + batches.map { it.category }
+        uiState.itemCategories.values + stockById.values.map { it.category } + batches.map { it.category }
     )
 
     return ExpiryManagementComputed(
         companyName = company.name,
-        fyLabel = "FY ${uiState.activeFirmSettings.financialYearLabel}",
+        fyLabel = activeFyLabel,
         alertThresholdDays = alertThresholdDays,
         periodLabel = periodDisplay,
         batches = batches,
@@ -197,7 +283,7 @@ private fun buildExpiryReportExportPayload(
     val expired = rows.filter { it.status == BatchExpiryStatus.EXPIRED }
     val expiring = rows.filter { it.status == BatchExpiryStatus.EXPIRING_SOON }
     val valid = rows.filter { it.status == BatchExpiryStatus.VALID }
-    val atRiskVal = expired.sumOf { it.stockValue } + expiring.sumOf { it.stockValue }
+    val atRiskVal = roundReportMoney(expired.sumOf { it.stockValue } + expiring.sumOf { it.stockValue })
 
     return ReportExportPayload(
         title = "Expiry Management & Batch Alerts",
@@ -236,7 +322,7 @@ private fun buildExpiryReportExportPayload(
                 b.expDateLabel,
                 statusStr,
                 "${b.daysRemaining}d",
-                "${b.stockQty} ${b.unit}",
+                "${formatDecimalQty(b.stockQty)} ${b.unit}",
                 formatInrExact(b.stockValue)
             )
         }
@@ -251,10 +337,16 @@ fun ExpiryManagementScreen(
 ) {
     BackHandler(onBack = onBack)
 
-    var selectedPeriod by remember { mutableStateOf("FY 2026-27") }
+    val defaultFyLabel = remember(uiState.activeFirmSettings.financialYearLabel) {
+        resolveActiveFyLabel(uiState.activeFirmSettings)
+    }
+    val configuredAlertDays = remember(uiState.activeFirmSettings.extraSettingsJson) {
+        readConfiguredExpiryAlertDays(uiState.activeFirmSettings.extraSettingsJson)
+    }
+    var selectedPeriod by remember(defaultFyLabel) { mutableStateOf(defaultFyLabel) }
     var customStartIso by remember { mutableStateOf("") }
     var customEndIso by remember { mutableStateOf("") }
-    var alertThresholdDays by remember { mutableIntStateOf(30) }
+    var alertThresholdDays by remember(configuredAlertDays) { mutableIntStateOf(configuredAlertDays) }
     var selectedTab by remember { mutableStateOf(BatchStatusTab.ALL) }
     var selectedCategory by remember { mutableStateOf(ItemDisplaySanitizer.ALL_ITEM_CATEGORIES_LABEL) }
     var sortMode by remember { mutableStateOf(ExpirySortMode.URGENCY) }
@@ -328,17 +420,19 @@ fun ExpiryManagementScreen(
     val activeFilterCount = remember(
         searchQuery,
         selectedPeriod,
+        defaultFyLabel,
         selectedCategory,
         selectedTab,
         alertThresholdDays,
+        configuredAlertDays,
         sortMode
     ) {
         var count = 0
         if (searchQuery.isNotBlank()) count++
-        if (selectedPeriod != "FY 2026-27") count++
+        if (selectedPeriod != defaultFyLabel) count++
         if (!ItemDisplaySanitizer.isAllItemCategories(selectedCategory)) count++
         if (selectedTab != BatchStatusTab.ALL) count++
-        if (alertThresholdDays != 30) count++
+        if (alertThresholdDays != configuredAlertDays) count++
         if (sortMode != ExpirySortMode.URGENCY) count++
         count
     }
@@ -385,7 +479,9 @@ fun ExpiryManagementScreen(
         }
     }
 
-    val thresholdOptions = listOf("15 Days", "30 Days", "60 Days", "90 Days")
+    val thresholdOptions = remember(configuredAlertDays) {
+        (listOf(15, 30, 60, 90, configuredAlertDays).distinct().sorted()).map { "$it Days" }
+    }
 
     Column(
         modifier = Modifier
@@ -506,7 +602,7 @@ fun ExpiryManagementScreen(
             searchPlaceholder = "Search item name, SKU, batch no, or category...",
             initialSearch = searchQuery,
             initialPeriodPreset = selectedPeriod,
-            defaultPeriodPreset = "FY 2026-27",
+            defaultPeriodPreset = defaultFyLabel,
             initialCustomStartIso = customStartIso,
             initialCustomEndIso = customEndIso,
             showCategoryFilter = true,
@@ -525,7 +621,7 @@ fun ExpiryManagementScreen(
                     label = "ALERT WINDOW",
                     options = thresholdOptions,
                     selected = "$alertThresholdDays Days",
-                    defaultValue = "30 Days"
+                    defaultValue = "$configuredAlertDays Days"
                 ),
                 ItemStockFilterSection(
                     key = "sort",
@@ -548,7 +644,7 @@ fun ExpiryManagementScreen(
                 alertThresholdDays = result.extras["alert_window"]
                     ?.substringBefore(" ")
                     ?.toIntOrNull()
-                    ?: 30
+                    ?: configuredAlertDays
                 sortMode = ExpirySortMode.entries.firstOrNull {
                     it.label == result.extras["sort"]
                 } ?: ExpirySortMode.URGENCY
@@ -729,7 +825,7 @@ private fun BatchExpiryCard(
                             color = TxMuted
                         )
                         Text(
-                            text = "${batch.stockQty} ${batch.unit}",
+                            text = "${formatDecimalQty(batch.stockQty)} ${batch.unit}",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,

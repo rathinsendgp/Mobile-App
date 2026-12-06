@@ -72,9 +72,9 @@ internal data class PartyItemRow(
     val hsn: String,
     val category: String,
     val unit: String,
-    val grossQty: Int,
-    val returnQty: Int,
-    val netQty: Int,
+    val grossQty: Double,
+    val returnQty: Double,
+    val netQty: Double,
     val grossSales: Double,
     val discountAmount: Double,
     val returnAmount: Double,
@@ -87,13 +87,10 @@ internal fun computePartyReportByItemRows(
     filter: ReportFilterState
 ): List<PartyItemRow> {
     val q = filter.searchQuery.trim().lowercase(Locale.getDefault())
+    val activeParties = uiState.parties.filter { !it.isDeleted }
     val activeVouchers = uiState.vouchers.filter { v ->
-        !v.isDeleted &&
-            !v.status.equals("CANCELLED", ignoreCase = true) &&
-            !v.status.equals("VOID", ignoreCase = true) &&
-            matchesPeriod(v.dateLabel, filter)
+        isValidReportVoucher(v) && matchesPeriod(v.isoDate.ifBlank { v.dateLabel }, filter)
     }
-    val voucherById = activeVouchers.associateBy { it.id }
     val stockById = uiState.stockItems.associateBy { it.id }
     val stockByName = uiState.stockItems.associateBy { it.name.lowercase(Locale.getDefault()) }
 
@@ -119,7 +116,7 @@ internal fun computePartyReportByItemRows(
         .filter { it.voucherType == VoucherType.SALE || it.voucherType == VoucherType.CREDIT_NOTE }
         .forEach { v ->
             val isReturn = v.voucherType == VoucherType.CREDIT_NOTE
-            val party = matchPartyForVoucher(v, uiState.parties)
+            val party = matchPartyForVoucher(v, activeParties)
             val pName = party?.name ?: v.partyName
             val pGroup = party?.partyGroup ?: "General"
             val lines = linesByVoucher[v.id].orEmpty()
@@ -177,9 +174,9 @@ internal fun computePartyReportByItemRows(
         }
 
     return aggMap.values.mapIndexed { idx, a ->
-        val netQty = (a.grossQty - a.returnQty).roundToInt().coerceAtLeast(0)
-        val netSales = (a.grossSales - a.discountAmount - a.returnAmount).coerceAtLeast(0.0)
-        val avgRate = if (netQty > 0) netSales / netQty else 0.0
+        val netQty = a.grossQty - a.returnQty
+        val netSales = roundReportMoney(a.grossSales - a.discountAmount - a.returnAmount)
+        val avgRate = if (netQty > 0.0001) netSales / netQty else 0.0
         PartyItemRow(
             index = idx + 1,
             partyName = a.partyName,
@@ -189,14 +186,14 @@ internal fun computePartyReportByItemRows(
             hsn = a.hsn,
             category = a.category,
             unit = a.unit,
-            grossQty = a.grossQty.roundToInt(),
-            returnQty = a.returnQty.roundToInt(),
+            grossQty = a.grossQty,
+            returnQty = a.returnQty,
             netQty = netQty,
-            grossSales = a.grossSales,
-            discountAmount = a.discountAmount,
-            returnAmount = a.returnAmount,
+            grossSales = roundReportMoney(a.grossSales),
+            discountAmount = roundReportMoney(a.discountAmount),
+            returnAmount = roundReportMoney(a.returnAmount),
             netSales = netSales,
-            avgNetRate = avgRate
+            avgNetRate = roundReportMoney(avgRate)
         )
     }.filter { row ->
         (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup) || row.partyGroup.equals(filter.partyGroup, true)) &&
@@ -219,15 +216,16 @@ internal fun buildPartyReportByItemExport(
     val netQty = rows.sumOf { it.netQty }
     val grossSales = rows.sumOf { it.grossSales }
     val netSales = rows.sumOf { it.netSales }
-    val avgRate = if (netQty > 0) netSales / netQty else 0.0
+    val avgRate = if (netQty > 0.0001) netSales / netQty else 0.0
     return ReportExportPayload(
         title = "Party Report By Item",
         subtitle = "Item-Wise Party Sales & Realization Register",
         companyName = uiState.activeCompany.name,
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
         periodLabel = "${filter.periodPreset} (${filter.dateRangeSubtitle(false)})",
         kpiPairs = listOf(
             "Unique Items" to "${rows.map { it.itemName }.distinct().size}",
-            "Gross / Net Qty" to "$grossQty / $netQty PCS",
+            "Gross / Net Qty" to "${formatDecimalQty(grossQty)} / ${formatDecimalQty(netQty)} Units",
             "Gross Sales" to formatInrExact(grossSales),
             "Net Sales" to formatInrExact(netSales),
             "Avg Net Rate" to formatInrExact(avgRate)
@@ -239,13 +237,13 @@ internal fun buildPartyReportByItemExport(
                 it.partyName,
                 it.itemName,
                 it.hsn,
-                "${it.netQty} ${it.unit}",
+                "${formatDecimalQty(it.netQty)} ${it.unit}",
                 formatInrExact(it.grossSales),
                 formatInrExact(it.netSales),
                 formatInrExact(it.avgNetRate)
             )
         },
-        footerNote = "Net Sales = Gross Sales − Discount − Return Amount • Return Qty $returnQty • BuildX GST"
+        footerNote = "Net Sales = Gross Sales − Discount − Return Amount • Return Qty ${formatDecimalQty(returnQty)} • BuildX GST"
     )
 }
 
@@ -255,7 +253,15 @@ internal fun PartyReportByItemBody(
     filter: ReportFilterState,
     columnsConfig: PartyItemColumnsConfig
 ) {
-    val rows = remember(uiState.vouchers, uiState.parties, uiState.stockItems, uiState.itemCategories, uiState.itemDiscounts, filter) {
+    val rows = remember(
+        uiState.vouchers,
+        uiState.voucherLineItems,
+        uiState.parties,
+        uiState.stockItems,
+        uiState.itemCategories,
+        uiState.itemDiscounts,
+        filter
+    ) {
         computePartyReportByItemRows(uiState, filter)
     }
     val uniqueItems = rows.map { it.itemName }.distinct().size
@@ -267,7 +273,7 @@ internal fun PartyReportByItemBody(
     val totalDiscount = rows.sumOf { it.discountAmount }
     val returnValue = rows.sumOf { it.returnAmount }
     val netSales = rows.sumOf { it.netSales }
-    val avgNetRate = if (netQty > 0) netSales / netQty else 0.0
+    val avgNetRate = if (netQty > 0.0001) netSales / netQty else 0.0
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // 3x3 Party Item Sales Summary Card
@@ -322,10 +328,10 @@ internal fun PartyReportByItemBody(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         ReportKpiCell("Unique Items", "$uniqueItems", Modifier.weight(1f))
-                        ReportKpiCell("Gross Qty", "$grossQty PCS", Modifier.weight(1f))
+                        ReportKpiCell("Gross Qty", "${formatDecimalQty(grossQty)} Units", Modifier.weight(1f))
                         ReportKpiCell(
                             "Return Qty",
-                            "$returnQty PCS",
+                            "${formatDecimalQty(returnQty)} Units",
                             Modifier.weight(1f),
                             valueColor = TxRoseDark,
                             bgColor = TxRoseBg,
@@ -335,7 +341,7 @@ internal fun PartyReportByItemBody(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         ReportKpiCell(
                             "Net Qty",
-                            "$netQty PCS",
+                            "${formatDecimalQty(netQty)} Units",
                             Modifier.weight(1f),
                             valueColor = TxEmeraldDark,
                             bgColor = TxEmeraldBg,
@@ -521,16 +527,16 @@ internal fun PartyReportByItemBody(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                ReportMetricBox("Gross Qty", "${row.grossQty} ${row.unit}", Modifier.weight(1f))
+                                ReportMetricBox("Gross Qty", "${formatDecimalQty(row.grossQty)} ${row.unit}", Modifier.weight(1f))
                                 ReportMetricBox(
                                     "Return Qty",
-                                    "${row.returnQty} ${row.unit}",
+                                    "${formatDecimalQty(row.returnQty)} ${row.unit}",
                                     Modifier.weight(1f),
                                     valueColor = TxRoseDark
                                 )
                                 ReportMetricBox(
                                     "Net Qty",
-                                    "${row.netQty} ${row.unit}",
+                                    "${formatDecimalQty(row.netQty)} ${row.unit}",
                                     Modifier.weight(1f),
                                     valueColor = TxEmeraldDark,
                                     bgColor = TxEmeraldBg
@@ -667,14 +673,14 @@ internal fun PartyReportByItemBody(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Gross Qty: $grossQty PCS • Return: $returnQty PCS",
+                            text = "Gross Qty: ${formatDecimalQty(grossQty)} Units • Return: ${formatDecimalQty(returnQty)} Units",
                             fontFamily = InterFontFamily,
                             fontSize = 10.sp,
                             lineHeight = 14.sp,
                             color = TxInkSub
                         )
                         Text(
-                            text = "Net Billed: $netQty PCS",
+                            text = "Net Billed: ${formatDecimalQty(netQty)} Units",
                             fontFamily = InterFontFamily,
                             fontSize = 10.sp,
                             lineHeight = 14.sp,
@@ -858,11 +864,9 @@ internal fun computeSalePurchaseByPartyRows(
     filter: ReportFilterState
 ): List<SalePurchasePartyRow> {
     val q = filter.searchQuery.trim().lowercase(Locale.getDefault())
+    val activeParties = uiState.parties.filter { !it.isDeleted }
     val scopedVouchers = uiState.vouchers.filter { v ->
-        !v.isDeleted &&
-            !v.status.equals("CANCELLED", ignoreCase = true) &&
-            !v.status.equals("VOID", ignoreCase = true) &&
-            matchesPeriod(v.dateLabel, filter)
+        isValidReportVoucher(v) && matchesPeriod(v.isoDate.ifBlank { v.dateLabel }, filter)
     }
 
     val map = linkedMapOf<String, MutableList<com.example.data.VoucherEntity>>()
@@ -875,7 +879,7 @@ internal fun computeSalePurchaseByPartyRows(
 
     return map.values.map { list ->
         val sample = list.first()
-        val party = matchPartyForVoucher(sample, uiState.parties)
+        val party = matchPartyForVoucher(sample, activeParties)
         val totalSales = list.filter { it.voucherType == VoucherType.SALE }.sumOf { it.amount }
         val creditNote = list.filter { it.voucherType == VoucherType.CREDIT_NOTE }.sumOf { it.amount }
         val totalPurchase = list.filter { it.voucherType == VoucherType.PURCHASE }.sumOf { it.amount }
@@ -885,12 +889,12 @@ internal fun computeSalePurchaseByPartyRows(
             partyGroup = party?.partyGroup ?: "General",
             gstin = party?.gstin?.takeIf { it.isNotBlank() } ?: "URP",
             phone = party?.phone?.takeIf { it.isNotBlank() } ?: "N/A",
-            totalSales = totalSales,
-            creditNote = creditNote,
-            netSales = (totalSales - creditNote).coerceAtLeast(0.0),
-            totalPurchase = totalPurchase,
-            debitNote = debitNote,
-            netPurchase = (totalPurchase - debitNote).coerceAtLeast(0.0),
+            totalSales = roundReportMoney(totalSales),
+            creditNote = roundReportMoney(creditNote),
+            netSales = roundReportMoney(totalSales - creditNote),
+            totalPurchase = roundReportMoney(totalPurchase),
+            debitNote = roundReportMoney(debitNote),
+            netPurchase = roundReportMoney(totalPurchase - debitNote),
             txCount = list.size
         )
     }.filter { row ->
@@ -914,6 +918,7 @@ internal fun buildSalePurchaseByPartyExport(
         title = "Sale Purchase By Party",
         subtitle = "Consolidated Party-Wise Outward & Inward Summary",
         companyName = uiState.activeCompany.name,
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
         periodLabel = "${filter.periodPreset} (${filter.dateRangeSubtitle(false)})",
         kpiPairs = listOf(
             "Evaluated Parties" to "${rows.size}",
@@ -1242,6 +1247,7 @@ internal fun buildSalePurchaseByGroupExport(
         title = "Sale Purchase By Party Group",
         subtitle = "Consolidated Classification Group Summary",
         companyName = uiState.activeCompany.name,
+        fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings),
         periodLabel = "${filter.periodPreset} (${filter.dateRangeSubtitle(false)})",
         kpiPairs = listOf(
             "Active Groups" to "${rows.size}",

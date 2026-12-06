@@ -66,6 +66,9 @@ object AndroidRbacGuard {
     fun canManageItems(firm: FirmCacheEntity?, isPaired: Boolean): Boolean =
         hasPermission(firm, isPaired, "items.manage")
 
+    fun canViewReports(firm: FirmCacheEntity?, isPaired: Boolean): Boolean =
+        hasPermission(firm, isPaired, "reports.view")
+
     fun isReadOnly(firm: FirmCacheEntity?, isPaired: Boolean): Boolean {
         if (!isPaired || firm == null) return false
         return !canCreateSale(firm, true) &&
