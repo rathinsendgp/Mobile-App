@@ -407,10 +407,13 @@ fun LowStockSummaryScreen(
     }
 
     if (showFilterSheet) {
+        val productOptions = remember(uiState.stockItems, uiState.itemCategories) {
+            buildReportProductOptions(uiState.stockItems, uiState.itemCategories)
+        }
         ItemStockFilterBottomSheet(
             reportTitle = "Low Stock Summary",
             subtitle = "Refine date range, category, and reorder severity",
-            searchPlaceholder = "Search item name, HSN, or category...",
+            searchPlaceholder = "Search product name, HSN, or category...",
             initialSearch = searchQuery,
             initialPeriodPreset = selectedPeriod,
             defaultPeriodPreset = "This Month",
@@ -419,6 +422,7 @@ fun LowStockSummaryScreen(
             showCategoryFilter = true,
             availableCategories = computed.categories,
             initialCategory = selectedCategory,
+            availableProducts = productOptions,
             extraSections = listOf(
                 ItemStockFilterSection(
                     key = "bucket",

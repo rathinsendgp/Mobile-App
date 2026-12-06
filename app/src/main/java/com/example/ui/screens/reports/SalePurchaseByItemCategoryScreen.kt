@@ -528,10 +528,13 @@ fun SalePurchaseByItemCategoryScreen(
     }
 
     if (showFilterSheet) {
+        val productOptions = remember(uiState.stockItems, uiState.itemCategories) {
+            buildReportProductOptions(uiState.stockItems, uiState.itemCategories)
+        }
         ItemStockFilterBottomSheet(
             reportTitle = "Sale / Purchase By Category",
             subtitle = "Refine date range, category, and sorting",
-            searchPlaceholder = "Search category or item name...",
+            searchPlaceholder = "Search product name or category...",
             initialSearch = searchQuery,
             initialPeriodPreset = selectedPeriod,
             defaultPeriodPreset = "This Month",
@@ -540,6 +543,7 @@ fun SalePurchaseByItemCategoryScreen(
             showCategoryFilter = true,
             availableCategories = computed.categoryOptions,
             initialCategory = selectedCategory,
+            availableProducts = productOptions,
             extraSections = listOf(
                 ItemStockFilterSection(
                     key = "sort",

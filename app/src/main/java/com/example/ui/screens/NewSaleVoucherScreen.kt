@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
@@ -234,6 +235,7 @@ fun NewSaleVoucherScreen(
     var origDocNumber by remember(resolvedDocMode, selectedParty?.id) { mutableStateOf("") }
     var origDocMenuExpanded by remember { mutableStateOf(false) }
     var selectedPartyGroup by remember { mutableStateOf(com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL) }
+    var selectedItemCategory by remember { mutableStateOf(ITEM_SEARCH_ALL_CATEGORIES) }
     var billingName by remember { mutableStateOf("") }
     var paymentTerms by remember(defaultTermsLabel) { mutableStateOf(defaultTermsLabel) }
     var dueDate by remember(defaultDueSlash) { mutableStateOf(defaultDueSlash) }
@@ -297,6 +299,7 @@ fun NewSaleVoucherScreen(
     var dateMenuExpanded by remember { mutableStateOf(false) }
     var timeMenuExpanded by remember { mutableStateOf(false) }
     var partyGroupMenuExpanded by remember { mutableStateOf(false) }
+    var itemCategoryMenuExpanded by remember { mutableStateOf(false) }
     var termsMenuExpanded by remember { mutableStateOf(false) }
     var dueDateMenuExpanded by remember { mutableStateOf(false) }
     var paymentTypeExpanded by remember { mutableStateOf(false) }
@@ -310,6 +313,8 @@ fun NewSaleVoucherScreen(
             editingItem = editingLineItem,
             stockItems = stockItems,
             isPurchase = resolvedDocMode.isPurchase,
+            initialCategory = selectedItemCategory,
+            onCategoryChange = { updatedCat -> selectedItemCategory = updatedCat },
             onBack = {
                 showAddItemPage = false
                 editingLineItem = null
@@ -416,6 +421,25 @@ fun NewSaleVoucherScreen(
             .distinctBy { it.lowercase(Locale.ROOT) }
             .sortedWith(String.CASE_INSENSITIVE_ORDER)
             .toList()
+    }
+    val selectableItemCategories = remember(stockItems) {
+        val dynamicCats = stockItems
+            .asSequence()
+            .filter { !it.isDeleted }
+            .mapNotNull { item ->
+                item.category.trim().ifBlank { item.brand.trim() }.takeIf { it.isNotBlank() }
+            }
+            .distinctBy { it.lowercase(Locale.ROOT) }
+            .sortedWith(String.CASE_INSENSITIVE_ORDER)
+            .toList()
+        listOf(ITEM_SEARCH_ALL_CATEGORIES) + dynamicCats
+    }
+    LaunchedEffect(selectableItemCategories) {
+        if (selectedItemCategory != ITEM_SEARCH_ALL_CATEGORIES &&
+            selectableItemCategories.none { it.equals(selectedItemCategory, ignoreCase = true) }
+        ) {
+            selectedItemCategory = ITEM_SEARCH_ALL_CATEGORIES
+        }
     }
     LaunchedEffect(selectablePartyGroups) {
         if (!com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedPartyGroup) &&
@@ -869,83 +893,152 @@ fun NewSaleVoucherScreen(
                     }
                 }
 
-                // 3. Customer / Party Details Card
+                // 3. Party & Linked Item Category Selector Card
                 VoucherFormCard {
+                    val isItemCatActive = selectedItemCategory != ITEM_SEARCH_ALL_CATEGORIES
+                    val isPartyGroupActive = !com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedPartyGroup)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Box(
+                        // Left: Item Category Dropdown (linked with Add Items screen)
+                        Box(modifier = Modifier.weight(1f)) {
+                            Surface(
+                                shape = RoundedCornerShape(9.dp),
+                                color = if (isItemCatActive) SurfaceContainerHigh else SurfaceContainer,
+                                border = BorderStroke(1.dp, if (isItemCatActive) Primary else SlateBorder),
                                 modifier = Modifier
-                                    .size(26.dp)
-                                    .clip(CircleShape)
-                                    .background(SurfaceContainerHigh),
-                                contentAlignment = Alignment.Center
+                                    .fillMaxWidth()
+                                    .heightIn(min = 38.dp)
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .clickable { itemCategoryMenuExpanded = true }
+                                    .testTag("voucher_item_category_dropdown")
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Person,
-                                    contentDescription = null,
-                                    tint = Primary,
-                                    modifier = Modifier.size(16.dp)
-                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 9.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Category,
+                                            contentDescription = null,
+                                            tint = if (isItemCatActive) Primary else SlateMuted,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            text = selectedItemCategory,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isItemCatActive) Primary else MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.Rounded.ExpandMore,
+                                        contentDescription = "Select item category",
+                                        tint = if (isItemCatActive) Primary else SlateMuted,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = if (isPurchase) "Supplier / Party Details" else "Customer / Party Details",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "*",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Error
-                                )
+
+                            DropdownMenu(
+                                expanded = itemCategoryMenuExpanded,
+                                onDismissRequest = { itemCategoryMenuExpanded = false },
+                                containerColor = Color.White
+                            ) {
+                                selectableItemCategories.forEach { cat ->
+                                    val isSelected = cat.equals(selectedItemCategory, ignoreCase = true)
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = cat,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                                color = if (isSelected) Primary else MaterialTheme.colorScheme.onSurface
+                                            )
+                                        },
+                                        onClick = {
+                                            selectedItemCategory = cat
+                                            itemCategoryMenuExpanded = false
+                                        }
+                                    )
+                                }
                             }
                         }
 
-                        Box {
+                        // Right: Party Group Dropdown
+                        Box(modifier = Modifier.weight(1f)) {
                             Surface(
-                                shape = RoundedCornerShape(7.dp),
-                                color = SurfaceContainer,
-                                border = BorderStroke(1.dp, SlateBorder),
+                                shape = RoundedCornerShape(9.dp),
+                                color = if (isPartyGroupActive) SurfaceContainerHigh else SurfaceContainer,
+                                border = BorderStroke(1.dp, if (isPartyGroupActive) Primary else SlateBorder),
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(7.dp))
+                                    .fillMaxWidth()
+                                    .heightIn(min = 38.dp)
+                                    .clip(RoundedCornerShape(9.dp))
                                     .clickable { partyGroupMenuExpanded = true }
+                                    .testTag("voucher_party_group_dropdown")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 9.dp, vertical = 7.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text(
-                                        text = selectedPartyGroup,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = SlateMuted
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Person,
+                                            contentDescription = null,
+                                            tint = if (isPartyGroupActive) Primary else SlateMuted,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            text = selectedPartyGroup,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isPartyGroupActive) Primary else MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                     Icon(
                                         imageVector = Icons.Rounded.ExpandMore,
                                         contentDescription = "Select party group",
-                                        tint = SlateMuted,
-                                        modifier = Modifier.size(15.dp)
+                                        tint = if (isPartyGroupActive) Primary else SlateMuted,
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
                             }
 
                             DropdownMenu(
                                 expanded = partyGroupMenuExpanded,
-                                onDismissRequest = { partyGroupMenuExpanded = false }
+                                onDismissRequest = { partyGroupMenuExpanded = false },
+                                containerColor = Color.White
                             ) {
                                 (listOf(com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL) + selectablePartyGroups).forEach { group ->
+                                    val isSelected = group.equals(selectedPartyGroup, ignoreCase = true)
                                     DropdownMenuItem(
-                                        text = { Text(group) },
+                                        text = {
+                                            Text(
+                                                text = group,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                                color = if (isSelected) Primary else MaterialTheme.colorScheme.onSurface
+                                            )
+                                        },
                                         onClick = {
                                             selectedPartyGroup = group
                                             partyGroupMenuExpanded = false

@@ -564,10 +564,13 @@ fun StockSummaryReportScreen(
     }
 
     if (showFilterSheet) {
+        val productOptions = remember(uiState.stockItems, uiState.itemCategories) {
+            buildReportProductOptions(uiState.stockItems, uiState.itemCategories)
+        }
         ItemStockFilterBottomSheet(
             reportTitle = "Stock Summary",
             subtitle = "Refine period, category, and stock status scope",
-            searchPlaceholder = "Search item name, HSN, category, barcode...",
+            searchPlaceholder = "Search product name, HSN, category, barcode...",
             initialSearch = searchQuery,
             initialPeriodPreset = selectedPeriod,
             defaultPeriodPreset = "This Month",
@@ -576,6 +579,7 @@ fun StockSummaryReportScreen(
             showCategoryFilter = true,
             availableCategories = computed.categories,
             initialCategory = selectedCategory,
+            availableProducts = productOptions,
             extraSections = listOf(
                 ItemStockFilterSection(
                     key = "status",

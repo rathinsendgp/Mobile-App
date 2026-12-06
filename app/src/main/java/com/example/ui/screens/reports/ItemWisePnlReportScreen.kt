@@ -599,10 +599,13 @@ fun ItemWisePnlReportScreen(
     }
 
     if (showFilterSheet) {
+        val productOptions = remember(uiState.stockItems, uiState.itemCategories) {
+            buildReportProductOptions(uiState.stockItems, uiState.itemCategories)
+        }
         ItemStockFilterBottomSheet(
             reportTitle = "Item Wise P&L",
             subtitle = "Refine date range, categories, and profitability scope",
-            searchPlaceholder = "Search item name, HSN, or category...",
+            searchPlaceholder = "Search product name, HSN, or category...",
             initialSearch = searchQuery,
             initialPeriodPreset = selectedPeriod,
             defaultPeriodPreset = "This Month",
@@ -611,6 +614,7 @@ fun ItemWisePnlReportScreen(
             showCategoryFilter = true,
             availableCategories = computed.categories,
             initialCategory = selectedCategory,
+            availableProducts = productOptions,
             extraSections = listOf(
                 ItemStockFilterSection(
                     key = "profitability",

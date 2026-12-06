@@ -546,10 +546,13 @@ fun ItemCategoryWisePnlScreen(
     }
 
     if (showFilterSheet) {
+        val productOptions = remember(uiState.stockItems, uiState.itemCategories) {
+            buildReportProductOptions(uiState.stockItems, uiState.itemCategories)
+        }
         ItemStockFilterBottomSheet(
             reportTitle = "Category Wise P&L",
             subtitle = "Refine date range, product categories, and sorting",
-            searchPlaceholder = "Search category or item name...",
+            searchPlaceholder = "Search product name or category...",
             initialSearch = searchQuery,
             initialPeriodPreset = selectedPeriod,
             defaultPeriodPreset = "This Month",
@@ -558,6 +561,7 @@ fun ItemCategoryWisePnlScreen(
             showCategoryFilter = true,
             availableCategories = computed.categoryOptions,
             initialCategory = selectedCategory,
+            availableProducts = productOptions,
             extraSections = listOf(
                 ItemStockFilterSection(
                     key = "sort",

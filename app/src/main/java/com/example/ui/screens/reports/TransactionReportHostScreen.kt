@@ -258,6 +258,13 @@ fun TransactionReportScreen(
     val availableParties = remember(uiState.parties) {
         listOf("All Parties") + uiState.parties.filter { !it.isDeleted }.map { it.name }.distinct().sorted()
     }
+    val partyGroupByName = remember(uiState.parties) {
+        uiState.parties
+            .filter { !it.isDeleted && it.name.isNotBlank() }
+            .associate { party ->
+                party.name to party.partyGroup.trim().ifBlank { "General" }
+            }
+    }
 
     fun currentExportPayload(): ReportExportPayload = when (reportType) {
         TransactionReportType.SALES -> buildSalesOrPurchaseExport(uiState, filterState, isPurchase = false)
@@ -478,6 +485,7 @@ fun TransactionReportScreen(
             initialState = filterState,
             availableGroups = uiState.availablePartyGroups,
             availableParties = availableParties,
+            partyGroupByName = partyGroupByName,
             onDismiss = { showFilterSheet = false },
             onApply = { updated ->
                 filterState = updated

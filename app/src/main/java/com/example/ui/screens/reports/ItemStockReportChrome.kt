@@ -92,6 +92,30 @@ internal data class ItemStockKpiTile(
     val sublabel: String? = null
 )
 
+internal const val ALL_PRODUCTS_LABEL: String = "All Products"
+
+internal fun buildReportProductOptions(
+    stockItems: List<com.example.data.StockItemEntity>,
+    itemCategories: Map<Long, String> = emptyMap()
+): List<ReportPickerOption> {
+    val seen = LinkedHashMap<String, ReportPickerOption>()
+    stockItems
+        .asSequence()
+        .filter { !it.isDeleted && it.name.isNotBlank() }
+        .sortedBy { it.name.lowercase(java.util.Locale.ROOT) }
+        .forEach { item ->
+            val cleanName = item.name.trim()
+            val cleanCat = item.category.trim().takeIf { it.isNotBlank() }
+                ?: itemCategories[item.id]?.trim()?.takeIf { it.isNotBlank() }
+                ?: "General"
+            seen.putIfAbsent(
+                cleanName.lowercase(java.util.Locale.ROOT),
+                ReportPickerOption(name = cleanName, badge = cleanCat)
+            )
+        }
+    return seen.values.toList()
+}
+
 @Immutable
 internal data class ItemStockFilterSection(
     val key: String,
@@ -99,7 +123,8 @@ internal data class ItemStockFilterSection(
     val options: List<String>,
     val selected: String,
     val defaultValue: String = options.firstOrNull().orEmpty(),
-    val horizontalScroll: Boolean = false
+    val horizontalScroll: Boolean = false,
+    val useDropdown: Boolean = false
 )
 
 @Immutable
@@ -109,7 +134,8 @@ internal data class ItemStockFilterResult(
     val customStartIso: String,
     val customEndIso: String,
     val category: String,
-    val extras: Map<String, String>
+    val extras: Map<String, String>,
+    val selectedProduct: String = ALL_PRODUCTS_LABEL
 )
 
 internal fun normalizeItemStockPreset(preset: String): String = when {
@@ -545,7 +571,7 @@ internal fun ItemStockFilterBottomSheet(
     reportTitle: String,
     subtitle: String = "Refine date range, categories, and item scope",
     showSearch: Boolean = true,
-    searchPlaceholder: String = "Search item name, SKU, HSN, or category...",
+    searchPlaceholder: String = "Search product name, SKU, HSN, or category...",
     initialSearch: String = "",
     initialPeriodPreset: String = "This Month",
     defaultPeriodPreset: String = "This Month",
@@ -554,12 +580,37 @@ internal fun ItemStockFilterBottomSheet(
     showCategoryFilter: Boolean = true,
     availableCategories: List<String> = listOf(ItemDisplaySanitizer.ALL_ITEM_CATEGORIES_LABEL),
     initialCategory: String = ItemDisplaySanitizer.ALL_ITEM_CATEGORIES_LABEL,
+    availableProducts: List<ReportPickerOption> = emptyList(),
+    initialSelectedProduct: String = ALL_PRODUCTS_LABEL,
+    separateProductSelection: Boolean = false,
     extraSections: List<ItemStockFilterSection> = emptyList(),
     onDismiss: () -> Unit,
     onApply: (ItemStockFilterResult) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var draftSearch by remember(initialSearch) { mutableStateOf(initialSearch) }
+    val matchedInitialProduct = remember(initialSearch, initialSelectedProduct, availableProducts, separateProductSelection) {
+        when {
+            !initialSelectedProduct.equals(ALL_PRODUCTS_LABEL, ignoreCase = true) &&
+                !initialSelectedProduct.equals("All Items", ignoreCase = true) &&
+                initialSelectedProduct.isNotBlank() -> initialSelectedProduct
+            !separateProductSelection && initialSearch.isNotBlank() -> {
+                availableProducts.firstOrNull {
+                    it.name.equals(initialSearch.trim(), ignoreCase = true)
+                }?.name ?: ALL_PRODUCTS_LABEL
+            }
+            else -> ALL_PRODUCTS_LABEL
+        }
+    }
+    var draftSelectedProduct by remember(matchedInitialProduct) { mutableStateOf(matchedInitialProduct) }
+    var draftSearch by remember(initialSearch, matchedInitialProduct, separateProductSelection) {
+        mutableStateOf(
+            if (!separateProductSelection && !matchedInitialProduct.equals(ALL_PRODUCTS_LABEL, ignoreCase = true)) {
+                ""
+            } else {
+                initialSearch
+            }
+        )
+    }
     var draftPeriod by remember(initialPeriodPreset) { mutableStateOf(normalizeItemStockPreset(initialPeriodPreset)) }
     var draftStartIso by remember(initialCustomStartIso) { mutableStateOf(initialCustomStartIso) }
     var draftEndIso by remember(initialCustomEndIso) { mutableStateOf(initialCustomEndIso) }
@@ -570,6 +621,13 @@ internal fun ItemStockFilterBottomSheet(
 
     val normalizedCategories = remember(availableCategories) {
         ItemDisplaySanitizer.normalizeItemCategoryOptions(availableCategories)
+    }
+    val productOptionsForCategory = remember(availableProducts, draftCategory) {
+        if (ItemDisplaySanitizer.isAllItemCategories(draftCategory)) {
+            availableProducts
+        } else {
+            availableProducts.filter { it.badge.equals(draftCategory, ignoreCase = true) }
+        }
     }
 
     ModalBottomSheet(
@@ -628,90 +686,44 @@ internal fun ItemStockFilterBottomSheet(
                 }
             }
 
-            if (showSearch) {
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    ItemStockFilterLabel("SEARCH ITEMS / REGISTER")
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = TxSurfaceSoft,
-                        border = BorderStroke(1.dp, TxBorder),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(42.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Search,
-                                contentDescription = null,
-                                tint = TxMuted,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Box(modifier = Modifier.weight(1f)) {
-                                if (draftSearch.isEmpty()) {
-                                    Text(
-                                        text = searchPlaceholder,
-                                        fontFamily = InterFontFamily,
-                                        fontSize = 12.sp,
-                                        lineHeight = 16.sp,
-                                        color = TxMutedLight,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                BasicTextField(
-                                    value = draftSearch,
-                                    onValueChange = { draftSearch = it },
-                                    singleLine = true,
-                                    textStyle = TextStyle(
-                                        fontFamily = InterFontFamily,
-                                        fontSize = 12.sp,
-                                        color = TxInk
-                                    ),
-                                    cursorBrush = SolidColor(TxSky),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("item_stock_filter_search_input")
-                                )
-                            }
-                            if (draftSearch.isNotEmpty()) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = "Clear search",
-                                    tint = TxMuted,
-                                    modifier = Modifier
-                                        .size(16.dp)
-                                        .clickable { draftSearch = "" }
-                                )
-                            }
+            // Item Category Dropdown — directly above Search & Select Product
+            if (showCategoryFilter) {
+                ReportFilterDropdownField(
+                    label = "ITEM CATEGORY",
+                    options = normalizedCategories,
+                    selectedOption = draftCategory,
+                    defaultOption = ItemDisplaySanitizer.ALL_ITEM_CATEGORIES_LABEL,
+                    onSelect = { cat ->
+                        val shouldResetProduct = !draftSelectedProduct.equals(ALL_PRODUCTS_LABEL, ignoreCase = true) &&
+                            !ItemDisplaySanitizer.isAllItemCategories(cat) &&
+                            availableProducts.firstOrNull {
+                                it.name.equals(draftSelectedProduct, ignoreCase = true)
+                            }?.badge?.equals(cat, ignoreCase = true) != true
+                        draftCategory = cat
+                        if (shouldResetProduct) {
+                            draftSelectedProduct = ALL_PRODUCTS_LABEL
                         }
-                    }
-                }
+                    },
+                    testTagPrefix = "item_stock_filter_category",
+                    countUnit = "categories"
+                )
             }
 
-            if (showCategoryFilter) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ItemStockFilterLabel("ITEM CATEGORY")
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        normalizedCategories.forEach { cat ->
-                            ItemStockFilterChip(
-                                label = cat,
-                                selected = draftCategory.equals(cat, ignoreCase = true),
-                                onClick = { draftCategory = cat }
-                            )
-                        }
-                    }
-                }
+            // Search & Select Product (vertical top-to-bottom list attached to search bar)
+            if (showSearch) {
+                ReportSearchableEntityPicker(
+                    label = "SEARCH & SELECT PRODUCT",
+                    placeholder = searchPlaceholder,
+                    allOptionLabel = ALL_PRODUCTS_LABEL,
+                    options = productOptionsForCategory,
+                    selectedOption = draftSelectedProduct,
+                    searchQuery = draftSearch,
+                    onSearchQueryChange = { draftSearch = it },
+                    onSelectOption = { draftSelectedProduct = it },
+                    testTagPrefix = "item_stock_filter_product",
+                    showBadge = ItemDisplaySanitizer.isAllItemCategories(draftCategory),
+                    emptyUnit = "products"
+                )
             }
 
             // Period Preset + Custom Date Range
@@ -752,38 +764,52 @@ internal fun ItemStockFilterBottomSheet(
             extraSections.forEach { section ->
                 if (section.options.isNotEmpty()) {
                     val currentVal = draftExtras[section.key] ?: section.selected
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ItemStockFilterLabel(section.label)
-                        if (section.horizontalScroll) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(7.dp)
-                            ) {
-                                section.options.forEach { opt ->
-                                    ItemStockFilterChip(
-                                        label = opt,
-                                        selected = currentVal.equals(opt, ignoreCase = true),
-                                        onClick = {
-                                            draftExtras = draftExtras + (section.key to opt)
-                                        }
-                                    )
+                    if (section.useDropdown) {
+                        ReportFilterDropdownField(
+                            label = section.label,
+                            options = section.options,
+                            selectedOption = currentVal,
+                            defaultOption = section.defaultValue,
+                            onSelect = { opt ->
+                                draftExtras = draftExtras + (section.key to opt)
+                            },
+                            testTagPrefix = "item_stock_filter_${section.key}",
+                            countUnit = "options"
+                        )
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            ItemStockFilterLabel(section.label)
+                            if (section.horizontalScroll) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    section.options.forEach { opt ->
+                                        ItemStockFilterChip(
+                                            label = opt,
+                                            selected = currentVal.equals(opt, ignoreCase = true),
+                                            onClick = {
+                                                draftExtras = draftExtras + (section.key to opt)
+                                            }
+                                        )
+                                    }
                                 }
-                            }
-                        } else {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                verticalArrangement = Arrangement.spacedBy(7.dp)
-                            ) {
-                                section.options.forEach { opt ->
-                                    ItemStockFilterChip(
-                                        label = opt,
-                                        selected = currentVal.equals(opt, ignoreCase = true),
-                                        onClick = {
-                                            draftExtras = draftExtras + (section.key to opt)
-                                        }
-                                    )
+                            } else {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    section.options.forEach { opt ->
+                                        ItemStockFilterChip(
+                                            label = opt,
+                                            selected = currentVal.equals(opt, ignoreCase = true),
+                                            onClick = {
+                                                draftExtras = draftExtras + (section.key to opt)
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -801,6 +827,7 @@ internal fun ItemStockFilterBottomSheet(
                     onClick = {
                         val resetPeriod = normalizeItemStockPreset(defaultPeriodPreset)
                         val resetExtras = extraSections.associate { it.key to it.defaultValue }
+                        draftSelectedProduct = ALL_PRODUCTS_LABEL
                         draftSearch = ""
                         draftPeriod = resetPeriod
                         draftStartIso = ""
@@ -814,7 +841,8 @@ internal fun ItemStockFilterBottomSheet(
                                 customStartIso = "",
                                 customEndIso = "",
                                 category = ItemDisplaySanitizer.ALL_ITEM_CATEGORIES_LABEL,
-                                extras = resetExtras
+                                extras = resetExtras,
+                                selectedProduct = ALL_PRODUCTS_LABEL
                             )
                         )
                     },
@@ -836,9 +864,16 @@ internal fun ItemStockFilterBottomSheet(
 
                 Button(
                     onClick = {
+                        val hasPickedProduct = !draftSelectedProduct.equals(ALL_PRODUCTS_LABEL, ignoreCase = true) &&
+                            draftSelectedProduct.isNotBlank()
+                        val resolvedSearch = when {
+                            separateProductSelection -> if (hasPickedProduct) "" else draftSearch.trim()
+                            hasPickedProduct -> draftSelectedProduct
+                            else -> draftSearch.trim()
+                        }
                         onApply(
                             ItemStockFilterResult(
-                                searchQuery = draftSearch.trim(),
+                                searchQuery = resolvedSearch,
                                 periodPreset = draftPeriod,
                                 customStartIso = if (draftPeriod == "Custom Range") {
                                     draftStartIso.ifBlank { defaultCustomStartIso() }
@@ -851,7 +886,8 @@ internal fun ItemStockFilterBottomSheet(
                                     ""
                                 },
                                 category = draftCategory,
-                                extras = draftExtras
+                                extras = draftExtras,
+                                selectedProduct = if (hasPickedProduct) draftSelectedProduct else ALL_PRODUCTS_LABEL
                             )
                         )
                     },

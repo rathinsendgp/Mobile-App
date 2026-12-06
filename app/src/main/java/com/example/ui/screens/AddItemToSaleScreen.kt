@@ -124,6 +124,8 @@ fun AddItemToSaleScreen(
     editingItem: SaleLineItem?,
     stockItems: List<StockItemEntity>,
     isPurchase: Boolean = false,
+    initialCategory: String = ALL_CATEGORIES_LABEL,
+    onCategoryChange: (String) -> Unit = {},
     onBack: () -> Unit,
     onAddItemToInvoice: (SaleLineItem) -> Unit
 ) {
@@ -131,9 +133,15 @@ fun AddItemToSaleScreen(
 
     // Load real Item Categories / Product Groups from database records (Windows EXE parity)
     val categoryOptions = remember(stockItems) {
-        val dynamicCats = stockItems.mapNotNull { item ->
-            item.category.trim().ifBlank { item.brand.trim() }.takeIf { it.isNotBlank() }
-        }.distinct().sorted()
+        val dynamicCats = stockItems
+            .asSequence()
+            .filter { !it.isDeleted }
+            .mapNotNull { item ->
+                item.category.trim().ifBlank { item.brand.trim() }.takeIf { it.isNotBlank() }
+            }
+            .distinctBy { it.lowercase(Locale.ROOT) }
+            .sortedWith(String.CASE_INSENSITIVE_ORDER)
+            .toList()
         listOf(ALL_CATEGORIES_LABEL) + dynamicCats
     }
 
@@ -143,11 +151,15 @@ fun AddItemToSaleScreen(
         }
     }
 
-    // Empty Product Selection parity: when editingItem == null, NO hardcoded product/MRP/Rate/Brand is prefilled
-    var selectedBrand by remember(editingItem?.id, categoryOptions) {
-        val initialCat = editingStockMatch?.let { st ->
-            st.category.trim().ifBlank { st.brand.trim() }
-        }?.takeIf { it.isNotBlank() }
+    // Empty Product Selection parity: when editingItem == null, pre-select linked voucher Item Category if chosen
+    var selectedBrand by remember(editingItem?.id, initialCategory, categoryOptions) {
+        val initialCat = if (editingItem != null) {
+            editingStockMatch?.let { st ->
+                st.category.trim().ifBlank { st.brand.trim() }
+            }?.takeIf { it.isNotBlank() }
+        } else {
+            categoryOptions.firstOrNull { it.equals(initialCategory.trim(), ignoreCase = true) }
+        }
         mutableStateOf(initialCat ?: ALL_CATEGORIES_LABEL)
     }
     var selectedStockItemId by remember(editingItem?.id) {
@@ -454,6 +466,7 @@ fun AddItemToSaleScreen(
                                     },
                                     onClick = {
                                         selectedBrand = brand
+                                        onCategoryChange(brand)
                                         brandMenuExpanded = false
                                     }
                                 )

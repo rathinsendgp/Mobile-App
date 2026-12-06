@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,7 +33,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Search
@@ -1165,6 +1169,451 @@ internal fun TransactionFilterBar(
     }
 }
 
+@Immutable
+internal data class ReportPickerOption(
+    val name: String,
+    val badge: String = ""
+)
+
+@Composable
+internal fun ReportFilterDropdownField(
+    label: String,
+    options: List<String>,
+    selectedOption: String,
+    defaultOption: String,
+    onSelect: (String) -> Unit,
+    testTagPrefix: String,
+    countUnit: String = "items"
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val isActive = !selectedOption.equals(defaultOption, ignoreCase = true)
+    val realCount = remember(options, defaultOption) {
+        options.count { !it.equals(defaultOption, ignoreCase = true) }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilterLabel(label)
+            if (realCount > 0) {
+                Text(
+                    text = "$realCount $countUnit",
+                    fontFamily = InterFontFamily,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    color = TxMutedLight
+                )
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = if (isActive || expanded) TxSkyBg else TxSurfaceSoft,
+            border = BorderStroke(1.dp, if (isActive || expanded) TxSky else TxBorder),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 46.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .clickable { expanded = !expanded }
+                .testTag("${testTagPrefix}_dropdown_trigger")
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = selectedOption.ifBlank { defaultOption },
+                    fontFamily = InterFontFamily,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (isActive) TxSkyDark else TxInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = if (expanded) "Collapse $label" else "Expand $label",
+                    tint = if (isActive || expanded) TxSkyDark else TxMuted,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+
+        if (expanded) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = TxCard,
+                border = BorderStroke(1.dp, TxSkyBorder),
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("${testTagPrefix}_dropdown_list")
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 220.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    options.forEachIndexed { index, opt ->
+                        val isSelected = selectedOption.equals(opt, ignoreCase = true)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(if (isSelected) TxSkyBg else TxCard)
+                                .clickable {
+                                    onSelect(opt)
+                                    expanded = false
+                                }
+                                .padding(horizontal = 12.dp, vertical = 11.dp)
+                                .testTag("${testTagPrefix}_option_$index"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = opt,
+                                fontFamily = InterFontFamily,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (isSelected) TxSkyDark else TxInk,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = "Selected",
+                                    tint = TxSky,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
+                        if (index < options.lastIndex) {
+                            HorizontalDivider(
+                                thickness = 0.75.dp,
+                                color = TxBorder.copy(alpha = 0.65f)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ReportSearchableEntityPicker(
+    label: String,
+    placeholder: String,
+    allOptionLabel: String,
+    options: List<ReportPickerOption>,
+    selectedOption: String,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    onSelectOption: (String) -> Unit,
+    testTagPrefix: String,
+    showBadge: Boolean = true,
+    emptyUnit: String = "items"
+) {
+    var listExpanded by remember { mutableStateOf(false) }
+    val hasSelectedEntity = !selectedOption.equals(allOptionLabel, ignoreCase = true) && selectedOption.isNotBlank()
+    val inputValue = if (hasSelectedEntity && searchQuery.isEmpty()) selectedOption else searchQuery
+    val activeFilterText = if (hasSelectedEntity && searchQuery.isEmpty()) "" else searchQuery.trim()
+
+    val filteredOptions = remember(options, activeFilterText) {
+        if (activeFilterText.isEmpty()) {
+            options
+        } else {
+            options.filter { opt ->
+                opt.name.contains(activeFilterText, ignoreCase = true) ||
+                    opt.badge.contains(activeFilterText, ignoreCase = true)
+            }
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilterLabel(label)
+            if (hasSelectedEntity) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = TxSkyBg,
+                    border = BorderStroke(1.dp, TxSkyBorder)
+                ) {
+                    Text(
+                        text = "Selected",
+                        fontFamily = InterFontFamily,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TxSkyDark,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                    )
+                }
+            } else if (options.isNotEmpty()) {
+                Text(
+                    text = "${options.size} $emptyUnit",
+                    fontFamily = InterFontFamily,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    color = TxMutedLight
+                )
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = if (hasSelectedEntity) TxSkyBg else TxSurfaceSoft,
+            border = BorderStroke(1.dp, if (listExpanded || hasSelectedEntity) TxSky else TxBorder),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 46.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 10.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Search,
+                    contentDescription = null,
+                    tint = if (hasSelectedEntity || listExpanded) TxSkyDark else TxMuted,
+                    modifier = Modifier.size(18.dp)
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(vertical = 10.dp)
+                ) {
+                    if (inputValue.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            fontFamily = InterFontFamily,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            color = TxMutedLight,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    BasicTextField(
+                        value = inputValue,
+                        onValueChange = { typed ->
+                            if (hasSelectedEntity) {
+                                onSelectOption(allOptionLabel)
+                            }
+                            onSearchQueryChange(typed)
+                            if (options.isNotEmpty()) {
+                                listExpanded = true
+                            }
+                        },
+                        singleLine = true,
+                        textStyle = TextStyle(
+                            fontFamily = InterFontFamily,
+                            fontSize = 13.sp,
+                            fontWeight = if (hasSelectedEntity) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (hasSelectedEntity) TxSkyDark else TxInk
+                        ),
+                        cursorBrush = SolidColor(TxSky),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("${testTagPrefix}_search_input")
+                    )
+                }
+                if (inputValue.isNotEmpty()) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .clickable {
+                                onSelectOption(allOptionLabel)
+                                onSearchQueryChange("")
+                            }
+                            .testTag("${testTagPrefix}_clear_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Clear selection",
+                            tint = TxMuted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+                if (options.isNotEmpty()) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .clickable { listExpanded = !listExpanded }
+                            .testTag("${testTagPrefix}_toggle_list")
+                    ) {
+                        Icon(
+                            imageVector = if (listExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = if (listExpanded) "Hide list" else "Show list",
+                            tint = if (listExpanded || hasSelectedEntity) TxSkyDark else TxMuted,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        if (listExpanded && options.isNotEmpty()) {
+            val showAllRow = activeFilterText.isEmpty() ||
+                allOptionLabel.contains(activeFilterText, ignoreCase = true)
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = TxCard,
+                border = BorderStroke(1.dp, TxSkyBorder),
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("${testTagPrefix}_vertical_list")
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 230.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    if (showAllRow) {
+                        val allSelected = !hasSelectedEntity
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(if (allSelected) TxSkyBg else TxCard)
+                                .clickable {
+                                    onSelectOption(allOptionLabel)
+                                    onSearchQueryChange("")
+                                    listExpanded = false
+                                }
+                                .padding(horizontal = 12.dp, vertical = 11.dp)
+                                .testTag("${testTagPrefix}_option_all"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = allOptionLabel,
+                                fontFamily = InterFontFamily,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                                fontWeight = if (allSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (allSelected) TxSkyDark else TxInkSub
+                            )
+                            if (allSelected) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = "Selected",
+                                    tint = TxSky,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
+                        if (filteredOptions.isNotEmpty()) {
+                            HorizontalDivider(
+                                thickness = 0.75.dp,
+                                color = TxBorder.copy(alpha = 0.7f)
+                            )
+                        }
+                    }
+
+                    if (filteredOptions.isEmpty() && activeFilterText.isNotEmpty()) {
+                        Text(
+                            text = "No exact name match — tap Apply Filters to search \"$activeFilterText\"",
+                            fontFamily = InterFontFamily,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            color = TxMuted,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+                        )
+                    } else {
+                        filteredOptions.forEachIndexed { index, opt ->
+                            val isSelected = selectedOption.equals(opt.name, ignoreCase = true)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(if (isSelected) TxSkyBg else TxCard)
+                                    .clickable {
+                                        onSelectOption(opt.name)
+                                        onSearchQueryChange("")
+                                        listExpanded = false
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 11.dp)
+                                    .testTag("${testTagPrefix}_item_$index"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = opt.name,
+                                    fontFamily = InterFontFamily,
+                                    fontSize = 13.sp,
+                                    lineHeight = 18.sp,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (isSelected) TxSkyDark else TxInk,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (showBadge && opt.badge.isNotBlank()) {
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = if (isSelected) TxCard else TxSurfaceMuted,
+                                        border = BorderStroke(0.75.dp, if (isSelected) TxSkyBorder else TxBorder)
+                                    ) {
+                                        Text(
+                                            text = opt.badge,
+                                            fontFamily = InterFontFamily,
+                                            fontSize = 10.sp,
+                                            lineHeight = 13.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = if (isSelected) TxSkyDark else TxMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                                if (isSelected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = "Selected",
+                                        tint = TxSky,
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                }
+                            }
+                            if (index < filteredOptions.lastIndex) {
+                                HorizontalDivider(
+                                    thickness = 0.75.dp,
+                                    color = TxBorder.copy(alpha = 0.65f)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun ReportFilterBottomSheet(
@@ -1172,6 +1621,7 @@ internal fun ReportFilterBottomSheet(
     initialState: ReportFilterState,
     availableGroups: List<String>,
     availableParties: List<String>,
+    partyGroupByName: Map<String, String> = emptyMap(),
     onDismiss: () -> Unit,
     onApply: (ReportFilterState) -> Unit
 ) {
@@ -1186,6 +1636,22 @@ internal fun ReportFilterBottomSheet(
     val valuationMethods = listOf("FIFO (Standard)", "Weighted Average", "LIFO")
     val normalizedGroups = remember(availableGroups) {
         com.example.util.ItemDisplaySanitizer.normalizePartyGroupOptions(availableGroups)
+    }
+    val partyPickerOptions = remember(availableParties, partyGroupByName, draft.partyGroup) {
+        val allNames = availableParties.filterNot { it.equals("All Parties", ignoreCase = true) }
+        val filtered = if (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(draft.partyGroup)) {
+            allNames
+        } else {
+            allNames.filter { name ->
+                partyGroupByName[name]?.equals(draft.partyGroup, ignoreCase = true) == true
+            }
+        }
+        filtered.map { name ->
+            ReportPickerOption(
+                name = name,
+                badge = partyGroupByName[name].orEmpty()
+            )
+        }
     }
 
     ModalBottomSheet(
@@ -1244,77 +1710,43 @@ internal fun ReportFilterBottomSheet(
                 }
             }
 
-            // Search input
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                FilterLabel("SEARCH REGISTER / LEDGER")
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = TxSurfaceSoft,
-                    border = BorderStroke(1.dp, TxBorder),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(42.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Search,
-                            contentDescription = null,
-                            tint = TxMuted,
-                            modifier = Modifier.size(17.dp)
-                        )
-                        Box(modifier = Modifier.weight(1f)) {
-                            if (draft.searchQuery.isEmpty()) {
-                                Text(
-                                    text = "Search invoice #, party name, GSTIN, account...",
-                                    fontFamily = InterFontFamily,
-                                    fontSize = 12.sp,
-                                    lineHeight = 16.sp,
-                                    color = TxMutedLight
-                                )
-                            }
-                            BasicTextField(
-                                value = draft.searchQuery,
-                                onValueChange = { draft = draft.copy(searchQuery = it) },
-                                singleLine = true,
-                                textStyle = TextStyle(
-                                    fontFamily = InterFontFamily,
-                                    fontSize = 12.sp,
-                                    color = TxInk
-                                ),
-                                cursorBrush = SolidColor(TxSky),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("tx_filter_search_input")
-                            )
-                        }
-                    }
-                }
-            }
+            // Party Group Dropdown — positioned directly above the Search & Select Party list
+            ReportFilterDropdownField(
+                label = "PARTY GROUP",
+                options = normalizedGroups,
+                selectedOption = draft.partyGroup,
+                defaultOption = com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL,
+                onSelect = { grp ->
+                    val shouldResetParty = draft.partyName != "All Parties" &&
+                        !com.example.util.ItemDisplaySanitizer.isAllPartyGroups(grp) &&
+                        partyGroupByName[draft.partyName]?.equals(grp, ignoreCase = true) != true
+                    draft = draft.copy(
+                        partyGroup = grp,
+                        partyName = if (shouldResetParty) "All Parties" else draft.partyName
+                    )
+                },
+                testTagPrefix = "tx_filter_party_group",
+                countUnit = "groups"
+            )
 
-            // Party Group — always visible across all Transaction & Party Reports
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterLabel("PARTY GROUP")
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
-                    normalizedGroups.forEach { grp ->
-                        FilterSelectChip(
-                            label = grp,
-                            selected = draft.partyGroup.equals(grp, ignoreCase = true),
-                            onClick = { draft = draft.copy(partyGroup = grp) }
-                        )
-                    }
-                }
-            }
+            // Search & Select Party (vertical top-to-bottom list attached to search bar)
+            ReportSearchableEntityPicker(
+                label = if (reportType == TransactionReportType.PARTY_STATEMENT) {
+                    "SEARCH & SELECT PARTY / COUNTERPART"
+                } else {
+                    "SEARCH & SELECT PARTY"
+                },
+                placeholder = "Search party name, invoice #, GSTIN...",
+                allOptionLabel = "All Parties",
+                options = partyPickerOptions,
+                selectedOption = draft.partyName,
+                searchQuery = draft.searchQuery,
+                onSearchQueryChange = { q -> draft = draft.copy(searchQuery = q) },
+                onSelectOption = { pName -> draft = draft.copy(partyName = pName) },
+                testTagPrefix = "tx_filter_party",
+                showBadge = com.example.util.ItemDisplaySanitizer.isAllPartyGroups(draft.partyGroup),
+                emptyUnit = "parties"
+            )
 
             // Period Presets + Custom Date Range Picker
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1515,40 +1947,6 @@ internal fun ReportFilterBottomSheet(
                 TransactionReportType.PARTY_WISE_PNL,
                 TransactionReportType.PARTY_REPORT_BY_ITEM,
                 TransactionReportType.SALE_PURCHASE_BY_PARTY -> Unit
-            }
-
-            // Party selection (for transactional & party reports)
-            if (reportType in listOf(
-                    TransactionReportType.SALES,
-                    TransactionReportType.PURCHASE,
-                    TransactionReportType.DAY_BOOK,
-                    TransactionReportType.BILL_WISE_PROFIT,
-                    TransactionReportType.CASH_FLOW,
-                    TransactionReportType.PARTY_STATEMENT,
-                    TransactionReportType.PARTY_WISE_PNL,
-                    TransactionReportType.PARTY_REPORT_BY_ITEM,
-                    TransactionReportType.SALE_PURCHASE_BY_PARTY
-                )
-            ) {
-                if (availableParties.size > 1) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterLabel(if (reportType == TransactionReportType.PARTY_STATEMENT) "SELECT PARTY / COUNTERPART" else "SELECT PARTY")
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
-                        ) {
-                            availableParties.take(18).forEach { pName ->
-                                FilterSelectChip(
-                                    label = pName,
-                                    selected = draft.partyName == pName,
-                                    onClick = { draft = draft.copy(partyName = pName) }
-                                )
-                            }
-                        }
-                    }
-                }
             }
 
             Spacer(modifier = Modifier.height(2.dp))

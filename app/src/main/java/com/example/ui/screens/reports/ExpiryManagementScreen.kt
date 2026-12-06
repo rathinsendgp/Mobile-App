@@ -596,10 +596,13 @@ fun ExpiryManagementScreen(
     }
 
     if (showFilterSheet) {
+        val productOptions = remember(uiState.stockItems, uiState.itemCategories) {
+            buildReportProductOptions(uiState.stockItems, uiState.itemCategories)
+        }
         ItemStockFilterBottomSheet(
             reportTitle = "Expiry & Batch Alerts",
             subtitle = "Refine expiry date range, categories, status, and alert window",
-            searchPlaceholder = "Search item name, SKU, batch no, or category...",
+            searchPlaceholder = "Search product name, SKU, batch no, or category...",
             initialSearch = searchQuery,
             initialPeriodPreset = selectedPeriod,
             defaultPeriodPreset = defaultFyLabel,
@@ -608,6 +611,7 @@ fun ExpiryManagementScreen(
             showCategoryFilter = true,
             availableCategories = computed.categoryOptions,
             initialCategory = selectedCategory,
+            availableProducts = productOptions,
             extraSections = listOf(
                 ItemStockFilterSection(
                     key = "status",

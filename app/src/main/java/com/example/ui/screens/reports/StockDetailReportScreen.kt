@@ -694,33 +694,22 @@ fun StockDetailReportScreen(
     }
 
     if (showFilterSheet) {
-        val extraSections = buildList {
-            add(
-                ItemStockFilterSection(
-                    key = "type",
-                    label = "MOVEMENT TYPE",
-                    options = StockDetailTypeFilter.entries.map { it.label },
-                    selected = selectedType.label,
-                    defaultValue = StockDetailTypeFilter.ALL.label
-                )
-            )
-            if (computed.items.size > 1) {
-                add(
-                    ItemStockFilterSection(
-                        key = "item",
-                        label = "SELECT ITEM",
-                        options = computed.items.take(20),
-                        selected = selectedItem,
-                        defaultValue = "All Items",
-                        horizontalScroll = true
-                    )
-                )
-            }
+        val productOptions = remember(uiState.stockItems, uiState.itemCategories) {
+            buildReportProductOptions(uiState.stockItems, uiState.itemCategories)
         }
+        val extraSections = listOf(
+            ItemStockFilterSection(
+                key = "type",
+                label = "MOVEMENT TYPE",
+                options = StockDetailTypeFilter.entries.map { it.label },
+                selected = selectedType.label,
+                defaultValue = StockDetailTypeFilter.ALL.label
+            )
+        )
         ItemStockFilterBottomSheet(
             reportTitle = "Stock Detail",
-            subtitle = "Refine date range, category, item, and movement type",
-            searchPlaceholder = "Search voucher #, item, party, or category...",
+            subtitle = "Refine date range, category, product, and movement type",
+            searchPlaceholder = "Search product name, voucher #, party, or category...",
             initialSearch = searchQuery,
             initialPeriodPreset = selectedPeriod,
             defaultPeriodPreset = "This Month",
@@ -729,6 +718,13 @@ fun StockDetailReportScreen(
             showCategoryFilter = true,
             availableCategories = computed.categories,
             initialCategory = selectedCategory,
+            availableProducts = productOptions,
+            initialSelectedProduct = if (selectedItem.equals("All Items", ignoreCase = true)) {
+                ALL_PRODUCTS_LABEL
+            } else {
+                selectedItem
+            },
+            separateProductSelection = true,
             extraSections = extraSections,
             onDismiss = { showFilterSheet = false },
             onApply = { res ->
@@ -739,7 +735,11 @@ fun StockDetailReportScreen(
                 selectedCategory = res.category
                 val typeLabel = res.extras["type"] ?: StockDetailTypeFilter.ALL.label
                 selectedType = StockDetailTypeFilter.entries.firstOrNull { it.label == typeLabel } ?: StockDetailTypeFilter.ALL
-                selectedItem = res.extras["item"] ?: "All Items"
+                selectedItem = if (res.selectedProduct.equals(ALL_PRODUCTS_LABEL, ignoreCase = true)) {
+                    "All Items"
+                } else {
+                    res.selectedProduct
+                }
                 showFilterSheet = false
             }
         )

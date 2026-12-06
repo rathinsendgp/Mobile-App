@@ -593,10 +593,13 @@ fun ItemWiseDiscountScreen(
     }
 
     if (showFilterSheet) {
+        val productOptions = remember(uiState.stockItems, uiState.itemCategories) {
+            buildReportProductOptions(uiState.stockItems, uiState.itemCategories)
+        }
         ItemStockFilterBottomSheet(
             reportTitle = "Item Wise Discount",
             subtitle = "Refine date range, categories, and concession scope",
-            searchPlaceholder = "Search item name, SKU, or category...",
+            searchPlaceholder = "Search product name, SKU, or category...",
             initialSearch = searchQuery,
             initialPeriodPreset = selectedPeriod,
             defaultPeriodPreset = "This Month",
@@ -605,6 +608,7 @@ fun ItemWiseDiscountScreen(
             showCategoryFilter = true,
             availableCategories = computed.categoryOptions,
             initialCategory = selectedCategory,
+            availableProducts = productOptions,
             extraSections = listOf(
                 ItemStockFilterSection(
                     key = "scope",

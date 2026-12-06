@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
@@ -190,6 +192,21 @@ fun CreateSaleScreen(
     var partyGroup by remember(selectedParty?.id) {
         mutableStateOf(selectedParty?.partyGroup?.ifBlank { "General" } ?: "General")
     }
+    var selectedItemCategory by remember(existingVoucher?.id) {
+        mutableStateOf(ITEM_SEARCH_ALL_CATEGORIES)
+    }
+    val selectableItemCategories = remember(stockItems) {
+        val dynamicCats = stockItems
+            .asSequence()
+            .filter { !it.isDeleted }
+            .mapNotNull { item ->
+                item.category.trim().ifBlank { item.brand.trim() }.takeIf { it.isNotBlank() }
+            }
+            .distinctBy { it.lowercase(Locale.ROOT) }
+            .sortedWith(String.CASE_INSENSITIVE_ORDER)
+            .toList()
+        listOf(ITEM_SEARCH_ALL_CATEGORIES) + dynamicCats
+    }
 
     // Load real stored line items from Room v5 (zero demo seeding when creating a new voucher!)
     val lineItems = remember(existingVoucher?.id, existingLineItems) {
@@ -270,6 +287,7 @@ fun CreateSaleScreen(
     var dateMenuExpanded by remember { mutableStateOf(false) }
     var timeMenuExpanded by remember { mutableStateOf(false) }
     var groupMenuExpanded by remember { mutableStateOf(false) }
+    var itemCategoryMenuExpanded by remember { mutableStateOf(false) }
     var paymentTypeExpanded by remember { mutableStateOf(false) }
     var showAddItemPage by remember { mutableStateOf(false) }
     var editingLineItem by remember { mutableStateOf<SaleLineItem?>(null) }
@@ -286,6 +304,8 @@ fun CreateSaleScreen(
             editingItem = editingLineItem,
             stockItems = stockItems,
             isPurchase = docMode.isPurchase,
+            initialCategory = selectedItemCategory,
+            onCategoryChange = { updatedCat -> selectedItemCategory = updatedCat },
             onBack = {
                 showAddItemPage = false
                 editingLineItem = null
@@ -661,34 +681,83 @@ fun CreateSaleScreen(
                     }
                 }
 
-                // CARD 2: Customer / Party Selection
+                // CARD 2: Linked Item Category + Party Selection
                 SaleFormCard {
+                    val isItemCatActive = selectedItemCategory != ITEM_SEARCH_ALL_CATEGORIES
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Person,
-                                contentDescription = null,
-                                tint = Secondary,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Text(
-                                text = if (docMode.isPurchase) "SUPPLIER / PARTY" else "CUSTOMER / PARTY",
-                                fontSize = 12.sp,
-                                color = SlateMuted,
-                            )
-                            Text(
-                                text = "*",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Error
-                            )
+                        Box(modifier = Modifier.weight(1f)) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (isItemCatActive) SurfaceContainerHigh else SurfaceContainer,
+                                border = BorderStroke(1.dp, if (isItemCatActive) Primary else SlateBorder),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 36.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { itemCategoryMenuExpanded = true }
+                                    .testTag("create_sale_item_category_dropdown")
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Category,
+                                            contentDescription = null,
+                                            tint = if (isItemCatActive) Primary else SlateMuted,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Text(
+                                            text = selectedItemCategory,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isItemCatActive) Primary else MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.Rounded.ExpandMore,
+                                        contentDescription = "Select item category",
+                                        tint = if (isItemCatActive) Primary else SlateMuted,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
+                            }
+                            DropdownMenu(
+                                expanded = itemCategoryMenuExpanded,
+                                onDismissRequest = { itemCategoryMenuExpanded = false },
+                                containerColor = Color.White
+                            ) {
+                                selectableItemCategories.forEach { cat ->
+                                    val isSelected = cat.equals(selectedItemCategory, ignoreCase = true)
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = cat,
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                                color = if (isSelected) Primary else MaterialTheme.colorScheme.onSurface
+                                            )
+                                        },
+                                        onClick = {
+                                            selectedItemCategory = cat
+                                            itemCategoryMenuExpanded = false
+                                        }
+                                    )
+                                }
+                            }
                         }
 
                         Row(
@@ -1342,8 +1411,11 @@ fun CreateSaleScreen(
     }
 
     if (showStockPicker) {
+        val scopedStockItems = remember(stockItems, selectedItemCategory) {
+            ItemEntryFormLogic.filterByCategory(stockItems, selectedItemCategory)
+        }
         QuickStockPickerBottomSheet(
-            stockItems = stockItems,
+            stockItems = scopedStockItems,
             onDismiss = { showStockPicker = false },
             onPickStockItem = { stock ->
                 lineItems.add(

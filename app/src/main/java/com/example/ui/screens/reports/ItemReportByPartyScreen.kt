@@ -535,10 +535,13 @@ fun ItemReportByPartyScreen(
     }
 
     if (showFilterSheet) {
+        val productOptions = remember(uiState.stockItems, uiState.itemCategories) {
+            buildReportProductOptions(uiState.stockItems, uiState.itemCategories)
+        }
         ItemStockFilterBottomSheet(
             reportTitle = "Item Report By Party",
             subtitle = "Refine date range, ledger type, party group, and item category",
-            searchPlaceholder = "Search party, item, HSN, or invoice #...",
+            searchPlaceholder = "Search product name, party, HSN, or invoice #...",
             initialSearch = searchQuery,
             initialPeriodPreset = selectedPeriod,
             defaultPeriodPreset = "This Month",
@@ -547,6 +550,7 @@ fun ItemReportByPartyScreen(
             showCategoryFilter = true,
             availableCategories = computed.categories,
             initialCategory = selectedCategory,
+            availableProducts = productOptions,
             extraSections = listOf(
                 ItemStockFilterSection(
                     key = "ledger_type",
@@ -561,7 +565,7 @@ fun ItemReportByPartyScreen(
                     options = computed.partyGroups,
                     selected = selectedPartyGroup,
                     defaultValue = ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL,
-                    horizontalScroll = true
+                    useDropdown = true
                 )
             ),
             onDismiss = { showFilterSheet = false },
