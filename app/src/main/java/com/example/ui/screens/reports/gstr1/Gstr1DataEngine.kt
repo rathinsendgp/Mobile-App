@@ -147,21 +147,75 @@ internal fun computeGstr1Data(
         ?: com.example.domain.WindowsInvoiceMathEngine.extractStateCode(company.state)
         ?: "19"
 
-    val dateRangeLabel = when (periodLabel) {
-        "October 2026" -> "2026-10-01 to 2026-10-31"
-        "September 2026" -> "2026-09-01 to 2026-09-30"
-        "Q3 (Oct–Dec 2026)" -> "2026-10-01 to 2026-12-31"
-        else -> "2026-11-01 to 2026-11-30"
+    val fyStartYear = Regex("""(\d{4})""").find(fyLabel)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 2026
+    val fyEndYear = fyStartYear + 1
+
+    val returnRange: Pair<String, String>? = run {
+        val cleanPeriod = periodLabel.trim()
+        val lower = cleanPeriod.lowercase(Locale.US)
+        val explicitYear = Regex("""\b(20\d{2})\b""").find(cleanPeriod)?.groupValues?.getOrNull(1)?.toIntOrNull()
+        when {
+            lower.contains("all time") -> null
+            lower.contains("full year") || lower.contains("annual") ->
+                "$fyStartYear-04-01" to "$fyEndYear-03-31"
+            lower.startsWith("q1") || lower.contains("apr–jun") || lower.contains("apr-jun") -> {
+                val y = explicitYear ?: fyStartYear
+                "$y-04-01" to "$y-06-30"
+            }
+            lower.startsWith("q2") || lower.contains("jul–sep") || lower.contains("jul-sep") -> {
+                val y = explicitYear ?: fyStartYear
+                "$y-07-01" to "$y-09-30"
+            }
+            lower.startsWith("q3") || lower.contains("oct–dec") || lower.contains("oct-dec") -> {
+                val y = explicitYear ?: fyStartYear
+                "$y-10-01" to "$y-12-31"
+            }
+            lower.startsWith("q4") || lower.contains("jan–mar") || lower.contains("jan-mar") -> {
+                val y = explicitYear ?: fyEndYear
+                "$y-01-01" to "$y-03-31"
+            }
+            else -> {
+                val monthNumber = when {
+                    lower.contains("jan") -> 1
+                    lower.contains("feb") -> 2
+                    lower.contains("mar") -> 3
+                    lower.contains("apr") -> 4
+                    lower.contains("may") -> 5
+                    lower.contains("jun") -> 6
+                    lower.contains("jul") -> 7
+                    lower.contains("aug") -> 8
+                    lower.contains("sep") -> 9
+                    lower.contains("oct") -> 10
+                    lower.contains("nov") -> 11
+                    lower.contains("dec") -> 12
+                    else -> null
+                }
+                if (monthNumber != null) {
+                    val y = explicitYear ?: if (monthNumber >= 4) fyStartYear else fyEndYear
+                    val cal = java.util.GregorianCalendar(y, monthNumber - 1, 1)
+                    val lastDay = cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
+                    val mm = monthNumber.toString().padStart(2, '0')
+                    val dd = lastDay.toString().padStart(2, '0')
+                    "$y-$mm-01" to "$y-$mm-$dd"
+                } else {
+                    "$fyStartYear-04-01" to "$fyEndYear-03-31"
+                }
+            }
+        }
+    }
+
+    val dateRangeLabel = if (returnRange != null) {
+        "${returnRange.first} to ${returnRange.second}"
+    } else {
+        "All Dates"
     }
 
     fun matchesReturnPeriod(v: VoucherEntity): Boolean {
-        if (periodLabel == "November 2026" || periodLabel == "Q3 (Oct–Dec 2026)") return true
-        val lower = v.dateLabel.lowercase(Locale.getDefault())
-        return when (periodLabel) {
-            "October 2026" -> lower.contains("oct") || lower.contains("-10-")
-            "September 2026" -> lower.contains("sep") || lower.contains("-09-")
-            else -> true
-        }
+        val range = returnRange ?: return true
+        val iso = com.example.domain.DateAndSeriesUtils.toIsoDateOrNull(v.isoDate)
+            ?: com.example.domain.DateAndSeriesUtils.toIsoDateOrNull(v.dateLabel)
+            ?: return false
+        return iso >= range.first && iso <= range.second
     }
 
     val saleVouchers = uiState.vouchers.filter {

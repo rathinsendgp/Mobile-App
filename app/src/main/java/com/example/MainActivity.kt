@@ -920,6 +920,7 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                             viewModel.updateEWayBillPartB(v, mode, vehicle, transporter)
                         },
                         onActivateDraft = { v -> viewModel.activateDraftEWayBill(v) },
+                        onActivateDraftWithNumber = { v, ewbNo -> viewModel.activateDraftEWayBill(v, ewbNo) },
                         onCancelEWayBill = { v -> viewModel.cancelEWayBill(v) },
                         onDeleteEWayBill = { v -> viewModel.deleteEWayBill(v) },
                         onShowFeedback = { msg -> viewModel.showMessage(msg) }
@@ -999,6 +1000,7 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         allVouchers = uiState.vouchers,
                         availableGroups = uiState.availablePartyGroups,
                         bankAccounts = uiState.bankAccounts,
+                        firmSettings = uiState.activeFirmSettings,
                         onBack = { viewModel.navigateBackFromPaymentIn() },
                         onShowFeedback = { msg -> viewModel.showMessage(msg) },
                         onSavePaymentWithDetails = { party, voucherNo, dateLabel, received, discount, mode, linkedInvoice, remarks, bankAccountId, refNo ->
@@ -1053,6 +1055,7 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         allVouchers = uiState.vouchers,
                         availableGroups = uiState.availablePartyGroups,
                         bankAccounts = uiState.bankAccounts,
+                        firmSettings = uiState.activeFirmSettings,
                         onBack = { viewModel.navigateBackFromPaymentIn() },
                         onShowFeedback = { msg -> viewModel.showMessage(msg) },
                         onSavePaymentWithDetails = { party, voucherNo, dateLabel, paid, discount, mode, linkedBill, remarks, bankAccountId, refNo ->

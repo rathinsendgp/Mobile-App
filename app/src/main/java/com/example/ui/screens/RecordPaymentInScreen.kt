@@ -111,12 +111,13 @@ private val PaymentModeOptions = listOf(
     "Cheque"
 )
 
-private class PaymentInFormState(
+class PaymentInFormState(
     val isPaymentOut: Boolean,
     existingVoucher: VoucherEntity?,
     initialParty: PartyEntity?,
     allParties: List<PartyEntity>,
-    allVouchers: List<VoucherEntity>
+    allVouchers: List<VoucherEntity>,
+    configuredPrefix: String? = null
 ) {
     private val defaultParty = existingVoucher?.let { ev ->
         allParties.firstOrNull { it.id == ev.partyId || it.name.equals(ev.partyName, ignoreCase = true) }
@@ -152,7 +153,7 @@ private class PaymentInFormState(
     var searchQuery by mutableStateOf("")
     var phoneText by mutableStateOf(defaultParty?.phone?.removePrefix("+91")?.trim() ?: "")
     var voucherNo by mutableStateOf(
-        existingVoucher?.voucherNumber ?: nextPaymentVoucherNumber(isPaymentOut, allVouchers)
+        existingVoucher?.voucherNumber ?: nextPaymentVoucherNumber(isPaymentOut, allVouchers, configuredPrefix)
     )
     var receivedText by mutableStateOf(
         PaymentFormCalculations.initialAmountText(existingVoucher)
@@ -218,14 +219,17 @@ private class PaymentInFormState(
 
         fun nextPaymentVoucherNumber(
             isPaymentOut: Boolean,
-            vouchers: List<VoucherEntity>
+            vouchers: List<VoucherEntity>,
+            prefixOverride: String? = null
         ): String {
             val targetType = if (isPaymentOut) VoucherType.PAY_OUT else VoucherType.PAY_IN
-            val prefix = if (isPaymentOut) "PAY-" else "REC-"
-            val matching = vouchers.filter { it.voucherType == targetType }
+            val defaultPrefix = if (isPaymentOut) "PMT-" else "REC-"
+            val prefix = prefixOverride?.trim()?.ifBlank { defaultPrefix } ?: defaultPrefix
+            val matching = vouchers.filter { !it.isDeleted && it.voucherType == targetType }
             val maxSuffix = matching.mapNotNull { v ->
-                if (v.voucherNumber.startsWith(prefix, ignoreCase = true)) {
-                    v.voucherNumber.removePrefix(prefix).toIntOrNull()
+                val raw = (v.officialDocNo?.ifBlank { null } ?: v.voucherNumber).trim()
+                if (raw.startsWith(prefix, ignoreCase = true)) {
+                    raw.substring(prefix.length).toIntOrNull()
                 } else {
                     null
                 }
@@ -245,6 +249,7 @@ fun RecordPaymentInScreen(
     allVouchers: List<VoucherEntity>,
     availableGroups: List<String>,
     bankAccounts: List<com.example.data.BankAccountEntity> = emptyList(),
+    firmSettings: com.example.data.FirmSettingsEntity = com.example.data.FirmSettingsEntity(firmKey = "local_0"),
     onBack: () -> Unit,
     onShowFeedback: (String) -> Unit,
     onSavePaymentWithDetails: ((
@@ -274,13 +279,15 @@ fun RecordPaymentInScreen(
 
     val isEditMode = existingVoucher != null
     val scrollState = rememberScrollState()
-    val form = remember(initialParty?.id, isPaymentOut, existingVoucher?.id) {
+    val configuredPrefix = if (isPaymentOut) firmSettings.paymentOutPrefix else firmSettings.paymentInPrefix
+    val form = remember(initialParty?.id, isPaymentOut, existingVoucher?.id, configuredPrefix) {
         PaymentInFormState(
             isPaymentOut = isPaymentOut,
             existingVoucher = existingVoucher,
             initialParty = initialParty,
             allParties = allParties,
-            allVouchers = allVouchers
+            allVouchers = allVouchers,
+            configuredPrefix = configuredPrefix
         )
     }
 

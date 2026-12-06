@@ -119,6 +119,7 @@ class HostLanApiClient {
                     override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
                         val leaf = chain?.firstOrNull()
                             ?: throw CertificateException("No TLS certificate presented by LAN Host")
+                        leaf.checkValidity()
                         val digest = MessageDigest.getInstance("SHA-256").digest(leaf.encoded)
                         val actualFp = digest.joinToString("") { "%02X".format(it) }
                         if (!actualFp.equals(normalizedKey, ignoreCase = true)) {
@@ -158,6 +159,15 @@ class HostLanApiClient {
         try { Log.w("BuildX-LanApi", msg) } catch (_: Throwable) {}
     }
 
+    private fun isLoopbackUrl(rawUrl: String): Boolean {
+        return try {
+            val host = java.net.URI(rawUrl.trim()).host?.lowercase().orEmpty()
+            host == "127.0.0.1" || host == "localhost" || host == "::1" || host == "[::1]"
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private suspend fun executeJson(
         hostUrl: String,
         path: String,
@@ -170,8 +180,16 @@ class HostLanApiClient {
         timeoutSec: Long = 10L
     ): ApiCallResult = withContext(Dispatchers.IO) {
         try {
-            val client = buildClient(certFingerprint, timeoutSec)
             val fullUrl = "${hostUrl.trimEnd('/')}$path"
+            if (fullUrl.startsWith("http://", ignoreCase = true) && !isLoopbackUrl(fullUrl)) {
+                return@withContext ApiCallResult(
+                    ok = false,
+                    statusCode = 0,
+                    errorCode = "INSECURE_TRANSPORT",
+                    errorMessage = "Cleartext HTTP is blocked for non-loopback hosts. Use HTTPS with SHA-256 pinning."
+                )
+            }
+            val client = buildClient(certFingerprint, timeoutSec)
             val reqBuilder = Request.Builder()
                 .url(fullUrl)
                 .header("Accept", "application/json")
@@ -420,10 +438,16 @@ class HostLanApiClient {
         onDeviceRevoked: (reason: String) -> Unit,
         onAuthFailed: () -> Unit,
         onConnectionChanged: (connected: Boolean) -> Unit
-    ): WebSocket {
+    ): WebSocket? {
         val wsUrl = hostUrl.trimEnd('/')
             .replaceFirst("https://", "wss://", ignoreCase = true)
             .replaceFirst("http://", "ws://", ignoreCase = true) + "/ws/realtime"
+
+        if (wsUrl.startsWith("ws://", ignoreCase = true) && !isLoopbackUrl(hostUrl)) {
+            logWarn("WS_BLOCKED cleartext non-loopback WebSocket rejected")
+            onConnectionChanged(false)
+            return null
+        }
 
         val client = getBaseClient(certFingerprint).newBuilder()
             .readTimeout(0L, TimeUnit.MILLISECONDS)

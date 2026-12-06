@@ -1,5 +1,6 @@
 package com.example.data
 
+import androidx.room.withTransaction
 import com.example.domain.DateAndSeriesUtils
 import com.example.domain.PartyOutstandingEngine
 import com.example.domain.WindowsDoubleEntryEngine
@@ -21,8 +22,33 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalCoroutinesApi::class)
 class BuildXRepository(
     private val dao: BuildXDao,
-    private var syncManager: LanSyncManager? = null
+    private var syncManager: LanSyncManager? = null,
+    private val database: BuildXDatabase? = null
 ) {
+
+    private suspend fun <T> runInTransaction(block: suspend () -> T): T {
+        val db = database
+        return if (db != null) db.withTransaction { block() } else block()
+    }
+
+    private fun requireFiniteNonNegative(value: Double, fieldName: String): Double {
+        if (!value.isFinite()) throw IllegalArgumentException("Invalid numeric value for $fieldName")
+        return abs(value)
+    }
+
+    private fun requireFinite(value: Double, fieldName: String): Double {
+        if (!value.isFinite()) throw IllegalArgumentException("Invalid numeric value for $fieldName")
+        return value
+    }
+
+    private fun validateAndResolveDate(dateLabel: String, fallbackLabel: String): Pair<String, String> {
+        val cleanInput = dateLabel.trim()
+        if (cleanInput.isNotEmpty() && DateAndSeriesUtils.toIsoDateOrNull(cleanInput) == null) {
+            throw IllegalArgumentException("Invalid date format: '$cleanInput'")
+        }
+        val resolvedLabel = cleanInput.ifBlank { fallbackLabel }
+        return resolvedLabel to DateAndSeriesUtils.toIsoDate(resolvedLabel)
+    }
 
     fun attachSyncManager(manager: LanSyncManager) {
         syncManager = manager
@@ -840,7 +866,8 @@ class BuildXRepository(
             else dao.getStockItemByName(companyId, line.input.itemName)
             if (stock != null && stock.trackInventory && !stock.isService) {
                 val delta = direction * (line.input.qty + line.input.freeQty)
-                val updatedStock = (stock.stockQuantity + delta).coerceAtLeast(0.0)
+                val rawUpdated = stock.stockQuantity + delta
+                val updatedStock = if (stopOnNegativeStock) rawUpdated.coerceAtLeast(0.0) else rawUpdated
                 dao.updateStockItem(
                     stock.copy(
                         stockQuantity = updatedStock,
@@ -883,7 +910,7 @@ class BuildXRepository(
             else dao.getStockItemByName(voucher.companyId, line.itemName)
             if (stock != null && stock.trackInventory && !stock.isService) {
                 val delta = reverseDir * (line.qty + line.freeQty)
-                val updatedStock = (stock.stockQuantity + delta).coerceAtLeast(0.0)
+                val updatedStock = stock.stockQuantity + delta
                 dao.updateStockItem(
                     stock.copy(
                         stockQuantity = updatedStock,
@@ -1011,11 +1038,17 @@ class BuildXRepository(
         isRcm: Boolean = false,
         partyNameFallback: String = ""
     ) {
+        requireFiniteNonNegative(totalAmount, "totalAmount")
+        requireFiniteNonNegative(receivedAmount, "receivedAmount")
+        requireFinite(extraDiscPct, "extraDiscPct")
+        requireFinite(extraDiscAmt, "extraDiscAmt")
+        requireFinite(additionalCharges, "additionalCharges")
+        requireFinite(loyaltyDiscount, "loyaltyDiscount")
+
         val settings = getFirmSettingsSync()
         val cid = party?.companyId ?: activeCompanyIdFlow.value
         val firmId = activeFirmId()
-        val resolvedDateLabel = dateLabel.ifBlank { existingVoucher?.dateLabel ?: todayLabel() }
-        val resolvedIso = DateAndSeriesUtils.toIsoDate(resolvedDateLabel)
+        val (resolvedDateLabel, resolvedIso) = validateAndResolveDate(dateLabel, existingVoucher?.dateLabel ?: todayLabel())
         val resolvedTime = timeLabel.ifBlank { existingVoucher?.timeLabel ?: nowTimeLabel() }
         val isInterState = resolveInterState(party, placeOfSupply, settings)
 
@@ -1051,7 +1084,7 @@ class BuildXRepository(
         val totalGstVal = computed?.totalGst ?: WindowsInvoiceMathEngine.roundMoney((cleanTotal - taxableVal).coerceAtLeast(0.0))
         val halfIntraGst = kotlin.math.floor((totalGstVal / 2.0) * 100.0 + 1e-9) / 100.0
         val cgstVal = computed?.cgst ?: if (isInterState) 0.0 else halfIntraGst
-        val sgstVal = computed?.sgst ?: if (isInterState) 0.0 else halfIntraGst
+        val sgstVal = computed?.sgst ?: if (isInterState) 0.0 else WindowsInvoiceMathEngine.roundMoney((totalGstVal - halfIntraGst).coerceAtLeast(0.0))
         val igstVal = computed?.igst ?: if (isInterState) totalGstVal else 0.0
         val cessVal = computed?.cessAmount ?: 0.0
         val discTotal = computed?.totalDiscount ?: 0.0
@@ -1069,274 +1102,267 @@ class BuildXRepository(
         }
         val resolvedPartyName = party?.name ?: partyNameFallback.trim().uppercase(Locale.getDefault()).ifBlank { "CASH CUSTOMER" }
 
-        // Unified Windows Accounting Transaction Guard (FY Lock, Sec 269ST Cash Ceiling, Posted Immutability, Duplicate Doc)
-        val guardExistingVouchers = dao.observeVouchersByCompany(cid).first()
-        val guardRes = com.example.domain.WindowsAccountingGuard.validateVoucherWrite(
-            voucherType = VoucherType.SALE,
-            isoDate = resolvedIso,
-            amount = cleanTotal,
-            paymentMode = cleanPayMode,
-            candidateDocNo = invoiceNumber.trim(),
-            settings = settings,
-            existingVouchers = guardExistingVouchers,
-            editingVoucher = existingVoucher,
-            isPaired = isPaired()
-        )
-        if (!guardRes.allowed) {
-            throw IllegalStateException(guardRes.message ?: "Blocked by accounting guard (${guardRes.errorCode})")
-        }
-
-        if (existingVoucher != null) {
-            if (isPaired() && !existingVoucher.serverId.isNullOrBlank()) {
-                throw IllegalStateException("Synced posted sales invoices are immutable on Windows Host. Issue a Credit Note or cancel & recreate.")
+        runInTransaction {
+            val guardExistingVouchers = dao.observeVouchersByCompany(cid).first()
+            val guardRes = com.example.domain.WindowsAccountingGuard.validateVoucherWrite(
+                voucherType = VoucherType.SALE,
+                isoDate = resolvedIso,
+                amount = cleanTotal,
+                paymentMode = cleanPayMode,
+                candidateDocNo = invoiceNumber.trim(),
+                settings = settings,
+                existingVouchers = guardExistingVouchers,
+                editingVoucher = existingVoucher,
+                isPaired = isPaired()
+            )
+            if (!guardRes.allowed) {
+                throw IllegalStateException(guardRes.message ?: "Blocked by accounting guard (${guardRes.errorCode})")
             }
-            // Pre-validate negative stock BEFORE mutating any rows so failed edits never leave partial stock reversals
-            if (computed != null && settings.stopSaleOnNegativeStock) {
-                val prevLines = dao.getLineItemsForVoucher(existingVoucher.id)
-                for (line in computed.lines) {
-                    val stock = if (line.input.itemId > 0L) dao.getStockItemById(line.input.itemId)
-                    else dao.getStockItemByName(cid, line.input.itemName)
-                    if (stock != null && stock.trackInventory && !stock.isService) {
-                        val prevQty = prevLines
-                            .filter { (line.input.itemId > 0L && it.itemId == line.input.itemId) || it.itemName.equals(line.input.itemName, ignoreCase = true) }
-                            .sumOf { it.qty + it.freeQty }
-                        val effectiveAvailable = stock.stockQuantity + prevQty
-                        val required = line.input.qty + line.input.freeQty
-                        if (effectiveAvailable + 1e-6 < required) {
-                            throw IllegalStateException(
-                                "Insufficient stock for '${stock.name}': available ${"%.2f".format(effectiveAvailable)} ${stock.unit}, required ${"%.2f".format(required)} ${stock.unit}."
-                            )
+
+            if (existingVoucher != null) {
+                if (isPaired() && !existingVoucher.serverId.isNullOrBlank()) {
+                    throw IllegalStateException("Synced posted sales invoices are immutable on Windows Host. Issue a Credit Note or cancel & recreate.")
+                }
+                // Pre-validate negative stock BEFORE mutating any rows so failed edits never leave partial stock reversals
+                if (computed != null && settings.stopSaleOnNegativeStock) {
+                    val prevLines = dao.getLineItemsForVoucher(existingVoucher.id)
+                    for (line in computed.lines) {
+                        val stock = if (line.input.itemId > 0L) dao.getStockItemById(line.input.itemId)
+                        else dao.getStockItemByName(cid, line.input.itemName)
+                        if (stock != null && stock.trackInventory && !stock.isService) {
+                            val prevQty = prevLines
+                                .filter { (line.input.itemId > 0L && it.itemId == line.input.itemId) || it.itemName.equals(line.input.itemName, ignoreCase = true) }
+                                .sumOf { it.qty + it.freeQty }
+                            val effectiveAvailable = stock.stockQuantity + prevQty
+                            val required = line.input.qty + line.input.freeQty
+                            if (effectiveAvailable + 1e-6 < required) {
+                                throw IllegalStateException(
+                                    "Insufficient stock for '${stock.name}': available ${"%.2f".format(effectiveAvailable)} ${stock.unit}, required ${"%.2f".format(required)} ${stock.unit}."
+                                )
+                            }
                         }
                     }
                 }
-            }
-            val deltaRemaining = remaining - existingVoucher.remainingBalance
-            if (computed != null) {
-                reverseStockForVoucher(existingVoucher)
-            }
-            val updated = existingVoucher.copy(
-                partyId = party?.id ?: existingVoucher.partyId,
-                partyName = resolvedPartyName,
-                voucherNumber = invoiceNumber.trim().ifBlank { existingVoucher.voucherNumber },
-                amount = cleanTotal,
-                remainingBalance = remaining,
-                gstPercent = effectiveGstRate,
-                dateLabel = resolvedDateLabel,
-                timeLabel = resolvedTime,
-                status = status,
-                note = summaryNote,
-                isoDate = resolvedIso,
-                partyGstin = party?.gstin ?: existingVoucher.partyGstin,
-                placeOfSupply = placeOfSupply.ifBlank { existingVoucher.placeOfSupply },
-                isInterState = isInterState,
-                taxableValue = taxableVal,
-                cgst = cgstVal,
-                sgst = sgstVal,
-                igst = igstVal,
-                cessAmount = cessVal,
-                discountAmount = discTotal,
-                extraDiscPct = extraDiscPct,
-                extraDiscAmt = extraDiscAmt,
-                discountType = discountType,
-                additionalCharges = additionalCharges,
-                loyaltyDiscount = loyaltyDiscount,
-                roundOff = roundOffVal,
-                paidAmount = cleanReceived,
-                paymentMode = cleanPayMode,
-                isRcm = isRcm,
-                isBillOfSupply = isBillOfSupply,
-                syncStatus = if (isPaired()) SyncEntityStatus.PENDING else existingVoucher.syncStatus
-            )
-            dao.updateVoucher(updated)
-            if (computed != null) {
-                persistLineItemsAndApplyStock(
-                    voucherId = updated.id,
-                    voucherType = VoucherType.SALE,
-                    voucherNumber = updated.voucherNumber,
+                if (computed != null) {
+                    reverseStockForVoucher(existingVoucher)
+                }
+                val updated = existingVoucher.copy(
+                    partyId = party?.id ?: existingVoucher.partyId,
+                    partyName = resolvedPartyName,
+                    voucherNumber = invoiceNumber.trim().ifBlank { existingVoucher.voucherNumber },
+                    amount = cleanTotal,
+                    remainingBalance = remaining,
+                    gstPercent = effectiveGstRate,
+                    dateLabel = resolvedDateLabel,
+                    timeLabel = resolvedTime,
+                    status = status,
+                    note = summaryNote,
                     isoDate = resolvedIso,
-                    companyId = cid,
-                    firmId = firmId,
-                    computedLines = computed.lines,
-                    applyStock = true,
-                    stopOnNegativeStock = settings.stopSaleOnNegativeStock
+                    partyGstin = party?.gstin ?: existingVoucher.partyGstin,
+                    placeOfSupply = placeOfSupply.ifBlank { existingVoucher.placeOfSupply },
+                    isInterState = isInterState,
+                    taxableValue = taxableVal,
+                    cgst = cgstVal,
+                    sgst = sgstVal,
+                    igst = igstVal,
+                    cessAmount = cessVal,
+                    discountAmount = discTotal,
+                    extraDiscPct = extraDiscPct,
+                    extraDiscAmt = extraDiscAmt,
+                    discountType = discountType,
+                    additionalCharges = additionalCharges,
+                    loyaltyDiscount = loyaltyDiscount,
+                    roundOff = roundOffVal,
+                    paidAmount = cleanReceived,
+                    paymentMode = cleanPayMode,
+                    isRcm = isRcm,
+                    isBillOfSupply = isBillOfSupply,
+                    syncStatus = if (isPaired()) SyncEntityStatus.PENDING else existingVoucher.syncStatus
                 )
-            }
-            postJournalForVoucher(updated)
-            PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
-            if (isPaired()) {
-                if (!existingVoucher.serverId.isNullOrBlank()) {
-                    throw IllegalStateException("Synced posted sales invoices are immutable on Windows Host. Issue a Credit Note or cancel & recreate.")
+                dao.updateVoucher(updated)
+                if (computed != null) {
+                    persistLineItemsAndApplyStock(
+                        voucherId = updated.id,
+                        voucherType = VoucherType.SALE,
+                        voucherNumber = updated.voucherNumber,
+                        isoDate = resolvedIso,
+                        companyId = cid,
+                        firmId = firmId,
+                        computedLines = computed.lines,
+                        applyStock = true,
+                        stopOnNegativeStock = settings.stopSaleOnNegativeStock
+                    )
                 }
-                val payload = JSONObject().apply {
-                    put("invoiceNo", existingVoucher.officialDocNo ?: updated.voucherNumber)
-                    put("partyId", party?.serverId ?: "")
-                    if (party != null) put("_localPartyId", party.id)
-                    put("partyName", resolvedPartyName)
-                    put("date", resolvedIso)
-                    put("placeOfSupply", placeOfSupply.ifBlank { party?.state ?: "" })
-                    put("isInterState", isInterState)
-                    put("isRcm", isRcm)
-                    put("isBillOfSupply", isBillOfSupply)
-                    put("taxableValue", taxableVal)
-                    put("cgst", cgstVal)
-                    put("sgst", sgstVal)
-                    put("igst", igstVal)
-                    put("cessAmount", cessVal)
-                    put("discountAmount", discTotal)
-                    put("extraDiscPct", extraDiscPct)
-                    put("extraDiscAmt", extraDiscAmt)
-                    put("discountType", discountType)
-                    put("billDiscountType", discountType)
-                    put("additionalCharges", additionalCharges)
-                    put("additionalChargeAmount", additionalCharges)
-                    put("loyaltyDiscount", loyaltyDiscount)
-                    put("loyaltyDiscountAmount", loyaltyDiscount)
-                    put("roundOff", roundOffVal)
-                    put("grandTotal", cleanTotal)
-                    put("paidAmount", cleanReceived)
-                    put("gstRate", effectiveGstRate)
-                    put("paymentMode", cleanPayMode)
-                    put("notes", summaryNote)
-                    if (!existingVoucher.localTempRef.isNullOrBlank()) put("localTempRef", existingVoucher.localTempRef)
-                    if (computed != null) put("items", buildHostItemsArray(computed.lines))
+                postJournalForVoucher(updated)
+                PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
+                if (isPaired()) {
+                    val payload = JSONObject().apply {
+                        put("invoiceNo", existingVoucher.officialDocNo ?: updated.voucherNumber)
+                        put("partyId", party?.serverId ?: "")
+                        if (party != null) put("_localPartyId", party.id)
+                        put("partyName", resolvedPartyName)
+                        put("date", resolvedIso)
+                        put("placeOfSupply", placeOfSupply.ifBlank { party?.state ?: "" })
+                        put("isInterState", isInterState)
+                        put("isRcm", isRcm)
+                        put("isBillOfSupply", isBillOfSupply)
+                        put("taxableValue", taxableVal)
+                        put("cgst", cgstVal)
+                        put("sgst", sgstVal)
+                        put("igst", igstVal)
+                        put("cessAmount", cessVal)
+                        put("discountAmount", discTotal)
+                        put("extraDiscPct", extraDiscPct)
+                        put("extraDiscAmt", extraDiscAmt)
+                        put("discountType", discountType)
+                        put("billDiscountType", discountType)
+                        put("additionalCharges", additionalCharges)
+                        put("additionalChargeAmount", additionalCharges)
+                        put("loyaltyDiscount", loyaltyDiscount)
+                        put("loyaltyDiscountAmount", loyaltyDiscount)
+                        put("roundOff", roundOffVal)
+                        put("grandTotal", cleanTotal)
+                        put("paidAmount", cleanReceived)
+                        put("gstRate", effectiveGstRate)
+                        put("paymentMode", cleanPayMode)
+                        put("notes", summaryNote)
+                        if (!existingVoucher.localTempRef.isNullOrBlank()) put("localTempRef", existingVoucher.localTempRef)
+                        if (computed != null) put("items", buildHostItemsArray(computed.lines))
+                    }
+                    val updatedPending = syncManager?.updatePendingCreatePayload("SALES_INVOICE", updated.id, payload) ?: false
+                    if (!updatedPending) {
+                        syncManager?.enqueueOperation(
+                            entityType = "SALES_INVOICE",
+                            operationType = "CREATE",
+                            localEntityId = updated.id,
+                            payload = payload,
+                            localTempRef = existingVoucher.localTempRef
+                        )
+                    }
                 }
-                val updatedPending = syncManager?.updatePendingCreatePayload("SALES_INVOICE", updated.id, payload) ?: false
-                if (!updatedPending) {
+            } else {
+                // Check stock BEFORE inserting voucher when stopSaleOnNegativeStock is enabled
+                if (computed != null && settings.stopSaleOnNegativeStock) {
+                    for (line in computed.lines) {
+                        val stock = if (line.input.itemId > 0L) dao.getStockItemById(line.input.itemId)
+                        else dao.getStockItemByName(cid, line.input.itemName)
+                        if (stock != null && stock.trackInventory && !stock.isService) {
+                            val required = line.input.qty + line.input.freeQty
+                            if (stock.stockQuantity + 1e-6 < required) {
+                                throw IllegalStateException(
+                                    "Insufficient stock for ${stock.name} (Available: ${stock.stockQuantity}, Required: $required)"
+                                )
+                            }
+                        }
+                    }
+                }
+
+                val paired = isPaired()
+                val existingVouchers = guardExistingVouchers
+                val tempRef = if (paired) syncManager?.generateOfflineTempRef("SALE") else null
+                val hostSeriesHint = DateAndSeriesUtils.hostBaseSeriesHint(VoucherType.SALE, settings, existingVouchers)
+                val displayDocNo = tempRef ?: invoiceNumber.trim().ifBlank {
+                    DateAndSeriesUtils.nextLocalSequentialNumber(VoucherType.SALE, settings, existingVouchers)
+                }
+                val voucherToInsert = VoucherEntity(
+                    companyId = cid,
+                    partyId = party?.id ?: 0L,
+                    partyName = resolvedPartyName,
+                    voucherType = VoucherType.SALE,
+                    voucherNumber = displayDocNo,
+                    amount = cleanTotal,
+                    remainingBalance = remaining,
+                    gstPercent = effectiveGstRate,
+                    dateLabel = resolvedDateLabel,
+                    timeLabel = resolvedTime,
+                    status = status,
+                    note = summaryNote,
+                    firmId = firmId,
+                    localTempRef = tempRef,
+                    syncStatus = if (paired) SyncEntityStatus.PENDING else SyncEntityStatus.LOCAL_ONLY,
+                    isoDate = resolvedIso,
+                    partyGstin = party?.gstin ?: "",
+                    placeOfSupply = placeOfSupply.ifBlank { party?.state ?: "" },
+                    isInterState = isInterState,
+                    taxableValue = taxableVal,
+                    cgst = cgstVal,
+                    sgst = sgstVal,
+                    igst = igstVal,
+                    cessAmount = cessVal,
+                    discountAmount = discTotal,
+                    extraDiscPct = extraDiscPct,
+                    extraDiscAmt = extraDiscAmt,
+                    discountType = discountType,
+                    additionalCharges = additionalCharges,
+                    loyaltyDiscount = loyaltyDiscount,
+                    roundOff = roundOffVal,
+                    paidAmount = cleanReceived,
+                    paymentMode = cleanPayMode,
+                    isRcm = isRcm,
+                    isBillOfSupply = isBillOfSupply
+                )
+                val localVoucherId = dao.insertVoucher(voucherToInsert)
+                val savedVoucher = voucherToInsert.copy(id = localVoucherId)
+
+                if (computed != null) {
+                    persistLineItemsAndApplyStock(
+                        voucherId = localVoucherId,
+                        voucherType = VoucherType.SALE,
+                        voucherNumber = displayDocNo,
+                        isoDate = resolvedIso,
+                        companyId = cid,
+                        firmId = firmId,
+                        computedLines = computed.lines,
+                        applyStock = true,
+                        stopOnNegativeStock = false // Already validated above
+                    )
+                }
+                postJournalForVoucher(savedVoucher)
+
+                if (paired) {
+                    val payload = JSONObject().apply {
+                        put("invoiceNo", hostSeriesHint)
+                        put("partyId", party?.serverId ?: "")
+                        if (party != null) put("_localPartyId", party.id)
+                        put("partyName", resolvedPartyName)
+                        put("date", resolvedIso)
+                        put("placeOfSupply", placeOfSupply.ifBlank { party?.state ?: "" })
+                        put("isInterState", isInterState)
+                        put("isRcm", isRcm)
+                        put("isBillOfSupply", isBillOfSupply)
+                        put("taxableValue", taxableVal)
+                        put("cgst", cgstVal)
+                        put("sgst", sgstVal)
+                        put("igst", igstVal)
+                        put("cessAmount", cessVal)
+                        put("discountAmount", discTotal)
+                        put("extraDiscPct", extraDiscPct)
+                        put("extraDiscAmt", extraDiscAmt)
+                        put("discountType", discountType)
+                        put("billDiscountType", discountType)
+                        put("additionalCharges", additionalCharges)
+                        put("additionalChargeAmount", additionalCharges)
+                        put("loyaltyDiscount", loyaltyDiscount)
+                        put("loyaltyDiscountAmount", loyaltyDiscount)
+                        put("roundOff", roundOffVal)
+                        put("grandTotal", cleanTotal)
+                        put("paidAmount", cleanReceived)
+                        put("gstRate", effectiveGstRate)
+                        put("paymentMode", cleanPayMode)
+                        put("notes", summaryNote)
+                        if (!tempRef.isNullOrBlank()) put("localTempRef", tempRef)
+                        if (computed != null) put("items", buildHostItemsArray(computed.lines))
+                    }
                     syncManager?.enqueueOperation(
                         entityType = "SALES_INVOICE",
                         operationType = "CREATE",
-                        localEntityId = updated.id,
+                        localEntityId = localVoucherId,
                         payload = payload,
-                        localTempRef = existingVoucher.localTempRef
+                        localTempRef = tempRef
                     )
                 }
+                PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
             }
-        } else {
-            // Check stock BEFORE inserting voucher when stopSaleOnNegativeStock is enabled
-            if (computed != null && settings.stopSaleOnNegativeStock) {
-                for (line in computed.lines) {
-                    val stock = if (line.input.itemId > 0L) dao.getStockItemById(line.input.itemId)
-                    else dao.getStockItemByName(cid, line.input.itemName)
-                    if (stock != null && stock.trackInventory && !stock.isService) {
-                        val required = line.input.qty + line.input.freeQty
-                        if (stock.stockQuantity + 1e-6 < required) {
-                            throw IllegalStateException(
-                                "Insufficient stock for ${stock.name} (Available: ${stock.stockQuantity}, Required: $required)"
-                            )
-                        }
-                    }
-                }
-            }
-
-            val paired = isPaired()
-            val existingVouchers = dao.observeVouchersByCompany(cid).first()
-            val tempRef = if (paired) syncManager?.generateOfflineTempRef("SALE") else null
-            val hostSeriesHint = DateAndSeriesUtils.hostBaseSeriesHint(VoucherType.SALE, settings, existingVouchers)
-            val displayDocNo = tempRef ?: invoiceNumber.trim().ifBlank {
-                DateAndSeriesUtils.nextLocalSequentialNumber(VoucherType.SALE, settings, existingVouchers)
-            }
-            val voucherToInsert = VoucherEntity(
-                companyId = cid,
-                partyId = party?.id ?: 0L,
-                partyName = resolvedPartyName,
-                voucherType = VoucherType.SALE,
-                voucherNumber = displayDocNo,
-                amount = cleanTotal,
-                remainingBalance = remaining,
-                gstPercent = effectiveGstRate,
-                dateLabel = resolvedDateLabel,
-                timeLabel = resolvedTime,
-                status = status,
-                note = summaryNote,
-                firmId = firmId,
-                localTempRef = tempRef,
-                syncStatus = if (paired) SyncEntityStatus.PENDING else SyncEntityStatus.LOCAL_ONLY,
-                isoDate = resolvedIso,
-                partyGstin = party?.gstin ?: "",
-                placeOfSupply = placeOfSupply.ifBlank { party?.state ?: "" },
-                isInterState = isInterState,
-                taxableValue = taxableVal,
-                cgst = cgstVal,
-                sgst = sgstVal,
-                igst = igstVal,
-                cessAmount = cessVal,
-                discountAmount = discTotal,
-                extraDiscPct = extraDiscPct,
-                extraDiscAmt = extraDiscAmt,
-                discountType = discountType,
-                additionalCharges = additionalCharges,
-                loyaltyDiscount = loyaltyDiscount,
-                roundOff = roundOffVal,
-                paidAmount = cleanReceived,
-                paymentMode = cleanPayMode,
-                isRcm = isRcm,
-                isBillOfSupply = isBillOfSupply
-            )
-            val localVoucherId = dao.insertVoucher(voucherToInsert)
-            val savedVoucher = voucherToInsert.copy(id = localVoucherId)
-
-            if (computed != null) {
-                persistLineItemsAndApplyStock(
-                    voucherId = localVoucherId,
-                    voucherType = VoucherType.SALE,
-                    voucherNumber = displayDocNo,
-                    isoDate = resolvedIso,
-                    companyId = cid,
-                    firmId = firmId,
-                    computedLines = computed.lines,
-                    applyStock = true,
-                    stopOnNegativeStock = false // Already validated above
-                )
-            }
-            postJournalForVoucher(savedVoucher)
-
-            if (paired) {
-                val payload = JSONObject().apply {
-                    // CRITICAL LOCKED WINDOWS ADAPTATION:
-                    // Send firm's base series hint (`INV-0001`) in invoiceNo so locked Windows Host
-                    // allocates exact sequential MAX+1 instead of jumping to timestamp INV-482910!
-                    // Keep OFF-... strictly inside localTempRef.
-                    put("invoiceNo", hostSeriesHint)
-                    put("partyId", party?.serverId ?: "")
-                    if (party != null) put("_localPartyId", party.id)
-                    put("partyName", resolvedPartyName)
-                    put("date", resolvedIso)
-                    put("placeOfSupply", placeOfSupply.ifBlank { party?.state ?: "" })
-                    put("isInterState", isInterState)
-                    put("isRcm", isRcm)
-                    put("isBillOfSupply", isBillOfSupply)
-                    put("taxableValue", taxableVal)
-                    put("cgst", cgstVal)
-                    put("sgst", sgstVal)
-                    put("igst", igstVal)
-                    put("cessAmount", cessVal)
-                    put("discountAmount", discTotal)
-                    put("extraDiscPct", extraDiscPct)
-                    put("extraDiscAmt", extraDiscAmt)
-                    put("discountType", discountType)
-                    put("billDiscountType", discountType)
-                    put("additionalCharges", additionalCharges)
-                    put("additionalChargeAmount", additionalCharges)
-                    put("loyaltyDiscount", loyaltyDiscount)
-                    put("loyaltyDiscountAmount", loyaltyDiscount)
-                    put("roundOff", roundOffVal)
-                    put("grandTotal", cleanTotal)
-                    put("paidAmount", cleanReceived)
-                    put("gstRate", effectiveGstRate)
-                    put("paymentMode", cleanPayMode)
-                    put("notes", summaryNote)
-                    if (!tempRef.isNullOrBlank()) put("localTempRef", tempRef)
-                    if (computed != null) put("items", buildHostItemsArray(computed.lines))
-                }
-                syncManager?.enqueueOperation(
-                    entityType = "SALES_INVOICE",
-                    operationType = "CREATE",
-                    localEntityId = localVoucherId,
-                    payload = payload,
-                    localTempRef = tempRef
-                )
-            }
-            PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
         }
     }
 
@@ -1442,11 +1468,17 @@ class BuildXRepository(
             return
         }
 
+        requireFiniteNonNegative(totalAmount, "totalAmount")
+        requireFiniteNonNegative(receivedAmount, "receivedAmount")
+        requireFinite(extraDiscPct, "extraDiscPct")
+        requireFinite(extraDiscAmt, "extraDiscAmt")
+        requireFinite(additionalCharges, "additionalCharges")
+        requireFinite(loyaltyDiscount, "loyaltyDiscount")
+
         val settings = getFirmSettingsSync()
         val cid = party?.companyId ?: activeCompanyIdFlow.value
         val firmId = activeFirmId()
-        val resolvedDateLabel = dateLabel.ifBlank { existingVoucher?.dateLabel ?: todayLabel() }
-        val resolvedIso = DateAndSeriesUtils.toIsoDate(resolvedDateLabel)
+        val (resolvedDateLabel, resolvedIso) = validateAndResolveDate(dateLabel, existingVoucher?.dateLabel ?: todayLabel())
         val resolvedTime = timeLabel.ifBlank { existingVoucher?.timeLabel ?: nowTimeLabel() }
         val isInterState = resolveInterState(party, placeOfSupply, settings)
 
@@ -1480,7 +1512,7 @@ class BuildXRepository(
         val totalGstVal = computed?.totalGst ?: WindowsInvoiceMathEngine.roundMoney((cleanTotal - taxableVal).coerceAtLeast(0.0))
         val halfIntraGst = kotlin.math.floor((totalGstVal / 2.0) * 100.0 + 1e-9) / 100.0
         val cgstVal = computed?.cgst ?: if (isInterState) 0.0 else halfIntraGst
-        val sgstVal = computed?.sgst ?: if (isInterState) 0.0 else halfIntraGst
+        val sgstVal = computed?.sgst ?: if (isInterState) 0.0 else WindowsInvoiceMathEngine.roundMoney((totalGstVal - halfIntraGst).coerceAtLeast(0.0))
         val igstVal = computed?.igst ?: if (isInterState) totalGstVal else 0.0
         val cessVal = computed?.cessAmount ?: 0.0
         val roundOffVal = computed?.roundOff ?: 0.0
@@ -1502,30 +1534,29 @@ class BuildXRepository(
                 "Credit adjusted against Party A/c"
             }
             val summaryNote = notes.trim().ifBlank { defaultNote }
-            val balanceSign = if (isDebitNote) 1.0 else -1.0
             val resolvedPartyName = party?.name ?: if (isDebitNote) "CASH SUPPLIER" else "CASH CUSTOMER"
             val cleanPayMode = paymentType.ifBlank { if (cleanRefunded > 0.0) "CASH" else "CREDIT" }
 
-            val guardExistingVouchers = dao.observeVouchersByCompany(cid).first()
-            val guardRes = com.example.domain.WindowsAccountingGuard.validateVoucherWrite(
-                voucherType = mode.voucherType,
-                isoDate = resolvedIso,
-                amount = cleanTotal,
-                paymentMode = cleanPayMode,
-                candidateDocNo = docNumber.trim(),
-                settings = settings,
-                existingVouchers = guardExistingVouchers,
-                editingVoucher = existingVoucher,
-                isPaired = isPaired()
-            )
-            if (!guardRes.allowed) {
-                throw IllegalStateException(guardRes.message ?: "Blocked by accounting guard (${guardRes.errorCode})")
-            }
+            runInTransaction {
+                val guardExistingVouchers = dao.observeVouchersByCompany(cid).first()
+                val guardRes = com.example.domain.WindowsAccountingGuard.validateVoucherWrite(
+                    voucherType = mode.voucherType,
+                    isoDate = resolvedIso,
+                    amount = cleanTotal,
+                    paymentMode = cleanPayMode,
+                    candidateDocNo = docNumber.trim(),
+                    settings = settings,
+                    existingVouchers = guardExistingVouchers,
+                    editingVoucher = existingVoucher,
+                    isPaired = isPaired()
+                )
+                if (!guardRes.allowed) {
+                    throw IllegalStateException(guardRes.message ?: "Blocked by accounting guard (${guardRes.errorCode})")
+                }
 
-            if (existingVoucher != null) {
-                val paired = isPaired()
-                val deltaRemaining = remainingCredit - existingVoucher.remainingBalance
-                if (computed != null) reverseStockForVoucher(existingVoucher)
+                if (existingVoucher != null) {
+                    val paired = isPaired()
+                    if (computed != null) reverseStockForVoucher(existingVoucher)
                 val updated = existingVoucher.copy(
                     partyId = party?.id ?: existingVoucher.partyId,
                     partyName = resolvedPartyName,
@@ -1727,6 +1758,7 @@ class BuildXRepository(
                 }
                 PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
             }
+            }
             return
         }
 
@@ -1743,6 +1775,7 @@ class BuildXRepository(
         val resolvedPartyName = party?.name ?: if (mode.isPurchase) "CASH SUPPLIER" else "CASH CUSTOMER"
         val paired = isPaired()
 
+        runInTransaction {
         if (existingVoucher != null) {
             val updated = existingVoucher.copy(
                 partyId = party?.id ?: existingVoucher.partyId,
@@ -1882,6 +1915,7 @@ class BuildXRepository(
                 }
                 syncManager?.enqueueOperation("PRE_BILLING_DOC", "CREATE", localId, payload, localTempRef = tempRef)
             }
+        }
         }
     }
 
@@ -2060,8 +2094,12 @@ class BuildXRepository(
             )
         )
         val currentMeta = EWayBillMeta.decode(voucher.note)
-        val matchingEwb = dao.observeEWayBillsByCompany(voucher.companyId).first()
-            .firstOrNull { it.docNo == currentMeta.docNumber || it.status == "DRAFT" }
+        val allEwbs = dao.observeEWayBillsByCompany(voucher.companyId).first()
+        val matchingEwb = allEwbs.firstOrNull {
+            !it.isDeleted &&
+                ((it.ewayBillNo.isNotBlank() && it.ewayBillNo == voucher.voucherNumber) ||
+                    (currentMeta.docNumber.isNotBlank() && it.docNo == currentMeta.docNumber))
+        } ?: allEwbs.firstOrNull { !it.isDeleted && it.status == "DRAFT" && currentMeta.docNumber.isBlank() }
         if (matchingEwb != null) {
             val paired = isPaired()
             val updatedEwb = matchingEwb.copy(
@@ -2131,11 +2169,15 @@ class BuildXRepository(
     suspend fun convertSalesDocToSaleInvoice(
         sourceDoc: VoucherEntity,
         party: PartyEntity?
-    ): String {
-        val isPurchaseOrder = sourceDoc.voucherType == VoucherType.PURCHASE_ORDER
+    ): String = runInTransaction {
+        val freshSource = dao.getVoucherById(sourceDoc.id) ?: sourceDoc
+        if (freshSource.isDeleted || freshSource.status.equals("CONVERTED", ignoreCase = true)) {
+            throw IllegalStateException("Document ${freshSource.voucherNumber} has already been converted or deleted.")
+        }
+        val isPurchaseOrder = freshSource.voucherType == VoucherType.PURCHASE_ORDER
         val today = todayLabel()
         val nowTime = nowTimeLabel()
-        val storedLines = dao.getLineItemsForVoucher(sourceDoc.id).map { line ->
+        val storedLines = dao.getLineItemsForVoucher(freshSource.id).map { line ->
             WindowsInvoiceMathEngine.LineInput(
                 itemId = line.itemId,
                 serverItemId = line.serverItemId,
@@ -2156,20 +2198,22 @@ class BuildXRepository(
                 expDate = line.expDate
             )
         }
+        val targetType = if (isPurchaseOrder) VoucherType.PURCHASE else VoucherType.SALE
+        val beforeIds = dao.observeVouchersByCompany(freshSource.companyId).first().map { it.id }.toSet()
         if (isPurchaseOrder) {
             savePurchaseVoucher(
                 party = party,
                 billNumber = "",
                 dateLabel = today,
                 timeLabel = nowTime,
-                totalAmount = sourceDoc.amount,
+                totalAmount = freshSource.amount,
                 paidAmount = 0.0,
-                gstPercent = sourceDoc.gstPercent,
+                gstPercent = freshSource.gstPercent,
                 paymentType = "CREDIT",
-                notes = "Converted from ${sourceDoc.voucherNumber}",
+                notes = "Converted from ${freshSource.voucherNumber}",
                 existingVoucher = null,
                 lineItems = storedLines,
-                partyNameFallback = sourceDoc.partyName
+                partyNameFallback = freshSource.partyName
             )
         } else {
             saveSaleInvoice(
@@ -2178,27 +2222,28 @@ class BuildXRepository(
                 invoiceNumber = "",
                 dateLabel = today,
                 timeLabel = nowTime,
-                totalAmount = sourceDoc.amount,
+                totalAmount = freshSource.amount,
                 receivedAmount = 0.0,
-                gstPercent = sourceDoc.gstPercent,
+                gstPercent = freshSource.gstPercent,
                 paymentType = "CREDIT",
-                notes = "Converted from ${sourceDoc.voucherNumber}",
+                notes = "Converted from ${freshSource.voucherNumber}",
                 lineItems = storedLines,
-                partyNameFallback = sourceDoc.partyName
+                partyNameFallback = freshSource.partyName
             )
         }
-        val latest = dao.observeVouchersByCompany(sourceDoc.companyId).first()
-            .firstOrNull { it.voucherType == (if (isPurchaseOrder) VoucherType.PURCHASE else VoucherType.SALE) }
+        val latest = dao.observeVouchersByCompany(freshSource.companyId).first()
+            .filter { it.voucherType == targetType && it.id !in beforeIds }
+            .maxByOrNull { it.id }
         val newDocNo = latest?.voucherNumber ?: "CONVERTED"
         val paired = isPaired()
-        val updatedSource = sourceDoc.copy(
+        val updatedSource = freshSource.copy(
             status = "CONVERTED",
             note = "Converted to $newDocNo",
-            syncStatus = if (paired) SyncEntityStatus.PENDING else sourceDoc.syncStatus
+            syncStatus = if (paired) SyncEntityStatus.PENDING else freshSource.syncStatus
         )
         dao.updateVoucher(updatedSource)
         if (paired) {
-            val preBillingType = when (sourceDoc.voucherType) {
+            val preBillingType = when (freshSource.voucherType) {
                 VoucherType.ESTIMATE -> "ESTIMATE"
                 VoucherType.PROFORMA_INVOICE -> "PROFORMA_INVOICE"
                 VoucherType.SALE_ORDER -> "SALE_ORDER"
@@ -2208,55 +2253,80 @@ class BuildXRepository(
             }
             val payload = JSONObject().apply {
                 put("docType", preBillingType)
-                put("docNumber", sourceDoc.officialDocNo?.ifBlank { null } ?: sourceDoc.voucherNumber)
-                put("date", sourceDoc.isoDate.ifBlank { DateAndSeriesUtils.toIsoDate(sourceDoc.dateLabel) })
-                put("partyName", sourceDoc.partyName)
-                put("grandTotal", sourceDoc.amount)
+                put("docNumber", freshSource.officialDocNo?.ifBlank { null } ?: freshSource.voucherNumber)
+                put("date", freshSource.isoDate.ifBlank { DateAndSeriesUtils.toIsoDate(freshSource.dateLabel) })
+                put("partyName", freshSource.partyName)
+                put("grandTotal", freshSource.amount)
                 put("status", "CONVERTED")
                 put("notes", updatedSource.note)
-                if (!sourceDoc.serverId.isNullOrBlank()) put("id", sourceDoc.serverId)
+                if (!freshSource.serverId.isNullOrBlank()) put("id", freshSource.serverId)
             }
             syncManager?.enqueueOperation(
                 entityType = "PRE_BILLING_DOC",
                 operationType = "UPDATE",
-                localEntityId = sourceDoc.id,
+                localEntityId = freshSource.id,
                 payload = payload,
-                serverEntityId = sourceDoc.serverId
+                serverEntityId = freshSource.serverId
             )
         }
-        return newDocNo
+        newDocNo
     }
 
-    suspend fun settleCreditNote(creditNote: VoucherEntity) {
-        if (creditNote.voucherType != VoucherType.CREDIT_NOTE && creditNote.voucherType != VoucherType.DEBIT_NOTE) return
+    suspend fun settleCreditNote(creditNote: VoucherEntity) = runInTransaction {
+        val fresh = dao.getVoucherById(creditNote.id) ?: return@runInTransaction
+        if (fresh.voucherType != VoucherType.CREDIT_NOTE && fresh.voucherType != VoucherType.DEBIT_NOTE) return@runInTransaction
+        if (fresh.isDeleted ||
+            fresh.status.equals("SETTLED", ignoreCase = true) ||
+            fresh.status.equals("CANCELLED", ignoreCase = true)
+        ) {
+            return@runInTransaction
+        }
         val paired = isPaired()
-        val pendingAmt = creditNote.remainingBalance.coerceAtLeast(0.0)
-        val settled = creditNote.copy(
+        val pendingAmt = WindowsInvoiceMathEngine.roundMoney(
+            (if (fresh.remainingBalance > 0.009) fresh.remainingBalance else (fresh.amount - fresh.paidAmount))
+                .coerceAtLeast(0.0)
+        )
+        val unallocated = if (pendingAmt > 0.009) {
+            applyPaymentAllocation(
+                sourceVoucherId = fresh.id,
+                sourceType = if (fresh.voucherType == VoucherType.DEBIT_NOTE) "DEBIT_NOTE" else "CREDIT_NOTE",
+                paymentDocNo = fresh.officialDocNo ?: fresh.voucherNumber,
+                isoDate = fresh.isoDate.ifBlank { DateAndSeriesUtils.todayIsoDate() },
+                companyId = fresh.companyId,
+                firmId = fresh.firmId.ifBlank { activeFirmId() },
+                totalSettled = pendingAmt,
+                target = null,
+                partyId = fresh.partyId,
+                partyName = fresh.partyName
+            )
+        } else 0.0
+
+        val settled = fresh.copy(
             status = "SETTLED",
-            paidAmount = creditNote.amount,
+            paidAmount = fresh.amount,
             remainingBalance = 0.0,
-            note = "Adjusted & Settled ✓",
-            syncStatus = if (paired) SyncEntityStatus.PENDING else creditNote.syncStatus
+            note = if (unallocated < pendingAmt - 0.009) "Adjusted & Settled ✓" else "Settled ✓",
+            syncStatus = if (paired) SyncEntityStatus.PENDING else fresh.syncStatus
         )
         dao.updateVoucher(settled)
         postJournalForVoucher(settled)
-        PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, creditNote.companyId)
-        if (paired && !creditNote.serverId.isNullOrBlank()) {
-            val entityType = if (creditNote.voucherType == VoucherType.DEBIT_NOTE) "DEBIT_NOTE" else "CREDIT_NOTE"
+        PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, fresh.companyId)
+        if (paired && !fresh.serverId.isNullOrBlank()) {
+            val entityType = if (fresh.voucherType == VoucherType.DEBIT_NOTE) "DEBIT_NOTE" else "CREDIT_NOTE"
             val payload = JSONObject().apply {
-                put("id", creditNote.serverId)
-                put("refNo", creditNote.officialDocNo ?: creditNote.voucherNumber)
-                put("partyName", creditNote.partyName)
-                put("date", creditNote.isoDate.ifBlank { DateAndSeriesUtils.todayIsoDate() })
-                put("taxableValue", creditNote.taxableValue)
-                put("cgst", creditNote.cgst)
-                put("sgst", creditNote.sgst)
-                put("igst", creditNote.igst)
-                put("grandTotal", creditNote.amount)
+                put("id", fresh.serverId)
+                put("refNo", fresh.officialDocNo ?: fresh.voucherNumber)
+                put("partyName", fresh.partyName)
+                put("date", fresh.isoDate.ifBlank { DateAndSeriesUtils.todayIsoDate() })
+                put("taxableValue", fresh.taxableValue)
+                put("cgst", fresh.cgst)
+                put("sgst", fresh.sgst)
+                put("igst", fresh.igst)
+                put("grandTotal", fresh.amount)
                 put("status", "SETTLED")
                 put("reason", settled.note)
             }
-            syncManager?.enqueueOperation(entityType, "UPDATE", settled.id, payload, serverEntityId = creditNote.serverId, baseVersion = creditNote.version)
+            syncManager?.enqueueOperation(entityType, "UPDATE", settled.id, payload, serverEntityId = fresh.serverId, baseVersion = fresh.version)
         }
     }
 
@@ -2282,11 +2352,16 @@ class BuildXRepository(
         supplierInvoiceDate: String = "",
         partyNameFallback: String = ""
     ) {
+        requireFiniteNonNegative(totalAmount, "totalAmount")
+        requireFiniteNonNegative(paidAmount, "paidAmount")
+        requireFinite(extraDiscPct, "extraDiscPct")
+        requireFinite(extraDiscAmt, "extraDiscAmt")
+        requireFinite(additionalCharges, "additionalCharges")
+
         val settings = getFirmSettingsSync()
         val cid = party?.companyId ?: activeCompanyIdFlow.value
         val firmId = activeFirmId()
-        val resolvedDateLabel = dateLabel.ifBlank { existingVoucher?.dateLabel ?: todayLabel() }
-        val resolvedIso = DateAndSeriesUtils.toIsoDate(resolvedDateLabel)
+        val (resolvedDateLabel, resolvedIso) = validateAndResolveDate(dateLabel, existingVoucher?.dateLabel ?: todayLabel())
         val resolvedTime = timeLabel.ifBlank { existingVoucher?.timeLabel ?: nowTimeLabel() }
         val isInterState = resolveInterState(party, placeOfSupply, settings)
 
@@ -2321,7 +2396,7 @@ class BuildXRepository(
         val totalGstVal = computed?.totalGst ?: WindowsInvoiceMathEngine.roundMoney((cleanTotal - taxableVal).coerceAtLeast(0.0))
         val halfIntraGst = kotlin.math.floor((totalGstVal / 2.0) * 100.0 + 1e-9) / 100.0
         val cgstVal = computed?.cgst ?: if (isInterState) 0.0 else halfIntraGst
-        val sgstVal = computed?.sgst ?: if (isInterState) 0.0 else halfIntraGst
+        val sgstVal = computed?.sgst ?: if (isInterState) 0.0 else WindowsInvoiceMathEngine.roundMoney((totalGstVal - halfIntraGst).coerceAtLeast(0.0))
         val igstVal = computed?.igst ?: if (isInterState) totalGstVal else 0.0
         val cessVal = computed?.cessAmount ?: 0.0
         val discTotal = computed?.totalDiscount ?: 0.0
@@ -2338,6 +2413,7 @@ class BuildXRepository(
         }
         val resolvedSupplier = party?.name ?: partyNameFallback.trim().uppercase(Locale.getDefault()).ifBlank { "CASH SUPPLIER" }
 
+        runInTransaction {
         val guardExistingVouchers = dao.observeVouchersByCompany(cid).first()
         val guardRes = com.example.domain.WindowsAccountingGuard.validateVoucherWrite(
             voucherType = VoucherType.PURCHASE,
@@ -2355,7 +2431,6 @@ class BuildXRepository(
         }
 
         if (existingVoucher != null) {
-            val deltaRemaining = remaining - existingVoucher.remainingBalance
             if (computed != null) reverseStockForVoucher(existingVoucher)
             val updated = existingVoucher.copy(
                 partyId = party?.id ?: existingVoucher.partyId,
@@ -2566,6 +2641,7 @@ class BuildXRepository(
             }
             PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
         }
+        }
     }
 
     private suspend fun restoreVoucherAllocations(voucher: VoucherEntity) {
@@ -2701,20 +2777,57 @@ class BuildXRepository(
     suspend fun deleteVoucher(
         voucher: VoucherEntity,
         linkedParty: PartyEntity?
-    ): String? {
+    ): String? = runInTransaction {
         // Idempotency guard: never double-reverse stock or balance on repeated deletion requests
-        val freshVoucher = dao.getVoucherById(voucher.id) ?: return null
+        val freshVoucher = dao.getVoucherById(voucher.id) ?: return@runInTransaction null
         if (freshVoucher.isDeleted ||
             freshVoucher.status.equals("CANCELLED", ignoreCase = true) ||
             freshVoucher.status.equals("DELETED", ignoreCase = true)
         ) {
-            return null
+            return@runInTransaction null
         }
 
         val paired = isPaired()
-        val isSyncedOnHost = paired && !voucher.serverId.isNullOrBlank()
+        val isSyncedOnHost = paired && !freshVoucher.serverId.isNullOrBlank()
 
-        val outboxType = when (voucher.voucherType) {
+        if (freshVoucher.voucherType == VoucherType.E_WAY_BILL) {
+            val meta = EWayBillMeta.decode(freshVoucher.note)
+            val matchingEwb = dao.observeEWayBillsByCompany(freshVoucher.companyId).first()
+                .firstOrNull {
+                    !it.isDeleted &&
+                        ((it.ewayBillNo.isNotBlank() && it.ewayBillNo == freshVoucher.voucherNumber) ||
+                            (meta.docNumber.isNotBlank() && it.docNo == meta.docNumber))
+                }
+            if (matchingEwb != null) {
+                dao.updateEWayBill(
+                    matchingEwb.copy(
+                        isDeleted = true,
+                        status = "CANCELLED",
+                        syncStatus = if (paired) SyncEntityStatus.PENDING else matchingEwb.syncStatus,
+                        updatedAt = System.currentTimeMillis()
+                    )
+                )
+                if (paired) {
+                    if (matchingEwb.serverId.isNullOrBlank()) {
+                        syncManager?.cancelPendingOutboxForLocalEntity("E_WAY_BILL", matchingEwb.id, matchingEwb.firmId)
+                    } else {
+                        val payload = JSONObject().put("id", matchingEwb.serverId)
+                        syncManager?.enqueueOperation(
+                            entityType = "E_WAY_BILL",
+                            operationType = "DELETE",
+                            localEntityId = matchingEwb.id,
+                            payload = payload,
+                            serverEntityId = matchingEwb.serverId,
+                            baseVersion = matchingEwb.version
+                        )
+                    }
+                }
+            }
+            dao.deleteVoucher(freshVoucher)
+            return@runInTransaction null
+        }
+
+        val outboxType = when (freshVoucher.voucherType) {
             VoucherType.SALE -> "SALES_INVOICE"
             VoucherType.PURCHASE -> "PURCHASE_BILL"
             VoucherType.PAY_IN -> "PAYMENT_IN"
@@ -2729,21 +2842,21 @@ class BuildXRepository(
             else -> null
         }
 
-        reverseStockForVoucher(voucher)
-        dao.voidJournalForVoucher(voucher.companyId, voucher.id)
+        reverseStockForVoucher(freshVoucher)
+        dao.voidJournalForVoucher(freshVoucher.companyId, freshVoucher.id)
 
         // Restore linked invoice/bill remainingBalance & status when deleting payment or return allocations
-        if (voucher.voucherType == VoucherType.PAY_IN ||
-            voucher.voucherType == VoucherType.PAY_OUT ||
-            voucher.voucherType == VoucherType.CREDIT_NOTE ||
-            voucher.voucherType == VoucherType.DEBIT_NOTE
+        if (freshVoucher.voucherType == VoucherType.PAY_IN ||
+            freshVoucher.voucherType == VoucherType.PAY_OUT ||
+            freshVoucher.voucherType == VoucherType.CREDIT_NOTE ||
+            freshVoucher.voucherType == VoucherType.DEBIT_NOTE
         ) {
-            restoreVoucherAllocations(voucher)
+            restoreVoucherAllocations(freshVoucher)
         }
 
         if (isSyncedOnHost && outboxType != null) {
             dao.updateVoucher(
-                voucher.copy(
+                freshVoucher.copy(
                     status = "CANCELLED",
                     remainingBalance = 0.0,
                     isDeleted = true,
@@ -2751,35 +2864,35 @@ class BuildXRepository(
                 )
             )
             val payload = JSONObject().apply {
-                put("id", voucher.serverId)
-                put("docNo", voucher.officialDocNo ?: voucher.voucherNumber)
-                put("invoiceNo", voucher.officialDocNo ?: voucher.voucherNumber)
+                put("id", freshVoucher.serverId)
+                put("docNo", freshVoucher.officialDocNo ?: freshVoucher.voucherNumber)
+                put("invoiceNo", freshVoucher.officialDocNo ?: freshVoucher.voucherNumber)
             }
             val opType = if (outboxType == "SALES_INVOICE") "CANCEL" else "DELETE"
             syncManager?.enqueueOperation(
                 entityType = outboxType,
                 operationType = opType,
-                localEntityId = voucher.id,
+                localEntityId = freshVoucher.id,
                 payload = payload,
-                serverEntityId = voucher.serverId,
-                baseVersion = voucher.version
+                serverEntityId = freshVoucher.serverId,
+                baseVersion = freshVoucher.version
             )
         } else {
             if (paired && outboxType != null) {
-                syncManager?.cancelPendingOutboxForLocalEntity(outboxType, voucher.id, voucher.firmId)
+                syncManager?.cancelPendingOutboxForLocalEntity(outboxType, freshVoucher.id, freshVoucher.firmId)
             }
-            dao.deleteLineItemsForVoucher(voucher.id)
-            dao.deleteAllocationsForVoucher(voucher.id)
-            dao.deleteVoucher(voucher)
+            dao.deleteLineItemsForVoucher(freshVoucher.id)
+            dao.deleteAllocationsForVoucher(freshVoucher.id)
+            dao.deleteVoucher(freshVoucher)
         }
 
         // Reset party balance to opening balance if this deletion removed its last financial voucher,
         // then run authoritative company-wide reconciliation so balances match exact live vouchers.
         val resolvedParty = linkedParty
-            ?: (if (voucher.partyId > 0L) dao.getPartyById(voucher.partyId) else null)
-            ?: dao.getPartyByName(voucher.companyId, voucher.partyName.trim())
+            ?: (if (freshVoucher.partyId > 0L) dao.getPartyById(freshVoucher.partyId) else null)
+            ?: dao.getPartyByName(freshVoucher.companyId, freshVoucher.partyName.trim())
         if (resolvedParty != null) {
-            val remainingActive = dao.observeVouchersByCompany(voucher.companyId).first().any { v ->
+            val remainingActive = dao.observeVouchersByCompany(freshVoucher.companyId).first().any { v ->
                 PartyOutstandingEngine.isActiveFinancialVoucher(v) &&
                     ((v.partyId > 0L && v.partyId == resolvedParty.id) ||
                         v.partyName.trim().equals(resolvedParty.name.trim(), ignoreCase = true))
@@ -2804,8 +2917,8 @@ class BuildXRepository(
                 )
             }
         }
-        PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, voucher.companyId)
-        return null
+        PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, freshVoucher.companyId)
+        null
     }
 
     private suspend fun adjustPartyBalance(
@@ -2852,6 +2965,8 @@ class BuildXRepository(
         bankAccountId: String = "",
         referenceNumber: String = ""
     ) {
+        requireFiniteNonNegative(receivedAmount, "receivedAmount")
+        requireFiniteNonNegative(discountAmount, "discountAmount")
         val cleanReceived = WindowsInvoiceMathEngine.roundMoney(abs(receivedAmount))
         val cleanDiscount = WindowsInvoiceMathEngine.roundMoney(abs(discountAmount))
         val totalSettled = WindowsInvoiceMathEngine.roundMoney(cleanReceived + cleanDiscount)
@@ -2860,14 +2975,15 @@ class BuildXRepository(
         val settings = getFirmSettingsSync()
         val cid = party?.companyId ?: activeCompanyIdFlow.value
         val firmId = activeFirmId()
+        val (resolvedDate, resolvedIso) = validateAndResolveDate(dateLabel, existingVoucher?.dateLabel ?: todayLabel())
+        val nowTime = existingVoucher?.timeLabel ?: nowTimeLabel()
+        val cleanMode = paymentMode.ifBlank { "CASH" }
+
+        runInTransaction {
         val existingVouchers = dao.observeVouchersByCompany(cid).first()
         val resolvedVoucherNo = voucherNumber.trim().ifBlank {
             existingVoucher?.voucherNumber ?: DateAndSeriesUtils.nextLocalSequentialNumber(VoucherType.PAY_IN, settings, existingVouchers)
         }
-        val resolvedDate = dateLabel.trim().ifBlank { existingVoucher?.dateLabel ?: todayLabel() }
-        val resolvedIso = DateAndSeriesUtils.toIsoDate(resolvedDate)
-        val nowTime = existingVoucher?.timeLabel ?: nowTimeLabel()
-        val cleanMode = paymentMode.ifBlank { "CASH" }
 
         val referenceDue = when {
             linkedInvoice != null -> linkedInvoice.remainingBalance
@@ -2967,7 +3083,7 @@ class BuildXRepository(
                     syncManager?.enqueueOperation("PAYMENT_IN", "UPDATE", updated.id, payload, serverEntityId = existingVoucher.serverId, baseVersion = existingVoucher.version)
                 }
             }
-            return
+            return@runInTransaction
         }
 
         val paired = isPaired()
@@ -3053,6 +3169,7 @@ class BuildXRepository(
         }
 
         PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
+        }
     }
 
     suspend fun recordPaymentOut(
@@ -3069,6 +3186,8 @@ class BuildXRepository(
         bankAccountId: String = "",
         referenceNumber: String = ""
     ) {
+        requireFiniteNonNegative(paidAmount, "paidAmount")
+        requireFiniteNonNegative(discountAmount, "discountAmount")
         val cleanPaid = WindowsInvoiceMathEngine.roundMoney(abs(paidAmount))
         val cleanDiscount = WindowsInvoiceMathEngine.roundMoney(abs(discountAmount))
         val totalSettled = WindowsInvoiceMathEngine.roundMoney(cleanPaid + cleanDiscount)
@@ -3077,14 +3196,15 @@ class BuildXRepository(
         val settings = getFirmSettingsSync()
         val cid = party?.companyId ?: activeCompanyIdFlow.value
         val firmId = activeFirmId()
+        val (resolvedDate, resolvedIso) = validateAndResolveDate(dateLabel, existingVoucher?.dateLabel ?: todayLabel())
+        val nowTime = existingVoucher?.timeLabel ?: nowTimeLabel()
+        val cleanMode = paymentMode.ifBlank { "CASH" }
+
+        runInTransaction {
         val existingVouchers = dao.observeVouchersByCompany(cid).first()
         val resolvedVoucherNo = voucherNumber.trim().ifBlank {
             existingVoucher?.voucherNumber ?: DateAndSeriesUtils.nextLocalSequentialNumber(VoucherType.PAY_OUT, settings, existingVouchers)
         }
-        val resolvedDate = dateLabel.trim().ifBlank { existingVoucher?.dateLabel ?: todayLabel() }
-        val resolvedIso = DateAndSeriesUtils.toIsoDate(resolvedDate)
-        val nowTime = existingVoucher?.timeLabel ?: nowTimeLabel()
-        val cleanMode = paymentMode.ifBlank { "CASH" }
 
         val referenceDue = when {
             linkedBill != null -> linkedBill.remainingBalance
@@ -3192,7 +3312,7 @@ class BuildXRepository(
                     syncManager?.enqueueOperation("PAYMENT_OUT", "UPDATE", updated.id, payload, serverEntityId = existingVoucher.serverId, baseVersion = existingVoucher.version)
                 }
             }
-            return
+            return@runInTransaction
         }
 
         val paired = isPaired()
@@ -3283,6 +3403,7 @@ class BuildXRepository(
         if (!isExpenseVoucher) {
             PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
         }
+        }
     }
 
     /**
@@ -3314,6 +3435,12 @@ class BuildXRepository(
 
     suspend fun settleParty(party: PartyEntity) {
         if (party.balance <= 0.0) return
+        val settings = getFirmSettingsSync()
+        val mode = if (settings.cashCeilingEnforced && party.balance >= settings.cashCeilingLimit) {
+            "Bank Transfer (NEFT)"
+        } else {
+            "CASH"
+        }
         if (party.type == PartyType.PAYABLE) {
             recordPaymentOut(
                 party = party,
@@ -3322,7 +3449,7 @@ class BuildXRepository(
                 dateLabel = todayLabel(),
                 paidAmount = party.balance,
                 discountAmount = 0.0,
-                paymentMode = "CASH",
+                paymentMode = mode,
                 linkedBill = null,
                 remarks = "Full balance settled"
             )
@@ -3334,7 +3461,7 @@ class BuildXRepository(
                 dateLabel = todayLabel(),
                 receivedAmount = party.balance,
                 discountAmount = 0.0,
-                paymentMode = "CASH",
+                paymentMode = mode,
                 linkedInvoice = null,
                 remarks = "Full balance settled"
             )
@@ -3465,7 +3592,9 @@ class BuildXRepository(
         batchNumber: String = "",
         isoDateOverride: String = ""
     ): Int {
-        val delta = deltaDouble ?: deltaQty.toDouble()
+        val rawDelta = deltaDouble ?: deltaQty.toDouble()
+        if (!rawDelta.isFinite()) throw IllegalArgumentException("Invalid stock adjustment quantity")
+        val delta = rawDelta
         if (abs(delta) < 1e-6) return item.quantity
         val updatedStock = (item.stockQuantity + delta).coerceAtLeast(0.0)
         val updatedInt = updatedStock.roundToInt()
@@ -4265,6 +4394,7 @@ class BuildXRepository(
         gstRate: Double = 0.0,
         notes: String = ""
     ): Pair<Boolean, String> {
+        if (!amount.isFinite() || !gstRate.isFinite()) return false to "Invalid numeric amount."
         val cleanCat = category.trim().ifBlank { "General Expense" }
         val cleanAmt = WindowsInvoiceMathEngine.roundMoney(amount)
         if (cleanAmt <= 0.0) return false to "Expense amount must be greater than 0."
@@ -4347,6 +4477,7 @@ class BuildXRepository(
         gstRate: Double = 0.0,
         notes: String = ""
     ): Pair<Boolean, String> {
+        if (!amount.isFinite() || !gstRate.isFinite()) return false to "Invalid numeric amount."
         val cleanCat = category.trim().ifBlank { "Other Income" }
         val cleanAmt = WindowsInvoiceMathEngine.roundMoney(amount)
         if (cleanAmt <= 0.0) return false to "Income amount must be greater than 0."

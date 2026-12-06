@@ -45,6 +45,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -258,6 +259,10 @@ class LanSyncManager(
         healthLoopJob = null
         reconnectJob?.cancel()
         reconnectJob = null
+        activeSyncDeferred?.cancel()
+        activeSyncDeferred = null
+        scope.coroutineContext.cancelChildren()
+        syncScope.coroutineContext.cancelChildren()
         closeWebSocket()
         unregisterNetworkMonitor()
     }
@@ -732,14 +737,17 @@ class LanSyncManager(
                 scope.launch {
                     if (tryRefreshTokens(token)) {
                         connectWebSocket()
+                    } else if (!tokenStore.isPairedAndAuthenticated()) {
+                        // tryRefreshTokens already updated state to REVOKED / AUTH_EXPIRED
                     } else {
                         _uiState.update {
                             it.copy(
-                                connectionState = LanConnectionState.AUTH_EXPIRED,
+                                connectionState = LanConnectionState.OFFLINE,
                                 wsConnected = false,
-                                lastError = "Session expired. Please sign in again."
+                                lastError = "Host unreachable while refreshing session. Queued changes remain safe."
                             )
                         }
+                        scheduleReconnect()
                     }
                 }
             },

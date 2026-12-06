@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <include domain="sharedpref" path="."/>
-    <include domain="database" path="."/>
-    <!-- Exclude hardware-keystore encrypted credentials and tokens which cannot be decrypted on a new device -->
+    <!-- Exclude hardware-keystore encrypted credentials, business profiles, and local financial databases -->
     <exclude domain="sharedpref" path="buildx_secure_lan_store_v1.xml"/>
+    <exclude domain="sharedpref" path="buildx_business_profiles.xml"/>
+    <exclude domain="database" path="buildx_gst_db"/>
+    <exclude domain="database" path="buildx_gst_db-wal"/>
+    <exclude domain="database" path="buildx_gst_db-shm"/>
 </full-backup-content>

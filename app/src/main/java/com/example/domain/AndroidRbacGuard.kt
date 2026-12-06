@@ -68,7 +68,10 @@ object AndroidRbacGuard {
 
     fun isReadOnly(firm: FirmCacheEntity?, isPaired: Boolean): Boolean {
         if (!isPaired || firm == null) return false
-        val role = firm.role.trim().uppercase()
-        return role == "VIEWER" && !canCreateSale(firm, true)
+        return !canCreateSale(firm, true) &&
+            !canCreatePurchase(firm, true) &&
+            !canCreatePayment(firm, true) &&
+            !canManageItems(firm, true) &&
+            !canManageParties(firm, true)
     }
 }

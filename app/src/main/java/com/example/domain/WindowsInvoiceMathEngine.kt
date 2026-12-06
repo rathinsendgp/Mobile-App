@@ -25,6 +25,8 @@ object WindowsInvoiceMathEngine {
         return round((value + 1e-12) * 100.0) / 100.0
     }
 
+    private fun finiteOrZero(value: Double): Double = if (value.isFinite()) value else 0.0
+
     data class LineInput(
         val itemId: Long = 0L,
         val serverItemId: String? = null,
@@ -142,22 +144,28 @@ object WindowsInvoiceMathEngine {
 
     /** Matches Windows `calculateLineDiscount`: `%` takes precedence over flat `₹`. */
     fun calculateLineDiscount(qty: Double, rate: Double, discPct: Double, discAmt: Double): Double {
-        val gross = max(0.0, qty) * max(0.0, rate)
+        val cleanQty = max(0.0, finiteOrZero(qty))
+        val cleanRate = max(0.0, finiteOrZero(rate))
+        val cleanPct = max(0.0, finiteOrZero(discPct))
+        val cleanAmt = max(0.0, finiteOrZero(discAmt))
+        val gross = cleanQty * cleanRate
         return when {
-            discPct > 0.0 -> (gross * discPct) / 100.0
-            discAmt > 0.0 -> min(gross, discAmt)
+            cleanPct > 0.0 -> (gross * cleanPct) / 100.0
+            cleanAmt > 0.0 -> min(gross, cleanAmt)
             else -> 0.0
         }
     }
 
     /** Matches Windows `allocateDiscount` (Hamilton Largest Remainder Method in integer paise). */
     fun allocateDiscountHamilton(weights: List<Double>, totalDiscount: Double): List<Double> {
-        if (weights.isEmpty() || totalDiscount <= 0.0) return List(weights.size) { 0.0 }
-        val totalWeight = weights.sum()
+        val cleanTotal = finiteOrZero(totalDiscount)
+        if (weights.isEmpty() || cleanTotal <= 0.0) return List(weights.size) { 0.0 }
+        val cleanWeights = weights.map { max(0.0, finiteOrZero(it)) }
+        val totalWeight = cleanWeights.sum()
         if (totalWeight <= 0.0) return List(weights.size) { 0.0 }
 
-        val targetPaise = (roundMoney(totalDiscount) * 100.0).roundToLong()
-        val exactPaise = weights.map { (it / totalWeight) * targetPaise }
+        val targetPaise = (roundMoney(cleanTotal) * 100.0).roundToLong()
+        val exactPaise = cleanWeights.map { (it / totalWeight) * targetPaise }
         val floorPaise = exactPaise.map { floor(it).toLong() }.toMutableList()
         var remainder = targetPaise - floorPaise.sum()
 
@@ -204,6 +212,26 @@ object WindowsInvoiceMathEngine {
         lines: List<LineInput>,
         config: InvoiceMathConfig
     ): ComputedInvoice {
+        @Suppress("NAME_SHADOWING")
+        val config = config.copy(
+            extraDiscPct = finiteOrZero(config.extraDiscPct).coerceAtLeast(0.0),
+            extraDiscAmt = finiteOrZero(config.extraDiscAmt).coerceAtLeast(0.0),
+            additionalCharges = finiteOrZero(config.additionalCharges).coerceAtLeast(0.0),
+            loyaltyDiscount = finiteOrZero(config.loyaltyDiscount).coerceAtLeast(0.0)
+        )
+        @Suppress("NAME_SHADOWING")
+        val lines = lines.map { l ->
+            l.copy(
+                qty = finiteOrZero(l.qty).coerceAtLeast(0.0),
+                freeQty = finiteOrZero(l.freeQty).coerceAtLeast(0.0),
+                rate = finiteOrZero(l.rate).coerceAtLeast(0.0),
+                mrp = finiteOrZero(l.mrp).coerceAtLeast(0.0),
+                discountPercent = finiteOrZero(l.discountPercent).coerceAtLeast(0.0),
+                discountAmount = finiteOrZero(l.discountAmount).coerceAtLeast(0.0),
+                gstRate = finiteOrZero(l.gstRate).coerceAtLeast(0.0),
+                cessRate = finiteOrZero(l.cessRate).coerceAtLeast(0.0)
+            )
+        }
         if (lines.isEmpty()) {
             val baseTotal = max(0.0, roundMoney(config.additionalCharges - config.loyaltyDiscount))
             val (grand, roundOff) = calculateRoundOff(

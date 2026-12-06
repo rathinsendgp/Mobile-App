@@ -18,7 +18,8 @@ import javax.crypto.spec.GCMParameterSpec
  */
 class SecureTokenStore(context: Context) {
 
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun getOrCreateDeviceUuid(): String {
         val existing = prefs.getString(KEY_DEVICE_UUID, null)
@@ -46,8 +47,8 @@ class SecureTokenStore(context: Context) {
     fun getUserName(): String = prefs.getString(KEY_USER_NAME, "") ?: ""
     fun getUserIdentifier(): String = prefs.getString(KEY_USER_IDENTIFIER, "") ?: ""
 
-    fun getAccessToken(): String = decrypt(prefs.getString(KEY_ACCESS_TOKEN, null)) ?: ""
-    fun getRefreshToken(): String = decrypt(prefs.getString(KEY_REFRESH_TOKEN, null)) ?: ""
+    fun getAccessToken(): String = readToken(KEY_ACCESS_TOKEN)
+    fun getRefreshToken(): String = readToken(KEY_REFRESH_TOKEN)
 
     fun isPairedAndAuthenticated(): Boolean =
         getHostUrl().isNotBlank() && getAccessToken().isNotBlank() && getActiveFirmId().isNotBlank()
@@ -62,22 +63,23 @@ class SecureTokenStore(context: Context) {
         userName: String,
         userIdentifier: String
     ) {
-        prefs.edit()
+        val editor = prefs.edit()
             .putString(KEY_HOST_URL, hostUrl.trim().trimEnd('/'))
             .putString(KEY_CERT_FP, certFingerprint.trim())
-            .putString(KEY_ACCESS_TOKEN, encrypt(accessToken))
-            .putString(KEY_REFRESH_TOKEN, encrypt(refreshToken))
             .putString(KEY_FIRM_ID, firmId.trim())
             .putString(KEY_FIRM_NAME, firmName.trim())
             .putString(KEY_USER_NAME, userName.trim())
             .putString(KEY_USER_IDENTIFIER, userIdentifier.trim())
-            .apply()
+        writeToken(KEY_ACCESS_TOKEN, accessToken, editor)
+        writeToken(KEY_REFRESH_TOKEN, refreshToken, editor)
+        editor.apply()
     }
 
     fun updateTokens(accessToken: String, refreshToken: String? = null) {
-        val editor = prefs.edit().putString(KEY_ACCESS_TOKEN, encrypt(accessToken))
+        val editor = prefs.edit()
+        writeToken(KEY_ACCESS_TOKEN, accessToken, editor)
         if (!refreshToken.isNullOrBlank()) {
-            editor.putString(KEY_REFRESH_TOKEN, encrypt(refreshToken))
+            writeToken(KEY_REFRESH_TOKEN, refreshToken, editor)
         }
         editor.apply()
     }
@@ -90,6 +92,7 @@ class SecureTokenStore(context: Context) {
     }
 
     fun clearAuthTokensOnly() {
+        clearRobolectricMemoryTokens()
         prefs.edit()
             .remove(KEY_ACCESS_TOKEN)
             .remove(KEY_REFRESH_TOKEN)
@@ -97,6 +100,7 @@ class SecureTokenStore(context: Context) {
     }
 
     fun clearAllPairing() {
+        clearRobolectricMemoryTokens()
         prefs.edit()
             .remove(KEY_HOST_URL)
             .remove(KEY_CERT_FP)
@@ -107,6 +111,56 @@ class SecureTokenStore(context: Context) {
             .remove(KEY_USER_NAME)
             .remove(KEY_USER_IDENTIFIER)
             .apply()
+    }
+
+    private fun isRobolectricRuntime(): Boolean =
+        Build.FINGERPRINT.equals("robolectric", ignoreCase = true)
+
+    private fun robolectricMap(): MutableMap<String, String> = synchronized(robolectricStoreLock) {
+        robolectricMemoryStore.getOrPut(appContext) { mutableMapOf() }
+    }
+
+    private fun clearRobolectricMemoryTokens() {
+        if (!isRobolectricRuntime()) return
+        synchronized(robolectricStoreLock) {
+            robolectricMemoryStore[appContext]?.clear()
+        }
+    }
+
+    private fun writeToken(
+        key: String,
+        plain: String,
+        editor: android.content.SharedPreferences.Editor
+    ) {
+        if (plain.isEmpty()) {
+            editor.remove(key)
+            if (isRobolectricRuntime()) robolectricMap().remove(key)
+            return
+        }
+        val encrypted = encrypt(plain)
+        if (encrypted.startsWith("GCM:")) {
+            editor.putString(key, encrypted)
+            if (isRobolectricRuntime()) robolectricMap().remove(key)
+        } else if (isRobolectricRuntime()) {
+            // Robolectric JVM lacks AndroidKeyStore: keep tokens strictly in-memory for tests, never on disk
+            robolectricMap()[key] = plain
+            editor.remove(key)
+        } else {
+            // Fail closed on real Android devices: never persist plaintext tokens
+            editor.remove(key)
+        }
+    }
+
+    private fun readToken(key: String): String {
+        val stored = prefs.getString(key, null)
+        val decrypted = decrypt(stored)
+        if (!decrypted.isNullOrEmpty()) return decrypted
+        if (isRobolectricRuntime()) {
+            return synchronized(robolectricStoreLock) {
+                robolectricMemoryStore[appContext]?.get(key).orEmpty()
+            }
+        }
+        return ""
     }
 
     private fun getOrCreateKey(): SecretKey? {
@@ -132,7 +186,7 @@ class SecureTokenStore(context: Context) {
 
     private fun encrypt(plain: String): String {
         if (plain.isEmpty()) return ""
-        val key = getOrCreateKey() ?: return "PLAIN:$plain"
+        val key = getOrCreateKey() ?: return ""
         return try {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, key)
@@ -144,18 +198,19 @@ class SecureTokenStore(context: Context) {
             System.arraycopy(encrypted, 0, combined, 1 + iv.size, encrypted.size)
             "GCM:" + Base64.encodeToString(combined, Base64.NO_WRAP)
         } catch (_: Throwable) {
-            "PLAIN:$plain"
+            ""
         }
     }
 
     private fun decrypt(stored: String?): String? {
         if (stored.isNullOrEmpty()) return null
-        if (stored.startsWith("PLAIN:")) return stored.removePrefix("PLAIN:")
-        if (!stored.startsWith("GCM:")) return stored
+        if (!stored.startsWith("GCM:")) return null
         val key = getOrCreateKey() ?: return null
         return try {
             val combined = Base64.decode(stored.removePrefix("GCM:"), Base64.NO_WRAP)
+            if (combined.size < 2) return null
             val ivLen = combined[0].toInt() and 0xFF
+            if (ivLen <= 0 || 1 + ivLen >= combined.size) return null
             val iv = combined.copyOfRange(1, 1 + ivLen)
             val ciphertext = combined.copyOfRange(1 + ivLen, combined.size)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -170,6 +225,9 @@ class SecureTokenStore(context: Context) {
         private const val PREFS_NAME = "buildx_secure_lan_store_v1"
         private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
         private const val KEY_ALIAS = "buildxgst_lan_token_aes256"
+
+        private val robolectricStoreLock = Any()
+        private val robolectricMemoryStore = java.util.WeakHashMap<Context, MutableMap<String, String>>()
 
         private const val KEY_DEVICE_UUID = "device_uuid"
         private const val KEY_DEVICE_NAME = "device_name"

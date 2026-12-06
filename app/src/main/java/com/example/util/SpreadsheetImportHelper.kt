@@ -58,7 +58,25 @@ data class ImportPartyRow(
 
 object SpreadsheetImportHelper {
 
+    private const val MAX_SPREADSHEET_BYTES = 10 * 1024 * 1024
+    private const val MAX_XLSX_ENTRIES = 128
+    private const val MAX_XLSX_ENTRY_BYTES = 15 * 1024 * 1024
+
     private val validGstSlabs = setOf(0, 5, 12, 18, 28)
+
+    private fun readBoundedBytes(inputStream: InputStream, maxBytes: Int): ByteArray? {
+        val buffer = ByteArray(8192)
+        val out = ByteArrayOutputStream()
+        var total = 0
+        while (true) {
+            val read = inputStream.read(buffer)
+            if (read <= 0) break
+            total += read
+            if (total > maxBytes) return null
+            out.write(buffer, 0, read)
+        }
+        return out.toByteArray()
+    }
 
     fun resolveDisplayName(contentResolver: ContentResolver, uri: Uri): String {
         return try {
@@ -498,7 +516,9 @@ object SpreadsheetImportHelper {
         uri: Uri,
         fileName: String
     ): List<List<String>> {
-        val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return emptyList()
+        val bytes = contentResolver.openInputStream(uri)?.use {
+            readBoundedBytes(it, MAX_SPREADSHEET_BYTES)
+        } ?: return emptyList()
         if (bytes.isEmpty()) return emptyList()
 
         val isZipHeader = bytes.size >= 4 &&
@@ -568,13 +588,20 @@ object SpreadsheetImportHelper {
         try {
             ZipInputStream(ByteArrayInputStream(bytes)).use { zis ->
                 var entry = zis.nextEntry
+                var entryCount = 0
                 while (entry != null) {
+                    entryCount++
+                    if (entryCount > MAX_XLSX_ENTRIES) return emptyList()
                     val lower = entry.name.lowercase(Locale.ENGLISH)
                     when {
-                        lower == "xl/sharedstrings.xml" -> sharedStringsXml = zis.readBytes()
-                        lower == "xl/worksheets/sheet1.xml" -> sheetXml = zis.readBytes()
+                        lower == "xl/sharedstrings.xml" -> {
+                            sharedStringsXml = readBoundedBytes(zis, MAX_XLSX_ENTRY_BYTES) ?: return emptyList()
+                        }
+                        lower == "xl/worksheets/sheet1.xml" -> {
+                            sheetXml = readBoundedBytes(zis, MAX_XLSX_ENTRY_BYTES) ?: return emptyList()
+                        }
                         sheetXml == null && lower.startsWith("xl/worksheets/sheet") && lower.endsWith(".xml") -> {
-                            sheetXml = zis.readBytes()
+                            sheetXml = readBoundedBytes(zis, MAX_XLSX_ENTRY_BYTES) ?: return emptyList()
                         }
                     }
                     zis.closeEntry()

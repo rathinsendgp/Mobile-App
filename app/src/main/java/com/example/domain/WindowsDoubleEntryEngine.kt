@@ -239,6 +239,9 @@ object WindowsDoubleEntryEngine {
             drTotal = r(lines.sumOf { it.debit })
             crTotal = r(lines.sumOf { it.credit })
         }
+        if (abs(drTotal - crTotal) > 0.01) {
+            return null
+        }
 
         val jv = JournalVoucherEntity(
             companyId = companyId,

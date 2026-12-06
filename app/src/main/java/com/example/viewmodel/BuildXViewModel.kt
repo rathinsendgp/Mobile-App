@@ -461,7 +461,8 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
 
     private val repository = BuildXRepository(
         dao = database.buildXDao(),
-        syncManager = lanSyncManager
+        syncManager = lanSyncManager,
+        database = database
     )
 
     val syncedEwayBills: StateFlow<List<com.example.data.EWayBillEntity>> =
@@ -929,7 +930,6 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             val loadedCategories = loadPersistedItemCategories()
             val loadedLowStock = loadPersistedItemLowStockAlerts()
             val loadedDiscounts = loadPersistedItemDiscounts()
-            val loadedClosedFy = loadPersistedClosedFinancialYears()
             val loadedStockAdjustments = loadPersistedStockAdjustments()
             val loadedSerialImei = loadPersistedSerialImeiRecords()
             val loadedInactiveItems = loadPersistedInactiveItemIds()
@@ -944,6 +944,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             repository.setActiveCompanyId(activeFirmId)
             repository.reconcileCompanyPartyBalances(activeFirmId)
             refreshActiveFirmKey()
+            val loadedClosedFy = loadPersistedClosedFinancialYears()
 
             controls.update {
                 it.copy(
@@ -1380,6 +1381,8 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 }
             }
             refreshActiveFirmKey()
+            val firmClosedFy = loadPersistedClosedFinancialYears()
+            controls.update { it.copy(closedFinancialYears = firmClosedFy) }
         }
     }
 
@@ -1524,6 +1527,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun toggleItemActiveStatus(item: StockItemEntity) {
+        if (!checkPermission("items.edit")) return
         val nextActive = !item.isActive && (item.id in controls.value.inactiveItemIds || !item.isActive)
         val targetActive = if (item.id in controls.value.inactiveItemIds) true else !item.isActive
         controls.update { current ->
@@ -1550,6 +1554,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun activateAllItems() {
+        if (!checkPermission("items.edit")) return
         val toActivate = uiState.value.stockItems.filter { !it.isActive || it.id in controls.value.inactiveItemIds }
         controls.update { current ->
             persistInactiveItemIds(emptySet())
@@ -1566,6 +1571,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun deactivateSelectedItems(itemIds: Set<Long>) {
+        if (!checkPermission("items.edit")) return
         if (itemIds.isEmpty()) return
         val toDeactivate = uiState.value.stockItems.filter { it.id in itemIds }
         controls.update { current ->
@@ -2036,6 +2042,8 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun saveCompanyProfile(updated: CompanyProfile, navigateBackAfter: Boolean = true) {
+        if (!checkPermission("settings.manage")) return
+        val wasAddingNew = controls.value.isAddingNewCompany
         controls.update { current ->
             if (current.isAddingNewCompany) {
                 val nextId = (current.companies.maxOfOrNull { it.id } ?: 0) + 1
@@ -2074,26 +2082,32 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 )
             }
         }
-        if (!controls.value.isAddingNewCompany) {
+        refreshActiveFirmKey()
+        if (!wasAddingNew) {
             viewModelScope.launch(Dispatchers.IO) {
-                repository.saveFirmProfile(
-                    name = updated.name,
-                    gstin = updated.gstin,
-                    phone = updated.phone,
-                    email = updated.email,
-                    address = updated.fullAddress,
-                    state = updated.state,
-                    pan = updated.pan,
-                    city = updated.city,
-                    pincode = updated.pincode,
-                    businessType = updated.businessType,
-                    businessCategory = updated.businessCategory
-                )
+                runCatching {
+                    repository.saveFirmProfile(
+                        name = updated.name,
+                        gstin = updated.gstin,
+                        phone = updated.phone,
+                        email = updated.email,
+                        address = updated.fullAddress,
+                        state = updated.state,
+                        pan = updated.pan,
+                        city = updated.city,
+                        pincode = updated.pincode,
+                        businessType = updated.businessType,
+                        businessCategory = updated.businessCategory
+                    )
+                }.onFailure { err ->
+                    controls.update { it.copy(snackbarMessage = err.message ?: "Failed to sync company profile") }
+                }
             }
         }
     }
 
     fun updateCompanyBankAccounts(bankAccounts: List<BankAccountProfile>, feedbackMessage: String? = null) {
+        if (!checkPermission("settings.manage")) return
         controls.update { current ->
             val idx = current.companyIndex % current.companies.size
             val nextList = current.companies.toMutableList()
@@ -2299,6 +2313,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun deactivateParty(party: PartyEntity) {
+        if (!checkPermission("parties.edit")) return
         val today = SimpleDateFormat("dd MMM yyyy", Locale.US).format(Date())
         controls.update { current ->
             val updated = current.inactivePartyDates + (party.id to today)
@@ -2314,6 +2329,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun activateParty(party: PartyEntity) {
+        if (!checkPermission("parties.edit")) return
         controls.update { current ->
             val updated = current.inactivePartyDates - party.id
             persistInactivePartyDates(updated)
@@ -3719,7 +3735,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 }
             } catch (ce: kotlinx.coroutines.CancellationException) {
                 throw ce
-            } catch (e: IllegalStateException) {
+            } catch (e: Exception) {
                 controls.update { it.copy(snackbarMessage = e.message ?: "Unable to save invoice") }
             }
         }
@@ -3762,43 +3778,62 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         stayOnScreen: Boolean = false
     ) {
         if (totalAmount <= 0.0) return
+        val perm = if (existingVoucher != null) "sales.edit" else "sales.create"
+        if (!checkPermission(perm)) return
         viewModelScope.launch {
-            repository.saveEstimate(
-                existingVoucher = existingVoucher,
-                party = party,
-                estimateNumber = estimateNumber,
-                dateLabel = dateLabel,
-                timeLabel = timeLabel,
-                totalAmount = totalAmount,
-                gstPercent = gstPercent,
-                notes = notes
-            )
-            controls.update { current ->
-                current.copy(
-                    currentScreen = if (stayOnScreen) current.currentScreen else current.returnScreenFromCreateSale,
-                    editingSaleVoucherId = null,
-                    snackbarMessage = if (stayOnScreen) {
-                        "Estimate $estimateNumber (${formatInr(totalAmount)}) saved! Ready for next entry"
-                    } else {
-                        "Estimate $estimateNumber (${formatInr(totalAmount)}) saved"
-                    }
+            try {
+                repository.saveEstimate(
+                    existingVoucher = existingVoucher,
+                    party = party,
+                    estimateNumber = estimateNumber,
+                    dateLabel = dateLabel,
+                    timeLabel = timeLabel,
+                    totalAmount = totalAmount,
+                    gstPercent = gstPercent,
+                    notes = notes
                 )
+                controls.update { current ->
+                    current.copy(
+                        currentScreen = if (stayOnScreen) current.currentScreen else current.returnScreenFromCreateSale,
+                        editingSaleVoucherId = null,
+                        snackbarMessage = if (stayOnScreen) {
+                            "Estimate $estimateNumber (${formatInr(totalAmount)}) saved! Ready for next entry"
+                        } else {
+                            "Estimate $estimateNumber (${formatInr(totalAmount)}) saved"
+                        }
+                    )
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                controls.update { it.copy(snackbarMessage = e.message ?: "Unable to save estimate") }
             }
         }
     }
 
     fun deleteEstimate(voucher: VoucherEntity) {
+        if (!checkPermission("sales.delete")) return
         viewModelScope.launch {
-            repository.deleteVoucher(voucher, null)
-            controls.update { current ->
-                val leaveDetail = current.currentScreen == AppScreen.ESTIMATE_DETAIL &&
-                    current.selectedSaleInvoiceDetailId == voucher.id
-                current.copy(
-                    currentScreen = if (leaveDetail) current.returnScreenFromInvoiceDetail else current.currentScreen,
-                    selectedSaleInvoiceDetailId = if (current.selectedSaleInvoiceDetailId == voucher.id) null else current.selectedSaleInvoiceDetailId,
-                    editingSaleVoucherId = if (current.editingSaleVoucherId == voucher.id) null else current.editingSaleVoucherId,
-                    snackbarMessage = "Estimate ${voucher.voucherNumber} deleted"
-                )
+            try {
+                val blocked = repository.deleteVoucher(voucher, null)
+                if (blocked != null) {
+                    controls.update { it.copy(snackbarMessage = blocked) }
+                    return@launch
+                }
+                controls.update { current ->
+                    val leaveDetail = current.currentScreen == AppScreen.ESTIMATE_DETAIL &&
+                        current.selectedSaleInvoiceDetailId == voucher.id
+                    current.copy(
+                        currentScreen = if (leaveDetail) current.returnScreenFromInvoiceDetail else current.currentScreen,
+                        selectedSaleInvoiceDetailId = if (current.selectedSaleInvoiceDetailId == voucher.id) null else current.selectedSaleInvoiceDetailId,
+                        editingSaleVoucherId = if (current.editingSaleVoucherId == voucher.id) null else current.editingSaleVoucherId,
+                        snackbarMessage = "Estimate ${voucher.voucherNumber} deleted"
+                    )
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                controls.update { it.copy(snackbarMessage = e.message ?: "Unable to delete estimate") }
             }
         }
     }
@@ -3873,7 +3908,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 }
             } catch (ce: kotlinx.coroutines.CancellationException) {
                 throw ce
-            } catch (e: IllegalStateException) {
+            } catch (e: Exception) {
                 controls.update { it.copy(snackbarMessage = e.message ?: "Unable to save ${mode.docSingular}") }
             }
         }
@@ -3909,29 +3944,45 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     fun convertEstimateToSaleInvoice(estimate: VoucherEntity) = convertSalesDocToSaleInvoice(estimate)
 
     fun convertSalesDocToSaleInvoice(sourceDoc: VoucherEntity) {
+        val perm = if (sourceDoc.voucherType == VoucherType.PURCHASE_ORDER) "purchases.create" else "sales.create"
+        if (!checkPermission(perm)) return
         viewModelScope.launch {
-            val matchedParty = uiState.value.parties.firstOrNull {
-                (sourceDoc.partyId > 0L && it.id == sourceDoc.partyId) ||
-                    it.name.equals(sourceDoc.partyName, ignoreCase = true)
-            }
-            val newDocNo = repository.convertSalesDocToSaleInvoice(sourceDoc, matchedParty)
-            val targetLabel = if (sourceDoc.voucherType == VoucherType.PURCHASE_ORDER) "Purchase Bill" else "Sale Invoice"
-            controls.update { current ->
-                current.copy(
-                    snackbarMessage = "Converted ${sourceDoc.voucherNumber} to $targetLabel $newDocNo"
-                )
+            try {
+                val matchedParty = uiState.value.parties.firstOrNull {
+                    (sourceDoc.partyId > 0L && it.id == sourceDoc.partyId) ||
+                        it.name.equals(sourceDoc.partyName, ignoreCase = true)
+                }
+                val newDocNo = repository.convertSalesDocToSaleInvoice(sourceDoc, matchedParty)
+                val targetLabel = if (sourceDoc.voucherType == VoucherType.PURCHASE_ORDER) "Purchase Bill" else "Sale Invoice"
+                controls.update { current ->
+                    current.copy(
+                        snackbarMessage = "Converted ${sourceDoc.voucherNumber} to $targetLabel $newDocNo"
+                    )
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                controls.update { it.copy(snackbarMessage = e.message ?: "Unable to convert document") }
             }
         }
     }
 
     fun settleCreditNote(creditNote: VoucherEntity) {
+        val perm = if (creditNote.voucherType == VoucherType.DEBIT_NOTE) "purchases.edit" else "sales.edit"
+        if (!checkPermission(perm)) return
         viewModelScope.launch {
-            repository.settleCreditNote(creditNote)
-            val label = if (creditNote.voucherType == VoucherType.DEBIT_NOTE) "Debit Note" else "Credit Note"
-            controls.update { current ->
-                current.copy(
-                    snackbarMessage = "$label ${creditNote.voucherNumber} marked as Settled"
-                )
+            try {
+                repository.settleCreditNote(creditNote)
+                val label = if (creditNote.voucherType == VoucherType.DEBIT_NOTE) "Debit Note" else "Credit Note"
+                controls.update { current ->
+                    current.copy(
+                        snackbarMessage = "$label ${creditNote.voucherNumber} marked as Settled"
+                    )
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                controls.update { it.copy(snackbarMessage = e.message ?: "Unable to settle note") }
             }
         }
     }
@@ -3945,19 +3996,31 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         note: String
     ) {
         if (amount <= 0.0) return
+        val perm = when (voucherType) {
+            VoucherType.SALE -> "sales.create"
+            VoucherType.PURCHASE -> "purchases.create"
+            else -> "payments.create"
+        }
+        if (!checkPermission(perm)) return
         viewModelScope.launch {
-            repository.recordVoucher(party, partyNameFallback, voucherType, amount, gstPercent, note)
-            val label = when (voucherType) {
-                VoucherType.SALE -> "Sale Invoice"
-                VoucherType.PURCHASE -> "Purchase Bill"
-                VoucherType.PAY_IN -> "Payment-In"
-                else -> "Payment-Out"
-            }
-            controls.update {
-                it.copy(
-                    activeVoucherCreateType = null,
-                    snackbarMessage = "$label (${formatInr(amount)}) saved"
-                )
+            try {
+                repository.recordVoucher(party, partyNameFallback, voucherType, amount, gstPercent, note)
+                val label = when (voucherType) {
+                    VoucherType.SALE -> "Sale Invoice"
+                    VoucherType.PURCHASE -> "Purchase Bill"
+                    VoucherType.PAY_IN -> "Payment-In"
+                    else -> "Payment-Out"
+                }
+                controls.update {
+                    it.copy(
+                        activeVoucherCreateType = null,
+                        snackbarMessage = "$label (${formatInr(amount)}) saved"
+                    )
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                controls.update { it.copy(snackbarMessage = e.message ?: "Unable to save voucher") }
             }
         }
     }
@@ -4006,7 +4069,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 }
             } catch (ce: kotlinx.coroutines.CancellationException) {
                 throw ce
-            } catch (e: IllegalStateException) {
+            } catch (e: Exception) {
                 controls.update { it.copy(snackbarMessage = e.message ?: "Unable to save payment") }
             }
         }
@@ -4062,25 +4125,32 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         isDraft: Boolean,
         meta: EWayBillMeta
     ) {
+        if (!checkPermission("sales.create")) return
         viewModelScope.launch {
-            val savedNo = repository.saveEWayBill(
-                party = party,
-                partyNameFallback = partyNameFallback,
-                ewbNumber = ewbNumber,
-                dateLabel = dateLabel,
-                validUntilLabel = validUntilLabel,
-                totalValue = totalValue,
-                isDraft = isDraft,
-                meta = meta
-            )
-            controls.update { current ->
-                current.copy(
-                    snackbarMessage = if (isDraft) {
-                        "E-Way Bill Draft $savedNo saved (NIC Pending)"
-                    } else {
-                        "E-Way Bill $savedNo generated!"
-                    }
+            try {
+                val savedNo = repository.saveEWayBill(
+                    party = party,
+                    partyNameFallback = partyNameFallback,
+                    ewbNumber = ewbNumber,
+                    dateLabel = dateLabel,
+                    validUntilLabel = validUntilLabel,
+                    totalValue = totalValue,
+                    isDraft = isDraft,
+                    meta = meta
                 )
+                controls.update { current ->
+                    current.copy(
+                        snackbarMessage = if (isDraft) {
+                            "E-Way Bill Draft $savedNo saved (NIC Pending)"
+                        } else {
+                            "E-Way Bill $savedNo generated!"
+                        }
+                    )
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                controls.update { it.copy(snackbarMessage = e.message ?: "Unable to save E-Way Bill") }
             }
         }
     }
@@ -4091,45 +4161,77 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         vehicleNumber: String,
         transporterId: String
     ) {
+        if (!checkPermission("sales.edit")) return
         viewModelScope.launch {
-            repository.updateEWayBillPartB(voucher, transportMode, vehicleNumber, transporterId)
-            controls.update { current ->
-                current.copy(
-                    snackbarMessage = "Updated Part-B vehicle for ${voucher.voucherNumber}"
-                )
+            try {
+                repository.updateEWayBillPartB(voucher, transportMode, vehicleNumber, transporterId)
+                controls.update { current ->
+                    current.copy(
+                        snackbarMessage = "Updated Part-B vehicle for ${voucher.voucherNumber}"
+                    )
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                controls.update { it.copy(snackbarMessage = e.message ?: "Unable to update Part-B") }
             }
         }
     }
 
-    fun activateDraftEWayBill(voucher: VoucherEntity) {
+    fun activateDraftEWayBill(voucher: VoucherEntity, officialEwbNumber: String = "") {
+        if (!checkPermission("sales.edit")) return
         viewModelScope.launch {
-            val newNo = repository.activateDraftEWayBill(voucher)
-            controls.update { current ->
-                current.copy(
-                    snackbarMessage = "Generated 12-Digit Govt EWB No: $newNo"
-                )
+            try {
+                val newNo = repository.activateDraftEWayBill(voucher, officialEwbNumber)
+                controls.update { current ->
+                    current.copy(
+                        snackbarMessage = "Activated 12-Digit NIC EWB No: $newNo"
+                    )
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                controls.update { it.copy(snackbarMessage = e.message ?: "Unable to activate E-Way Bill draft") }
             }
         }
     }
 
     fun cancelEWayBill(voucher: VoucherEntity) {
+        if (!checkPermission("sales.edit")) return
         viewModelScope.launch {
-            repository.cancelEWayBill(voucher)
-            controls.update { current ->
-                current.copy(
-                    snackbarMessage = "E-Way Bill ${voucher.voucherNumber} cancelled under Rule 138(9)"
-                )
+            try {
+                repository.cancelEWayBill(voucher)
+                controls.update { current ->
+                    current.copy(
+                        snackbarMessage = "E-Way Bill ${voucher.voucherNumber} cancelled under Rule 138(9)"
+                    )
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                controls.update { it.copy(snackbarMessage = e.message ?: "Unable to cancel E-Way Bill") }
             }
         }
     }
 
     fun deleteEWayBill(voucher: VoucherEntity) {
+        if (!checkPermission("sales.delete")) return
         viewModelScope.launch {
-            repository.deleteVoucher(voucher, null)
-            controls.update { current ->
-                current.copy(
-                    snackbarMessage = "Deleted E-Way Bill ${voucher.voucherNumber}"
-                )
+            try {
+                val blocked = repository.deleteVoucher(voucher, null)
+                if (blocked != null) {
+                    controls.update { it.copy(snackbarMessage = blocked) }
+                    return@launch
+                }
+                controls.update { current ->
+                    current.copy(
+                        snackbarMessage = "Deleted E-Way Bill ${voucher.voucherNumber}"
+                    )
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                controls.update { it.copy(snackbarMessage = e.message ?: "Unable to delete E-Way Bill") }
             }
         }
     }
@@ -4191,7 +4293,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 }
             } catch (ce: kotlinx.coroutines.CancellationException) {
                 throw ce
-            } catch (e: IllegalStateException) {
+            } catch (e: Exception) {
                 controls.update { it.copy(snackbarMessage = e.message ?: "Unable to save purchase") }
             }
         }
@@ -4241,7 +4343,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 }
             } catch (ce: kotlinx.coroutines.CancellationException) {
                 throw ce
-            } catch (e: IllegalStateException) {
+            } catch (e: Exception) {
                 controls.update { it.copy(snackbarMessage = e.message ?: "Unable to save payment") }
             }
         }
@@ -4445,11 +4547,17 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     fun settleParty(party: PartyEntity) {
         if (!checkPermission("payments.create")) return
         viewModelScope.launch {
-            repository.settleParty(party)
-            controls.update {
-                it.copy(
-                    snackbarMessage = "${party.name} marked as Settled"
-                )
+            try {
+                repository.settleParty(party)
+                controls.update {
+                    it.copy(
+                        snackbarMessage = "${party.name} marked as Settled"
+                    )
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                controls.update { it.copy(snackbarMessage = e.message ?: "Unable to settle party") }
             }
         }
     }
@@ -4563,46 +4671,53 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         navigateBackAfter: Boolean = false
     ) {
         if (deltaQty == 0) return
+        if (!checkPermission("inventory.edit")) return
         viewModelScope.launch {
-            val resultingQty = repository.adjustStockQuantity(item, deltaQty)
-            val today = SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH).format(Date())
-            val nowTime = SimpleDateFormat("hh:mm a", Locale.ENGLISH).format(Date())
-            val fullReason = reason.trim().ifBlank { if (deltaQty > 0) "Physical Count Reconciliation" else "Manual Stock-Out" }
-            val nextNo = (controls.value.stockAdjustments.size + 1).toString().padStart(3, '0')
-            val resolvedRate = if (valuationRate > 0.0) {
-                valuationRate
-            } else {
-                com.example.util.ItemDisplaySanitizer.resolveItemValuationRate(item)
-            }
-            val cleanSku = com.example.util.ItemDisplaySanitizer.sanitizeDisplaySku(item.itemCode, item.serverId).orEmpty()
-            val record = StockAdjustmentRecord(
-                id = System.currentTimeMillis(),
-                itemId = item.id,
-                itemName = item.name,
-                hsnCode = item.hsnCode,
-                unit = item.unit,
-                deltaQty = deltaQty,
-                resultingQty = resultingQty,
-                reason = fullReason,
-                dateLabel = today,
-                valuationRate = resolvedRate,
-                batchNumber = batchNumber.trim(),
-                remarks = remarks.trim(),
-                sku = cleanSku,
-                timeLabel = nowTime,
-                voucherNumber = "#ADJ-2026-$nextNo",
-                adjustedBy = "Admin (Store Manager)"
-            )
-            val signPrefix = if (deltaQty > 0) "+$deltaQty" else "$deltaQty"
-            controls.update { current ->
-                val nextAdjustments = listOf(record) + current.stockAdjustments
-                persistStockAdjustments(nextAdjustments)
-                current.copy(
-                    currentScreen = if (navigateBackAfter) current.returnScreenFromAdjustStock else current.currentScreen,
-                    selectedStockItemId = item.id,
-                    stockAdjustments = nextAdjustments,
-                    snackbarMessage = "${item.name} adjusted ($signPrefix ${item.unit})"
+            try {
+                val resultingQty = repository.adjustStockQuantity(item, deltaQty)
+                val today = SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH).format(Date())
+                val nowTime = SimpleDateFormat("hh:mm a", Locale.ENGLISH).format(Date())
+                val fullReason = reason.trim().ifBlank { if (deltaQty > 0) "Physical Count Reconciliation" else "Manual Stock-Out" }
+                val nextNo = (controls.value.stockAdjustments.size + 1).toString().padStart(3, '0')
+                val resolvedRate = if (valuationRate > 0.0) {
+                    valuationRate
+                } else {
+                    com.example.util.ItemDisplaySanitizer.resolveItemValuationRate(item)
+                }
+                val cleanSku = com.example.util.ItemDisplaySanitizer.sanitizeDisplaySku(item.itemCode, item.serverId).orEmpty()
+                val record = StockAdjustmentRecord(
+                    id = System.currentTimeMillis(),
+                    itemId = item.id,
+                    itemName = item.name,
+                    hsnCode = item.hsnCode,
+                    unit = item.unit,
+                    deltaQty = deltaQty,
+                    resultingQty = resultingQty,
+                    reason = fullReason,
+                    dateLabel = today,
+                    valuationRate = resolvedRate,
+                    batchNumber = batchNumber.trim(),
+                    remarks = remarks.trim(),
+                    sku = cleanSku,
+                    timeLabel = nowTime,
+                    voucherNumber = "#ADJ-2026-$nextNo",
+                    adjustedBy = "Admin (Store Manager)"
                 )
+                val signPrefix = if (deltaQty > 0) "+$deltaQty" else "$deltaQty"
+                controls.update { current ->
+                    val nextAdjustments = listOf(record) + current.stockAdjustments
+                    persistStockAdjustments(nextAdjustments)
+                    current.copy(
+                        currentScreen = if (navigateBackAfter) current.returnScreenFromAdjustStock else current.currentScreen,
+                        selectedStockItemId = item.id,
+                        stockAdjustments = nextAdjustments,
+                        snackbarMessage = "${item.name} adjusted ($signPrefix ${item.unit})"
+                    )
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                controls.update { it.copy(snackbarMessage = e.message ?: "Unable to adjust stock") }
             }
         }
     }
@@ -4818,6 +4933,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun toggleLoyaltyEngine() {
+        if (!checkPermission("settings.manage")) return
         controls.update { current ->
             val next = !current.loyaltyEngineEnabled
             persistLoyaltyState(next, current.loyaltyAccrualPercent, current.loyaltyPointValueInr, current.loyaltyOverrides)
@@ -4829,6 +4945,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun updateLoyaltySettings(accrualPercent: Double, pointValueInr: Double) {
+        if (!checkPermission("settings.manage")) return
         controls.update { current ->
             val safeAccrual = accrualPercent.coerceIn(0.1, 20.0)
             val safeValue = pointValueInr.coerceIn(0.5, 500.0)
@@ -4836,7 +4953,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             current.copy(
                 loyaltyAccrualPercent = safeAccrual,
                 loyaltyPointValueInr = safeValue,
-                snackbarMessage = "Loyalty rulebook updated (${String.format(Locale.US, "%.1f", accrualPercent)}% • 1 pt = ₹${String.format(Locale.US, "%.2f", pointValueInr)})"
+                snackbarMessage = "Loyalty rulebook updated (${String.format(Locale.US, "%.1f", safeAccrual)}% • 1 pt = ₹${String.format(Locale.US, "%.2f", safeValue)})"
             )
         }
     }

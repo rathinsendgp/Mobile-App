@@ -2,13 +2,19 @@
 <data-extraction-rules>
     <cloud-backup>
         <include domain="sharedpref" path="."/>
-        <include domain="database" path="."/>
-        <!-- Exclude hardware-keystore encrypted credentials and tokens which cannot be decrypted on a new device -->
+        <!-- Exclude hardware-keystore encrypted credentials, business profiles, and financial databases -->
         <exclude domain="sharedpref" path="buildx_secure_lan_store_v1.xml"/>
+        <exclude domain="sharedpref" path="buildx_business_profiles.xml"/>
+        <exclude domain="database" path="buildx_gst_db"/>
+        <exclude domain="database" path="buildx_gst_db-wal"/>
+        <exclude domain="database" path="buildx_gst_db-shm"/>
     </cloud-backup>
     <device-transfer>
         <include domain="sharedpref" path="."/>
-        <include domain="database" path="."/>
         <exclude domain="sharedpref" path="buildx_secure_lan_store_v1.xml"/>
+        <exclude domain="sharedpref" path="buildx_business_profiles.xml"/>
+        <exclude domain="database" path="buildx_gst_db"/>
+        <exclude domain="database" path="buildx_gst_db-wal"/>
+        <exclude domain="database" path="buildx_gst_db-shm"/>
     </device-transfer>
 </data-extraction-rules>

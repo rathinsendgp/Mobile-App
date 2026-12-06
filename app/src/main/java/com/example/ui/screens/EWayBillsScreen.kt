@@ -67,6 +67,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -159,6 +160,7 @@ fun EWayBillsScreen(
     ) -> Unit,
     onUpdatePartB: (VoucherEntity, String, String, String) -> Unit,
     onActivateDraft: (VoucherEntity) -> Unit,
+    onActivateDraftWithNumber: ((VoucherEntity, String) -> Unit)? = null,
     onCancelEWayBill: (VoucherEntity) -> Unit,
     onDeleteEWayBill: (VoucherEntity) -> Unit,
     onShowFeedback: (String) -> Unit
@@ -177,6 +179,8 @@ fun EWayBillsScreen(
     var showCreateSheet by remember { mutableStateOf(false) }
     var draftPrefillSource by remember { mutableStateOf<VoucherEntity?>(null) }
     var partBEditTarget by remember { mutableStateOf<VoucherEntity?>(null) }
+    var activateDraftTarget by remember { mutableStateOf<VoucherEntity?>(null) }
+    var activateDraftEwbInput by remember { mutableStateOf("") }
     var deleteCandidate by remember { mutableStateOf<VoucherEntity?>(null) }
 
     val allEwbList = remember(vouchers, syncedEwayBills) {
@@ -931,7 +935,14 @@ fun EWayBillsScreen(
                                 ).onFailure { onShowFeedback("Share failed: ${it.message}") }
                             },
                             onUpdatePartB = { partBEditTarget = ewb },
-                            onActivateDraft = { onActivateDraft(ewb) },
+                            onActivateDraft = {
+                                if (onActivateDraftWithNumber != null) {
+                                    activateDraftEwbInput = ""
+                                    activateDraftTarget = ewb
+                                } else {
+                                    onActivateDraft(ewb)
+                                }
+                            },
                             onCopyNicJson = { exportJsonForBills(listOf(ewb)) },
                             onCancelBill = { onCancelEWayBill(ewb) },
                             onDeleteBill = { deleteCandidate = ewb }
@@ -1103,6 +1114,59 @@ fun EWayBillsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { partBEditTarget = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    // Activate Draft Dialog (require real 12-digit NIC Portal EWB number)
+    val draftTarget = activateDraftTarget
+    if (draftTarget != null) {
+        val cleanDigits = activateDraftEwbInput.filter(Char::isDigit)
+        val isValidEwb = cleanDigits.length == 12
+        AlertDialog(
+            onDismissRequest = { activateDraftTarget = null },
+            title = { Text("Enter 12-Digit NIC EWB Number", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Enter the official 12-digit E-Way Bill number issued on ewaybillgst.gov.in for ${draftTarget.partyName}.",
+                        fontSize = 12.sp,
+                        color = SlateMuted
+                    )
+                    OutlinedTextField(
+                        value = activateDraftEwbInput,
+                        onValueChange = { input ->
+                            activateDraftEwbInput = input.filter(Char::isDigit).take(12)
+                        },
+                        label = { Text("12-Digit NIC EWB No.") },
+                        placeholder = { Text("e.g. 141008562931") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isError = activateDraftEwbInput.isNotEmpty() && !isValidEwb,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("eway_activate_nic_number_input")
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (!isValidEwb) {
+                            onShowFeedback("Enter a valid 12-digit NIC E-Way Bill number")
+                            return@TextButton
+                        }
+                        onActivateDraftWithNumber?.invoke(draftTarget, cleanDigits) ?: onActivateDraft(draftTarget)
+                        activateDraftTarget = null
+                    }
+                ) {
+                    Text("Activate E-Way Bill", color = EwbEmeraldDark, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { activateDraftTarget = null }) {
                     Text("Cancel")
                 }
             }

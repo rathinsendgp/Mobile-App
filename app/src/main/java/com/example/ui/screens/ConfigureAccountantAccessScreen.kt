@@ -78,10 +78,14 @@ import com.example.ui.theme.SlateLight
 import com.example.ui.theme.SlateMuted
 import com.example.ui.theme.Surface as PageSurface
 import com.example.viewmodel.AccountantAccessRecord
+import java.security.SecureRandom
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlin.random.Random
+
+private val ACCOUNTANT_EMAIL_REGEX = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+private val ACCOUNTANT_ICAI_REGEX = Regex("^\\d{6}$")
+private val activationTokenRng = SecureRandom()
 
 private val ConfigHeaderNavy = Color(0xFF0C1A2E)
 private val FirmPillNavy = Color(0xFF10243E)
@@ -685,13 +689,24 @@ fun ConfigureAccountantAccessScreen(
                         onClick = {
                             val trimmedName = name.trim()
                             val trimmedEmail = email.trim()
+                            val trimmedPhone = phone.trim()
+                            val phoneDigits = trimmedPhone.filter(Char::isDigit)
+                            val trimmedIcai = icaiMembershipNo.trim().uppercase(Locale.getDefault())
                             when {
                                 trimmedName.isEmpty() -> {
                                     onShowFeedback("Please enter Accountant / CA Name")
                                     return@Surface
                                 }
-                                trimmedEmail.isEmpty() || !trimmedEmail.contains("@") -> {
+                                trimmedEmail.isEmpty() || !ACCOUNTANT_EMAIL_REGEX.matches(trimmedEmail) -> {
                                     onShowFeedback("Please enter a valid Accountant Email Address")
+                                    return@Surface
+                                }
+                                trimmedPhone.isNotEmpty() && phoneDigits.length !in 7..15 -> {
+                                    onShowFeedback("Please enter a valid Accountant Phone Number (7–15 digits)")
+                                    return@Surface
+                                }
+                                trimmedIcai.isNotEmpty() && !ACCOUNTANT_ICAI_REGEX.matches(trimmedIcai) -> {
+                                    onShowFeedback("ICAI Membership Number must be 6 digits")
                                     return@Surface
                                 }
                                 selectedFirms.isEmpty() -> {
@@ -711,8 +726,8 @@ fun ConfigureAccountantAccessScreen(
                                 name = trimmedName,
                                 firmName = firmName.trim(),
                                 email = trimmedEmail,
-                                phone = phone.trim(),
-                                icaiMembershipNo = icaiMembershipNo.trim().uppercase(Locale.getDefault()),
+                                phone = trimmedPhone,
+                                icaiMembershipNo = trimmedIcai,
                                 assignedFirms = selectedFirms.toList(),
                                 permissions = selectedPermissions,
                                 auditNotes = auditNotes.trim(),
@@ -930,6 +945,10 @@ private fun PermissionOptionCard(
 
 private fun generateActivationToken(): String {
     val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-    val suffix = (1..6).map { chars[Random.nextInt(chars.length)] }.joinToString("")
+    val suffix = buildString(10) {
+        repeat(10) {
+            append(chars[activationTokenRng.nextInt(chars.length)])
+        }
+    }
     return "CA-BX-$suffix"
 }

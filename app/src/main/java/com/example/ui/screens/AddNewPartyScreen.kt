@@ -301,6 +301,42 @@ fun AddNewPartyScreen(
             onShowFeedback("Please enter Party / Business Name")
             return
         }
+        val rawPhone = form.primaryPhone.trim()
+        if (rawPhone.isNotEmpty()) {
+            val digits = rawPhone.filter(Char::isDigit)
+            if (digits.length !in 7..15) {
+                selectedTab = 0
+                onShowFeedback("Enter a valid Phone Number (7–15 digits)")
+                return
+            }
+        }
+        val rawWhatsapp = (if (form.whatsappSameAsPhone) form.primaryPhone else form.whatsappPhone).trim()
+        if (!form.whatsappSameAsPhone && rawWhatsapp.isNotEmpty()) {
+            val waDigits = rawWhatsapp.filter(Char::isDigit)
+            if (waDigits.length !in 7..15) {
+                selectedTab = 0
+                onShowFeedback("Enter a valid WhatsApp Number (7–15 digits)")
+                return
+            }
+        }
+        val cleanEmail = form.emailAddress.trim()
+        if (cleanEmail.isNotEmpty() && !Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$").matches(cleanEmail)) {
+            selectedTab = 0
+            onShowFeedback("Enter a valid Email Address")
+            return
+        }
+        val cleanGstin = form.gstinText.trim().uppercase(Locale.getDefault())
+        if (cleanGstin.isNotEmpty() && !Regex("^\\d{2}[A-Z]{5}\\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$").matches(cleanGstin)) {
+            selectedTab = 2
+            onShowFeedback("Invalid GSTIN format (expected 15-char GSTIN e.g. 19AABCA1234F1Z5)")
+            return
+        }
+        val cleanPan = form.panText.trim().uppercase(Locale.US)
+        if (cleanPan.isNotEmpty() && !Regex("^[A-Z]{5}\\d{4}[A-Z]$").matches(cleanPan)) {
+            selectedTab = 2
+            onShowFeedback("Invalid PAN format (expected 10-char PAN e.g. AABCA1234F)")
+            return
+        }
         val parsedOpening = (form.openingAmountText.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
         val isPayableDir = form.balanceDirection.startsWith("To Pay") || form.partyGroup.equals("Suppliers", ignoreCase = true)
         val openingBalType = if (isPayableDir) "TO_PAY" else "TO_RECEIVE"
@@ -309,10 +345,10 @@ fun AddNewPartyScreen(
             isPayableDir -> PartyType.PAYABLE
             else -> PartyType.RECEIVABLE
         }
-        val cleanPhone = form.primaryPhone.trim().let { raw ->
+        val cleanPhone = rawPhone.let { raw ->
             if (raw.isEmpty()) "" else if (raw.startsWith("+")) raw else "+91 $raw"
         }
-        val cleanWhatsapp = (if (form.whatsappSameAsPhone) form.primaryPhone else form.whatsappPhone).trim().let { raw ->
+        val cleanWhatsapp = rawWhatsapp.let { raw ->
             if (raw.isEmpty()) "" else if (raw.startsWith("+")) raw else "+91 $raw"
         }
         val resolvedArea = form.destinationCity.trim()
@@ -321,7 +357,6 @@ fun AddNewPartyScreen(
         val resolvedShipping = if (form.sameAsBilling) resolvedBilling else form.shippingAddress.trim()
         val resolvedCreditLimit = (form.creditLimitText.toDoubleOrNull() ?: 50000.0).coerceAtLeast(0.0)
         val resolvedCreditDays = (form.creditPeriodText.toIntOrNull() ?: 30).coerceAtLeast(0)
-        val cleanGstin = form.gstinText.trim().uppercase(Locale.getDefault())
         val resolvedStateCode = when {
             cleanGstin.length >= 2 && cleanGstin[0].isDigit() && cleanGstin[1].isDigit() -> cleanGstin.substring(0, 2)
             form.stateCode.length >= 2 && form.stateCode[0].isDigit() -> form.stateCode.take(2)
@@ -350,8 +385,8 @@ fun AddNewPartyScreen(
                 resolvedNote,
                 cleanGstin,
                 resolvedCreditLimit,
-                form.panText.trim().uppercase(Locale.US),
-                form.emailAddress.trim(),
+                cleanPan,
+                cleanEmail,
                 cleanWhatsapp,
                 form.contactPerson.trim(),
                 resolvedStateName,
@@ -662,9 +697,9 @@ private fun PartyGroupSetupDialog(
                     }
                 }
 
-                if (!statusError.isNullOrBlank()) {
+                statusError?.takeIf { it.isNotBlank() }?.let { errText ->
                     Text(
-                        text = statusError!!,
+                        text = errText,
                         fontSize = 12.sp,
                         color = Error,
                         fontWeight = FontWeight.Medium

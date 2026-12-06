@@ -258,7 +258,7 @@ object DateAndSeriesUtils {
         val sampleOfficial = existingVouchers
             .asSequence()
             .filter { it.voucherType == voucherType && !it.officialDocNo.isNullOrBlank() && !it.officialDocNo.startsWith("OFF-") }
-            .map { it.officialDocNo!!.trim() }
+            .mapNotNull { it.officialDocNo?.trim()?.takeIf { s -> s.isNotEmpty() } }
             .firstOrNull()
         if (sampleOfficial != null) {
             val m = Regex("""^(.*?)(\d+)$""").matchEntire(sampleOfficial)
