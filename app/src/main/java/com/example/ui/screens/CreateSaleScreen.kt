@@ -978,13 +978,21 @@ fun CreateSaleScreen(
                         Text(formatInr(subtotalTaxable), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
                     }
 
-                    val activeGstPct = lineItems.firstOrNull()?.gstPercent ?: existingVoucher?.gstPercent ?: 18
-                    val halfGstStr = if (activeGstPct % 2 == 0) "${activeGstPct / 2}%" else "${activeGstPct / 2.0}%"
+                    val activeGstPct = computedInvoice.dominantGstRate.takeIf { it > 0 }
+                        ?: lineItems.firstOrNull()?.gstPercent ?: existingVoucher?.gstPercent ?: 18
+                    val gstLabel = if (computedInvoice.isBillOfSupply || estimatedGst <= 0.009) {
+                        "Estimated GST (0%):"
+                    } else if (computedInvoice.isInterState) {
+                        "Estimated GST (IGST $activeGstPct%):"
+                    } else {
+                        val halfGstStr = if (activeGstPct % 2 == 0) "${activeGstPct / 2}%" else "${activeGstPct / 2.0}%"
+                        "Estimated GST (CGST $halfGstStr + SGST $halfGstStr):"
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Estimated GST (CGST $halfGstStr + SGST $halfGstStr):", fontSize = 12.sp, color = SlateMuted)
+                        Text(gstLabel, fontSize = 12.sp, color = SlateMuted)
                         Text(formatInr(estimatedGst), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
                     }
 

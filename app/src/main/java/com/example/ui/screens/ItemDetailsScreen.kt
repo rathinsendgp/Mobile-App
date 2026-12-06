@@ -1096,12 +1096,12 @@ private fun buildItemMovements(
 
     val ledgerEntries = stockMovements.map { mv ->
         val src = mv.sourceDocumentType.uppercase(Locale.getDefault())
-        val isCancelled = src.contains("CANCEL")
+        val isCancelled = src.contains("CANCEL") || src.contains("REVERSAL") || mv.remarks.contains("Reversed", ignoreCase = true)
         val isIn = mv.movementType.equals("IN", ignoreCase = true) ||
             mv.movementType.contains("IN", ignoreCase = true)
         val catType = when {
-            src.contains("SALE") || src.contains("CREDIT_NOTE") -> "SALE"
-            src.contains("PURCHASE") || src.contains("DEBIT_NOTE") -> "PURCHASE"
+            src.contains("SALE") || src.contains("CREDIT_NOTE") || mv.remarks.contains("SALE", ignoreCase = true) -> "SALE"
+            src.contains("PURCHASE") || src.contains("DEBIT_NOTE") || mv.remarks.contains("PURCHASE", ignoreCase = true) -> "PURCHASE"
             else -> "ADJUSTMENT"
         }
         val catLabel = when {
@@ -1152,24 +1152,30 @@ private fun buildItemMovements(
         )
     }
 
-    val seenDocs = ledgerEntries.map { it.refNumber }.toSet()
+    val seenDocs = ledgerEntries.map { it.refNumber.lowercase(Locale.ROOT) }.toSet()
     val adjEntries = adjustments
         .filter { rec ->
-            val refNo = rec.batchNumber.ifBlank { rec.voucherNumber.ifBlank { "#ADJ-${rec.id % 10000}" } }
-            refNo !in seenDocs
+            val cleanVoucher = rec.voucherNumber.trim().takeUnless { it.equals("null", ignoreCase = true) }.orEmpty()
+            val cleanBatch = rec.batchNumber.trim().takeUnless { it.equals("null", ignoreCase = true) }.orEmpty()
+            val refNo = cleanBatch.ifBlank { cleanVoucher.ifBlank { "#ADJ-${rec.id % 10000}" } }
+            refNo.lowercase(Locale.ROOT) !in seenDocs && "adj_${rec.id}".lowercase(Locale.ROOT) !in seenDocs
         }
         .map { rec ->
+            val cleanVoucher = rec.voucherNumber.trim().takeUnless { it.equals("null", ignoreCase = true) }.orEmpty()
+            val cleanBatch = rec.batchNumber.trim().takeUnless { it.equals("null", ignoreCase = true) }.orEmpty()
+            val refNo = cleanBatch.ifBlank { cleanVoucher.ifBlank { "#ADJ-${rec.id % 10000}" } }
+            val cleanReason = rec.reason.trim().takeUnless { it.equals("null", ignoreCase = true) }.orEmpty()
+                .ifBlank { "Stock Adjustment" }
             val isPos = rec.deltaQty >= 0
             val sign = if (isPos) "+${rec.deltaQty} $unit" else "${rec.deltaQty} $unit"
             val rateText = if (rec.valuationRate > 0.0) formatInr(rec.valuationRate) else defaultRate
-            val refNo = rec.batchNumber.ifBlank { rec.voucherNumber.ifBlank { "#ADJ-${rec.id % 10000}" } }
             ItemMovementEntry(
                 id = "adj_${rec.id}",
                 refNumber = refNo,
                 type = "ADJUSTMENT",
                 typeLabel = "Adjustment",
                 isCancelled = false,
-                partyOrReason = rec.reason.ifBlank { "Stock Adjustment" },
+                partyOrReason = cleanReason,
                 dateAndRate = "${rec.dateLabel} • $rateText/unit",
                 deltaText = sign,
                 isPositive = isPos,

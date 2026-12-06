@@ -175,11 +175,14 @@ object ItemDisplaySanitizer {
         fallbackId: Long
     ): String {
         val voucherCandidate = matchedVoucherNo?.trim().orEmpty()
-        if (voucherCandidate.isNotEmpty() && !isRawInternalDocId(voucherCandidate)) {
+        if (voucherCandidate.isNotEmpty() &&
+            !voucherCandidate.equals("null", ignoreCase = true) &&
+            !isRawInternalDocId(voucherCandidate)
+        ) {
             return cleanEpochSuffix(voucherCandidate)
         }
         val trimmed = rawRef.trim()
-        if (trimmed.isEmpty()) {
+        if (trimmed.isEmpty() || trimmed.equals("null", ignoreCase = true)) {
             return "${docPrefixForType(sourceDocType)}-${fallbackId.coerceAtLeast(1L)}"
         }
         val prefixedUuid = PREFIXED_UUID_REGEX.matchEntire(trimmed)

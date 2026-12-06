@@ -2098,6 +2098,15 @@ class LanSyncManager(
         upsertVoucherFromHostJson(firmId, localCompanyId, voucherType, adapted, now, isDeleted)
     }
 
+    private fun JSONObject.optClean(vararg keys: String): String {
+        for (k in keys) {
+            if (!has(k) || isNull(k)) continue
+            val v = optString(k, "").trim()
+            if (v.isNotEmpty() && !v.equals("null", ignoreCase = true)) return v
+        }
+        return ""
+    }
+
     private suspend fun upsertStockMovementFromHostJson(
         firmId: String,
         localCompanyId: Int,
@@ -2105,22 +2114,29 @@ class LanSyncManager(
         now: Long,
         isDeleted: Boolean = false
     ) {
-        val serverId = sm.optString("id").ifBlank { return }
-        val srvItemId = sm.optString("item_id", sm.optString("itemId", "")).ifBlank { null }
-        val itemName = sm.optString("item_name", sm.optString("itemName", "Item"))
+        val serverId = sm.optClean("id").ifBlank { return }
+        val srvItemId = sm.optClean("item_id", "itemId").ifBlank { null }
+        val itemName = sm.optClean("item_name", "itemName").ifBlank { "Item" }
         val localItem = srvItemId?.let { dao.getStockItemByServerId(firmId, it) }
             ?: dao.getStockItemByName(localCompanyId, itemName)
-        val rawMovType = sm.optString("movement_type", sm.optString("movementType", "IN")).uppercase()
+        val rawMovType = sm.optClean("movement_type", "movementType").ifBlank { "IN" }.uppercase()
         val movDir = if (rawMovType.contains("OUT")) "OUT" else "IN"
         val detailsObj = try {
             val rawDet = sm.optString("details_json", "")
             if (rawDet.trim().startsWith("{")) JSONObject(rawDet) else null
         } catch (_: Exception) { null }
-        val reason = sm.optString("reason", detailsObj?.optString("reason", "") ?: "").ifBlank {
-            sm.optString("source_document_type", "MOVEMENT")
+        val cleanDocType = sm.optClean("source_document_type").ifBlank { "ADJUSTMENT" }
+        val reason = sm.optClean("reason").ifBlank { detailsObj?.optClean("reason") ?: "" }.ifBlank {
+            cleanDocType
         }
-        val isoDate = DateAndSeriesUtils.toIsoDate(sm.optString("date", ""))
+        val isoDate = DateAndSeriesUtils.toIsoDate(sm.optClean("date"))
         val existing = dao.getStockMovementByServerId(firmId, serverId)
+        val cleanSourceDoc = sm.optClean(
+            "source_doc_number",
+            "doc_no",
+            "voucher_number",
+            "source_document_id"
+        )
         val entity = StockMovementEntity(
             id = existing?.id ?: 0L,
             companyId = localCompanyId,
@@ -2131,19 +2147,10 @@ class LanSyncManager(
             movementType = movDir,
             quantity = abs(sm.optDouble("quantity", 0.0)),
             unitRate = sm.optDouble("unit_rate", sm.optDouble("unitRate", 0.0)),
-            sourceDocumentType = sm.optString("source_document_type", "ADJUSTMENT"),
+            sourceDocumentType = cleanDocType,
             sourceDocumentId = existing?.sourceDocumentId ?: 0L,
-            sourceDocNumber = sm.optString(
-                "source_doc_number",
-                sm.optString(
-                    "doc_no",
-                    sm.optString(
-                        "voucher_number",
-                        sm.optString("source_document_id", "")
-                    )
-                )
-            ),
-            batchNumber = sm.optString("batch_number", ""),
+            sourceDocNumber = cleanSourceDoc,
+            batchNumber = sm.optClean("batch_number"),
             balanceAfter = sm.optDouble("balance_after", sm.optDouble("newStock", 0.0)),
             remarks = reason,
             createdAt = existing?.createdAt ?: now,

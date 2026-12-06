@@ -3978,30 +3978,36 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         if (receivedAmount + discountAmount <= 0.009) return
         if (!checkPermission("payments.create")) return
         viewModelScope.launch {
-            repository.recordPaymentIn(
-                existingVoucher = existingVoucher,
-                party = party,
-                partyNameFallback = party?.name ?: "CASH CUSTOMER",
-                voucherNumber = voucherNumber,
-                dateLabel = dateLabel,
-                receivedAmount = receivedAmount,
-                discountAmount = discountAmount,
-                paymentMode = paymentMode,
-                linkedInvoice = linkedInvoice,
-                remarks = remarks,
-                bankAccountId = bankAccountId,
-                referenceNumber = referenceNumber
-            )
-            controls.update { current ->
-                current.copy(
-                    currentScreen = current.returnScreenFromPaymentIn,
-                    editingPaymentVoucherId = null,
-                    snackbarMessage = if (existingVoucher != null) {
-                        "Payment-In $voucherNumber (${formatInr(receivedAmount)}) updated"
-                    } else {
-                        "Receipt $voucherNumber (${formatInr(receivedAmount)}) saved"
-                    }
+            try {
+                repository.recordPaymentIn(
+                    existingVoucher = existingVoucher,
+                    party = party,
+                    partyNameFallback = party?.name ?: "CASH CUSTOMER",
+                    voucherNumber = voucherNumber,
+                    dateLabel = dateLabel,
+                    receivedAmount = receivedAmount,
+                    discountAmount = discountAmount,
+                    paymentMode = paymentMode,
+                    linkedInvoice = linkedInvoice,
+                    remarks = remarks,
+                    bankAccountId = bankAccountId,
+                    referenceNumber = referenceNumber
                 )
+                controls.update { current ->
+                    current.copy(
+                        currentScreen = current.returnScreenFromPaymentIn,
+                        editingPaymentVoucherId = null,
+                        snackbarMessage = if (existingVoucher != null) {
+                            "Payment-In $voucherNumber (${formatInr(receivedAmount)}) updated"
+                        } else {
+                            "Receipt $voucherNumber (${formatInr(receivedAmount)}) saved"
+                        }
+                    )
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: IllegalStateException) {
+                controls.update { it.copy(snackbarMessage = e.message ?: "Unable to save payment") }
             }
         }
     }
@@ -4152,35 +4158,41 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         if (totalAmount <= 0.0 && lineItems.isEmpty()) return
         if (!checkPermission("purchases.create")) return
         viewModelScope.launch {
-            repository.savePurchaseVoucher(
-                party = party,
-                billNumber = billNumber,
-                dateLabel = dateLabel,
-                timeLabel = timeLabel,
-                totalAmount = totalAmount,
-                paidAmount = paidAmount,
-                gstPercent = gstPercent,
-                paymentType = paymentType,
-                notes = notes,
-                lineItems = lineItems,
-                extraDiscPct = extraDiscPct,
-                extraDiscAmt = extraDiscAmt,
-                discountType = discountType,
-                additionalCharges = additionalCharges,
-                placeOfSupply = placeOfSupply,
-                isRcm = isRcm,
-                supplierInvoiceNo = supplierInvoiceNo,
-                supplierInvoiceDate = supplierInvoiceDate
-            )
-            controls.update { current ->
-                current.copy(
-                    currentScreen = if (stayOnScreen) current.currentScreen else current.returnScreenFromCreateSale,
-                    snackbarMessage = if (stayOnScreen) {
-                        "Purchase $billNumber (${formatInr(totalAmount)}) saved! Ready for next entry"
-                    } else {
-                        "Purchase $billNumber (${formatInr(totalAmount)}) saved"
-                    }
+            try {
+                repository.savePurchaseVoucher(
+                    party = party,
+                    billNumber = billNumber,
+                    dateLabel = dateLabel,
+                    timeLabel = timeLabel,
+                    totalAmount = totalAmount,
+                    paidAmount = paidAmount,
+                    gstPercent = gstPercent,
+                    paymentType = paymentType,
+                    notes = notes,
+                    lineItems = lineItems,
+                    extraDiscPct = extraDiscPct,
+                    extraDiscAmt = extraDiscAmt,
+                    discountType = discountType,
+                    additionalCharges = additionalCharges,
+                    placeOfSupply = placeOfSupply,
+                    isRcm = isRcm,
+                    supplierInvoiceNo = supplierInvoiceNo,
+                    supplierInvoiceDate = supplierInvoiceDate
                 )
+                controls.update { current ->
+                    current.copy(
+                        currentScreen = if (stayOnScreen) current.currentScreen else current.returnScreenFromCreateSale,
+                        snackbarMessage = if (stayOnScreen) {
+                            "Purchase $billNumber (${formatInr(totalAmount)}) saved! Ready for next entry"
+                        } else {
+                            "Purchase $billNumber (${formatInr(totalAmount)}) saved"
+                        }
+                    )
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: IllegalStateException) {
+                controls.update { it.copy(snackbarMessage = e.message ?: "Unable to save purchase") }
             }
         }
     }
@@ -4201,30 +4213,36 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         if (paidAmount + discountAmount <= 0.009) return
         if (!checkPermission("payments.create")) return
         viewModelScope.launch {
-            repository.recordPaymentOut(
-                existingVoucher = existingVoucher,
-                party = party,
-                partyNameFallback = party?.name ?: "CASH SUPPLIER",
-                voucherNumber = voucherNumber,
-                dateLabel = dateLabel,
-                paidAmount = paidAmount,
-                discountAmount = discountAmount,
-                paymentMode = paymentMode,
-                linkedBill = linkedBill,
-                remarks = remarks,
-                bankAccountId = bankAccountId,
-                referenceNumber = referenceNumber
-            )
-            controls.update { current ->
-                current.copy(
-                    currentScreen = current.returnScreenFromPaymentIn,
-                    editingPaymentVoucherId = null,
-                    snackbarMessage = if (existingVoucher != null) {
-                        "Payment-Out $voucherNumber (${formatInr(paidAmount)}) updated"
-                    } else {
-                        "Payment-Out $voucherNumber (${formatInr(paidAmount)}) saved"
-                    }
+            try {
+                repository.recordPaymentOut(
+                    existingVoucher = existingVoucher,
+                    party = party,
+                    partyNameFallback = party?.name ?: "CASH SUPPLIER",
+                    voucherNumber = voucherNumber,
+                    dateLabel = dateLabel,
+                    paidAmount = paidAmount,
+                    discountAmount = discountAmount,
+                    paymentMode = paymentMode,
+                    linkedBill = linkedBill,
+                    remarks = remarks,
+                    bankAccountId = bankAccountId,
+                    referenceNumber = referenceNumber
                 )
+                controls.update { current ->
+                    current.copy(
+                        currentScreen = current.returnScreenFromPaymentIn,
+                        editingPaymentVoucherId = null,
+                        snackbarMessage = if (existingVoucher != null) {
+                            "Payment-Out $voucherNumber (${formatInr(paidAmount)}) updated"
+                        } else {
+                            "Payment-Out $voucherNumber (${formatInr(paidAmount)}) saved"
+                        }
+                    )
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: IllegalStateException) {
+                controls.update { it.copy(snackbarMessage = e.message ?: "Unable to save payment") }
             }
         }
     }

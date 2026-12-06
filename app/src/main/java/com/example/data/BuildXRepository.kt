@@ -1504,6 +1504,23 @@ class BuildXRepository(
             val summaryNote = notes.trim().ifBlank { defaultNote }
             val balanceSign = if (isDebitNote) 1.0 else -1.0
             val resolvedPartyName = party?.name ?: if (isDebitNote) "CASH SUPPLIER" else "CASH CUSTOMER"
+            val cleanPayMode = paymentType.ifBlank { if (cleanRefunded > 0.0) "CASH" else "CREDIT" }
+
+            val guardExistingVouchers = dao.observeVouchersByCompany(cid).first()
+            val guardRes = com.example.domain.WindowsAccountingGuard.validateVoucherWrite(
+                voucherType = mode.voucherType,
+                isoDate = resolvedIso,
+                amount = cleanTotal,
+                paymentMode = cleanPayMode,
+                candidateDocNo = docNumber.trim(),
+                settings = settings,
+                existingVouchers = guardExistingVouchers,
+                editingVoucher = existingVoucher,
+                isPaired = isPaired()
+            )
+            if (!guardRes.allowed) {
+                throw IllegalStateException(guardRes.message ?: "Blocked by accounting guard (${guardRes.errorCode})")
+            }
 
             if (existingVoucher != null) {
                 val paired = isPaired()
@@ -1531,6 +1548,8 @@ class BuildXRepository(
                     igst = igstVal,
                     cessAmount = cessVal,
                     roundOff = roundOffVal,
+                    paidAmount = cleanRefunded,
+                    paymentMode = cleanPayMode,
                     linkedDocNo = linkedDocNo.ifBlank { existingVoucher.linkedDocNo },
                     syncStatus = if (paired) SyncEntityStatus.PENDING else existingVoucher.syncStatus
                 )
@@ -1568,6 +1587,8 @@ class BuildXRepository(
                         put("roundOff", roundOffVal)
                         put("grandTotal", cleanTotal)
                         put("gstRate", effectiveGstRate)
+                        put("paidAmount", cleanRefunded)
+                        put("paymentMode", cleanPayMode)
                         put("notes", summaryNote)
                         put("reason", summaryNote)
                         if (updated.linkedDocNo.isNotBlank()) {
@@ -1619,6 +1640,8 @@ class BuildXRepository(
                     igst = igstVal,
                     cessAmount = cessVal,
                     roundOff = roundOffVal,
+                    paidAmount = cleanRefunded,
+                    paymentMode = cleanPayMode,
                     linkedDocNo = linkedDocNo
                 )
                 val localVoucherId = dao.insertVoucher(toInsert)
@@ -1648,7 +1671,7 @@ class BuildXRepository(
                                     (v.officialDocNo != null && v.officialDocNo.equals(linkedDocNo, ignoreCase = true)))
                         }
                     if (originalDoc != null && originalDoc.remainingBalance > 0.009) {
-                        applyPaymentAllocation(
+                        val unallocated = applyPaymentAllocation(
                             sourceVoucherId = localVoucherId,
                             sourceType = if (isDebitNote) "DEBIT_NOTE" else "CREDIT_NOTE",
                             paymentDocNo = displayDocNo,
@@ -1660,6 +1683,12 @@ class BuildXRepository(
                             partyId = party?.id ?: originalDoc.partyId,
                             partyName = resolvedPartyName
                         )
+                        val finalNoteStatus = when {
+                            unallocated <= 0.009 -> "SETTLED"
+                            unallocated < cleanTotal -> "PARTIAL"
+                            else -> status
+                        }
+                        dao.updateVoucher(saved.copy(remainingBalance = unallocated, status = finalNoteStatus))
                     }
                 }
                 if (paired) {
@@ -2270,7 +2299,7 @@ class BuildXRepository(
                     isRcm = isRcm,
                     isPurchase = true,
                     isInterState = isInterState,
-                    taxInclusiveDefault = settings.taxInclusiveDefault,
+                    taxInclusiveDefault = false,
                     extraDiscPct = extraDiscPct,
                     extraDiscAmt = extraDiscAmt,
                     discountType = discountType,
@@ -2308,6 +2337,22 @@ class BuildXRepository(
             if (remaining <= 0.009) "Paid via $cleanPayMode" else "$cleanPayMode • Credit"
         }
         val resolvedSupplier = party?.name ?: partyNameFallback.trim().uppercase(Locale.getDefault()).ifBlank { "CASH SUPPLIER" }
+
+        val guardExistingVouchers = dao.observeVouchersByCompany(cid).first()
+        val guardRes = com.example.domain.WindowsAccountingGuard.validateVoucherWrite(
+            voucherType = VoucherType.PURCHASE,
+            isoDate = resolvedIso,
+            amount = cleanTotal,
+            paymentMode = cleanPayMode,
+            candidateDocNo = billNumber.trim(),
+            settings = settings,
+            existingVouchers = guardExistingVouchers,
+            editingVoucher = existingVoucher,
+            isPaired = isPaired()
+        )
+        if (!guardRes.allowed) {
+            throw IllegalStateException(guardRes.message ?: "Blocked by accounting guard (${guardRes.errorCode})")
+        }
 
         if (existingVoucher != null) {
             val deltaRemaining = remaining - existingVoucher.remainingBalance

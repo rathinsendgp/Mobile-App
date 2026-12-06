@@ -1376,13 +1376,23 @@ fun NewSaleVoucherScreen(
                         )
                     }
 
+                    val activeGstPct = computedInvoice.dominantGstRate.takeIf { it > 0 }
+                        ?: lineItems.firstOrNull()?.gstPercent ?: 18
+                    val gstLabel = if (computedInvoice.isBillOfSupply || estimatedGst <= 0.009) {
+                        "Estimated GST (0%):"
+                    } else if (computedInvoice.isInterState) {
+                        "Estimated GST (IGST $activeGstPct%):"
+                    } else {
+                        val halfGstStr = if (activeGstPct % 2 == 0) "${activeGstPct / 2}%" else "${activeGstPct / 2.0}%"
+                        "Estimated GST (CGST $halfGstStr + SGST $halfGstStr):"
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Estimated GST (CGST 9% + SGST 9%):",
+                            text = gstLabel,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             color = SlateMuted
