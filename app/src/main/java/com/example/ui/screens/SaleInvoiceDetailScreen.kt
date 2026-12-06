@@ -619,7 +619,7 @@ fun SaleInvoiceDetailScreen(
 
             // 4. Ultra High-Density Product List (Tactile Ledger Strip Cards)
             itemsIndexed(breakdown.lines, key = { _, line -> "${line.index}_${line.name}" }) { _, line ->
-                InvoiceProductLedgerCard(line = line)
+                InvoiceProductLedgerCard(line = line, firmKey = firmSettings?.firmKey ?: "local_0")
             }
 
             // Freight Line Ultra-Compact Card
@@ -681,7 +681,8 @@ fun SaleInvoiceDetailScreen(
                 InvoiceTaxSummaryCard(
                     breakdown = breakdown,
                     gstPercent = voucher.gstPercent.coerceAtLeast(0),
-                    isInterstate = voucher.isInterState || voucher.igst > 0.0
+                    isInterstate = voucher.isInterState || voucher.igst > 0.0,
+                    firmKey = firmSettings?.firmKey ?: "local_0"
                 )
             }
         }
@@ -1282,7 +1283,10 @@ private fun InvoiceFinancialQuickRow(
 }
 
 @Composable
-private fun InvoiceProductLedgerCard(line: InvoiceDetailLineItem) {
+private fun InvoiceProductLedgerCard(
+    line: InvoiceDetailLineItem,
+    firmKey: String = "local_0"
+) {
     Surface(
         shape = RoundedCornerShape(10.dp),
         color = Color.White,
@@ -1368,7 +1372,7 @@ private fun InvoiceProductLedgerCard(line: InvoiceDetailLineItem) {
                             }
                             withStyle(SpanStyle(color = SlateLight)) {
                                 val ctx = LocalContext.current
-                                val dp = DecimalPlacesUtils.getDecimalPlaces(ctx, "local_0")
+                                val dp = DecimalPlacesUtils.getDecimalPlaces(ctx, firmKey)
                                 append(" • RATE: ₹${DecimalPlacesUtils.formatAmountRaw(line.taxableRate, dp)}")
                                 append(" • DISC: ${com.example.util.InvoicePdfPrinter.formatDiscPct(line.discountPercent)}")
                             }
@@ -1380,7 +1384,7 @@ private fun InvoiceProductLedgerCard(line: InvoiceDetailLineItem) {
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "GST ${line.gstPercent}%: ₹${DecimalPlacesUtils.formatAmountRaw(line.gstAmount, DecimalPlacesUtils.getDecimalPlaces(LocalContext.current, "local_0"))}",
+                        text = "GST ${line.gstPercent}%: ₹${DecimalPlacesUtils.formatAmountRaw(line.gstAmount, DecimalPlacesUtils.getDecimalPlaces(LocalContext.current, firmKey))}",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = Primary,
@@ -1396,7 +1400,8 @@ private fun InvoiceProductLedgerCard(line: InvoiceDetailLineItem) {
 private fun InvoiceTaxSummaryCard(
     breakdown: InvoiceBreakdownData,
     gstPercent: Int,
-    isInterstate: Boolean
+    isInterstate: Boolean,
+    firmKey: String = "local_0"
 ) {
     val halfGst = gstPercent / 2.0
     val halfGstText = if (halfGst % 1.0 == 0.0) "${halfGst.toInt()}.0%" else String.format(Locale.US, "%.1f%%", halfGst)
@@ -1461,7 +1466,7 @@ private fun InvoiceTaxSummaryCard(
             )
             val roundSign = if (breakdown.roundOff >= 0.0) "+" else "-"
             val ctx = LocalContext.current
-            val dp = DecimalPlacesUtils.getDecimalPlaces(ctx, "local_0")
+            val dp = DecimalPlacesUtils.getDecimalPlaces(ctx, firmKey)
             TaxSummaryRow(
                 label = "Round Off",
                 value = "${roundSign}₹ ${DecimalPlacesUtils.formatAmountRaw(abs(breakdown.roundOff), dp)}"

@@ -91,6 +91,7 @@ import com.example.ui.components.PartyPickerBottomSheet
 import com.example.ui.components.SaleLineItem
 import com.example.ui.components.mouseVerticalDragScroll
 import com.example.ui.components.verticalColumnScrollbar
+import com.example.ui.screens.settings.SettingsPrefsStore
 import com.example.ui.theme.Error
 import com.example.ui.theme.InterFontFamily
 import com.example.ui.theme.PayableBg
@@ -171,6 +172,19 @@ fun NewSaleVoucherScreen(
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     val dp = DecimalPlacesUtils.getDecimalPlaces(context, firmSettings.firmKey)
+    val txnPrefs = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        SettingsPrefsStore.loadMergedJson(context, "transaction_settings", firmSettings, "transactionSettings")
+    }
+    val cashSaleByDefault = txnPrefs.optBoolean("cashSaleByDefault", false)
+    val addTimeToVoucher = txnPrefs.optBoolean("addTimeToVoucher", true)
+    val billingNameOverride = txnPrefs.optBoolean("billingNameOverride", true)
+    val dueDatesAndTerms = txnPrefs.optBoolean("dueDatesAndTerms", true)
+    val defaultTermsDays = txnPrefs.optString("defaultPaymentTermsDays", "15").toIntOrNull()?.coerceIn(0, 365) ?: 15
+    val showOverallDiscount = txnPrefs.optBoolean("transactionWiseDiscount", true) &&
+        txnPrefs.optBoolean("entryShowExtraDiscount", true)
+    val termsEnabled = txnPrefs.optBoolean("termsEnabled", true)
+    val defaultTermsText = txnPrefs.optString("termsText", "")
+
     val firmChoices = remember(activeCompanyName, availableCompanyNames) {
         (listOf(activeCompanyName) + availableCompanyNames).filter { it.isNotBlank() }.distinct()
     }
@@ -182,12 +196,30 @@ fun NewSaleVoucherScreen(
     var voucherCounter by remember(isPurchase, resolvedDocMode) {
         mutableIntStateOf(1)
     }
-    var isCreditSale by remember(isPurchase, resolvedDocMode) { mutableStateOf(true) }
+    var isCreditSale by remember(isPurchase, resolvedDocMode, cashSaleByDefault) {
+        mutableStateOf(!cashSaleByDefault)
+    }
     var selectedFirm by remember(activeCompanyName) { mutableStateOf(activeCompanyName) }
     var invoiceNumber by remember(voucherCounter, nextPreviewDocNo) {
         mutableStateOf(nextPreviewDocNo)
     }
     val todaySlash = remember { SimpleDateFormat("dd/MM/yyyy", Locale.US).format(Date()) }
+    val defaultDueSlash = remember(defaultTermsDays) {
+        val cal = Calendar.getInstance()
+        cal.add(Calendar.DAY_OF_YEAR, defaultTermsDays)
+        SimpleDateFormat("dd/MM/yyyy", Locale.US).format(cal.time)
+    }
+    val defaultTermsLabel = remember(defaultTermsDays) {
+        when (defaultTermsDays) {
+            0 -> "Due On Receipt"
+            7 -> "Net 7 Days"
+            15 -> "Net 15 Days"
+            30 -> "Net 30 Days"
+            45 -> "Net 45 Days"
+            60 -> "Net 60 Days"
+            else -> "Net $defaultTermsDays Days"
+        }
+    }
     var supplierInvoiceNo by remember(isPurchase, resolvedDocMode) { mutableStateOf("") }
     var supplierInvoiceDate by remember(isPurchase, resolvedDocMode) { mutableStateOf(todaySlash) }
     var invoiceDate by remember { mutableStateOf(todaySlash) }
@@ -203,8 +235,8 @@ fun NewSaleVoucherScreen(
     var origDocMenuExpanded by remember { mutableStateOf(false) }
     var selectedPartyGroup by remember { mutableStateOf(com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL) }
     var billingName by remember { mutableStateOf("") }
-    var paymentTerms by remember { mutableStateOf("Due On Receipt") }
-    var dueDate by remember { mutableStateOf(todaySlash) }
+    var paymentTerms by remember(defaultTermsLabel) { mutableStateOf(defaultTermsLabel) }
+    var dueDate by remember(defaultDueSlash) { mutableStateOf(defaultDueSlash) }
 
     // Line items added to this new sale voucher
     val lineItems = remember { mutableStateListOf<SaleLineItem>() }
@@ -253,7 +285,9 @@ fun NewSaleVoucherScreen(
             }
         )
     }
-    var notes by remember { mutableStateOf("") }
+    var notes by remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        mutableStateOf(if (termsEnabled && defaultTermsText.isNotBlank()) defaultTermsText else "")
+    }
 
     // Sub-page & dropdown states
     var showAddItemPage by remember { mutableStateOf(false) }
@@ -319,18 +353,22 @@ fun NewSaleVoucherScreen(
             if (isPurchase && !resolvedDocMode.isCreditNote && supplierInvoiceNo.isNotBlank()) {
                 append("Sup Inv: ${supplierInvoiceNo.trim()} (${supplierInvoiceDate.trim()}) • ")
             }
-            if (billingName.isNotBlank()) append("Billing: ${billingName.trim()} • ")
-            append(paymentTerms)
-            if (notes.isNotBlank()) append(" • ${notes.trim()}")
+            if (billingNameOverride && billingName.isNotBlank()) append("Billing: ${billingName.trim()} • ")
+            if (dueDatesAndTerms) append(paymentTerms)
+            if (notes.isNotBlank()) {
+                if (isNotEmpty()) append(" • ")
+                append(notes.trim())
+            }
         }
         val mappedLines = lineItems.map { it.toWindowsLineInput(stockItems) }
         val formattedDateLabel = DateAndSeriesUtils.formatDisplayDate(invoiceDate)
+        val effectiveTimeLabel = if (addTimeToVoucher) invoiceTime else ""
         if (onSaveVoucherWithLines != null) {
             onSaveVoucherWithLines(
                 selectedParty,
                 invoiceNumber,
                 formattedDateLabel,
-                invoiceTime,
+                effectiveTimeLabel,
                 totalPayable,
                 received,
                 avgGst,
@@ -338,8 +376,8 @@ fun NewSaleVoucherScreen(
                 combinedNotes,
                 !generateAndClose,
                 mappedLines,
-                extraDiscPctVal,
-                extraDiscAmtVal,
+                if (showOverallDiscount) extraDiscPctVal else 0.0,
+                if (showOverallDiscount) extraDiscAmtVal else 0.0,
                 origDocNumber.trim()
             )
         } else {
@@ -347,7 +385,7 @@ fun NewSaleVoucherScreen(
                 selectedParty,
                 invoiceNumber,
                 formattedDateLabel,
-                invoiceTime,
+                effectiveTimeLabel,
                 totalPayable,
                 received,
                 avgGst,
@@ -787,42 +825,44 @@ fun NewSaleVoucherScreen(
                             }
                         }
 
-                        Box(modifier = Modifier.weight(0.9f)) {
-                            Column(
-                                horizontalAlignment = Alignment.End,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .clickable { timeMenuExpanded = true }
-                            ) {
-                                Text(
-                                    text = "TIME",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = SlateMuted
-                                )
-                                Text(
-                                    text = invoiceTime,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(top = 2.dp)
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = timeMenuExpanded,
-                                onDismissRequest = { timeMenuExpanded = false }
-                            ) {
-                                TimeOptions.forEach { t ->
-                                    DropdownMenuItem(
-                                        text = { Text(t) },
-                                        onClick = {
-                                            invoiceTime = t
-                                            timeMenuExpanded = false
-                                        }
+                        if (addTimeToVoucher) {
+                            Box(modifier = Modifier.weight(0.9f)) {
+                                Column(
+                                    horizontalAlignment = Alignment.End,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .clickable { timeMenuExpanded = true }
+                                ) {
+                                    Text(
+                                        text = "TIME",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = SlateMuted
                                     )
+                                    Text(
+                                        text = invoiceTime,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(top = 2.dp)
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = timeMenuExpanded,
+                                    onDismissRequest = { timeMenuExpanded = false }
+                                ) {
+                                    TimeOptions.forEach { t ->
+                                        DropdownMenuItem(
+                                            text = { Text(t) },
+                                            onClick = {
+                                                invoiceTime = t
+                                                timeMenuExpanded = false
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1109,7 +1149,7 @@ fun NewSaleVoucherScreen(
                     }
 
                     // Billing Name (Optional)
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    if (billingNameOverride) Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(
                             text = "Billing Name (Optional)",
                             fontSize = 12.sp,
@@ -1155,7 +1195,7 @@ fun NewSaleVoucherScreen(
                     }
 
                     // Pmt. Terms & Due Date 2-column grid
-                    Row(
+                    if (dueDatesAndTerms) Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -1406,7 +1446,7 @@ fun NewSaleVoucherScreen(
                     }
 
                     // Overall Discount (% and ₹)
-                    Row(
+                    if (showOverallDiscount) Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically

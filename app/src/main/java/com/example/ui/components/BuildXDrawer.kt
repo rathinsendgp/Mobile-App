@@ -58,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -65,7 +66,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.FirmSettingsEntity
 import com.example.data.SalesDocMode
+import com.example.ui.screens.settings.SettingsPrefsStore
 import com.example.ui.components.verticalColumnScrollbar
 import com.example.ui.theme.AmberBadgeBg
 import com.example.ui.theme.AmberBorder
@@ -95,6 +98,7 @@ import com.example.viewmodel.StockSection
 fun BuildXDrawerContent(
     activeCompany: CompanyProfile,
     companies: List<CompanyProfile> = listOf(activeCompany),
+    firmSettings: FirmSettingsEntity = FirmSettingsEntity("local_0"),
     currentScreen: AppScreen,
     activeSalesDocMode: SalesDocMode = SalesDocMode.SALE,
     selectedStockSection: StockSection = StockSection.ITEM_AND_STOCK,
@@ -109,6 +113,23 @@ fun BuildXDrawerContent(
     onOpenStockSection: (StockSection) -> Unit,
     onActionFeedback: (String) -> Unit
 ) {
+    val context = LocalContext.current
+    val generalPrefs = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        SettingsPrefsStore.loadMergedJson(context, "general_taxes_settings", firmSettings, "taxSettings")
+    }
+    val itemPrefs = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        SettingsPrefsStore.loadMergedJson(context, "item_settings", firmSettings, "itemSettings")
+    }
+    val partyPrefs = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        SettingsPrefsStore.loadMergedJson(context, "party_settings", firmSettings, "partySettings")
+    }
+    val showEstimates = generalPrefs.optBoolean("enableEstimates", true)
+    val showProforma = generalPrefs.optBoolean("enableProforma", true)
+    val showDeliveryChallan = generalPrefs.optBoolean("enableDeliveryChallan", true)
+    val showSaleOrder = generalPrefs.optBoolean("enableSaleOrder", true)
+    val showPurchaseOrder = generalPrefs.optBoolean("enablePurchaseOrder", true)
+    val showItemModule = itemPrefs.optBoolean("enableItemModule", true)
+    val showLoyaltyModule = partyPrefs.optBoolean("loyaltyEnabled", true)
     val isInventoryActive = currentScreen == AppScreen.STOCK_ITEMS ||
         currentScreen == AppScreen.ITEM_MASTER ||
         currentScreen == AppScreen.ITEM_STATUS ||
@@ -425,40 +446,44 @@ fun BuildXDrawerContent(
                             "Party Active / Inactive" to { onNavigate(AppScreen.PARTY_ACTIVE_INACTIVE) }
                         )
                     )
-                    DrawerNavRow(
-                        icon = Icons.Rounded.Loyalty,
-                        label = "Loyalty Points",
-                        selected = currentScreen == AppScreen.LOYALTY_POINTS ||
-                            currentScreen == AppScreen.LOYALTY_ACCOUNT_DETAIL,
-                        testTag = "drawer_loyalty_item",
-                        onClick = { onNavigate(AppScreen.LOYALTY_POINTS) }
-                    )
-                    HorizontalDivider(color = Color(0xFFF1F5F9), modifier = Modifier.padding(horizontal = 8.dp))
-                    DrawerAccordion(
-                        icon = Icons.Rounded.Inventory2,
-                        iconTint = if (isInventoryActive) Secondary else SlateMuted,
-                        title = "Items",
-                        accentBorder = BlueSoftBorder,
-                        expanded = expandedGroup == "items",
-                        onToggle = { expandedGroup = if (expandedGroup == "items") null else "items" },
-                        headerTestTag = "drawer_items_item",
-                        activeItemLabel = when {
-                            currentScreen == AppScreen.ITEM_MASTER ||
-                                currentScreen == AppScreen.ITEM_DETAILS ||
-                                currentScreen == AppScreen.ADJUST_STOCK_LEDGER -> "Item & Stock"
-                            currentScreen == AppScreen.ITEM_STATUS -> "Item Status"
-                            currentScreen == AppScreen.STOCK_ADJUSTMENT_HISTORY -> "Stock Adjustment History"
-                            currentScreen == AppScreen.SERIAL_IMEI_REGISTER -> "Serial/IMEI Register"
-                            currentScreen == AppScreen.STOCK_ITEMS -> selectedStockSection.title
-                            else -> null
-                        },
-                        items = listOf(
-                            "Item & Stock" to { onOpenItemMaster() },
-                            "Item Status" to { onOpenStockSection(StockSection.ITEM_STATUS) },
-                            "Stock Adjustment History" to { onOpenStockSection(StockSection.STOCK_ADJUSTMENT) },
-                            "Serial/IMEI Register" to { onOpenStockSection(StockSection.SERIAL_IMEI) }
+                    if (showLoyaltyModule) {
+                        DrawerNavRow(
+                            icon = Icons.Rounded.Loyalty,
+                            label = "Loyalty Points",
+                            selected = currentScreen == AppScreen.LOYALTY_POINTS ||
+                                currentScreen == AppScreen.LOYALTY_ACCOUNT_DETAIL,
+                            testTag = "drawer_loyalty_item",
+                            onClick = { onNavigate(AppScreen.LOYALTY_POINTS) }
                         )
-                    )
+                    }
+                    if (showItemModule) {
+                        HorizontalDivider(color = Color(0xFFF1F5F9), modifier = Modifier.padding(horizontal = 8.dp))
+                        DrawerAccordion(
+                            icon = Icons.Rounded.Inventory2,
+                            iconTint = if (isInventoryActive) Secondary else SlateMuted,
+                            title = "Items",
+                            accentBorder = BlueSoftBorder,
+                            expanded = expandedGroup == "items",
+                            onToggle = { expandedGroup = if (expandedGroup == "items") null else "items" },
+                            headerTestTag = "drawer_items_item",
+                            activeItemLabel = when {
+                                currentScreen == AppScreen.ITEM_MASTER ||
+                                    currentScreen == AppScreen.ITEM_DETAILS ||
+                                    currentScreen == AppScreen.ADJUST_STOCK_LEDGER -> "Item & Stock"
+                                currentScreen == AppScreen.ITEM_STATUS -> "Item Status"
+                                currentScreen == AppScreen.STOCK_ADJUSTMENT_HISTORY -> "Stock Adjustment History"
+                                currentScreen == AppScreen.SERIAL_IMEI_REGISTER -> "Serial/IMEI Register"
+                                currentScreen == AppScreen.STOCK_ITEMS -> selectedStockSection.title
+                                else -> null
+                            },
+                            items = listOf(
+                                "Item & Stock" to { onOpenItemMaster() },
+                                "Item Status" to { onOpenStockSection(StockSection.ITEM_STATUS) },
+                                "Stock Adjustment History" to { onOpenStockSection(StockSection.STOCK_ADJUSTMENT) },
+                                "Serial/IMEI Register" to { onOpenStockSection(StockSection.SERIAL_IMEI) }
+                            )
+                        )
+                    }
                 }
 
                 // Card 2: Sale & Purchase Accordions
@@ -485,16 +510,16 @@ fun BuildXDrawerContent(
                             AppScreen.PAY_IN, AppScreen.RECORD_PAYMENT_IN -> "Payment In"
                             else -> null
                         },
-                        items = listOf(
-                            "Sale Invoice" to { onOpenSalesDoc(SalesDocMode.SALE) },
-                            "Estimates" to { onOpenSalesDoc(SalesDocMode.ESTIMATE) },
-                            "Proforma Invoice" to { onOpenSalesDoc(SalesDocMode.PROFORMA) },
-                            "Sale Order" to { onOpenSalesDoc(SalesDocMode.SALE_ORDER) },
-                            "Delivery Challan" to { onOpenSalesDoc(SalesDocMode.DELIVERY_CHALLAN) },
-                            "E-Way Bill" to { onNavigate(AppScreen.E_WAY_BILL) },
-                            "Sale Return / Credit Note" to { onOpenSalesDoc(SalesDocMode.CREDIT_NOTE) },
-                            "Payment In" to { onNavigate(AppScreen.PAY_IN) }
-                        )
+                        items = buildList {
+                            add("Sale Invoice" to { onOpenSalesDoc(SalesDocMode.SALE) })
+                            if (showEstimates) add("Estimates" to { onOpenSalesDoc(SalesDocMode.ESTIMATE) })
+                            if (showProforma) add("Proforma Invoice" to { onOpenSalesDoc(SalesDocMode.PROFORMA) })
+                            if (showSaleOrder) add("Sale Order" to { onOpenSalesDoc(SalesDocMode.SALE_ORDER) })
+                            if (showDeliveryChallan) add("Delivery Challan" to { onOpenSalesDoc(SalesDocMode.DELIVERY_CHALLAN) })
+                            add("E-Way Bill" to { onNavigate(AppScreen.E_WAY_BILL) })
+                            add("Sale Return / Credit Note" to { onOpenSalesDoc(SalesDocMode.CREDIT_NOTE) })
+                            add("Payment In" to { onNavigate(AppScreen.PAY_IN) })
+                        }
                     )
                     HorizontalDivider(color = Color(0xFFF1F5F9), modifier = Modifier.padding(horizontal = 8.dp))
                     DrawerAccordion(
@@ -516,12 +541,12 @@ fun BuildXDrawerContent(
                             currentScreen == AppScreen.PAY_OUT || currentScreen == AppScreen.RECORD_PAYMENT_OUT -> "Payment Out"
                             else -> null
                         },
-                        items = listOf(
-                            "Purchase Orders" to { onOpenSalesDoc(SalesDocMode.PURCHASE_ORDER) },
-                            "Purchase Bills" to { onOpenSalesDoc(SalesDocMode.PURCHASE) },
-                            "Purchase Return / Debit Note" to { onOpenSalesDoc(SalesDocMode.DEBIT_NOTE) },
-                            "Payment Out" to { onNavigate(AppScreen.PAY_OUT) }
-                        )
+                        items = buildList {
+                            if (showPurchaseOrder) add("Purchase Orders" to { onOpenSalesDoc(SalesDocMode.PURCHASE_ORDER) })
+                            add("Purchase Bills" to { onOpenSalesDoc(SalesDocMode.PURCHASE) })
+                            add("Purchase Return / Debit Note" to { onOpenSalesDoc(SalesDocMode.DEBIT_NOTE) })
+                            add("Payment Out" to { onNavigate(AppScreen.PAY_OUT) })
+                        }
                     )
                 }
 

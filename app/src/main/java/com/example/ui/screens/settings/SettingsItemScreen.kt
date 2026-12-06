@@ -154,12 +154,12 @@ fun SettingsItemScreen(
 
     val context = LocalContext.current
     val saved = remember(firmSettings.firmKey, firmSettings.updatedAt) {
-        SettingsPrefsStore.loadJson(context, PREF_KEY_ITEM, firmSettings.firmKey)
+        SettingsPrefsStore.loadMergedJson(context, PREF_KEY_ITEM, firmSettings, "itemSettings")
     }
 
     // Section 1: Item Core Settings
-    var enableItemModule by remember { mutableStateOf(saved.optBoolean("enableItemModule", true)) }
-    var sellingType by remember {
+    var enableItemModule by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("enableItemModule", true)) }
+    var sellingType by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(
             when (saved.optString("sellingType", "Both")) {
                 "Products Only" -> "Products Only"
@@ -168,16 +168,16 @@ fun SettingsItemScreen(
             }
         )
     }
-    var barcodeScanEnabled by remember { mutableStateOf(saved.optBoolean("barcodeScanEnabled", true)) }
-    var lowStockWarning by remember { mutableStateOf(saved.optBoolean("lowStockWarning", true)) }
-    var partyWiseRate by remember { mutableStateOf(saved.optBoolean("partyWiseRate", true)) }
-    var includeDescription by remember { mutableStateOf(saved.optBoolean("includeDescription", true)) }
-    var itemDiscountEnabled by remember { mutableStateOf(saved.optBoolean("itemDiscountEnabled", true)) }
-    var updateSalePriceFromTxn by remember { mutableStateOf(saved.optBoolean("updateSalePriceFromTxn", false)) }
-    var defaultUom by remember { mutableStateOf(saved.optString("defaultUom", "PCS")) }
-    var qtyDecimals by remember { mutableStateOf(saved.optString("qtyDecimals", "2")) }
+    var barcodeScanEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("barcodeScanEnabled", true)) }
+    var lowStockWarning by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("lowStockWarning", true)) }
+    var partyWiseRate by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("partyWiseRate", true)) }
+    var includeDescription by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("includeDescription", true)) }
+    var itemDiscountEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("itemDiscountEnabled", true)) }
+    var updateSalePriceFromTxn by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("updateSalePriceFromTxn", false)) }
+    var defaultUom by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("defaultUom", "PCS")) }
+    var qtyDecimals by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("qtyDecimals", "2")) }
 
-    var categories by remember {
+    var categories by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(
             saved.optJSONArray("categories")?.let { arr ->
                 List(arr.length()) { arr.optString(it) }.filter { it.isNotBlank() }
@@ -186,26 +186,26 @@ fun SettingsItemScreen(
     }
 
     // Section 2: Tracking & Batch Engine
-    var mrpEnabled by remember { mutableStateOf(saved.optBoolean("mrpEnabled", true)) }
-    var mrpLabel by remember { mutableStateOf(saved.optString("mrpLabel", "Maximum Retail Price (MRP)")) }
-    var purchasePriceEnabled by remember { mutableStateOf(saved.optBoolean("purchasePriceEnabled", true)) }
-    var purchasePriceLabel by remember { mutableStateOf(saved.optString("purchasePriceLabel", "Purchase Rate / Unit")) }
+    var mrpEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("mrpEnabled", true)) }
+    var mrpLabel by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("mrpLabel", "Maximum Retail Price (MRP)")) }
+    var purchasePriceEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("purchasePriceEnabled", true)) }
+    var purchasePriceLabel by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("purchasePriceLabel", "Purchase Rate / Unit")) }
 
-    var trackBatchNo by remember { mutableStateOf(saved.optBoolean("trackBatchNo", true)) }
-    var trackMfgDate by remember { mutableStateOf(saved.optBoolean("trackMfgDate", true)) }
-    var trackModelNo by remember { mutableStateOf(saved.optBoolean("trackModelNo", false)) }
-    var trackSizeColor by remember { mutableStateOf(saved.optBoolean("trackSizeColor", false)) }
+    var trackBatchNo by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("trackBatchNo", true)) }
+    var trackMfgDate by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("trackMfgDate", true)) }
+    var trackModelNo by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("trackModelNo", false)) }
+    var trackSizeColor by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("trackSizeColor", false)) }
 
-    var trackExpiryDate by remember { mutableStateOf(saved.optBoolean("trackExpiryDate", true)) }
-    var expiryDateFormat by remember { mutableStateOf(saved.optString("expiryDateFormat", "DD/MM/YYYY")) }
-    var expiryAlertsLock by remember { mutableStateOf(saved.optBoolean("expiryAlertsLock", true)) }
-    var expiryAlertDays by remember { mutableStateOf(saved.optString("expiryAlertDays", "30")) }
+    var trackExpiryDate by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("trackExpiryDate", true)) }
+    var expiryDateFormat by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("expiryDateFormat", "DD/MM/YYYY")) }
+    var expiryAlertsLock by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("expiryAlertsLock", true)) }
+    var expiryAlertDays by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("expiryAlertDays", "30")) }
 
-    var serialImeiEnabled by remember { mutableStateOf(saved.optBoolean("serialImeiEnabled", false)) }
-    var serialImeiLabel by remember { mutableStateOf(saved.optString("serialImeiLabel", "IMEI / Serial Number")) }
+    var serialImeiEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("serialImeiEnabled", false)) }
+    var serialImeiLabel by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("serialImeiLabel", "IMEI / Serial Number")) }
 
     // Section 3: Custom Item Attributes
-    var attributes by remember {
+    var attributes by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(
             saved.optJSONArray("attributes")?.let { arr ->
                 List(arr.length()) { idx ->
@@ -284,7 +284,16 @@ fun SettingsItemScreen(
             })
         }
         SettingsPrefsStore.saveJson(context, PREF_KEY_ITEM, obj, firmSettings.firmKey)
-        onUpdateFirmSettings?.invoke(firmSettings.copy(updatedAt = System.currentTimeMillis()))
+        onUpdateFirmSettings?.invoke(
+            firmSettings.copy(
+                extraSettingsJson = SettingsPrefsStore.mergeExtraSettingJson(
+                    firmSettings.extraSettingsJson,
+                    "itemSettings",
+                    obj
+                ),
+                updatedAt = System.currentTimeMillis()
+            )
+        )
         hasUnsavedChanges = false
         showToast(feedback)
     }

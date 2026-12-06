@@ -132,6 +132,49 @@ object SettingsPrefsStore {
             .apply()
     }
 
+    fun loadMergedJson(
+        context: Context,
+        key: String,
+        firmSettings: com.example.data.FirmSettingsEntity?,
+        extraSubKey: String,
+        legacyAltKey: String? = null
+    ): JSONObject {
+        val firmScope = firmSettings?.firmKey.orEmpty()
+        val local = loadJson(context, key, firmScope)
+        val extraSub = try {
+            val raw = firmSettings?.extraSettingsJson.orEmpty()
+            if (raw.startsWith("{")) {
+                JSONObject(raw).optJSONObject(extraSubKey)
+            } else null
+        } catch (_: Exception) {
+            null
+        }
+        val legacy = if (local.length() == 0 && !legacyAltKey.isNullOrBlank()) {
+            loadJson(context, legacyAltKey, firmScope)
+        } else null
+        val merged = JSONObject()
+        legacy?.let { src ->
+            val keys = src.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                merged.put(k, src.get(k))
+            }
+        }
+        extraSub?.let { src ->
+            val keys = src.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                merged.put(k, src.get(k))
+            }
+        }
+        val localKeys = local.keys()
+        while (localKeys.hasNext()) {
+            val k = localKeys.next()
+            merged.put(k, local.get(k))
+        }
+        return merged
+    }
+
     fun mergeExtraSettingJson(existingExtraJson: String, subKey: String, value: Any): String {
         val obj = try {
             if (existingExtraJson.startsWith("{")) JSONObject(existingExtraJson) else JSONObject()

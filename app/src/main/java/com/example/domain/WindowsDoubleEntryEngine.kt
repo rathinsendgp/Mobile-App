@@ -189,15 +189,29 @@ object WindowsDoubleEntryEngine {
                 narration = "Sales Return / Credit Note $docNo for $partyTitle"
                 val total = r(voucher.amount)
                 val taxable = r(
-                    if (voucher.taxableValue > 0.0) voucher.taxableValue
-                    else if (voucher.gstPercent > 0) total / (1.0 + voucher.gstPercent / 100.0)
-                    else total
+                    when {
+                        voucher.isBillOfSupply -> total
+                        voucher.taxableValue > 0.0 -> voucher.taxableValue
+                        voucher.gstPercent > 0 -> total / (1.0 + voucher.gstPercent / 100.0)
+                        else -> total
+                    }
                 )
-                val gst = r(if (voucher.cgst + voucher.sgst + voucher.igst > 0.0) voucher.cgst + voucher.sgst + voucher.igst else (total - taxable).coerceAtLeast(0.0))
+                val storedCgst = r(voucher.cgst)
+                val storedSgst = r(voucher.sgst)
+                val storedIgst = r(voucher.igst)
+                val cess = r(voucher.cessAmount.coerceAtLeast(0.0))
+                val derivedGst = r((total - taxable - cess).coerceAtLeast(0.0))
+                val hasExplicitTax = storedCgst > 0.0 || storedSgst > 0.0 || storedIgst > 0.0
+                val cgst = if (hasExplicitTax) storedCgst else if (!voucher.isInterState && !voucher.isBillOfSupply) r(derivedGst / 2.0) else 0.0
+                val sgst = if (hasExplicitTax) storedSgst else if (!voucher.isInterState && !voucher.isBillOfSupply) r(derivedGst - cgst) else 0.0
+                val igst = if (hasExplicitTax) storedIgst else if (voucher.isInterState && !voucher.isBillOfSupply) derivedGst else 0.0
                 val refundedNow = r(if (voucher.paidAmount > 0.0) voucher.paidAmount.coerceAtMost(total) else 0.0)
                 val creditToParty = r((total - refundedNow).coerceAtLeast(0.0))
                 addLine("Sales Return Account", "EXPENSE", debit = taxable)
-                addLine("Output GST Adjustment Account", "LIABILITY", debit = gst)
+                if (cgst > 0.0) addLine("Output CGST Account", "LIABILITY", debit = cgst)
+                if (sgst > 0.0) addLine("Output SGST Account", "LIABILITY", debit = sgst)
+                if (igst > 0.0) addLine("Output IGST Account", "LIABILITY", debit = igst)
+                if (cess > 0.0) addLine("Output Cess Account", "LIABILITY", debit = cess)
                 if (refundedNow > 0.0) addLine(cashOrBankAccount(voucher.paymentMode), "ASSET", credit = refundedNow)
                 if (creditToParty > 0.0) addLine("Sundry Debtors - $partyTitle", "ASSET", credit = creditToParty)
             }
@@ -208,17 +222,31 @@ object WindowsDoubleEntryEngine {
                 narration = "Purchase Return / Debit Note $docNo for $partyTitle"
                 val total = r(voucher.amount)
                 val taxable = r(
-                    if (voucher.taxableValue > 0.0) voucher.taxableValue
-                    else if (voucher.gstPercent > 0) total / (1.0 + voucher.gstPercent / 100.0)
-                    else total
+                    when {
+                        voucher.isBillOfSupply -> total
+                        voucher.taxableValue > 0.0 -> voucher.taxableValue
+                        voucher.gstPercent > 0 -> total / (1.0 + voucher.gstPercent / 100.0)
+                        else -> total
+                    }
                 )
-                val gst = r(if (voucher.cgst + voucher.sgst + voucher.igst > 0.0) voucher.cgst + voucher.sgst + voucher.igst else (total - taxable).coerceAtLeast(0.0))
+                val storedCgst = r(voucher.cgst)
+                val storedSgst = r(voucher.sgst)
+                val storedIgst = r(voucher.igst)
+                val cess = r(voucher.cessAmount.coerceAtLeast(0.0))
+                val derivedGst = r((total - taxable - cess).coerceAtLeast(0.0))
+                val hasExplicitTax = storedCgst > 0.0 || storedSgst > 0.0 || storedIgst > 0.0
+                val cgst = if (hasExplicitTax) storedCgst else if (!voucher.isInterState && !voucher.isBillOfSupply) r(derivedGst / 2.0) else 0.0
+                val sgst = if (hasExplicitTax) storedSgst else if (!voucher.isInterState && !voucher.isBillOfSupply) r(derivedGst - cgst) else 0.0
+                val igst = if (hasExplicitTax) storedIgst else if (voucher.isInterState && !voucher.isBillOfSupply) derivedGst else 0.0
                 val receivedNow = r(if (voucher.paidAmount > 0.0) voucher.paidAmount.coerceAtMost(total) else 0.0)
                 val debitToParty = r((total - receivedNow).coerceAtLeast(0.0))
                 if (receivedNow > 0.0) addLine(cashOrBankAccount(voucher.paymentMode), "ASSET", debit = receivedNow)
                 if (debitToParty > 0.0) addLine("Sundry Creditors - $partyTitle", "LIABILITY", debit = debitToParty)
                 addLine("Purchase Return Account", "INCOME", credit = taxable)
-                addLine("Input GST Adjustment Account", "ASSET", credit = gst)
+                if (cgst > 0.0) addLine("Input CGST Account", "ASSET", credit = cgst)
+                if (sgst > 0.0) addLine("Input SGST Account", "ASSET", credit = sgst)
+                if (igst > 0.0) addLine("Input IGST Account", "ASSET", credit = igst)
+                if (cess > 0.0) addLine("Input Cess Account", "ASSET", credit = cess)
             }
 
             else -> return null
@@ -332,7 +360,10 @@ object WindowsDoubleEntryEngine {
             lines.add(JournalLineEntity(journalVoucherId = 0L, companyId = companyId, firmId = firmId, accountName = "Operating Expenses - ${exp.category}", accountGroup = "EXPENSE", debit = base, credit = 0.0))
         }
         if (gst > 0.0) {
-            lines.add(JournalLineEntity(journalVoucherId = 0L, companyId = companyId, firmId = firmId, accountName = "Input GST Account", accountGroup = "ASSET", debit = gst, credit = 0.0))
+            val halfCgst = WindowsInvoiceMathEngine.roundMoney(gst / 2.0)
+            val halfSgst = WindowsInvoiceMathEngine.roundMoney(gst - halfCgst)
+            if (halfCgst > 0.0) lines.add(JournalLineEntity(journalVoucherId = 0L, companyId = companyId, firmId = firmId, accountName = "Input CGST Account", accountGroup = "ASSET", debit = halfCgst, credit = 0.0))
+            if (halfSgst > 0.0) lines.add(JournalLineEntity(journalVoucherId = 0L, companyId = companyId, firmId = firmId, accountName = "Input SGST Account", accountGroup = "ASSET", debit = halfSgst, credit = 0.0))
         }
         lines.add(JournalLineEntity(journalVoucherId = 0L, companyId = companyId, firmId = firmId, accountName = cashOrBankAccount(exp.paymentMode), accountGroup = "ASSET", debit = 0.0, credit = total))
         val jv = JournalVoucherEntity(
@@ -360,7 +391,10 @@ object WindowsDoubleEntryEngine {
             lines.add(JournalLineEntity(journalVoucherId = 0L, companyId = companyId, firmId = firmId, accountName = "Other Income - ${inc.category}", accountGroup = "INCOME", debit = 0.0, credit = base))
         }
         if (gst > 0.0) {
-            lines.add(JournalLineEntity(journalVoucherId = 0L, companyId = companyId, firmId = firmId, accountName = "Output GST Account", accountGroup = "LIABILITY", debit = 0.0, credit = gst))
+            val halfCgst = WindowsInvoiceMathEngine.roundMoney(gst / 2.0)
+            val halfSgst = WindowsInvoiceMathEngine.roundMoney(gst - halfCgst)
+            if (halfCgst > 0.0) lines.add(JournalLineEntity(journalVoucherId = 0L, companyId = companyId, firmId = firmId, accountName = "Output CGST Account", accountGroup = "LIABILITY", debit = 0.0, credit = halfCgst))
+            if (halfSgst > 0.0) lines.add(JournalLineEntity(journalVoucherId = 0L, companyId = companyId, firmId = firmId, accountName = "Output SGST Account", accountGroup = "LIABILITY", debit = 0.0, credit = halfSgst))
         }
         val jv = JournalVoucherEntity(
             companyId = companyId, firmId = firmId, voucherNo = "JV-$docNo", isoDate = inc.isoDate.ifBlank { DateAndSeriesUtils.todayIsoDate() },

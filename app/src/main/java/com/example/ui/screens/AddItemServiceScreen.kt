@@ -57,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -69,7 +70,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.FirmSettingsEntity
 import com.example.data.StockItemEntity
+import com.example.ui.screens.settings.SettingsPrefsStore
 import com.example.ui.components.BuildXBottomBarContainer
 import com.example.ui.components.BuildXTopBar
 import com.example.ui.components.mouseVerticalDragScroll
@@ -142,7 +145,11 @@ private val BillingFreqOptions = listOf(
 @Stable
 private class AddItemFormState(
     initialIsService: Boolean,
-    editingItem: StockItemEntity?
+    editingItem: StockItemEntity?,
+    defaultUom: String = "PCS",
+    defaultGstRate: Int = 18,
+    defaultTaxInclusive: Boolean = false,
+    extraCategories: List<String> = emptyList()
 ) {
     var isService by mutableStateOf(
         editingItem?.isService ?: editingItem?.unit?.equals("SRV", ignoreCase = true) ?: initialIsService
@@ -150,12 +157,12 @@ private class AddItemFormState(
     var name by mutableStateOf(editingItem?.name ?: "")
     var category by mutableStateOf(editingItem?.category?.ifBlank { "GENERAL" } ?: "GENERAL")
     var primaryUnitCode by mutableStateOf(
-        editingItem?.unit?.ifBlank { if (isService) "SRV" else "PCS" } ?: if (isService) "SRV" else "PCS"
+        editingItem?.unit?.ifBlank { if (isService) "SRV" else defaultUom } ?: if (isService) "SRV" else defaultUom
     )
     var hsnSacCode by mutableStateOf(
         editingItem?.hsnCode ?: ""
     )
-    var gstRate by mutableStateOf(editingItem?.gstRate ?: 18)
+    var gstRate by mutableStateOf(editingItem?.gstRate ?: defaultGstRate)
 
     // Sales & Pricing
     var mrpValue by mutableStateOf(
@@ -166,7 +173,11 @@ private class AddItemFormState(
         editingItem?.let { String.format(Locale.US, "%.2f", it.salePrice) } ?: "0.00"
     )
     var saleTaxType by mutableStateOf(
-        if (editingItem?.isTaxInclusive == true) "With GST (Inclusive)" else "Without GST (Exclusive)"
+        if (editingItem != null) {
+            if (editingItem.isTaxInclusive) "With GST (Inclusive)" else "Without GST (Exclusive)"
+        } else {
+            if (defaultTaxInclusive) "With GST (Inclusive)" else "Without GST (Exclusive)"
+        }
     )
     var wholesalePrice by mutableStateOf(
         editingItem?.wholesalePrice?.takeIf { it > 0.0 }?.let { String.format(Locale.US, "%.2f", it) } ?: "0.00"
@@ -203,15 +214,13 @@ private class AddItemFormState(
     var scopeDescription by mutableStateOf("")
     var billingFrequency by mutableStateOf(BillingFreqOptions.first())
 
-    val categories = mutableStateListOf(
-        "GENERAL",
-        "HARDWARE",
-        "FMCG",
-        "APPAREL",
-        "ELECTRONICS",
-        "CONSULTANCY",
-        "SERVICES"
-    )
+    val categories = mutableStateListOf<String>().apply {
+        addAll(
+            (listOf("GENERAL", "HARDWARE", "FMCG", "APPAREL", "ELECTRONICS", "CONSULTANCY", "SERVICES") +
+                extraCategories.map { it.trim().uppercase(Locale.US) }.filter { it.isNotBlank() })
+                .distinct()
+        )
+    }
 
     fun switchClassification(service: Boolean) {
         isService = service
@@ -234,6 +243,7 @@ private class AddItemFormState(
 fun AddItemServiceScreen(
     initialIsService: Boolean = false,
     editingItem: StockItemEntity? = null,
+    firmSettings: FirmSettingsEntity = FirmSettingsEntity("local_0"),
     onClose: () -> Unit,
     onShowFeedback: (String) -> Unit,
     onSaveItemExtended: ((
@@ -267,9 +277,59 @@ fun AddItemServiceScreen(
     ) -> Unit = { _, _, _, _, _, _, _ -> }
 ) {
     BackHandler(onBack = onClose)
+    val context = LocalContext.current
+    val itemPrefs = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        SettingsPrefsStore.loadMergedJson(context, "item_settings", firmSettings, "itemSettings")
+    }
+    val generalPrefs = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        SettingsPrefsStore.loadMergedJson(context, "general_taxes_settings", firmSettings, "taxSettings")
+    }
+    val defaultUom = remember(itemPrefs) {
+        itemPrefs.optString("defaultUom", "PCS").trim().ifBlank { "PCS" }.uppercase(Locale.US)
+    }
+    val defaultGstRate = remember(generalPrefs) {
+        val raw = generalPrefs.optString("defaultTaxSlab", "18")
+        Regex("\\d+").find(raw)?.value?.toIntOrNull()?.takeIf { it in listOf(0, 5, 12, 18, 28) } ?: 18
+    }
+    val sellingType = remember(itemPrefs) {
+        itemPrefs.optString("sellingType", "BOTH").uppercase(Locale.US)
+    }
+    val resolvedInitialIsService = remember(initialIsService, sellingType, editingItem?.id) {
+        when {
+            editingItem != null -> initialIsService
+            sellingType == "SERVICE_ONLY" -> true
+            sellingType == "PRODUCT_ONLY" -> false
+            else -> initialIsService
+        }
+    }
+    val extraCategories = remember(itemPrefs) {
+        val arr = itemPrefs.optJSONArray("categories")
+        buildList {
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val v = arr.optString(i).trim()
+                    if (v.isNotBlank()) add(v)
+                }
+            }
+        }
+    }
+    val mrpEnabled = itemPrefs.optBoolean("mrpEnabled", true)
+    val mrpLabel = itemPrefs.optString("mrpLabel", "MRP").ifBlank { "MRP" }
+    val purchasePriceEnabled = itemPrefs.optBoolean("purchasePriceEnabled", true)
+    val purchasePriceLabel = itemPrefs.optString("purchasePriceLabel", "Purchase Price").ifBlank { "Purchase Price" }
+    val itemDiscountEnabled = itemPrefs.optBoolean("itemDiscountEnabled", true)
+    val serialImeiEnabled = itemPrefs.optBoolean("serialImeiEnabled", true)
+    val serialImeiLabel = itemPrefs.optString("serialImeiLabel", "Serial / IMEI No.").ifBlank { "Serial / IMEI No." }
 
-    val form = remember(initialIsService, editingItem?.id) {
-        AddItemFormState(initialIsService = initialIsService, editingItem = editingItem)
+    val form = remember(resolvedInitialIsService, editingItem?.id, firmSettings.firmKey, firmSettings.updatedAt) {
+        AddItemFormState(
+            initialIsService = resolvedInitialIsService,
+            editingItem = editingItem,
+            defaultUom = defaultUom,
+            defaultGstRate = defaultGstRate,
+            defaultTaxInclusive = firmSettings.taxInclusiveDefault,
+            extraCategories = extraCategories
+        )
     }
     var showAddCategoryDialog by remember { mutableStateOf(false) }
 
@@ -337,6 +397,13 @@ fun AddItemServiceScreen(
             } else {
                 GoodsFormSections(
                     form = form,
+                    mrpEnabled = mrpEnabled,
+                    mrpLabel = mrpLabel,
+                    purchasePriceEnabled = purchasePriceEnabled,
+                    purchasePriceLabel = purchasePriceLabel,
+                    itemDiscountEnabled = itemDiscountEnabled,
+                    serialImeiEnabled = serialImeiEnabled,
+                    serialImeiLabel = serialImeiLabel,
                     onAddCategoryClick = { showAddCategoryDialog = true },
                     onManageCategoriesClick = { showAddCategoryDialog = true }
                 )
@@ -549,6 +616,13 @@ private fun ClassificationOptionTile(
 @Composable
 private fun GoodsFormSections(
     form: AddItemFormState,
+    mrpEnabled: Boolean = true,
+    mrpLabel: String = "MRP",
+    purchasePriceEnabled: Boolean = true,
+    purchasePriceLabel: String = "Purchase Price",
+    itemDiscountEnabled: Boolean = true,
+    serialImeiEnabled: Boolean = true,
+    serialImeiLabel: String = "Serial / IMEI No.",
     onAddCategoryClick: () -> Unit,
     onManageCategoriesClick: () -> Unit
 ) {
@@ -685,16 +759,18 @@ private fun GoodsFormSections(
         )
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("MRP Value (₹)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
-                CompactTextInput(
-                    value = form.mrpValue,
-                    placeholder = "0.00",
-                    numeric = true,
-                    alignEnd = true,
-                    monospace = true,
-                    onValueChange = { form.mrpValue = it }
-                )
+            if (mrpEnabled) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("$mrpLabel (₹)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                    CompactTextInput(
+                        value = form.mrpValue,
+                        placeholder = "0.00",
+                        numeric = true,
+                        alignEnd = true,
+                        monospace = true,
+                        onValueChange = { form.mrpValue = it }
+                    )
+                }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 RequiredFieldLabel("Sale Price (₹)")
@@ -731,16 +807,18 @@ private fun GoodsFormSections(
                     onValueChange = { form.wholesalePrice = it }
                 )
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Sale Disc (%)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
-                CompactTextInput(
-                    value = form.saleDiscount,
-                    placeholder = "",
-                    numeric = true,
-                    alignEnd = true,
-                    monospace = true,
-                    onValueChange = { form.saleDiscount = it }
-                )
+            if (itemDiscountEnabled) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Sale Disc (%)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                    CompactTextInput(
+                        value = form.saleDiscount,
+                        placeholder = "",
+                        numeric = true,
+                        alignEnd = true,
+                        monospace = true,
+                        onValueChange = { form.saleDiscount = it }
+                    )
+                }
             }
         }
     }
@@ -756,25 +834,27 @@ private fun GoodsFormSections(
             pillShape = true
         )
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Purchase Price (₹)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
-                CompactTextInput(
-                    value = form.purchasePrice,
-                    placeholder = "0.00",
-                    numeric = true,
-                    alignEnd = true,
-                    monospace = true,
-                    onValueChange = { form.purchasePrice = it }
-                )
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Purchase Tax Type", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
-                CompactDropdownField(
-                    selectedLabel = form.purchaseTaxType,
-                    options = TaxTypeOptions,
-                    onSelect = { form.purchaseTaxType = it }
-                )
+        if (purchasePriceEnabled) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("$purchasePriceLabel (₹)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                    CompactTextInput(
+                        value = form.purchasePrice,
+                        placeholder = "0.00",
+                        numeric = true,
+                        alignEnd = true,
+                        monospace = true,
+                        onValueChange = { form.purchasePrice = it }
+                    )
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Purchase Tax Type", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                    CompactDropdownField(
+                        selectedLabel = form.purchaseTaxType,
+                        options = TaxTypeOptions,
+                        onSelect = { form.purchaseTaxType = it }
+                    )
+                }
             }
         }
 
@@ -857,42 +937,44 @@ private fun GoodsFormSections(
     }
 
     // 4. Batch Tracking & Specifications Card
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = BlueSoftBg.copy(alpha = 0.45f),
-        border = BorderStroke(1.dp, BlueSoftBorder),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(13.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+    if (serialImeiEnabled) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = BlueSoftBg.copy(alpha = 0.45f),
+            border = BorderStroke(1.dp, BlueSoftBorder),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            CardHeaderRow(
-                title = "BATCH TRACKING & SPECIFICATIONS",
-                badgeText = "ACTIVE IN SETTINGS",
-                badgeBg = Color(0xFFDBEAFE),
-                badgeTextColor = Color(0xFF1D4ED8),
-                badgeBorder = BlueSoftBorder
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Serial / IMEI No.", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
-                CompactDropdownField(
-                    selectedLabel = form.trackingMode,
-                    options = TrackingOptions,
-                    onSelect = { form.trackingMode = it }
+            Column(
+                modifier = Modifier.padding(13.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                CardHeaderRow(
+                    title = "BATCH TRACKING & SPECIFICATIONS",
+                    badgeText = "ACTIVE IN SETTINGS",
+                    badgeBg = Color(0xFFDBEAFE),
+                    badgeTextColor = Color(0xFF1D4ED8),
+                    badgeBorder = BlueSoftBorder
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(serialImeiLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+                    CompactDropdownField(
+                        selectedLabel = form.trackingMode,
+                        options = TrackingOptions,
+                        onSelect = { form.trackingMode = it }
+                    )
+                }
+                val helperCaption = when (form.trackingMode) {
+                    TrackingOptions[1] -> "Unique Serial or IMEI number will be captured per unit during sale & purchase."
+                    TrackingOptions[2] -> "Manufacturing batch code & expiry date alerts enabled for every stock movement."
+                    else -> "Standard quantity-based product. Unit-level tracking not required."
+                }
+                Text(
+                    text = "• $helperCaption",
+                    fontSize = 12.sp,
+                    color = SlateMuted,
+                    lineHeight = 16.sp
                 )
             }
-            val helperCaption = when (form.trackingMode) {
-                TrackingOptions[1] -> "Unique Serial or IMEI number will be captured per unit during sale & purchase."
-                TrackingOptions[2] -> "Manufacturing batch code & expiry date alerts enabled for every stock movement."
-                else -> "Standard quantity-based product. Unit-level tracking not required."
-            }
-            Text(
-                text = "• $helperCaption",
-                fontSize = 12.sp,
-                color = SlateMuted,
-                lineHeight = 16.sp
-            )
         }
     }
 }

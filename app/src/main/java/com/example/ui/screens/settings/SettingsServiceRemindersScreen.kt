@@ -126,17 +126,17 @@ fun SettingsServiceRemindersScreen(
 
     val context = LocalContext.current
     val saved = remember(firmSettings.firmKey, firmSettings.updatedAt) {
-        SettingsPrefsStore.loadJson(context, PREF_KEY_SERVICE_REMINDERS, firmSettings.firmKey)
+        SettingsPrefsStore.loadMergedJson(context, PREF_KEY_SERVICE_REMINDERS, firmSettings, "serviceReminders")
     }
 
-    var periodicServiceEnabled by remember(firmSettings.firmKey) { mutableStateOf(saved.optBoolean("periodicServiceEnabled", true)) }
-    var amcRenewalEnabled by remember(firmSettings.firmKey) { mutableStateOf(saved.optBoolean("amcRenewalEnabled", true)) }
-    var warrantyExpiryEnabled by remember(firmSettings.firmKey) { mutableStateOf(saved.optBoolean("warrantyExpiryEnabled", true)) }
+    var periodicServiceEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("periodicServiceEnabled", true)) }
+    var amcRenewalEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("amcRenewalEnabled", true)) }
+    var warrantyExpiryEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("warrantyExpiryEnabled", true)) }
 
-    var alertInAdvance by remember(firmSettings.firmKey) { mutableStateOf(saved.optString("alertInAdvance", "7 Days Before Due")) }
-    var defaultAmcPeriod by remember(firmSettings.firmKey) { mutableStateOf(saved.optString("defaultAmcPeriod", "12 Months (Annual)")) }
-    var defaultWarranty by remember(firmSettings.firmKey) { mutableStateOf(saved.optString("defaultWarranty", "1 Year Standard")) }
-    var templateBody by remember(firmSettings.firmKey) { mutableStateOf(saved.optString("templateBody", DEFAULT_SERVICE_TEMPLATE)) }
+    var alertInAdvance by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("alertInAdvance", "7 Days Before Due")) }
+    var defaultAmcPeriod by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("defaultAmcPeriod", "12 Months (Annual)")) }
+    var defaultWarranty by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("defaultWarranty", "1 Year Standard")) }
+    var templateBody by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("templateBody", DEFAULT_SERVICE_TEMPLATE)) }
 
     var toastText by remember { mutableStateOf<String?>(null) }
 
@@ -164,7 +164,16 @@ fun SettingsServiceRemindersScreen(
             put("templateBody", templateBody)
         }
         SettingsPrefsStore.saveJson(context, PREF_KEY_SERVICE_REMINDERS, obj, firmSettings.firmKey)
-        onUpdateFirmSettings?.invoke(firmSettings.copy(updatedAt = System.currentTimeMillis()))
+        onUpdateFirmSettings?.invoke(
+            firmSettings.copy(
+                extraSettingsJson = SettingsPrefsStore.mergeExtraSettingJson(
+                    firmSettings.extraSettingsJson,
+                    "serviceReminders",
+                    obj
+                ),
+                updatedAt = System.currentTimeMillis()
+            )
+        )
     }
 
     val activeWorkflowCount = listOf(periodicServiceEnabled, amcRenewalEnabled, warrantyExpiryEnabled).count { it }
@@ -275,14 +284,14 @@ fun SettingsServiceRemindersScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    "Read-Only Mode",
+                                    "Local Draft Active",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
-                                    color = SrvRose700
+                                    color = SrvAmber700
                                 )
                                 Text(
-                                    "PRO Permission Required",
+                                    "Auto-Dispatch Requires PRO",
                                     fontFamily = InterFontFamily,
                                     fontSize = 10.sp,
                                     color = SrvSlate500

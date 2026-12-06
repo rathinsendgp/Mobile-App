@@ -2,6 +2,8 @@ package com.example.ui.screens.settings
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -245,27 +247,49 @@ fun SettingsGeneralTaxesScreen(
     onOpenUsersScreen: () -> Unit,
     onExportBackupJson: (() -> Unit)? = null,
     onDeleteCompany: ((Int) -> Unit)? = null,
+    onSyncLanNow: (() -> Unit)? = null,
+    onRestoreBackupJson: ((String) -> Unit)? = null,
     onShowFeedback: (String) -> Unit
 ) {
     BackHandler { onBack() }
 
     val context = LocalContext.current
+    val restoreLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val jsonText = context.contentResolver.openInputStream(uri)
+                    ?.bufferedReader()
+                    ?.use { it.readText() }
+                    .orEmpty()
+                if (jsonText.isBlank()) {
+                    onShowFeedback("Selected backup file is empty")
+                } else {
+                    onRestoreBackupJson?.invoke(jsonText)
+                }
+            } catch (e: Exception) {
+                onShowFeedback("Could not read backup file: ${e.message ?: "Unknown error"}")
+            }
+        }
+    }
+
     val saved = remember(firmSettings.firmKey, firmSettings.updatedAt) {
-        SettingsPrefsStore.loadJson(context, PREF_KEY_GENERAL_TAXES, firmSettings.firmKey)
+        SettingsPrefsStore.loadMergedJson(context, PREF_KEY_GENERAL_TAXES, firmSettings, "taxSettings")
     }
 
     // 1. Multi-Firm
-    var multiFirmEnabled by remember { mutableStateOf(saved.optBoolean("multiFirmEnabled", true)) }
+    var multiFirmEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("multiFirmEnabled", true)) }
     var firmPillMenuExpanded by remember { mutableStateOf(false) }
 
     // 2. Backup & History
-    var autoBackupEnabled by remember { mutableStateOf(saved.optBoolean("autoBackupEnabled", true)) }
-    var backupPath by remember { mutableStateOf(saved.optString("backupPath", "C:\\BUILDxGST\\Backups\\Automated\\")) }
-    var lastBackupLabel by remember { mutableStateOf(saved.optString("lastBackupLabel", "Verified • Auto-Sync")) }
-    var auditTrailEnabled by remember { mutableStateOf(saved.optBoolean("auditTrailEnabled", true)) }
+    var autoBackupEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("autoBackupEnabled", true)) }
+    var backupPath by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("backupPath", "Downloads/BUILDxGST_Backups/")) }
+    var lastBackupLabel by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("lastBackupLabel", "Local Snapshot Ready")) }
+    var auditTrailEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("auditTrailEnabled", true)) }
 
     // 3. Application Settings
-    var decimalPlaces by remember {
+    var decimalPlaces by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(
             saved.optString("decimalPlaces", "2").let { raw ->
                 when {
@@ -278,31 +302,51 @@ fun SettingsGeneralTaxesScreen(
     }
     var partyGstinMandatory by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.partyGstinMandatory) }
     var stopSaleNegativeStock by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.stopSaleOnNegativeStock) }
-    var blockNewItems by remember { mutableStateOf(saved.optBoolean("blockNewItems", false)) }
-    var blockNewParties by remember { mutableStateOf(saved.optBoolean("blockNewParties", false)) }
+    var blockNewItems by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("blockNewItems", false)) }
+    var blockNewParties by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("blockNewParties", false)) }
     var filterByUser by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.userFilterEnabled) }
 
     // 4. More Transactions
-    var enableEstimates by remember { mutableStateOf(saved.optBoolean("enableEstimates", true)) }
-    var enableProforma by remember { mutableStateOf(saved.optBoolean("enableProforma", true)) }
-    var enableDeliveryChallan by remember { mutableStateOf(saved.optBoolean("enableDeliveryChallan", true)) }
-    var challanGoodsReturn by remember { mutableStateOf(saved.optBoolean("convertChallanToInvoice", true)) }
-    var printAmountOnChallan by remember { mutableStateOf(saved.optBoolean("challanInSaleRegister", false)) }
-    var enableSaleOrder by remember { mutableStateOf(saved.optBoolean("enableSaleOrder", false)) }
-    var enablePurchaseOrder by remember { mutableStateOf(saved.optBoolean("enablePurchaseOrder", true)) }
+    var enableEstimates by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("enableEstimates", true)) }
+    var enableProforma by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("enableProforma", true)) }
+    var enableDeliveryChallan by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("enableDeliveryChallan", true)) }
+    var challanGoodsReturn by remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        mutableStateOf(
+            if (saved.has("challanGoodsReturn")) saved.optBoolean("challanGoodsReturn", true)
+            else saved.optBoolean("convertChallanToInvoice", true)
+        )
+    }
+    var printAmountOnChallan by remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        mutableStateOf(
+            if (saved.has("printAmountOnChallan")) saved.optBoolean("printAmountOnChallan", false)
+            else saved.optBoolean("challanInSaleRegister", false)
+        )
+    }
+    var enableSaleOrder by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("enableSaleOrder", false)) }
+    var enablePurchaseOrder by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("enablePurchaseOrder", true)) }
 
     // Section 2: Taxes & GST Settings
     var targetFirmDropdownExpanded by remember { mutableStateOf(false) }
     var enableGstBilling by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.enableGstBilling) }
-    var hsnEnforcement by remember { mutableStateOf(saved.optBoolean("showHsnColumn", true)) }
-    var autoInterIntraState by remember { mutableStateOf(saved.optBoolean("itemWiseTaxRate", true)) }
-    var enableRcm by remember { mutableStateOf(saved.optBoolean("enableRcm", false)) }
-    var enableCess by remember { mutableStateOf(saved.optBoolean("enableCess", false)) }
+    var hsnEnforcement by remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        mutableStateOf(
+            if (saved.has("hsnEnforcement")) saved.optBoolean("hsnEnforcement", true)
+            else saved.optBoolean("showHsnColumn", true)
+        )
+    }
+    var autoInterIntraState by remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        mutableStateOf(
+            if (saved.has("autoInterIntraState")) saved.optBoolean("autoInterIntraState", true)
+            else saved.optBoolean("itemWiseTaxRate", true)
+        )
+    }
+    var enableRcm by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("enableRcm", false)) }
+    var enableCess by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("enableCess", false)) }
     var compositionScheme by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.compositionScheme) }
-    var defaultTaxSlab by remember { mutableStateOf(saved.optString("defaultTaxSlab", "18%")) }
+    var defaultTaxSlab by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("defaultTaxSlab", "18%")) }
 
     // Master Tax Rates
-    var masterTaxRates by remember(firmSettings.firmKey) {
+    var masterTaxRates by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(loadMasterTaxRates(context, firmSettings.firmKey))
     }
 
@@ -339,13 +383,17 @@ fun SettingsGeneralTaxesScreen(
             put("enableProforma", enableProforma)
             put("enableDeliveryChallan", enableDeliveryChallan)
             put("challanInSaleRegister", printAmountOnChallan)
+            put("printAmountOnChallan", printAmountOnChallan)
             put("convertChallanToInvoice", challanGoodsReturn)
+            put("challanGoodsReturn", challanGoodsReturn)
             put("enableSaleOrder", enableSaleOrder)
             put("enablePurchaseOrder", enablePurchaseOrder)
             put("targetGstFirm", activeCompany.name)
             put("enableGstBilling", enableGstBilling)
             put("showHsnColumn", hsnEnforcement)
+            put("hsnEnforcement", hsnEnforcement)
             put("itemWiseTaxRate", autoInterIntraState)
+            put("autoInterIntraState", autoInterIntraState)
             put("enableRcm", enableRcm)
             put("enableCess", enableCess)
             put("compositionScheme", compositionScheme)
@@ -759,7 +807,13 @@ fun SettingsGeneralTaxesScreen(
                                                 if (isActive) {
                                                     Row(
                                                         verticalAlignment = Alignment.CenterVertically,
-                                                        modifier = Modifier.clickable { onShowFeedback("Firm ledger synced with Host") }
+                                                        modifier = Modifier.clickable {
+                                                            if (onSyncLanNow != null) {
+                                                                onSyncLanNow()
+                                                            } else {
+                                                                onShowFeedback("Firm ledger synced with Host")
+                                                            }
+                                                        }
                                                     ) {
                                                         Icon(Icons.Rounded.Refresh, null, tint = Brand700, modifier = Modifier.size(11.dp))
                                                         Spacer(Modifier.width(2.dp))
@@ -923,9 +977,9 @@ fun SettingsGeneralTaxesScreen(
                                                 color = Brand50,
                                                 border = BorderStroke(1.dp, Brand200),
                                                 modifier = Modifier.clickable {
-                                                    backupPath = "Documents/BUILDxGST/Backups/"
+                                                    backupPath = "Downloads/BUILDxGST_Backups/"
                                                     hasUnsavedChanges = true
-                                                    onShowFeedback("Backup directory updated")
+                                                    onShowFeedback("Backup directory set to Downloads/BUILDxGST_Backups/")
                                                 }
                                             ) {
                                                 Text(
@@ -966,9 +1020,12 @@ fun SettingsGeneralTaxesScreen(
                                     icon = Icons.Rounded.Cloud,
                                     iconTint = Blue600,
                                     title = "Connect Drive",
-                                    subtitle = "Google Drive",
+                                    subtitle = "Export & Upload",
                                     subtitleColor = Emerald600,
-                                    onClick = { onShowFeedback("Configure Google Drive via Cloud Sync") },
+                                    onClick = {
+                                        onExportBackupJson?.invoke()
+                                        onShowFeedback("Backup JSON exported to Downloads — share/upload to Google Drive")
+                                    },
                                     modifier = Modifier.weight(1f)
                                 )
                                 GtActionTile(
@@ -977,7 +1034,13 @@ fun SettingsGeneralTaxesScreen(
                                     title = "Restore",
                                     subtitle = "From File",
                                     subtitleColor = Slate400,
-                                    onClick = { onShowFeedback("Use Backup JSON file to restore snapshot") },
+                                    onClick = {
+                                        if (onRestoreBackupJson != null) {
+                                            restoreLauncher.launch(arrayOf("application/json", "*/*"))
+                                        } else {
+                                            onShowFeedback("Select a Backup JSON file to restore snapshot")
+                                        }
+                                    },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -1176,9 +1239,13 @@ fun SettingsGeneralTaxesScreen(
                                     }
                                     GtCompactSwitch(
                                         checked = filterByUser,
-                                        onCheckedChange = {
-                                            filterByUser = it
-                                            hasUnsavedChanges = true
+                                        onCheckedChange = { enabled ->
+                                            if (enabled && !firmSettings.userManagementEnabled) {
+                                                onShowFeedback("Turn ON Users & Staff Management on the USERS page before enabling User Filter")
+                                            } else {
+                                                filterByUser = enabled
+                                                hasUnsavedChanges = true
+                                            }
                                         }
                                     )
                                 }
@@ -1809,12 +1876,17 @@ fun SettingsGeneralTaxesScreen(
             confirmButton = {
                 Button(
                     onClick = {
+                        multiFirmEnabled = true
+                        autoBackupEnabled = true
+                        backupPath = "Downloads/BUILDxGST_Backups/"
+                        lastBackupLabel = "Reset to Defaults"
+                        auditTrailEnabled = true
                         decimalPlaces = "2"
                         partyGstinMandatory = true
                         stopSaleNegativeStock = true
                         blockNewItems = false
                         blockNewParties = false
-                        filterByUser = true
+                        filterByUser = false
                         enableEstimates = true
                         enableProforma = true
                         enableDeliveryChallan = true

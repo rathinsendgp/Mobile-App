@@ -151,17 +151,17 @@ fun SettingsPartyScreen(
 
     val context = LocalContext.current
     val saved = remember(firmSettings.firmKey, firmSettings.updatedAt) {
-        SettingsPrefsStore.loadJson(context, PREF_KEY_PARTY, firmSettings.firmKey)
+        SettingsPrefsStore.loadMergedJson(context, PREF_KEY_PARTY, firmSettings, "partySettings")
     }
 
     // Section 1: Master Profiling & Operational Guardrails
-    var partyGroupingEnabled by remember { mutableStateOf(saved.optBoolean("partyGroupingEnabled", true)) }
-    var consigneeShippingEnabled by remember { mutableStateOf(saved.optBoolean("consigneeShippingEnabled", true)) }
-    var rule46AutoInclude by remember { mutableStateOf(saved.optBoolean("rule46AutoInclude", true)) }
-    var creditFreezeEnabled by remember { mutableStateOf(saved.optBoolean("creditFreezeEnabled", true)) }
-    var paymentRemindersEnabled by remember { mutableStateOf(saved.optBoolean("paymentRemindersEnabled", true)) }
-    var overdueRemindDays by remember { mutableStateOf(saved.optString("overdueRemindDays", "15")) }
-    var reminderTemplate by remember {
+    var partyGroupingEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("partyGroupingEnabled", true)) }
+    var consigneeShippingEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("consigneeShippingEnabled", true)) }
+    var rule46AutoInclude by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("rule46AutoInclude", true)) }
+    var creditFreezeEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("creditFreezeEnabled", true)) }
+    var paymentRemindersEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("paymentRemindersEnabled", true)) }
+    var overdueRemindDays by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("overdueRemindDays", "15")) }
+    var reminderTemplate by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(
             saved.optString(
                 "reminderTemplate",
@@ -171,24 +171,24 @@ fun SettingsPartyScreen(
     }
 
     // Section 2: Loyalty Points & Rewards Engine
-    val initialEarnRupees = remember(initialLoyaltyAccrualPct, initialLoyaltyPointValue) {
+    val initialEarnRupees = remember(firmSettings.firmKey, firmSettings.updatedAt, initialLoyaltyAccrualPct, initialLoyaltyPointValue) {
         if (initialLoyaltyAccrualPct > 0.0 && initialLoyaltyPointValue > 0.0) {
             ((100.0 * initialLoyaltyPointValue) / initialLoyaltyAccrualPct).roundToInt().coerceAtLeast(10).toString()
         } else "100"
     }
-    var loyaltyEnabled by remember { mutableStateOf(saved.optBoolean("loyaltyEnabled", initialLoyaltyEnabled)) }
-    var earnRupeesPerPoint by remember { mutableStateOf(saved.optString("earnRupeesPerPoint", initialEarnRupees)) }
-    var pointCashValue by remember {
+    var loyaltyEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("loyaltyEnabled", initialLoyaltyEnabled)) }
+    var earnRupeesPerPoint by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("earnRupeesPerPoint", initialEarnRupees)) }
+    var pointCashValue by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(saved.optString("pointCashValue", String.format("%.2f", initialLoyaltyPointValue.coerceAtLeast(0.1))))
     }
-    var minBillThreshold by remember { mutableStateOf(saved.optString("minBillThreshold", "500")) }
-    var maxRedemptionCapPct by remember { mutableStateOf(saved.optString("maxRedemptionCapPct", "25")) }
-    var calcBasis by remember { mutableStateOf(saved.optString("calcBasis", "Grand Total")) }
+    var minBillThreshold by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("minBillThreshold", "500")) }
+    var maxRedemptionCapPct by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("maxRedemptionCapPct", "25")) }
+    var calcBasis by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("calcBasis", "Grand Total")) }
     var sampleInvoiceSpend by remember { mutableStateOf("5000") }
 
     // Section 3: Custom Master Schema
-    var customSchemaEnabled by remember { mutableStateOf(saved.optBoolean("customSchemaEnabled", true)) }
-    var customFields by remember {
+    var customSchemaEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("customSchemaEnabled", true)) }
+    var customFields by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(
             saved.optJSONArray("customFields")?.let { arr ->
                 List(arr.length()) { idx ->
@@ -270,7 +270,16 @@ fun SettingsPartyScreen(
         SettingsPrefsStore.saveJson(context, PREF_KEY_PARTY, obj, firmSettings.firmKey)
         val computedAccrualPct = ((100.0 / earnStep) * ptVal).coerceIn(0.1, 100.0)
         onSyncLoyaltyEngine(loyaltyEnabled, computedAccrualPct, ptVal)
-        onUpdateFirmSettings?.invoke(firmSettings.copy(updatedAt = System.currentTimeMillis()))
+        onUpdateFirmSettings?.invoke(
+            firmSettings.copy(
+                extraSettingsJson = SettingsPrefsStore.mergeExtraSettingJson(
+                    firmSettings.extraSettingsJson,
+                    "partySettings",
+                    obj
+                ),
+                updatedAt = System.currentTimeMillis()
+            )
+        )
         hasUnsavedChanges = false
         showToast(feedback)
     }

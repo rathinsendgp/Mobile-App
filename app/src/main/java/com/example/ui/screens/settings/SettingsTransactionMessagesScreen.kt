@@ -167,11 +167,17 @@ fun SettingsTransactionMessagesScreen(
 
     val context = LocalContext.current
     val saved = remember(firmSettings.firmKey, firmSettings.updatedAt) {
-        SettingsPrefsStore.loadJson(context, PREF_KEY_TXN_MESSAGES, firmSettings.firmKey)
+        SettingsPrefsStore.loadMergedJson(
+            context = context,
+            key = PREF_KEY_TXN_MESSAGES,
+            firmSettings = firmSettings,
+            extraSubKey = "txnMessages",
+            legacyAltKey = "txn_messages_settings"
+        )
     }
 
     // Section 1: Automated Event Triggers (12)
-    var enabledTriggers by remember {
+    var enabledTriggers by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(
             TXN_EVENT_TRIGGERS.associate { (id, _) ->
                 val defaultOn = id in setOf(
@@ -185,27 +191,27 @@ fun SettingsTransactionMessagesScreen(
     }
 
     // Section 2: Transmission Channels
-    var primaryChannel by remember {
+    var primaryChannel by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(saved.optString("primaryChannel", "WhatsApp Meta Cloud API"))
     }
 
     // Section 3: Delivery Rules & Governance
-    var dispatchToParty by remember { mutableStateOf(saved.optBoolean("autoSendOnSave", true)) }
-    var dispatchAuditCopy by remember { mutableStateOf(saved.optBoolean("sendCopyToOwner", true)) }
-    var continuousStatusAlerts by remember { mutableStateOf(saved.optBoolean("silentNightMode", true)) }
-    var federatedAutoSync by remember { mutableStateOf(saved.optBoolean("auditLogDispatch", true)) }
-    var supervisorPhone by remember { mutableStateOf(saved.optString("supervisorPhone", "9830044120")) }
-    var supervisorVerified by remember { mutableStateOf(saved.optBoolean("supervisorVerified", false)) }
+    var dispatchToParty by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("autoSendOnSave", true)) }
+    var dispatchAuditCopy by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("sendCopyToOwner", true)) }
+    var continuousStatusAlerts by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("silentNightMode", true)) }
+    var federatedAutoSync by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("auditLogDispatch", true)) }
+    var supervisorPhone by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("supervisorPhone", "9830044120")) }
+    var supervisorVerified by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("supervisorVerified", false)) }
 
     // Section 4: Dynamic Payload Inclusions
-    var includeItemSummary by remember { mutableStateOf(saved.optBoolean("includeItemSummary", true)) }
-    var includeSignedPdf by remember { mutableStateOf(saved.optBoolean("includeSignedPdf", true)) }
-    var includeUpiQr by remember { mutableStateOf(saved.optBoolean("includeUpiQr", true)) }
-    var includeClosingBalance by remember { mutableStateOf(saved.optBoolean("includeClosingBalance", true)) }
+    var includeItemSummary by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("includeItemSummary", true)) }
+    var includeSignedPdf by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("includeSignedPdf", true)) }
+    var includeUpiQr by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("includeUpiQr", true)) }
+    var includeClosingBalance by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("includeClosingBalance", true)) }
 
     // Section 5: Template Schema & Drafting
-    var selectedSchema by remember { mutableStateOf(saved.optString("selectedSchema", TXN_SCHEMAS.first())) }
-    var templateBody by remember(selectedSchema) {
+    var selectedSchema by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("selectedSchema", TXN_SCHEMAS.first())) }
+    var templateBody by remember(selectedSchema, firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(saved.optString("tpl_$selectedSchema", defaultMsgTemplateForSchema(selectedSchema)))
     }
     var sampleVariant by remember { mutableIntStateOf(0) }
@@ -243,7 +249,16 @@ fun SettingsTransactionMessagesScreen(
             put("tpl_$selectedSchema", templateBody)
         }
         SettingsPrefsStore.saveJson(context, PREF_KEY_TXN_MESSAGES, obj, firmSettings.firmKey)
-        onUpdateFirmSettings?.invoke(firmSettings.copy(updatedAt = System.currentTimeMillis()))
+        onUpdateFirmSettings?.invoke(
+            firmSettings.copy(
+                extraSettingsJson = SettingsPrefsStore.mergeExtraSettingJson(
+                    firmSettings.extraSettingsJson,
+                    "txnMessages",
+                    obj
+                ),
+                updatedAt = System.currentTimeMillis()
+            )
+        )
         hasUnsavedChanges = false
         showToast(feedback)
     }

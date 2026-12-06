@@ -135,8 +135,8 @@ fun SettingsTransactionScreen(
     BackHandler { onBack() }
 
     val context = LocalContext.current
-    val saved = remember(firmSettings.firmKey) {
-        SettingsPrefsStore.loadJson(context, PREF_KEY_TRANSACTION, firmSettings.firmKey)
+    val saved = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        SettingsPrefsStore.loadMergedJson(context, PREF_KEY_TRANSACTION, firmSettings, "transactionSettings")
     }
 
     val tabItems: List<Pair<String, ImageVector>> = remember {
@@ -157,63 +157,63 @@ fun SettingsTransactionScreen(
     }
 
     // Tab 1: Billing & Tax
-    var operationalWorkflowOn by remember { mutableStateOf(saved.optBoolean("operationalWorkflowOn", true)) }
-    var operationalMode by remember { mutableStateOf(saved.optString("operationalMode", "Full Sale")) }
-    var cashSaleByDefault by remember { mutableStateOf(saved.optBoolean("cashSaleByDefault", true)) }
-    var quickEntryMode by remember { mutableStateOf(saved.optBoolean("quickEntryMode", false)) }
-    var repeatInvoices by remember { mutableStateOf(saved.optBoolean("repeatInvoices", true)) }
-    var showProfitOnInvoice by remember { mutableStateOf(saved.optBoolean("showProfitOnInvoice", true)) }
+    var operationalWorkflowOn by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("operationalWorkflowOn", true)) }
+    var operationalMode by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("operationalMode", "Full Sale")) }
+    var cashSaleByDefault by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("cashSaleByDefault", true)) }
+    var quickEntryMode by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("quickEntryMode", false)) }
+    var repeatInvoices by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("repeatInvoices", true)) }
+    var showProfitOnInvoice by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("showProfitOnInvoice", true)) }
 
     var inclusiveExclusiveOnRate by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(saved.optBoolean("inclusiveExclusiveOnRate", firmSettings.taxInclusiveDefault))
     }
-    var displayPurchasePrice by remember { mutableStateOf(saved.optBoolean("showPurchasePriceHint", false)) }
-    var showLast5SalePrice by remember { mutableStateOf(saved.optBoolean("showLast5SalePrice", true)) }
-    var showLast5PurchasePrice by remember { mutableStateOf(saved.optBoolean("showLast5PurchasePrice", true)) }
-    var freeItemQty by remember { mutableStateOf(saved.optBoolean("freeItemQty", true)) }
-    var countColEnabled by remember { mutableStateOf(saved.optBoolean("countColEnabled", true)) }
-    var countColLabel by remember { mutableStateOf(saved.optString("countColLabel", "Count")) }
-    var countColInput by remember { mutableStateOf(countColLabel) }
-    var transactionWiseTax by remember { mutableStateOf(saved.optBoolean("transactionWiseTax", true)) }
-    var transactionWiseDiscount by remember { mutableStateOf(saved.optBoolean("transactionWiseDiscount", true)) }
+    var displayPurchasePrice by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("showPurchasePriceHint", false)) }
+    var showLast5SalePrice by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("showLast5SalePrice", true)) }
+    var showLast5PurchasePrice by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("showLast5PurchasePrice", true)) }
+    var freeItemQty by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("freeItemQty", true)) }
+    var countColEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("countColEnabled", true)) }
+    var countColLabel by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("countColLabel", "Count")) }
+    var countColInput by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(countColLabel) }
+    var transactionWiseTax by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("transactionWiseTax", true)) }
+    var transactionWiseDiscount by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("transactionWiseDiscount", true)) }
     var roundOffEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.roundOffEnabled) }
     var roundOffMethod by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.roundOffMethod.ifBlank { "Nearest" }) }
     var roundOffTo by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.roundOffStep.coerceAtLeast(1).toString()) }
-    var discountDuringPayments by remember { mutableStateOf(saved.optBoolean("discountDuringPayments", false)) }
-    var fifoPaymentLinking by remember { mutableStateOf(saved.optBoolean("fifoPaymentLinking", true)) }
+    var discountDuringPayments by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("discountDuringPayments", false)) }
+    var fifoPaymentLinking by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("fifoPaymentLinking", true)) }
 
     // Tab 2: Entry Form Field Visibility (9 options matching HTML)
-    var entryShowGstin by remember { mutableStateOf(saved.optBoolean("entryShowGstin", true)) }
-    var entryShowPhone by remember { mutableStateOf(saved.optBoolean("entryShowPhone", true)) }
-    var entryShowBillingAddr by remember { mutableStateOf(saved.optBoolean("entryShowBillingAddr", true)) }
-    var entryShowShippingAddr by remember { mutableStateOf(saved.optBoolean("entryShowShippingAddr", true)) }
-    var entryShowPriceType by remember { mutableStateOf(saved.optBoolean("entryShowPriceType", true)) }
-    var entryShowCreditDue by remember { mutableStateOf(saved.optBoolean("entryShowCreditDue", true)) }
-    var entryShowCustomerPo by remember { mutableStateOf(saved.optBoolean("entryShowCustomerPo", true)) }
-    var entryShowTransport by remember { mutableStateOf(saved.optBoolean("entryShowTransport", false)) }
-    var entryShowExtraDiscount by remember { mutableStateOf(saved.optBoolean("entryShowExtraDiscount", true)) }
+    var entryShowGstin by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("entryShowGstin", true)) }
+    var entryShowPhone by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("entryShowPhone", true)) }
+    var entryShowBillingAddr by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("entryShowBillingAddr", true)) }
+    var entryShowShippingAddr by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("entryShowShippingAddr", true)) }
+    var entryShowPriceType by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("entryShowPriceType", true)) }
+    var entryShowCreditDue by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("entryShowCreditDue", true)) }
+    var entryShowCustomerPo by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("entryShowCustomerPo", true)) }
+    var entryShowTransport by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("entryShowTransport", false)) }
+    var entryShowExtraDiscount by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("entryShowExtraDiscount", true)) }
 
     // Tab 3: Print & PDF Visibility (8 options matching HTML)
-    var printGstin by remember { mutableStateOf(saved.optBoolean("printGstin", true)) }
-    var printPhone by remember { mutableStateOf(saved.optBoolean("printPartyPhone", true)) }
-    var printBillingAddr by remember { mutableStateOf(saved.optBoolean("printBillingAddr", true)) }
-    var printShippingAddr by remember { mutableStateOf(saved.optBoolean("printShippingAddr", true)) }
-    var printCreditDue by remember { mutableStateOf(saved.optBoolean("printCreditDue", true)) }
-    var printBuyerPo by remember { mutableStateOf(saved.optBoolean("printBuyerPo", true)) }
-    var printTransport by remember { mutableStateOf(saved.optBoolean("printTransport", false)) }
-    var printExtraDiscount by remember { mutableStateOf(saved.optBoolean("printExtraDiscount", true)) }
+    var printGstin by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("printGstin", true)) }
+    var printPhone by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("printPartyPhone", true)) }
+    var printBillingAddr by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("printBillingAddr", true)) }
+    var printShippingAddr by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("printShippingAddr", true)) }
+    var printCreditDue by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("printCreditDue", true)) }
+    var printBuyerPo by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("printBuyerPo", true)) }
+    var printTransport by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("printTransport", false)) }
+    var printExtraDiscount by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("printExtraDiscount", true)) }
 
     // Tab 4: Controls & Security
-    var addTimeToVoucher by remember { mutableStateOf(saved.optBoolean("addTimeToVoucher", true)) }
-    var printTimeOnInvoice by remember { mutableStateOf(saved.optBoolean("printTimeOnInvoice", true)) }
-    var billingNameOverride by remember { mutableStateOf(saved.optBoolean("billingNameOverride", true)) }
-    var customerPoOnTx by remember { mutableStateOf(saved.optBoolean("customerPoNumber", true)) }
-    var eWayBillMandatory by remember { mutableStateOf(saved.optBoolean("eWayBillMandatory", true)) }
-    var skipInvoicePreview by remember { mutableStateOf(saved.optBoolean("skipInvoicePreview", false)) }
-    var dueDatesAndTerms by remember { mutableStateOf(saved.optBoolean("dueDatesAndTerms", true)) }
-    var defaultPaymentTermsDays by remember { mutableStateOf(saved.optString("defaultPaymentTermsDays", "15")) }
-    var termsEnabled by remember { mutableStateOf(saved.optBoolean("termsEnabled", true)) }
-    var termsText by remember {
+    var addTimeToVoucher by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("addTimeToVoucher", true)) }
+    var printTimeOnInvoice by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("printTimeOnInvoice", true)) }
+    var billingNameOverride by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("billingNameOverride", true)) }
+    var customerPoOnTx by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("customerPoNumber", true)) }
+    var eWayBillMandatory by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("eWayBillMandatory", true)) }
+    var skipInvoicePreview by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("skipInvoicePreview", false)) }
+    var dueDatesAndTerms by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("dueDatesAndTerms", true)) }
+    var defaultPaymentTermsDays by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("defaultPaymentTermsDays", "15")) }
+    var termsEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("termsEnabled", true)) }
+    var termsText by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(
             saved.optString(
                 "termsText",
@@ -221,9 +221,9 @@ fun SettingsTransactionScreen(
             )
         )
     }
-    var transportDetailsEnabled by remember { mutableStateOf(saved.optBoolean("transportDetailsEnabled", true)) }
-    var defaultTransporter by remember { mutableStateOf(saved.optString("defaultTransporter", "Self / Local Carrier")) }
-    var defaultVehiclePrefix by remember { mutableStateOf(saved.optString("defaultVehiclePrefix", "WB-")) }
+    var transportDetailsEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("transportDetailsEnabled", true)) }
+    var defaultTransporter by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("defaultTransporter", "Self / Local Carrier")) }
+    var defaultVehiclePrefix by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("defaultVehiclePrefix", "WB-")) }
 
     // UI State: Dirty flag, Toast, Modals
     var hasUnsavedChanges by remember { mutableStateOf(false) }
@@ -315,7 +315,12 @@ fun SettingsTransactionScreen(
                 taxInclusiveDefault = inclusiveExclusiveOnRate,
                 roundOffEnabled = roundOffEnabled,
                 roundOffMethod = roundOffMethod,
-                roundOffStep = stepVal
+                roundOffStep = stepVal,
+                extraSettingsJson = SettingsPrefsStore.mergeExtraSettingJson(
+                    firmSettings.extraSettingsJson,
+                    "transactionSettings",
+                    obj
+                )
             ),
             normalizedConfigs
         )

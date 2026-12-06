@@ -1216,12 +1216,17 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         val paired = lanSyncManager.tokenStore.isPairedAndAuthenticated()
         if (!paired) return true
         val firm = activeFirmCacheFlow.value
+        if (permissionKey == "accounting.manage") {
+            return AndroidRbacGuard.hasPermission(firm, true, "accounting.manage") ||
+                AndroidRbacGuard.hasPermission(firm, true, "purchases.create")
+        }
         val mappedKey = when (permissionKey) {
             "parties.create", "parties.edit", "parties.delete" -> "parties.manage"
-            "inventory.create", "inventory.edit", "inventory.delete" -> "items.manage"
+            "inventory.create", "inventory.edit", "inventory.update", "inventory.delete" -> "items.manage"
             "sales.edit" -> "sales.create"
             "purchases.edit", "purchases.delete" -> "purchases.create"
-            "payments.delete" -> "payments.create"
+            "payments.edit", "payments.delete" -> "payments.create"
+            "staff.manage" -> "users.manage"
             else -> permissionKey
         }
         return AndroidRbacGuard.hasPermission(firm, true, mappedKey)
@@ -1413,6 +1418,15 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    private fun loadMergedSettingsPref(prefKey: String, extraSubKey: String): org.json.JSONObject {
+        return com.example.ui.screens.settings.SettingsPrefsStore.loadMergedJson(
+            context = getApplication(),
+            key = prefKey,
+            firmSettings = uiState.value.activeFirmSettings,
+            extraSubKey = extraSubKey
+        )
+    }
+
     fun exportFirmBackupJson() {
         viewModelScope.launch(Dispatchers.IO) {
             val state = uiState.value
@@ -1427,6 +1441,66 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 showMessage("Backup saved to Downloads/$fileName ($count records)")
             }.onFailure { err ->
                 showMessage("Backup failed: ${err.message ?: "error"}")
+            }
+        }
+    }
+
+    fun restoreFirmSettingsFromBackupJson(rawJson: String) {
+        if (!checkPermission("settings.manage")) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val state = uiState.value
+            val res = com.example.util.LocalBackupManager.restoreFirmSettingsFromBackupJson(
+                context = getApplication(),
+                dao = database.buildXDao(),
+                companyId = state.activeCompany.id,
+                firmKey = state.activeFirmSettings.firmKey,
+                rawJson = rawJson
+            )
+            res.onSuccess { restoredCount ->
+                refreshActiveFirmKey()
+                showMessage("Restored $restoredCount setting group(s) from backup")
+            }.onFailure { err ->
+                showMessage("Restore failed: ${err.message ?: "invalid backup file"}")
+            }
+        }
+    }
+
+    fun exportTallyXml(fromDate: String, toDate: String, scope: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val state = uiState.value
+            val res = com.example.util.LocalBackupManager.exportTallyXml(
+                context = getApplication(),
+                dao = database.buildXDao(),
+                companyId = state.activeCompany.id,
+                firmName = state.activeCompany.name,
+                fromDate = fromDate,
+                toDate = toDate,
+                scope = scope
+            )
+            res.onSuccess { (fileName, count) ->
+                showMessage("Tally XML saved to Downloads/$fileName ($count records)")
+            }.onFailure { err ->
+                showMessage("Tally XML export failed: ${err.message ?: "error"}")
+            }
+        }
+    }
+
+    fun exportMasterExcelCsv(fromDate: String, toDate: String, scope: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val state = uiState.value
+            val res = com.example.util.LocalBackupManager.exportMasterExcelCsv(
+                context = getApplication(),
+                dao = database.buildXDao(),
+                companyId = state.activeCompany.id,
+                firmName = state.activeCompany.name,
+                fromDate = fromDate,
+                toDate = toDate,
+                scope = scope
+            )
+            res.onSuccess { (fileName, count) ->
+                showMessage("Excel CSV saved to Downloads/$fileName ($count rows)")
+            }.onFailure { err ->
+                showMessage("Excel export failed: ${err.message ?: "error"}")
             }
         }
     }
@@ -1593,6 +1667,10 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         asService: Boolean = false,
         editingItemId: Long? = null
     ) {
+        if (editingItemId == null && loadMergedSettingsPref("general_taxes_settings", "taxSettings").optBoolean("blockNewItems", false)) {
+            showMessage("Creating new items is blocked by firm settings.")
+            return
+        }
         controls.update { current ->
             val returnTarget = if (current.currentScreen == AppScreen.ADD_ITEM_SERVICE) {
                 current.returnScreenFromAddItem
@@ -1729,6 +1807,10 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun openAddNewPartyScreen() {
+        if (loadMergedSettingsPref("general_taxes_settings", "taxSettings").optBoolean("blockNewParties", false)) {
+            showMessage("Creating new parties is blocked by firm settings.")
+            return
+        }
         controls.update { current ->
             val returnTarget = if (current.currentScreen == AppScreen.ADD_NEW_PARTY) {
                 current.returnScreenFromAddParty
@@ -2870,11 +2952,15 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         if (!checkPermission("settings.manage")) return
         val companyName = uiState.value.activeCompany.name
         val closedAt = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.US).format(Date())
-        val isoLockDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val fyStartYear = Regex("""(20\d{2})""").find(fyCode)?.groupValues?.getOrNull(1)?.toIntOrNull()
+        val fyStartDate = if (fyStartYear != null) "$fyStartYear-04-01" else "2026-04-01"
+        val fyEndDate = if (fyStartYear != null) "${fyStartYear + 1}-03-31" else "2027-03-31"
         viewModelScope.launch(Dispatchers.IO) {
             repository.closeFinancialYearAtomic(
                 fyCode = fyCode,
-                lockDate = isoLockDate,
+                startDate = fyStartDate,
+                endDate = fyEndDate,
+                lockDate = fyEndDate,
                 closingStockValuation = closingStockValuation,
                 receivableCarryForward = receivableCarryForward,
                 payableCarryForward = payableCarryForward,
@@ -3536,6 +3622,14 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     ) {
         if (name.isBlank()) return
         if (!checkPermission("parties.create")) return
+        if (loadMergedSettingsPref("general_taxes_settings", "taxSettings").optBoolean("blockNewParties", false)) {
+            showMessage("Creating new parties is blocked by firm settings.")
+            return
+        }
+        if (uiState.value.activeFirmSettings.partyGstinMandatory && gstin.trim().length != 15) {
+            showMessage("Valid 15-character Party GSTIN is mandatory by firm settings.")
+            return
+        }
         viewModelScope.launch {
             repository.addParty(
                 name = name,
@@ -3869,6 +3963,23 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             else -> if (existingVoucher != null) "sales.edit" else "sales.create"
         }
         if (!checkPermission(perm)) return
+        val settings = uiState.value.activeFirmSettings
+        run {
+            val iso = DateAndSeriesUtils.toIsoDate(dateLabel)
+            if (settings.fyLocked && settings.fyLockDate.isNotBlank() && iso <= settings.fyLockDate) {
+                showMessage("Financial year is locked up to ${settings.fyLockDate}. Cannot save ${mode.docSingular}.")
+                return
+            }
+            if (!mode.isLedgerNeutral && settings.partyGstinMandatory && (party == null || party.gstin.trim().length != 15)) {
+                showMessage("Valid 15-character Party GSTIN is mandatory by firm settings.")
+                return
+            }
+            val effectiveAmt = if (totalAmount > 0.0) totalAmount else lineItems.sumOf { it.qty * it.rate }
+            if (!mode.isLedgerNeutral && settings.cashCeilingEnforced && paymentType.equals("CASH", ignoreCase = true) && effectiveAmt >= settings.cashCeilingLimit) {
+                showMessage("Cash transaction exceeds Section 269ST ceiling (₹${String.format(Locale.US, "%,.0f", settings.cashCeilingLimit)}). Use Bank/UPI.")
+                return
+            }
+        }
         viewModelScope.launch {
             try {
                 repository.saveSalesDoc(
@@ -4357,7 +4468,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         isoDate: String = DateAndSeriesUtils.todayIsoDate(),
         narration: String = ""
     ) {
-        if (!checkPermission("payments.create")) return
+        if (!checkPermission("accounting.manage")) return
         viewModelScope.launch(Dispatchers.IO) {
             val (_, msg) = repository.saveContraVoucher(existing, fromAccount, toAccount, amount, isoDate, narration)
             showMessage(msg)
@@ -4365,10 +4476,16 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun deleteContraVoucher(contra: ContraVoucherEntity) {
-        if (!checkPermission("payments.create")) return
+        if (!checkPermission("accounting.manage")) return
         viewModelScope.launch(Dispatchers.IO) {
-            repository.deleteContraVoucher(contra)
-            showMessage("Contra ${contra.voucherNo} deleted")
+            try {
+                repository.deleteContraVoucher(contra)
+                showMessage("Contra ${contra.voucherNo} deleted")
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                showMessage(e.message ?: "Unable to delete Contra")
+            }
         }
     }
 
@@ -4378,7 +4495,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         narration: String,
         lines: List<Triple<String, String, Pair<Double, Double>>>
     ) {
-        if (!checkPermission("payments.create")) return
+        if (!checkPermission("accounting.manage")) return
         viewModelScope.launch(Dispatchers.IO) {
             val (_, msg) = repository.saveManualJournal(existing, isoDate, narration, lines)
             showMessage(msg)
@@ -4386,10 +4503,16 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun deleteManualJournal(mj: ManualJournalEntity) {
-        if (!checkPermission("payments.create")) return
+        if (!checkPermission("accounting.manage")) return
         viewModelScope.launch(Dispatchers.IO) {
-            repository.deleteManualJournal(mj)
-            showMessage("Journal ${mj.voucherNo} deleted")
+            try {
+                repository.deleteManualJournal(mj)
+                showMessage("Journal ${mj.voucherNo} deleted")
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                showMessage(e.message ?: "Unable to delete Journal")
+            }
         }
     }
 
@@ -4413,8 +4536,14 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     fun deleteDedicatedExpense(expense: ExpenseEntity) {
         if (!checkPermission("payments.create")) return
         viewModelScope.launch(Dispatchers.IO) {
-            repository.deleteExpense(expense)
-            showMessage("Expense ${expense.voucherNo} deleted")
+            try {
+                repository.deleteExpense(expense)
+                showMessage("Expense ${expense.voucherNo} deleted")
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                showMessage(e.message ?: "Unable to delete Expense")
+            }
         }
     }
 
@@ -4438,8 +4567,14 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     fun deleteDedicatedIncome(income: IncomeEntity) {
         if (!checkPermission("payments.create")) return
         viewModelScope.launch(Dispatchers.IO) {
-            repository.deleteIncome(income)
-            showMessage("Income ${income.voucherNo} deleted")
+            try {
+                repository.deleteIncome(income)
+                showMessage("Income ${income.voucherNo} deleted")
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                showMessage(e.message ?: "Unable to delete Income")
+            }
         }
     }
 
@@ -4527,19 +4662,25 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         if (amount <= 0.009) return
         if (!checkPermission("payments.create")) return
         viewModelScope.launch {
-            repository.recordExpense(
-                category = category,
-                amount = amount,
-                dateLabel = dateLabel,
-                paymentMode = paymentMode,
-                notes = notes,
-                bankAccountId = bankAccountId
-            )
-            controls.update {
-                it.copy(
-                    activeVoucherCreateType = null,
-                    snackbarMessage = "Expense $category (${formatInr(amount)}) recorded"
+            try {
+                repository.recordExpense(
+                    category = category,
+                    amount = amount,
+                    dateLabel = dateLabel,
+                    paymentMode = paymentMode,
+                    notes = notes,
+                    bankAccountId = bankAccountId
                 )
+                controls.update {
+                    it.copy(
+                        activeVoucherCreateType = null,
+                        snackbarMessage = "Expense $category (${formatInr(amount)}) recorded"
+                    )
+                }
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                controls.update { it.copy(snackbarMessage = e.message ?: "Unable to record expense") }
             }
         }
     }
@@ -4584,6 +4725,10 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     ) {
         if (name.isBlank()) return
         if (!checkPermission("inventory.create")) return
+        if (loadMergedSettingsPref("general_taxes_settings", "taxSettings").optBoolean("blockNewItems", false)) {
+            showMessage("Creating new items is blocked by firm settings.")
+            return
+        }
         viewModelScope.launch {
             repository.addStockItem(
                 name = name,

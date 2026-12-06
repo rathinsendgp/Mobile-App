@@ -65,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -74,9 +75,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.FirmSettingsEntity
 import com.example.data.PartyEntity
 import com.example.data.PartyGroupEntity
 import com.example.data.PartyType
+import com.example.ui.screens.settings.SettingsPrefsStore
 import com.example.ui.components.BuildXTopBar
 import com.example.ui.components.BuildXTopBarPill
 import com.example.ui.components.mouseHorizontalDragScroll
@@ -232,6 +235,7 @@ private class PartyFormState(editingParty: PartyEntity?) {
 fun AddNewPartyScreen(
     editingParty: PartyEntity? = null,
     partyGroups: List<PartyGroupEntity> = emptyList(),
+    firmSettings: FirmSettingsEntity = FirmSettingsEntity("local_0"),
     onCreatePartyGroup: (String, (Boolean, String) -> Unit) -> Unit = { _, cb -> cb(false, "Unavailable") },
     onUpdatePartyGroup: (PartyGroupEntity, String, (Boolean, String) -> Unit) -> Unit = { _, _, cb -> cb(false, "Unavailable") },
     onDeletePartyGroup: (PartyGroupEntity, (Boolean, String) -> Unit) -> Unit = { _, cb -> cb(false, "Unavailable") },
@@ -272,6 +276,13 @@ fun AddNewPartyScreen(
     ) -> Unit = { _, _, _, _, _, _, _, _, _ -> }
 ) {
     BackHandler(onBack = onBack)
+    val context = LocalContext.current
+    val partyPrefs = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        SettingsPrefsStore.loadMergedJson(context, "party_settings", firmSettings, "partySettings")
+    }
+    val partyGroupingEnabled = partyPrefs.optBoolean("partyGroupingEnabled", true)
+    val consigneeShippingEnabled = partyPrefs.optBoolean("consigneeShippingEnabled", true)
+    val gstinMandatory = firmSettings.partyGstinMandatory
 
     val isEditMode = editingParty != null
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -326,6 +337,11 @@ fun AddNewPartyScreen(
             return
         }
         val cleanGstin = form.gstinText.trim().uppercase(Locale.getDefault())
+        if (gstinMandatory && cleanGstin.isEmpty()) {
+            selectedTab = 2
+            onShowFeedback("15-character Party GSTIN is mandatory by firm settings")
+            return
+        }
         if (cleanGstin.isNotEmpty() && !Regex("^\\d{2}[A-Z]{5}\\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$").matches(cleanGstin)) {
             selectedTab = 2
             onShowFeedback("Invalid GSTIN format (expected 15-char GSTIN e.g. 19AABCA1234F1Z5)")
@@ -494,12 +510,20 @@ fun AddNewPartyScreen(
                     0 -> PartyBasicInfoTab(
                         form = form,
                         groupOptions = dynamicGroupOptions,
+                        partyGroupingEnabled = partyGroupingEnabled,
                         onOpenGroupSetup = { showPartyGroupSetupDialog = true },
                         onShowFeedback = onShowFeedback
                     )
                     1 -> PartyOpeningBalanceTab(form = form)
-                    2 -> PartyGstTaxTab(form = form, onShowFeedback = onShowFeedback)
-                    else -> PartyAddressTab(form = form)
+                    2 -> PartyGstTaxTab(
+                        form = form,
+                        gstinMandatory = gstinMandatory,
+                        onShowFeedback = onShowFeedback
+                    )
+                    else -> PartyAddressTab(
+                        form = form,
+                        consigneeShippingEnabled = consigneeShippingEnabled
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -847,6 +871,7 @@ private fun PartyGroupSetupDialog(
 private fun PartyBasicInfoTab(
     form: PartyFormState,
     groupOptions: List<String>,
+    partyGroupingEnabled: Boolean = true,
     onOpenGroupSetup: () -> Unit,
     onShowFeedback: (String) -> Unit
 ) {
@@ -878,15 +903,17 @@ private fun PartyBasicInfoTab(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            PartyDropdownField(
-                label = "Party Group",
-                trailingActionText = "Setup",
-                onTrailingActionClick = onOpenGroupSetup,
-                selectedValue = form.partyGroup,
-                options = groupOptions,
-                onSelect = { form.partyGroup = it },
-                modifier = Modifier.weight(1f)
-            )
+            if (partyGroupingEnabled) {
+                PartyDropdownField(
+                    label = "Party Group",
+                    trailingActionText = "Setup",
+                    onTrailingActionClick = onOpenGroupSetup,
+                    selectedValue = form.partyGroup,
+                    options = groupOptions,
+                    onSelect = { form.partyGroup = it },
+                    modifier = Modifier.weight(1f)
+                )
+            }
             PartyDropdownField(
                 label = "Customer Tier",
                 selectedValue = form.customerTier,
@@ -1209,6 +1236,7 @@ private fun PartyOpeningBalanceTab(form: PartyFormState) {
 @Composable
 private fun PartyGstTaxTab(
     form: PartyFormState,
+    gstinMandatory: Boolean = false,
     onShowFeedback: (String) -> Unit
 ) {
     PartyFormCard {
@@ -1222,7 +1250,7 @@ private fun PartyGstTaxTab(
                     border = BorderStroke(1.dp, EmeraldBorder)
                 ) {
                     Text(
-                        text = "Compliance Ready",
+                        text = if (gstinMandatory) "GSTIN Required" else "Compliance Ready",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = EmeraldText,
@@ -1246,10 +1274,10 @@ private fun PartyGstTaxTab(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "GSTIN (15 Digits)",
+                    text = if (gstinMandatory) "GSTIN (15 Digits) *" else "GSTIN (15 Digits)",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = SlateMuted
+                    color = if (gstinMandatory) Error else SlateMuted
                 )
                 Surface(
                     shape = RoundedCornerShape(6.dp),
@@ -1326,7 +1354,10 @@ private fun PartyGstTaxTab(
 }
 
 @Composable
-private fun PartyAddressTab(form: PartyFormState) {
+private fun PartyAddressTab(
+    form: PartyFormState,
+    consigneeShippingEnabled: Boolean = true
+) {
     PartyFormCard {
         SectionCardHeader(
             dotColor = ActionBlue,
@@ -1408,7 +1439,7 @@ private fun PartyAddressTab(form: PartyFormState) {
         }
     }
 
-    PartyFormCard(borderColor = EmeraldBorder) {
+    if (consigneeShippingEnabled) PartyFormCard(borderColor = EmeraldBorder) {
         SectionCardHeader(
             dotColor = EmeraldAccent,
             title = "CONSIGNEE & DISPATCH DESTINATION",

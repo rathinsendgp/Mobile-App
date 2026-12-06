@@ -255,6 +255,7 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                 BuildXDrawerContent(
                     activeCompany = uiState.activeCompany,
                     companies = uiState.companies,
+                    firmSettings = uiState.activeFirmSettings,
                     currentScreen = uiState.currentScreen,
                     activeSalesDocMode = uiState.activeSalesDocMode,
                     selectedStockSection = uiState.selectedStockSection,
@@ -349,6 +350,7 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                     AppScreen.ADD_NEW_PARTY -> AddNewPartyScreen(
                         editingParty = uiState.editingParty,
                         partyGroups = uiState.partyGroups,
+                        firmSettings = uiState.activeFirmSettings,
                         onCreatePartyGroup = { name, cb -> viewModel.createPartyGroup(name, cb) },
                         onUpdatePartyGroup = { group, newName, cb -> viewModel.updatePartyGroup(group, newName, cb) },
                         onDeletePartyGroup = { group, cb -> viewModel.deletePartyGroup(group, cb) },
@@ -1177,6 +1179,7 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                     AppScreen.ADD_ITEM_SERVICE -> AddItemServiceScreen(
                         initialIsService = uiState.addItemStartAsService,
                         editingItem = uiState.editingStockItem,
+                        firmSettings = uiState.activeFirmSettings,
                         onClose = { viewModel.navigateBackFromAddItem() },
                         onShowFeedback = { msg -> viewModel.showMessage(msg) },
                         onSaveItemExtended = { existing, name, hsn, unit, openingQty, openingStockDouble, salePrice, gstRate, code, purchasePrice, mrp, wholesale, barcode, category, alert, inclusive, isService, brand ->
@@ -1483,34 +1486,46 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         onShowFeedback = { msg -> viewModel.showMessage(msg) }
                     )
 
-                    AppScreen.CLOSE_FINANCIAL_YEAR -> CloseFinancialYearScreen(
-                        company = uiState.activeCompany,
-                        parties = uiState.parties,
-                        vouchers = uiState.vouchers,
-                        stockItems = uiState.stockItems,
-                        totalReceivable = uiState.totalReceivable,
-                        totalPayable = uiState.totalPayable,
-                        closedYears = uiState.closedFinancialYears,
-                        onBack = { viewModel.navigateBackToDashboard() },
-                        onOpenProfile = { viewModel.navigateTo(AppScreen.BUSINESS_PROFILE) },
-                        onOpenReviewStock = { viewModel.openItemMaster() },
-                        onSealFinancialYear = { fyCode, period, stockVal, recCf, payCf, lockedCount, digest, passed ->
-                            viewModel.closeFinancialYear(
-                                fyCode = fyCode,
-                                periodLabel = period,
-                                closingStockValuation = stockVal,
-                                receivableCarryForward = recCf,
-                                payableCarryForward = payCf,
-                                vouchersLocked = lockedCount,
-                                sha256Digest = digest,
-                                checksPassed = passed
-                            )
-                        },
-                        onRollbackFinancialYear = { record ->
-                            viewModel.rollbackClosedFinancialYear(record)
-                        },
-                        onShowFeedback = { msg -> viewModel.showMessage(msg) }
-                    )
+                    AppScreen.CLOSE_FINANCIAL_YEAR -> {
+                        val fyValuationMethod = remember(uiState.activeFirmSettings.extraSettingsJson) {
+                            runCatching {
+                                val raw = uiState.activeFirmSettings.extraSettingsJson
+                                if (raw.startsWith("{")) {
+                                    org.json.JSONObject(raw).optString("stockValuationMethod", "FIFO").ifBlank { "FIFO" }
+                                } else "FIFO"
+                            }.getOrElse { "FIFO" }
+                        }
+                        CloseFinancialYearScreen(
+                            company = uiState.activeCompany,
+                            parties = uiState.parties,
+                            vouchers = uiState.vouchers,
+                            stockItems = uiState.stockItems,
+                            stockMovements = uiState.stockMovements,
+                            stockValuationMethod = fyValuationMethod,
+                            totalReceivable = uiState.totalReceivable,
+                            totalPayable = uiState.totalPayable,
+                            closedYears = uiState.closedFinancialYears,
+                            onBack = { viewModel.navigateBackToDashboard() },
+                            onOpenProfile = { viewModel.navigateTo(AppScreen.BUSINESS_PROFILE) },
+                            onOpenReviewStock = { viewModel.openItemMaster() },
+                            onSealFinancialYear = { fyCode, period, stockVal, recCf, payCf, lockedCount, digest, passed ->
+                                viewModel.closeFinancialYear(
+                                    fyCode = fyCode,
+                                    periodLabel = period,
+                                    closingStockValuation = stockVal,
+                                    receivableCarryForward = recCf,
+                                    payableCarryForward = payCf,
+                                    vouchersLocked = lockedCount,
+                                    sha256Digest = digest,
+                                    checksPassed = passed
+                                )
+                            },
+                            onRollbackFinancialYear = { record ->
+                                viewModel.rollbackClosedFinancialYear(record)
+                            },
+                            onShowFeedback = { msg -> viewModel.showMessage(msg) }
+                        )
+                    }
 
                     AppScreen.EXPENSES ->
                     com.example.ui.screens.ExpensesScreen(
@@ -1587,6 +1602,9 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         onDiscardFailedLanOp = { viewModel.discardFailedLanOperation(it) },
                         onResetLocalData = { clearPair -> viewModel.resetAllLocalBusinessData(clearPair) },
                         onExportBackupJson = { viewModel.exportFirmBackupJson() },
+                        onRestoreBackupJson = { rawJson -> viewModel.restoreFirmSettingsFromBackupJson(rawJson) },
+                        onExportTallyXml = { fromDate, toDate, scope -> viewModel.exportTallyXml(fromDate, toDate, scope) },
+                        onExportMasterExcel = { fromDate, toDate, scope -> viewModel.exportMasterExcelCsv(fromDate, toDate, scope) },
                         onDeleteCompany = { idx -> viewModel.deleteCompanyByIndex(idx) },
                         onShowFeedback = { msg -> viewModel.showMessage(msg) }
                     )

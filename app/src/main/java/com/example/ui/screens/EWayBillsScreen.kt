@@ -234,7 +234,9 @@ fun EWayBillsScreen(
 
     val totalCount = allEwbList.size
     val totalValue = remember(allEwbList) { allEwbList.sumOf { it.amount } }
-    val activeCount = remember(allEwbList) { allEwbList.count { it.status.equals("ACTIVE", ignoreCase = true) } }
+    val activeCount = remember(allEwbList) {
+        allEwbList.count { it.status.equals("ACTIVE", ignoreCase = true) || it.status.equals("GENERATED", ignoreCase = true) }
+    }
     val draftCount = remember(allEwbList) { allEwbList.count { it.status.equals("DRAFT", ignoreCase = true) } }
     val cancelledCount = remember(allEwbList) { allEwbList.count { it.status.equals("CANCELLED", ignoreCase = true) } }
 
@@ -244,7 +246,7 @@ fun EWayBillsScreen(
             val meta = EWayBillMeta.decode(v.note)
             val matchesStatus = when (statusFilter) {
                 EwbStatusFilter.ALL -> true
-                EwbStatusFilter.ACTIVE -> v.status.equals("ACTIVE", ignoreCase = true)
+                EwbStatusFilter.ACTIVE -> v.status.equals("ACTIVE", ignoreCase = true) || v.status.equals("GENERATED", ignoreCase = true)
                 EwbStatusFilter.DRAFT -> v.status.equals("DRAFT", ignoreCase = true)
                 EwbStatusFilter.CANCELLED -> v.status.equals("CANCELLED", ignoreCase = true)
             }

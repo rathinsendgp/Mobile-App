@@ -120,20 +120,35 @@ fun SettingsAccountingScreen(
     firmSettings: FirmSettingsEntity = FirmSettingsEntity("local_0"),
     onUpdateFirmSettings: ((FirmSettingsEntity) -> Unit)? = null,
     onBack: () -> Unit,
+    onExportTallyXml: ((from: String, to: String, scope: String) -> Unit)? = null,
+    onExportMasterExcel: ((from: String, to: String, scope: String) -> Unit)? = null,
     onShowFeedback: (String) -> Unit
 ) {
     BackHandler { onBack() }
 
     val context = LocalContext.current
     val saved = remember(firmSettings.firmKey, firmSettings.updatedAt) {
-        SettingsPrefsStore.loadJson(context, PREF_KEY_ACCOUNTING, firmSettings.firmKey)
+        SettingsPrefsStore.loadMergedJson(context, PREF_KEY_ACCOUNTING, firmSettings, "accountingSettings")
+    }
+    val extraValuationCode = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        try {
+            if (firmSettings.extraSettingsJson.startsWith("{")) {
+                JSONObject(firmSettings.extraSettingsJson).optString("stockValuationMethod", "")
+            } else ""
+        } catch (_: Exception) {
+            ""
+        }
     }
 
     var fyLocked by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(firmSettings.fyLocked)
     }
     var fyLockDate by remember(firmSettings.firmKey, firmSettings.updatedAt) {
-        mutableStateOf(firmSettings.fyLockDate.ifBlank { saved.optString("fyLockDate", "2026-03-31") })
+        mutableStateOf(
+            firmSettings.fyLockDate.ifBlank {
+                saved.optString("fyLockDate", if (firmSettings.fyLocked) "2026-03-31" else "")
+            }
+        )
     }
     var cashCeilingEnforced by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(firmSettings.cashCeilingEnforced)
@@ -144,27 +159,35 @@ fun SettingsAccountingScreen(
     var strictDoubleEntry by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(firmSettings.enableDoubleEntryPosting)
     }
-    var roundOffLedger by remember(firmSettings.firmKey) {
+    var roundOffLedger by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(
             saved.optString("roundOffLedger", "Round Off Account (Indirect Expense / Income)")
         )
     }
-    var exportSchema by remember(firmSettings.firmKey) {
+    var exportSchema by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(saved.optString("exportSchema", "Tally Prime XML (v4.x Native)"))
     }
-    var exportFromDate by remember(firmSettings.firmKey) {
+    var exportFromDate by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(saved.optString("exportFromDate", "2026-04-01"))
     }
-    var exportToDate by remember(firmSettings.firmKey) {
+    var exportToDate by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(saved.optString("exportToDate", "2027-03-31"))
     }
-    var exportScope by remember(firmSettings.firmKey) {
+    var exportScope by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(saved.optString("exportScope", "All Masters + All Vouchers"))
     }
-    var inventoryValuation by remember(firmSettings.firmKey) {
-        mutableStateOf(saved.optString("inventoryValuation", "FIFO (First-In, First-Out)"))
+    var inventoryValuation by remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        val fromExtra = when (extraValuationCode.uppercase()) {
+            "WAC", "WEIGHTED_AVERAGE" -> "Weighted Average Cost (WAC)"
+            "LPP", "LAST_PURCHASE" -> "Last Purchase Price (LPP)"
+            "FIFO" -> "FIFO (First-In, First-Out)"
+            else -> ""
+        }
+        mutableStateOf(
+            saved.optString("inventoryValuation", "").ifBlank { fromExtra }.ifBlank { "FIFO (First-In, First-Out)" }
+        )
     }
-    var depreciationPct by remember(firmSettings.firmKey) {
+    var depreciationPct by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(saved.optString("depreciationPct", "15"))
     }
 
@@ -184,6 +207,11 @@ fun SettingsAccountingScreen(
     }
 
     fun persistAll(feedback: String = "Accounting policy saved for $companyName") {
+        val valCode = when {
+            inventoryValuation.startsWith("Weighted") -> "WAC"
+            inventoryValuation.startsWith("Last") -> "LPP"
+            else -> "FIFO"
+        }
         val obj = JSONObject().apply {
             put("fyLocked", fyLocked)
             put("fyLockDate", fyLockDate)
@@ -196,16 +224,28 @@ fun SettingsAccountingScreen(
             put("exportToDate", exportToDate)
             put("exportScope", exportScope)
             put("inventoryValuation", inventoryValuation)
+            put("stockValuationMethod", valCode)
             put("depreciationPct", depreciationPct)
         }
         SettingsPrefsStore.saveJson(context, PREF_KEY_ACCOUNTING, obj, firmSettings.firmKey)
+        val mergedExtra1 = SettingsPrefsStore.mergeExtraSettingJson(
+            firmSettings.extraSettingsJson,
+            "stockValuationMethod",
+            valCode
+        )
+        val mergedExtra2 = SettingsPrefsStore.mergeExtraSettingJson(
+            mergedExtra1,
+            "accountingSettings",
+            obj
+        )
         onUpdateFirmSettings?.invoke(
             firmSettings.copy(
                 fyLocked = fyLocked,
                 fyLockDate = fyLockDate.trim(),
                 cashCeilingEnforced = cashCeilingEnforced,
-                cashCeilingLimit = cashCeilingThreshold.toDoubleOrNull()?.coerceAtLeast(1.0) ?: 100000.0,
+                cashCeilingLimit = cashCeilingThreshold.toDoubleOrNull()?.coerceAtLeast(1.0) ?: 200000.0,
                 enableDoubleEntryPosting = strictDoubleEntry,
+                extraSettingsJson = mergedExtra2,
                 updatedAt = System.currentTimeMillis()
             )
         )
@@ -217,7 +257,7 @@ fun SettingsAccountingScreen(
         fyLocked = false
         fyLockDate = "2026-03-31"
         cashCeilingEnforced = true
-        cashCeilingThreshold = "100000"
+        cashCeilingThreshold = "200000"
         strictDoubleEntry = true
         roundOffLedger = "Round Off Account (Indirect Expense / Income)"
         exportSchema = "Tally Prime XML (v4.x Native)"
@@ -899,7 +939,11 @@ fun SettingsAccountingScreen(
                         ) {
                             Button(
                                 onClick = {
-                                    showToast("Prepared Tally XML ($exportFromDate → $exportToDate • $exportScope)")
+                                    if (onExportTallyXml != null) {
+                                        onExportTallyXml(exportFromDate, exportToDate, exportScope)
+                                    } else {
+                                        showToast("Prepared Tally XML ($exportFromDate → $exportToDate • $exportScope)")
+                                    }
                                 },
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(10.dp),
@@ -921,7 +965,11 @@ fun SettingsAccountingScreen(
                             }
                             Button(
                                 onClick = {
-                                    showToast("Prepared Master Excel ($exportFromDate → $exportToDate)")
+                                    if (onExportMasterExcel != null) {
+                                        onExportMasterExcel(exportFromDate, exportToDate, exportScope)
+                                    } else {
+                                        showToast("Prepared Master Excel ($exportFromDate → $exportToDate)")
+                                    }
                                 },
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(10.dp),

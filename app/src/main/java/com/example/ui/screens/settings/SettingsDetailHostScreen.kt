@@ -27,6 +27,9 @@ fun SettingsDetailHostScreen(
     onDiscardFailedLanOp: ((OfflineOutboxEntity) -> Unit)? = null,
     onResetLocalData: ((Boolean) -> Unit)? = null,
     onExportBackupJson: (() -> Unit)? = null,
+    onRestoreBackupJson: ((String) -> Unit)? = null,
+    onExportTallyXml: ((String, String, String) -> Unit)? = null,
+    onExportMasterExcel: ((String, String, String) -> Unit)? = null,
     onDeleteCompany: ((Int) -> Unit)? = null,
     onShowFeedback: (String) -> Unit
 ) {
@@ -56,6 +59,8 @@ fun SettingsDetailHostScreen(
             onOpenBusinessProfile = onOpenBusinessProfile,
             onOpenUsersScreen = onOpenUsersScreen,
             onExportBackupJson = onExportBackupJson,
+            onSyncLanNow = onSyncLanNow,
+            onRestoreBackupJson = onRestoreBackupJson,
             onDeleteCompany = onDeleteCompany,
             onShowFeedback = onShowFeedback
         )
@@ -131,6 +136,8 @@ fun SettingsDetailHostScreen(
             gstin = uiState.activeCompany.gstin,
             firmSettings = uiState.activeFirmSettings,
             onUpdateFirmSettings = onUpdateFirmSettings,
+            onExportTallyXml = onExportTallyXml,
+            onExportMasterExcel = onExportMasterExcel,
             onBack = onBackToSettingsHome,
             onShowFeedback = onShowFeedback
         )
@@ -146,6 +153,8 @@ fun SettingsDetailHostScreen(
             onOpenBusinessProfile = onOpenBusinessProfile,
             onOpenUsersScreen = onOpenUsersScreen,
             onExportBackupJson = onExportBackupJson,
+            onSyncLanNow = onSyncLanNow,
+            onRestoreBackupJson = onRestoreBackupJson,
             onDeleteCompany = onDeleteCompany,
             onShowFeedback = onShowFeedback
         )

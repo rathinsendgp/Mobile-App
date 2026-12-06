@@ -205,8 +205,11 @@ interface BuildXDao {
     @Query("SELECT COUNT(*) FROM offline_outbox WHERE firmId = :firmId AND status IN ('PENDING', 'SYNCING', 'FAILED')")
     fun observePendingCount(firmId: String): Flow<Int>
 
-    @Query("SELECT COUNT(*) FROM offline_outbox WHERE firmId = :firmId AND status = 'FAILED'")
+    @Query("SELECT COUNT(*) FROM offline_outbox WHERE firmId = :firmId AND status IN ('FAILED', 'REJECTED')")
     fun observeFailedCount(firmId: String): Flow<Int>
+
+    @Query("SELECT * FROM offline_outbox WHERE firmId = :firmId AND status IN ('FAILED', 'REJECTED') ORDER BY createdAt ASC, id ASC")
+    suspend fun getFailedOrRejectedOutboxForFirm(firmId: String): List<OfflineOutboxEntity>
 
     @Query("UPDATE offline_outbox SET status = 'PENDING', updatedAt = :now WHERE status = 'SYNCING'")
     suspend fun recoverStuckSyncingOperations(now: Long = System.currentTimeMillis())
@@ -280,6 +283,20 @@ interface BuildXDao {
         """
     )
     suspend fun getPendingCreateOutboxForLocalEntity(
+        firmId: String,
+        entityType: String,
+        localEntityId: Long
+    ): OfflineOutboxEntity?
+
+    @Query(
+        """
+        SELECT * FROM offline_outbox
+        WHERE firmId = :firmId AND entityType = :entityType AND localEntityId = :localEntityId
+          AND operationType = 'UPDATE' AND status IN ('PENDING', 'FAILED')
+        ORDER BY id DESC LIMIT 1
+        """
+    )
+    suspend fun getPendingUpdateOutboxForLocalEntity(
         firmId: String,
         entityType: String,
         localEntityId: Long

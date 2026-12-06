@@ -58,7 +58,8 @@ class BuildXRepository(
 
     private fun activeFirmId(): String = syncManager?.tokenStore?.getActiveFirmId() ?: ""
 
-    private fun activeFirmKey(): String = activeFirmId().ifBlank { "local_${activeCompanyIdFlow.value}" }
+    private fun activeFirmKey(companyId: Int = activeCompanyIdFlow.value): String =
+        activeFirmId().ifBlank { "local_$companyId" }
 
     private val activeCompanyIdFlow = MutableStateFlow(0)
     @Volatile private var localCompanyGstin: String = ""
@@ -168,6 +169,8 @@ class BuildXRepository(
                         if (ex.has("stockValuationMethod")) put("stockValuationMethod", ex.optString("stockValuationMethod", "FIFO"))
                         ex.optJSONObject("printSettings")?.let { put("printSettings", it) }
                         ex.optJSONObject("taxSettings")?.let { put("taxSettings", it) }
+                        ex.optJSONObject("transactionSettings")?.let { put("transactionSettings", it) }
+                        ex.optJSONObject("accountingSettings")?.let { put("accountingSettings", it) }
                         ex.optJSONObject("partySettings")?.let { put("partySettings", it) }
                         ex.optJSONObject("itemSettings")?.let { put("itemSettings", it) }
                         ex.optJSONObject("txnMessages")?.let { put("txnMessages", it) }
@@ -327,23 +330,24 @@ class BuildXRepository(
                 put("isActive", isActive)
             }
             if (group.serverId.isNullOrBlank()) {
-                val updatedPending = syncManager?.updatePendingCreatePayload("PARTY_GROUP", group.id, payload) ?: false
+                val updatedPending = syncManager?.updatePendingCreatePayload("PARTY_GROUP", group.id, payload, group.firmId) ?: false
                 if (!updatedPending) {
                     syncManager?.enqueueOperation(
                         entityType = "PARTY_GROUP",
                         operationType = "CREATE",
                         localEntityId = group.id,
-                        payload = payload
+                        payload = payload,
+                        firmIdOverride = group.firmId
                     )
                 }
             } else {
-                syncManager?.enqueueOperation(
+                syncManager?.upsertPendingUpdatePayload(
                     entityType = "PARTY_GROUP",
-                    operationType = "UPDATE",
                     localEntityId = group.id,
                     payload = payload,
                     serverEntityId = group.serverId,
-                    baseVersion = group.version
+                    baseVersion = group.version,
+                    firmIdOverride = group.firmId
                 )
             }
         }
@@ -637,23 +641,24 @@ class BuildXRepository(
                 put("openingBalanceType", resolvedOpeningType)
             }
             if (existing.serverId.isNullOrBlank()) {
-                val updatedPending = syncManager?.updatePendingCreatePayload("PARTY", existing.id, payload) ?: false
+                val updatedPending = syncManager?.updatePendingCreatePayload("PARTY", existing.id, payload, existing.firmId) ?: false
                 if (!updatedPending) {
                     syncManager?.enqueueOperation(
                         entityType = "PARTY",
                         operationType = "CREATE",
                         localEntityId = existing.id,
-                        payload = payload
+                        payload = payload,
+                        firmIdOverride = existing.firmId
                     )
                 }
             } else {
-                syncManager?.enqueueOperation(
+                syncManager?.upsertPendingUpdatePayload(
                     entityType = "PARTY",
-                    operationType = "UPDATE",
                     localEntityId = existing.id,
                     payload = payload,
                     serverEntityId = existing.serverId,
-                    baseVersion = existing.version
+                    baseVersion = existing.version,
+                    firmIdOverride = existing.firmId
                 )
             }
         }
@@ -792,7 +797,7 @@ class BuildXRepository(
         applyStock: Boolean,
         stopOnNegativeStock: Boolean
     ) {
-        if (applyStock && stopOnNegativeStock && voucherType == VoucherType.SALE) {
+        if (applyStock && stopOnNegativeStock && (voucherType == VoucherType.SALE || voucherType == VoucherType.DEBIT_NOTE)) {
             for (line in computedLines) {
                 val stock = if (line.input.itemId > 0L) dao.getStockItemById(line.input.itemId)
                 else dao.getStockItemByName(companyId, line.input.itemName)
@@ -1556,6 +1561,29 @@ class BuildXRepository(
 
                 if (existingVoucher != null) {
                     val paired = isPaired()
+                    if (computed != null && settings.stopSaleOnNegativeStock) {
+                        val prevLines = dao.getLineItemsForVoucher(existingVoucher.id)
+                        for (line in computed.lines) {
+                            val stock = if (line.input.itemId > 0L) dao.getStockItemById(line.input.itemId)
+                            else dao.getStockItemByName(cid, line.input.itemName)
+                            if (stock != null && stock.trackInventory && !stock.isService) {
+                                val prevQty = prevLines
+                                    .filter { (line.input.itemId > 0L && it.itemId == line.input.itemId) || it.itemName.equals(line.input.itemName, ignoreCase = true) }
+                                    .sumOf { it.qty + it.freeQty }
+                                val newQty = line.input.qty + line.input.freeQty
+                                val effectiveAfter = if (isDebitNote) {
+                                    stock.stockQuantity + prevQty - newQty
+                                } else {
+                                    stock.stockQuantity - prevQty + newQty
+                                }
+                                if (effectiveAfter < -1e-6) {
+                                    throw IllegalStateException(
+                                        "Insufficient stock for ${stock.name} to apply this change (Projected: ${"%.2f".format(effectiveAfter)} ${stock.unit})."
+                                    )
+                                }
+                            }
+                        }
+                    }
                     if (computed != null) reverseStockForVoucher(existingVoucher)
                 val updated = existingVoucher.copy(
                     partyId = party?.id ?: existingVoucher.partyId,
@@ -1595,7 +1623,7 @@ class BuildXRepository(
                         firmId = firmId,
                         computedLines = computed.lines,
                         applyStock = true,
-                        stopOnNegativeStock = false
+                        stopOnNegativeStock = settings.stopSaleOnNegativeStock
                     )
                 }
                 postJournalForVoucher(updated)
@@ -1629,15 +1657,29 @@ class BuildXRepository(
                         if (computed != null) put("items", buildHostItemsArray(computed.lines))
                     }
                     if (existingVoucher.serverId.isNullOrBlank()) {
-                        val updatedPending = syncManager?.updatePendingCreatePayload(entityType, updated.id, payload) ?: false
+                        val updatedPending = syncManager?.updatePendingCreatePayload(entityType, updated.id, payload, firmId) ?: false
                         if (!updatedPending) {
-                            syncManager?.enqueueOperation(entityType, "CREATE", updated.id, payload, localTempRef = existingVoucher.localTempRef)
+                            syncManager?.enqueueOperation(entityType, "CREATE", updated.id, payload, localTempRef = existingVoucher.localTempRef, firmIdOverride = firmId)
                         }
                     } else {
-                        syncManager?.enqueueOperation(entityType, "UPDATE", updated.id, payload, serverEntityId = existingVoucher.serverId, baseVersion = existingVoucher.version)
+                        syncManager?.upsertPendingUpdatePayload(entityType, updated.id, payload, serverEntityId = existingVoucher.serverId, baseVersion = existingVoucher.version, firmIdOverride = firmId)
                     }
                 }
             } else {
+                if (isDebitNote && computed != null && settings.stopSaleOnNegativeStock) {
+                    for (line in computed.lines) {
+                        val stock = if (line.input.itemId > 0L) dao.getStockItemById(line.input.itemId)
+                        else dao.getStockItemByName(cid, line.input.itemName)
+                        if (stock != null && stock.trackInventory && !stock.isService) {
+                            val required = line.input.qty + line.input.freeQty
+                            if (stock.stockQuantity + 1e-6 < required) {
+                                throw IllegalStateException(
+                                    "Insufficient stock for ${stock.name} (Available: ${stock.stockQuantity}, Required: $required)"
+                                )
+                            }
+                        }
+                    }
+                }
                 val paired = isPaired()
                 val existingVouchers = dao.observeVouchersByCompany(cid).first()
                 val tempRef = if (paired) syncManager?.generateOfflineTempRef(if (isDebitNote) "DN" else "CN") else null
@@ -1687,7 +1729,7 @@ class BuildXRepository(
                         firmId = firmId,
                         computedLines = computed.lines,
                         applyStock = true,
-                        stopOnNegativeStock = false
+                        stopOnNegativeStock = settings.stopSaleOnNegativeStock
                     )
                 }
                 postJournalForVoucher(saved)
@@ -1776,6 +1818,21 @@ class BuildXRepository(
         val paired = isPaired()
 
         runInTransaction {
+            val preBillingGuardVouchers = dao.observeVouchersByCompany(cid).first()
+            val preGuardRes = com.example.domain.WindowsAccountingGuard.validateVoucherWrite(
+                voucherType = mode.voucherType,
+                isoDate = resolvedIso,
+                amount = 0.0,
+                paymentMode = "CREDIT",
+                candidateDocNo = docNumber.trim(),
+                settings = settings,
+                existingVouchers = preBillingGuardVouchers,
+                editingVoucher = existingVoucher,
+                isPaired = paired
+            )
+            if (!preGuardRes.allowed) {
+                throw IllegalStateException(preGuardRes.message ?: "Blocked by accounting guard (${preGuardRes.errorCode})")
+            }
         if (existingVoucher != null) {
             val updated = existingVoucher.copy(
                 partyId = party?.id ?: existingVoucher.partyId,
@@ -1836,12 +1893,12 @@ class BuildXRepository(
                     if (computed != null) put("items", buildHostItemsArray(computed.lines))
                 }
                 if (existingVoucher.serverId.isNullOrBlank()) {
-                    val updatedPending = syncManager?.updatePendingCreatePayload("PRE_BILLING_DOC", updated.id, payload) ?: false
+                    val updatedPending = syncManager?.updatePendingCreatePayload("PRE_BILLING_DOC", updated.id, payload, firmId) ?: false
                     if (!updatedPending) {
-                        syncManager?.enqueueOperation("PRE_BILLING_DOC", "CREATE", updated.id, payload, localTempRef = existingVoucher.localTempRef)
+                        syncManager?.enqueueOperation("PRE_BILLING_DOC", "CREATE", updated.id, payload, localTempRef = existingVoucher.localTempRef, firmIdOverride = firmId)
                     }
                 } else {
-                    syncManager?.enqueueOperation("PRE_BILLING_DOC", "UPDATE", updated.id, payload, serverEntityId = existingVoucher.serverId, baseVersion = existingVoucher.version)
+                    syncManager?.upsertPendingUpdatePayload("PRE_BILLING_DOC", updated.id, payload, serverEntityId = existingVoucher.serverId, baseVersion = existingVoucher.version, firmIdOverride = firmId)
                 }
             }
         } else {
@@ -1943,6 +2000,13 @@ class BuildXRepository(
         val resolvedValidUntil = if (effectiveDraft) "Pending NIC Portal" else validUntilLabel.ifBlank { resolvedDate }
         val cid = party?.companyId ?: activeCompanyIdFlow.value
         val firmId = activeFirmId()
+        val settings = getFirmSettingsSync(activeFirmKey(cid))
+        if (settings.fyLocked && settings.fyLockDate.isNotBlank()) {
+            val lockIso = DateAndSeriesUtils.toIsoDate(settings.fyLockDate)
+            if (lockIso.matches(Regex("""\d{4}-\d{2}-\d{2}""")) && isoDate <= lockIso) {
+                throw IllegalStateException("Financial Year is locked up to $lockIso. Cannot create E-Way Bill in locked period.")
+            }
+        }
         val paired = isPaired()
 
         val ewbId = dao.insertEWayBill(
@@ -2026,7 +2090,7 @@ class BuildXRepository(
                 put("totalValue", abs(totalValue))
                 put("status", resolvedStatus)
             }
-            syncManager?.enqueueOperation("E_WAY_BILL", "CREATE", ewbId, payload)
+            syncManager?.enqueueOperation("E_WAY_BILL", "CREATE", ewbId, payload, firmIdOverride = firmId)
         }
         return resolvedEwbNo
     }
@@ -2045,9 +2109,15 @@ class BuildXRepository(
             vehicleNumber = cleanVeh,
             transporterId = cleanTrans
         )
-        dao.updateVoucher(voucher.copy(note = updatedMeta.encode()))
-        val matchingEwb = dao.observeEWayBillsByCompany(voucher.companyId).first()
-            .firstOrNull { it.docNo == currentMeta.docNumber || it.ewayBillNo == voucher.voucherNumber }
+        if (voucher.id > 0L) {
+            dao.updateVoucher(voucher.copy(note = updatedMeta.encode()))
+        }
+        val matchingEwb = if (voucher.id < 0L) {
+            dao.getEWayBillById(-voucher.id)
+        } else {
+            dao.observeEWayBillsByCompany(voucher.companyId).first()
+                .firstOrNull { !it.isDeleted && (it.docNo == currentMeta.docNumber || it.ewayBillNo == voucher.voucherNumber) }
+        }
         if (matchingEwb != null) {
             val paired = isPaired()
             val updatedEwb = matchingEwb.copy(
@@ -2073,9 +2143,9 @@ class BuildXRepository(
                     put("status", updatedEwb.status)
                 }
                 if (matchingEwb.serverId.isNullOrBlank()) {
-                    syncManager?.updatePendingCreatePayload("E_WAY_BILL", matchingEwb.id, payload)
+                    syncManager?.updatePendingCreatePayload("E_WAY_BILL", matchingEwb.id, payload, matchingEwb.firmId)
                 } else {
-                    syncManager?.enqueueOperation("E_WAY_BILL", "UPDATE", matchingEwb.id, payload, serverEntityId = matchingEwb.serverId, baseVersion = matchingEwb.version)
+                    syncManager?.upsertPendingUpdatePayload("E_WAY_BILL", matchingEwb.id, payload, serverEntityId = matchingEwb.serverId, baseVersion = matchingEwb.version, firmIdOverride = matchingEwb.firmId)
                 }
             }
         }
@@ -2086,20 +2156,26 @@ class BuildXRepository(
         if (cleanNo.isBlank()) {
             throw IllegalArgumentException("Enter the official 12-digit NIC E-Way Bill number to mark as Generated.")
         }
-        dao.updateVoucher(
-            voucher.copy(
-                voucherNumber = cleanNo,
-                status = "ACTIVE",
-                timeLabel = "Valid 1 Day"
+        if (voucher.id > 0L) {
+            dao.updateVoucher(
+                voucher.copy(
+                    voucherNumber = cleanNo,
+                    status = "ACTIVE",
+                    timeLabel = "Valid 1 Day"
+                )
             )
-        )
+        }
         val currentMeta = EWayBillMeta.decode(voucher.note)
-        val allEwbs = dao.observeEWayBillsByCompany(voucher.companyId).first()
-        val matchingEwb = allEwbs.firstOrNull {
-            !it.isDeleted &&
-                ((it.ewayBillNo.isNotBlank() && it.ewayBillNo == voucher.voucherNumber) ||
-                    (currentMeta.docNumber.isNotBlank() && it.docNo == currentMeta.docNumber))
-        } ?: allEwbs.firstOrNull { !it.isDeleted && it.status == "DRAFT" && currentMeta.docNumber.isBlank() }
+        val matchingEwb = if (voucher.id < 0L) {
+            dao.getEWayBillById(-voucher.id)
+        } else {
+            val allEwbs = dao.observeEWayBillsByCompany(voucher.companyId).first()
+            allEwbs.firstOrNull {
+                !it.isDeleted &&
+                    ((it.ewayBillNo.isNotBlank() && it.ewayBillNo == voucher.voucherNumber) ||
+                        (currentMeta.docNumber.isNotBlank() && it.docNo == currentMeta.docNumber))
+            } ?: allEwbs.firstOrNull { !it.isDeleted && it.status == "DRAFT" && currentMeta.docNumber.isBlank() }
+        }
         if (matchingEwb != null) {
             val paired = isPaired()
             val updatedEwb = matchingEwb.copy(
@@ -2123,9 +2199,9 @@ class BuildXRepository(
                     put("status", "GENERATED")
                 }
                 if (matchingEwb.serverId.isNullOrBlank()) {
-                    syncManager?.updatePendingCreatePayload("E_WAY_BILL", matchingEwb.id, payload)
+                    syncManager?.updatePendingCreatePayload("E_WAY_BILL", matchingEwb.id, payload, matchingEwb.firmId)
                 } else {
-                    syncManager?.enqueueOperation("E_WAY_BILL", "UPDATE", matchingEwb.id, payload, serverEntityId = matchingEwb.serverId, baseVersion = matchingEwb.version)
+                    syncManager?.upsertPendingUpdatePayload("E_WAY_BILL", matchingEwb.id, payload, serverEntityId = matchingEwb.serverId, baseVersion = matchingEwb.version, firmIdOverride = matchingEwb.firmId)
                 }
             }
         }
@@ -2133,30 +2209,62 @@ class BuildXRepository(
     }
 
     suspend fun cancelEWayBill(voucher: VoucherEntity, cancelReason: String = "Cancelled by user") {
-        dao.updateVoucher(
-            voucher.copy(
-                status = "CANCELLED",
-                timeLabel = "Cancelled"
-            )
-        )
-        val currentMeta = EWayBillMeta.decode(voucher.note)
-        val matchingEwb = dao.observeEWayBillsByCompany(voucher.companyId).first()
-            .firstOrNull { it.ewayBillNo == voucher.voucherNumber || it.docNo == currentMeta.docNumber }
-        if (matchingEwb != null) {
-            val paired = isPaired()
-            dao.updateEWayBill(
-                matchingEwb.copy(
+        if (voucher.id > 0L) {
+            dao.updateVoucher(
+                voucher.copy(
                     status = "CANCELLED",
-                    syncStatus = if (paired) SyncEntityStatus.PENDING else matchingEwb.syncStatus,
-                    updatedAt = System.currentTimeMillis()
+                    timeLabel = "Cancelled"
                 )
             )
-            if (paired && !matchingEwb.serverId.isNullOrBlank()) {
-                val payload = JSONObject().apply {
-                    put("id", matchingEwb.serverId)
-                    put("cancelReason", cancelReason)
+        }
+        val currentMeta = EWayBillMeta.decode(voucher.note)
+        val matchingEwb = if (voucher.id < 0L) {
+            dao.getEWayBillById(-voucher.id)
+        } else {
+            dao.observeEWayBillsByCompany(voucher.companyId).first()
+                .firstOrNull { !it.isDeleted && (it.ewayBillNo == voucher.voucherNumber || it.docNo == currentMeta.docNumber) }
+        }
+        if (matchingEwb != null) {
+            val paired = isPaired()
+            val updatedEwb = matchingEwb.copy(
+                status = "CANCELLED",
+                syncStatus = if (paired) SyncEntityStatus.PENDING else matchingEwb.syncStatus,
+                updatedAt = System.currentTimeMillis()
+            )
+            dao.updateEWayBill(updatedEwb)
+            if (paired) {
+                if (!matchingEwb.serverId.isNullOrBlank()) {
+                    val payload = JSONObject().apply {
+                        put("id", matchingEwb.serverId)
+                        put("cancelReason", cancelReason)
+                    }
+                    syncManager?.enqueueOperation("E_WAY_BILL", "CANCEL", matchingEwb.id, payload, serverEntityId = matchingEwb.serverId, baseVersion = matchingEwb.version, firmIdOverride = matchingEwb.firmId)
+                } else {
+                    val payload = JSONObject().apply {
+                        put("ewayBillNo", updatedEwb.ewayBillNo)
+                        put("ewayBillDate", updatedEwb.ewayBillDate)
+                        put("validUntil", updatedEwb.validUntil)
+                        put("docType", updatedEwb.docType)
+                        put("docNo", updatedEwb.docNo)
+                        put("docDate", updatedEwb.docDate)
+                        put("partyName", updatedEwb.partyName)
+                        put("partyGstin", updatedEwb.partyGstin)
+                        put("fromPincode", updatedEwb.fromPincode)
+                        put("toPincode", updatedEwb.toPincode)
+                        put("placeOfDelivery", updatedEwb.placeOfDelivery)
+                        put("vehicleNo", updatedEwb.vehicleNo)
+                        put("transporterId", updatedEwb.transporterId)
+                        put("approxDistanceKm", updatedEwb.distanceKm)
+                        put("taxableValue", updatedEwb.taxableValue)
+                        put("cgstValue", updatedEwb.cgstValue)
+                        put("sgstValue", updatedEwb.sgstValue)
+                        put("igstValue", updatedEwb.igstValue)
+                        put("totalValue", updatedEwb.totalValue)
+                        put("status", "CANCELLED")
+                        put("cancelReason", cancelReason)
+                    }
+                    syncManager?.updatePendingCreatePayload("E_WAY_BILL", matchingEwb.id, payload, matchingEwb.firmId)
                 }
-                syncManager?.enqueueOperation("E_WAY_BILL", "CANCEL", matchingEwb.id, payload, serverEntityId = matchingEwb.serverId, baseVersion = matchingEwb.version)
             }
         }
     }
@@ -2431,6 +2539,25 @@ class BuildXRepository(
         }
 
         if (existingVoucher != null) {
+            if (computed != null && settings.stopSaleOnNegativeStock) {
+                val prevLines = dao.getLineItemsForVoucher(existingVoucher.id)
+                for (line in computed.lines) {
+                    val stock = if (line.input.itemId > 0L) dao.getStockItemById(line.input.itemId)
+                    else dao.getStockItemByName(cid, line.input.itemName)
+                    if (stock != null && stock.trackInventory && !stock.isService) {
+                        val prevQty = prevLines
+                            .filter { (line.input.itemId > 0L && it.itemId == line.input.itemId) || it.itemName.equals(line.input.itemName, ignoreCase = true) }
+                            .sumOf { it.qty + it.freeQty }
+                        val newQty = line.input.qty + line.input.freeQty
+                        val effectiveAfter = stock.stockQuantity - prevQty + newQty
+                        if (effectiveAfter < -1e-6) {
+                            throw IllegalStateException(
+                                "Cannot reduce purchase quantity for ${stock.name}: stock would drop to ${"%.2f".format(effectiveAfter)} ${stock.unit}."
+                            )
+                        }
+                    }
+                }
+            }
             if (computed != null) reverseStockForVoucher(existingVoucher)
             val updated = existingVoucher.copy(
                 partyId = party?.id ?: existingVoucher.partyId,
@@ -2477,7 +2604,7 @@ class BuildXRepository(
                     firmId = firmId,
                     computedLines = computed.lines,
                     applyStock = true,
-                    stopOnNegativeStock = false
+                    stopOnNegativeStock = settings.stopSaleOnNegativeStock
                 )
             }
             postJournalForVoucher(updated)
@@ -2516,24 +2643,25 @@ class BuildXRepository(
                     if (computed != null) put("items", buildHostItemsArray(computed.lines))
                 }
                 if (existingVoucher.serverId.isNullOrBlank()) {
-                    val updatedPending = syncManager?.updatePendingCreatePayload("PURCHASE_BILL", updated.id, payload) ?: false
+                    val updatedPending = syncManager?.updatePendingCreatePayload("PURCHASE_BILL", updated.id, payload, firmId) ?: false
                     if (!updatedPending) {
                         syncManager?.enqueueOperation(
                             entityType = "PURCHASE_BILL",
                             operationType = "CREATE",
                             localEntityId = updated.id,
                             payload = payload,
-                            localTempRef = existingVoucher.localTempRef
+                            localTempRef = existingVoucher.localTempRef,
+                            firmIdOverride = firmId
                         )
                     }
                 } else {
-                    syncManager?.enqueueOperation(
+                    syncManager?.upsertPendingUpdatePayload(
                         entityType = "PURCHASE_BILL",
-                        operationType = "UPDATE",
                         localEntityId = updated.id,
                         payload = payload,
                         serverEntityId = existingVoucher.serverId,
-                        baseVersion = existingVoucher.version
+                        baseVersion = existingVoucher.version,
+                        firmIdOverride = firmId
                     )
                 }
             }
@@ -2778,6 +2906,45 @@ class BuildXRepository(
         voucher: VoucherEntity,
         linkedParty: PartyEntity?
     ): String? = runInTransaction {
+        val paired = isPaired()
+        // Handle synthetic negative-ID E-Way Bills projected directly from `eway_bills` table
+        if (voucher.voucherType == VoucherType.E_WAY_BILL && voucher.id < 0L) {
+            val matchingEwb = dao.getEWayBillById(-voucher.id) ?: return@runInTransaction null
+            val settings = getFirmSettingsSync(activeFirmKey(matchingEwb.companyId))
+            val ewbIso = DateAndSeriesUtils.toIsoDate(matchingEwb.ewayBillDate.ifBlank { matchingEwb.docDate })
+            if (settings.fyLocked && settings.fyLockDate.isNotBlank()) {
+                val lockIso = DateAndSeriesUtils.toIsoDate(settings.fyLockDate)
+                if (lockIso.matches(Regex("""\d{4}-\d{2}-\d{2}""")) && ewbIso.matches(Regex("""\d{4}-\d{2}-\d{2}""")) && ewbIso <= lockIso) {
+                    return@runInTransaction "Financial Year is locked up to $lockIso. Cannot delete locked period E-Way Bills."
+                }
+            }
+            dao.updateEWayBill(
+                matchingEwb.copy(
+                    isDeleted = true,
+                    status = "CANCELLED",
+                    syncStatus = if (paired) SyncEntityStatus.PENDING else matchingEwb.syncStatus,
+                    updatedAt = System.currentTimeMillis()
+                )
+            )
+            if (paired) {
+                if (matchingEwb.serverId.isNullOrBlank()) {
+                    syncManager?.cancelPendingOutboxForLocalEntity("E_WAY_BILL", matchingEwb.id, matchingEwb.firmId)
+                } else {
+                    val payload = JSONObject().put("id", matchingEwb.serverId)
+                    syncManager?.enqueueOperation(
+                        entityType = "E_WAY_BILL",
+                        operationType = "DELETE",
+                        localEntityId = matchingEwb.id,
+                        payload = payload,
+                        serverEntityId = matchingEwb.serverId,
+                        baseVersion = matchingEwb.version,
+                        firmIdOverride = matchingEwb.firmId
+                    )
+                }
+            }
+            return@runInTransaction null
+        }
+
         // Idempotency guard: never double-reverse stock or balance on repeated deletion requests
         val freshVoucher = dao.getVoucherById(voucher.id) ?: return@runInTransaction null
         if (freshVoucher.isDeleted ||
@@ -2787,7 +2954,18 @@ class BuildXRepository(
             return@runInTransaction null
         }
 
-        val paired = isPaired()
+        val settings = getFirmSettingsSync(activeFirmKey(freshVoucher.companyId))
+        val txIso = DateAndSeriesUtils.toIsoDate(freshVoucher.isoDate.ifBlank { freshVoucher.dateLabel })
+        if (settings.fyLocked && settings.fyLockDate.isNotBlank()) {
+            val lockIso = DateAndSeriesUtils.toIsoDate(settings.fyLockDate)
+            if (lockIso.matches(Regex("""\d{4}-\d{2}-\d{2}""")) &&
+                txIso.matches(Regex("""\d{4}-\d{2}-\d{2}""")) &&
+                txIso <= lockIso
+            ) {
+                return@runInTransaction "Financial Year is locked up to $lockIso. Cannot delete locked period vouchers."
+            }
+        }
+
         val isSyncedOnHost = paired && !freshVoucher.serverId.isNullOrBlank()
 
         if (freshVoucher.voucherType == VoucherType.E_WAY_BILL) {
@@ -2818,7 +2996,8 @@ class BuildXRepository(
                             localEntityId = matchingEwb.id,
                             payload = payload,
                             serverEntityId = matchingEwb.serverId,
-                            baseVersion = matchingEwb.version
+                            baseVersion = matchingEwb.version,
+                            firmIdOverride = matchingEwb.firmId
                         )
                     }
                 }
@@ -2984,6 +3163,20 @@ class BuildXRepository(
         val resolvedVoucherNo = voucherNumber.trim().ifBlank {
             existingVoucher?.voucherNumber ?: DateAndSeriesUtils.nextLocalSequentialNumber(VoucherType.PAY_IN, settings, existingVouchers)
         }
+        val guardRes = com.example.domain.WindowsAccountingGuard.validateVoucherWrite(
+            voucherType = VoucherType.PAY_IN,
+            isoDate = resolvedIso,
+            amount = totalSettled,
+            paymentMode = cleanMode,
+            candidateDocNo = resolvedVoucherNo,
+            settings = settings,
+            existingVouchers = existingVouchers,
+            editingVoucher = existingVoucher,
+            isPaired = isPaired()
+        )
+        if (!guardRes.allowed) {
+            throw IllegalStateException(guardRes.message ?: "Blocked by accounting guard (${guardRes.errorCode})")
+        }
 
         val referenceDue = when {
             linkedInvoice != null -> linkedInvoice.remainingBalance
@@ -3072,15 +3265,23 @@ class BuildXRepository(
                     put("paymentMode", cleanMode)
                     if (updated.bankAccountId.isNotBlank()) put("bankAccountId", updated.bankAccountId)
                     if (updated.referenceNumber.isNotBlank()) put("referenceNumber", updated.referenceNumber)
+                    if (effectiveTarget != null) {
+                        put("linkedInvoiceNo", effectiveTarget.officialDocNo ?: effectiveTarget.voucherNumber)
+                        if (!effectiveTarget.serverId.isNullOrBlank()) {
+                            put("linkedInvoiceId", effectiveTarget.serverId)
+                        }
+                    } else if (updated.linkedDocNo.isNotBlank()) {
+                        put("linkedInvoiceNo", updated.linkedDocNo)
+                    }
                     put("notes", combinedNote)
                 }
                 if (existingVoucher.serverId.isNullOrBlank()) {
-                    val updatedPending = syncManager?.updatePendingCreatePayload("PAYMENT_IN", updated.id, payload) ?: false
+                    val updatedPending = syncManager?.updatePendingCreatePayload("PAYMENT_IN", updated.id, payload, firmId) ?: false
                     if (!updatedPending) {
-                        syncManager?.enqueueOperation("PAYMENT_IN", "CREATE", updated.id, payload, localTempRef = existingVoucher.localTempRef)
+                        syncManager?.enqueueOperation("PAYMENT_IN", "CREATE", updated.id, payload, localTempRef = existingVoucher.localTempRef, firmIdOverride = firmId)
                     }
                 } else {
-                    syncManager?.enqueueOperation("PAYMENT_IN", "UPDATE", updated.id, payload, serverEntityId = existingVoucher.serverId, baseVersion = existingVoucher.version)
+                    syncManager?.upsertPendingUpdatePayload("PAYMENT_IN", updated.id, payload, serverEntityId = existingVoucher.serverId, baseVersion = existingVoucher.version, firmIdOverride = firmId)
                 }
             }
             return@runInTransaction
@@ -3205,6 +3406,20 @@ class BuildXRepository(
         val resolvedVoucherNo = voucherNumber.trim().ifBlank {
             existingVoucher?.voucherNumber ?: DateAndSeriesUtils.nextLocalSequentialNumber(VoucherType.PAY_OUT, settings, existingVouchers)
         }
+        val guardRes = com.example.domain.WindowsAccountingGuard.validateVoucherWrite(
+            voucherType = VoucherType.PAY_OUT,
+            isoDate = resolvedIso,
+            amount = totalSettled,
+            paymentMode = cleanMode,
+            candidateDocNo = resolvedVoucherNo,
+            settings = settings,
+            existingVouchers = existingVouchers,
+            editingVoucher = existingVoucher,
+            isPaired = isPaired()
+        )
+        if (!guardRes.allowed) {
+            throw IllegalStateException(guardRes.message ?: "Blocked by accounting guard (${guardRes.errorCode})")
+        }
 
         val referenceDue = when {
             linkedBill != null -> linkedBill.remainingBalance
@@ -3301,15 +3516,23 @@ class BuildXRepository(
                     put("paymentMode", cleanMode)
                     if (updated.bankAccountId.isNotBlank()) put("bankAccountId", updated.bankAccountId)
                     if (updated.referenceNumber.isNotBlank()) put("referenceNumber", updated.referenceNumber)
+                    if (effectiveTarget != null) {
+                        put("linkedBillNo", effectiveTarget.officialDocNo ?: effectiveTarget.voucherNumber)
+                        if (!effectiveTarget.serverId.isNullOrBlank()) {
+                            put("linkedBillId", effectiveTarget.serverId)
+                        }
+                    } else if (updated.linkedDocNo.isNotBlank()) {
+                        put("linkedBillNo", updated.linkedDocNo)
+                    }
                     put("notes", combinedNote)
                 }
                 if (existingVoucher.serverId.isNullOrBlank()) {
-                    val updatedPending = syncManager?.updatePendingCreatePayload("PAYMENT_OUT", updated.id, payload) ?: false
+                    val updatedPending = syncManager?.updatePendingCreatePayload("PAYMENT_OUT", updated.id, payload, firmId) ?: false
                     if (!updatedPending) {
-                        syncManager?.enqueueOperation("PAYMENT_OUT", "CREATE", updated.id, payload, localTempRef = existingVoucher.localTempRef)
+                        syncManager?.enqueueOperation("PAYMENT_OUT", "CREATE", updated.id, payload, localTempRef = existingVoucher.localTempRef, firmIdOverride = firmId)
                     }
                 } else {
-                    syncManager?.enqueueOperation("PAYMENT_OUT", "UPDATE", updated.id, payload, serverEntityId = existingVoucher.serverId, baseVersion = existingVoucher.version)
+                    syncManager?.upsertPendingUpdatePayload("PAYMENT_OUT", updated.id, payload, serverEntityId = existingVoucher.serverId, baseVersion = existingVoucher.version, firmIdOverride = firmId)
                 }
             }
             return@runInTransaction
@@ -3594,13 +3817,28 @@ class BuildXRepository(
     ): Int {
         val rawDelta = deltaDouble ?: deltaQty.toDouble()
         if (!rawDelta.isFinite()) throw IllegalArgumentException("Invalid stock adjustment quantity")
-        val delta = rawDelta
-        if (abs(delta) < 1e-6) return item.quantity
-        val updatedStock = (item.stockQuantity + delta).coerceAtLeast(0.0)
+        if (abs(rawDelta) < 1e-6) return item.quantity
+        val firmId = item.firmId.ifBlank { activeFirmId() }
+        val settings = getFirmSettingsSync(activeFirmKey(item.companyId))
+        val resolvedIso = isoDateOverride.ifBlank { DateAndSeriesUtils.todayIsoDate() }
+        if (settings.fyLocked && settings.fyLockDate.isNotBlank()) {
+            val lockIso = DateAndSeriesUtils.toIsoDate(settings.fyLockDate)
+            if (lockIso.matches(Regex("""\d{4}-\d{2}-\d{2}""")) && resolvedIso <= lockIso) {
+                throw IllegalStateException("Financial Year is locked up to $lockIso. Cannot adjust stock in locked period.")
+            }
+        }
+        val rawUpdated = item.stockQuantity + rawDelta
+        if (rawDelta < 0.0 && rawUpdated < -1e-6 && settings.stopSaleOnNegativeStock) {
+            throw IllegalStateException(
+                "Insufficient stock for ${item.name} (Available: ${item.stockQuantity}, Reduction: ${abs(rawDelta)})"
+            )
+        }
+        val updatedStock = rawUpdated.coerceAtLeast(0.0)
+        val effectiveDelta = updatedStock - item.stockQuantity
+        if (abs(effectiveDelta) < 1e-6) return item.quantity
         val updatedInt = updatedStock.roundToInt()
         val paired = isPaired()
         val resolvedRate = unitRateOverride ?: if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
-        val resolvedIso = isoDateOverride.ifBlank { DateAndSeriesUtils.todayIsoDate() }
         val cleanReason = reason.ifBlank { "Manual Stock Adjustment" }
 
         dao.updateStockItem(
@@ -3613,12 +3851,12 @@ class BuildXRepository(
         val movId = dao.insertStockMovement(
             StockMovementEntity(
                 companyId = item.companyId,
-                firmId = item.firmId.ifBlank { activeFirmId() },
+                firmId = firmId,
                 itemId = item.id,
                 serverItemId = item.serverId,
                 itemName = item.name,
-                movementType = if (delta >= 0.0) "IN" else "OUT",
-                quantity = abs(delta),
+                movementType = if (effectiveDelta >= 0.0) "IN" else "OUT",
+                quantity = abs(effectiveDelta),
                 unitRate = resolvedRate,
                 sourceDocumentType = "ADJUSTMENT",
                 sourceDocNumber = "ADJ",
@@ -3634,8 +3872,8 @@ class BuildXRepository(
                 put("itemId", item.serverId ?: "")
                 put("_localItemId", item.id)
                 put("itemName", item.name)
-                put("adjustmentType", if (delta >= 0.0) "INCREASE" else "DECREASE")
-                put("quantity", abs(delta))
+                put("adjustmentType", if (effectiveDelta >= 0.0) "INCREASE" else "DECREASE")
+                put("quantity", abs(effectiveDelta))
                 put("unitRate", resolvedRate)
                 put("reason", cleanReason)
                 put("date", resolvedIso)
@@ -3645,7 +3883,8 @@ class BuildXRepository(
                 entityType = "STOCK_ADJUSTMENT",
                 operationType = "CREATE",
                 localEntityId = movId,
-                payload = payload
+                payload = payload,
+                firmIdOverride = firmId
             )
         }
         return updatedInt
@@ -3721,23 +3960,24 @@ class BuildXRepository(
                 put("type", if (isService) "SERVICE" else "PRODUCT")
             }
             if (existing.serverId.isNullOrBlank()) {
-                val updatedPending = syncManager?.updatePendingCreatePayload("ITEM", existing.id, payload) ?: false
+                val updatedPending = syncManager?.updatePendingCreatePayload("ITEM", existing.id, payload, existing.firmId) ?: false
                 if (!updatedPending) {
                     syncManager?.enqueueOperation(
                         entityType = "ITEM",
                         operationType = "CREATE",
                         localEntityId = existing.id,
-                        payload = payload
+                        payload = payload,
+                        firmIdOverride = existing.firmId
                     )
                 }
             } else {
-                syncManager?.enqueueOperation(
+                syncManager?.upsertPendingUpdatePayload(
                     entityType = "ITEM",
-                    operationType = "UPDATE",
                     localEntityId = existing.id,
                     payload = payload,
                     serverEntityId = existing.serverId,
-                    baseVersion = existing.version
+                    baseVersion = existing.version,
+                    firmIdOverride = existing.firmId
                 )
             }
         }
@@ -4232,6 +4472,21 @@ class BuildXRepository(
     // RC95 / v1.6.0 PARITY: CONTRA, MANUAL JOURNAL, EXPENSE, INCOME, BANK, FY CLOSE
     // ------------------------------------------------------------------------
 
+    private suspend fun checkFyLockedForDate(companyId: Int, isoDate: String): String? {
+        val settings = getFirmSettingsSync(activeFirmKey(companyId))
+        if (settings.fyLocked && settings.fyLockDate.isNotBlank()) {
+            val lockIso = DateAndSeriesUtils.toIsoDate(settings.fyLockDate)
+            val txIso = DateAndSeriesUtils.toIsoDate(isoDate)
+            if (lockIso.matches(Regex("""\d{4}-\d{2}-\d{2}""")) &&
+                txIso.matches(Regex("""\d{4}-\d{2}-\d{2}""")) &&
+                txIso <= lockIso
+            ) {
+                return "Financial Year is locked up to $lockIso. Cannot create, modify, or delete locked period entries."
+            }
+        }
+        return null
+    }
+
     suspend fun saveContraVoucher(
         existing: ContraVoucherEntity? = null,
         fromAccount: String,
@@ -4250,6 +4505,8 @@ class BuildXRepository(
         val paired = isPaired()
         val cid = activeCompanyIdFlow.value
         val firmId = activeFirmId()
+        val resolvedIso = DateAndSeriesUtils.toIsoDate(isoDate)
+        checkFyLockedForDate(cid, resolvedIso)?.let { return false to it }
         val tempRef = existing?.localTempRef ?: syncManager?.generateOfflineTempRef("CTR")
         val docNo = existing?.voucherNo?.ifBlank { null } ?: tempRef ?: "CTR-${System.currentTimeMillis() % 100000}"
         val now = System.currentTimeMillis()
@@ -4257,7 +4514,7 @@ class BuildXRepository(
             dao.updateContraVoucher(
                 existing.copy(
                     fromAccount = cleanFrom, toAccount = cleanTo, amount = cleanAmt,
-                    isoDate = DateAndSeriesUtils.toIsoDate(isoDate), narration = narration.trim(),
+                    isoDate = resolvedIso, narration = narration.trim(),
                     syncStatus = if (paired) SyncEntityStatus.PENDING else existing.syncStatus, updatedAt = now
                 )
             )
@@ -4266,7 +4523,7 @@ class BuildXRepository(
             dao.insertContraVoucher(
                 ContraVoucherEntity(
                     companyId = cid, firmId = firmId, localTempRef = tempRef, voucherNo = docNo,
-                    isoDate = DateAndSeriesUtils.toIsoDate(isoDate), fromAccount = cleanFrom,
+                    isoDate = resolvedIso, fromAccount = cleanFrom,
                     toAccount = cleanTo, amount = cleanAmt, narration = narration.trim(),
                     syncStatus = if (paired) SyncEntityStatus.PENDING else SyncEntityStatus.LOCAL_ONLY, updatedAt = now
                 )
@@ -4277,27 +4534,39 @@ class BuildXRepository(
             val payload = JSONObject().apply {
                 if (!existing?.serverId.isNullOrBlank()) put("id", existing?.serverId)
                 put("voucherNo", docNo)
-                put("date", DateAndSeriesUtils.toIsoDate(isoDate))
+                put("date", resolvedIso)
                 put("fromAccount", cleanFrom)
                 put("toAccount", cleanTo)
                 put("amount", cleanAmt)
                 put("narration", narration.trim())
             }
-            syncManager?.enqueueOperation(
-                entityType = "CONTRA",
-                operationType = if (existing?.serverId.isNullOrBlank()) "CREATE" else "UPDATE",
-                localEntityId = savedId, payload = payload,
-                serverEntityId = existing?.serverId, localTempRef = tempRef, baseVersion = existing?.version ?: 1
-            )
+            if (existing?.serverId.isNullOrBlank()) {
+                val updatedPending = if (existing != null) {
+                    syncManager?.updatePendingCreatePayload("CONTRA", savedId, payload, firmId) ?: false
+                } else false
+                if (!updatedPending) {
+                    syncManager?.enqueueOperation("CONTRA", "CREATE", savedId, payload, localTempRef = tempRef, firmIdOverride = firmId)
+                }
+            } else {
+                syncManager?.upsertPendingUpdatePayload(
+                    entityType = "CONTRA",
+                    localEntityId = savedId,
+                    payload = payload,
+                    serverEntityId = existing?.serverId,
+                    baseVersion = existing?.version ?: 1,
+                    firmIdOverride = firmId
+                )
+            }
         }
         return true to "Contra $docNo saved"
     }
 
     suspend fun deleteContraVoucher(contra: ContraVoucherEntity) {
+        checkFyLockedForDate(contra.companyId, contra.isoDate)?.let { throw IllegalStateException(it) }
         val now = System.currentTimeMillis()
         if (isPaired() && !contra.serverId.isNullOrBlank()) {
             dao.updateContraVoucher(contra.copy(isDeleted = true, syncStatus = SyncEntityStatus.PENDING, updatedAt = now))
-            syncManager?.enqueueOperation("CONTRA", "DELETE", contra.id, JSONObject().put("id", contra.serverId), serverEntityId = contra.serverId, baseVersion = contra.version)
+            syncManager?.enqueueOperation("CONTRA", "DELETE", contra.id, JSONObject().put("id", contra.serverId), serverEntityId = contra.serverId, baseVersion = contra.version, firmIdOverride = contra.firmId)
         } else {
             if (isPaired()) syncManager?.cancelPendingOutboxForLocalEntity("CONTRA", contra.id, contra.firmId)
             dao.updateContraVoucher(contra.copy(isDeleted = true, updatedAt = now))
@@ -4330,13 +4599,15 @@ class BuildXRepository(
         val paired = isPaired()
         val cid = activeCompanyIdFlow.value
         val firmId = activeFirmId()
+        val resolvedIso = DateAndSeriesUtils.toIsoDate(isoDate)
+        checkFyLockedForDate(cid, resolvedIso)?.let { return false to it }
         val tempRef = existing?.localTempRef ?: syncManager?.generateOfflineTempRef("JV")
         val docNo = existing?.voucherNo?.ifBlank { null } ?: tempRef ?: "JV-${System.currentTimeMillis() % 100000}"
         val now = System.currentTimeMillis()
         val savedId = if (existing != null) {
             dao.updateManualJournal(
                 existing.copy(
-                    isoDate = DateAndSeriesUtils.toIsoDate(isoDate), narration = narration.trim(),
+                    isoDate = resolvedIso, narration = narration.trim(),
                     linesJson = linesArr.toString(), totalDebit = totalDr, totalCredit = totalCr,
                     syncStatus = if (paired) SyncEntityStatus.PENDING else existing.syncStatus, updatedAt = now
                 )
@@ -4346,7 +4617,7 @@ class BuildXRepository(
             dao.insertManualJournal(
                 ManualJournalEntity(
                     companyId = cid, firmId = firmId, localTempRef = tempRef, voucherNo = docNo,
-                    isoDate = DateAndSeriesUtils.toIsoDate(isoDate), narration = narration.trim(),
+                    isoDate = resolvedIso, narration = narration.trim(),
                     linesJson = linesArr.toString(), totalDebit = totalDr, totalCredit = totalCr,
                     syncStatus = if (paired) SyncEntityStatus.PENDING else SyncEntityStatus.LOCAL_ONLY, updatedAt = now
                 )
@@ -4357,25 +4628,37 @@ class BuildXRepository(
             val payload = JSONObject().apply {
                 if (!existing?.serverId.isNullOrBlank()) put("id", existing?.serverId)
                 put("voucherNo", docNo)
-                put("date", DateAndSeriesUtils.toIsoDate(isoDate))
+                put("date", resolvedIso)
                 put("narration", narration.trim())
                 put("lines", linesArr)
             }
-            syncManager?.enqueueOperation(
-                entityType = "MANUAL_JOURNAL",
-                operationType = if (existing?.serverId.isNullOrBlank()) "CREATE" else "UPDATE",
-                localEntityId = savedId, payload = payload,
-                serverEntityId = existing?.serverId, localTempRef = tempRef, baseVersion = existing?.version ?: 1
-            )
+            if (existing?.serverId.isNullOrBlank()) {
+                val updatedPending = if (existing != null) {
+                    syncManager?.updatePendingCreatePayload("MANUAL_JOURNAL", savedId, payload, firmId) ?: false
+                } else false
+                if (!updatedPending) {
+                    syncManager?.enqueueOperation("MANUAL_JOURNAL", "CREATE", savedId, payload, localTempRef = tempRef, firmIdOverride = firmId)
+                }
+            } else {
+                syncManager?.upsertPendingUpdatePayload(
+                    entityType = "MANUAL_JOURNAL",
+                    localEntityId = savedId,
+                    payload = payload,
+                    serverEntityId = existing?.serverId,
+                    baseVersion = existing?.version ?: 1,
+                    firmIdOverride = firmId
+                )
+            }
         }
         return true to "Journal $docNo saved"
     }
 
     suspend fun deleteManualJournal(mj: ManualJournalEntity) {
+        checkFyLockedForDate(mj.companyId, mj.isoDate)?.let { throw IllegalStateException(it) }
         val now = System.currentTimeMillis()
         if (isPaired() && !mj.serverId.isNullOrBlank()) {
             dao.updateManualJournal(mj.copy(isDeleted = true, syncStatus = SyncEntityStatus.PENDING, updatedAt = now))
-            syncManager?.enqueueOperation("MANUAL_JOURNAL", "DELETE", mj.id, JSONObject().put("id", mj.serverId), serverEntityId = mj.serverId, baseVersion = mj.version)
+            syncManager?.enqueueOperation("MANUAL_JOURNAL", "DELETE", mj.id, JSONObject().put("id", mj.serverId), serverEntityId = mj.serverId, baseVersion = mj.version, firmIdOverride = mj.firmId)
         } else {
             if (isPaired()) syncManager?.cancelPendingOutboxForLocalEntity("MANUAL_JOURNAL", mj.id, mj.firmId)
             dao.updateManualJournal(mj.copy(isDeleted = true, updatedAt = now))
@@ -4403,6 +4686,9 @@ class BuildXRepository(
         val paired = isPaired()
         val cid = activeCompanyIdFlow.value
         val firmId = activeFirmId()
+        val resolvedIso = DateAndSeriesUtils.toIsoDate(isoDate)
+        checkFyLockedForDate(cid, resolvedIso)?.let { return false to it }
+        val cleanMode = paymentMode.trim().uppercase(Locale.US).ifBlank { "CASH" }
         val tempRef = existing?.localTempRef ?: syncManager?.generateOfflineTempRef("EXP")
         val docNo = existing?.voucherNo?.ifBlank { null } ?: tempRef ?: "EXP-${System.currentTimeMillis() % 100000}"
         val now = System.currentTimeMillis()
@@ -4410,8 +4696,8 @@ class BuildXRepository(
             dao.updateExpense(
                 existing.copy(
                     category = cleanCat, partyName = partyName.trim(), amount = cleanAmt,
-                    gstRate = cleanGstRate, gstAmount = gstAmt, isoDate = DateAndSeriesUtils.toIsoDate(isoDate),
-                    paymentMode = paymentMode.trim().uppercase(Locale.US).ifBlank { "CASH" },
+                    gstRate = cleanGstRate, gstAmount = gstAmt, isoDate = resolvedIso,
+                    paymentMode = cleanMode,
                     bankAccountId = bankAccountId.trim(), notes = notes.trim(),
                     syncStatus = if (paired) SyncEntityStatus.PENDING else existing.syncStatus, updatedAt = now
                 )
@@ -4421,9 +4707,9 @@ class BuildXRepository(
             dao.insertExpense(
                 ExpenseEntity(
                     companyId = cid, firmId = firmId, localTempRef = tempRef, voucherNo = docNo,
-                    isoDate = DateAndSeriesUtils.toIsoDate(isoDate), category = cleanCat,
+                    isoDate = resolvedIso, category = cleanCat,
                     partyName = partyName.trim(), amount = cleanAmt, gstRate = cleanGstRate,
-                    gstAmount = gstAmt, paymentMode = paymentMode.trim().uppercase(Locale.US).ifBlank { "CASH" },
+                    gstAmount = gstAmt, paymentMode = cleanMode,
                     bankAccountId = bankAccountId.trim(), notes = notes.trim(),
                     syncStatus = if (paired) SyncEntityStatus.PENDING else SyncEntityStatus.LOCAL_ONLY, updatedAt = now
                 )
@@ -4434,31 +4720,43 @@ class BuildXRepository(
             val payload = JSONObject().apply {
                 if (!existing?.serverId.isNullOrBlank()) put("id", existing?.serverId)
                 put("voucherNo", docNo)
-                put("date", DateAndSeriesUtils.toIsoDate(isoDate))
+                put("date", resolvedIso)
                 put("category", cleanCat)
                 put("partyName", partyName.trim())
                 put("amount", cleanAmt)
                 put("gstRate", cleanGstRate)
                 put("gstAmount", gstAmt)
-                put("paymentMode", paymentMode.trim().uppercase(Locale.US).ifBlank { "CASH" })
+                put("paymentMode", cleanMode)
                 put("bankAccountId", bankAccountId.trim())
                 put("notes", notes.trim())
             }
-            syncManager?.enqueueOperation(
-                entityType = "EXPENSE",
-                operationType = if (existing?.serverId.isNullOrBlank()) "CREATE" else "UPDATE",
-                localEntityId = savedId, payload = payload,
-                serverEntityId = existing?.serverId, localTempRef = tempRef, baseVersion = existing?.version ?: 1
-            )
+            if (existing?.serverId.isNullOrBlank()) {
+                val updatedPending = if (existing != null) {
+                    syncManager?.updatePendingCreatePayload("EXPENSE", savedId, payload, firmId) ?: false
+                } else false
+                if (!updatedPending) {
+                    syncManager?.enqueueOperation("EXPENSE", "CREATE", savedId, payload, localTempRef = tempRef, firmIdOverride = firmId)
+                }
+            } else {
+                syncManager?.upsertPendingUpdatePayload(
+                    entityType = "EXPENSE",
+                    localEntityId = savedId,
+                    payload = payload,
+                    serverEntityId = existing?.serverId,
+                    baseVersion = existing?.version ?: 1,
+                    firmIdOverride = firmId
+                )
+            }
         }
         return true to "Expense $cleanCat saved"
     }
 
     suspend fun deleteExpense(expense: ExpenseEntity) {
+        checkFyLockedForDate(expense.companyId, expense.isoDate)?.let { throw IllegalStateException(it) }
         val now = System.currentTimeMillis()
         if (isPaired() && !expense.serverId.isNullOrBlank()) {
             dao.updateExpense(expense.copy(isDeleted = true, syncStatus = SyncEntityStatus.PENDING, updatedAt = now))
-            syncManager?.enqueueOperation("EXPENSE", "DELETE", expense.id, JSONObject().put("id", expense.serverId), serverEntityId = expense.serverId, baseVersion = expense.version)
+            syncManager?.enqueueOperation("EXPENSE", "DELETE", expense.id, JSONObject().put("id", expense.serverId), serverEntityId = expense.serverId, baseVersion = expense.version, firmIdOverride = expense.firmId)
         } else {
             if (isPaired()) syncManager?.cancelPendingOutboxForLocalEntity("EXPENSE", expense.id, expense.firmId)
             dao.updateExpense(expense.copy(isDeleted = true, updatedAt = now))
@@ -4486,6 +4784,9 @@ class BuildXRepository(
         val paired = isPaired()
         val cid = activeCompanyIdFlow.value
         val firmId = activeFirmId()
+        val resolvedIso = DateAndSeriesUtils.toIsoDate(isoDate)
+        checkFyLockedForDate(cid, resolvedIso)?.let { return false to it }
+        val cleanMode = paymentMode.trim().uppercase(Locale.US).ifBlank { "CASH" }
         val tempRef = existing?.localTempRef ?: syncManager?.generateOfflineTempRef("INC")
         val docNo = existing?.voucherNo?.ifBlank { null } ?: tempRef ?: "INC-${System.currentTimeMillis() % 100000}"
         val now = System.currentTimeMillis()
@@ -4493,8 +4794,8 @@ class BuildXRepository(
             dao.updateIncome(
                 existing.copy(
                     category = cleanCat, partyName = partyName.trim(), amount = cleanAmt,
-                    gstRate = cleanGstRate, gstAmount = gstAmt, isoDate = DateAndSeriesUtils.toIsoDate(isoDate),
-                    paymentMode = paymentMode.trim().uppercase(Locale.US).ifBlank { "CASH" },
+                    gstRate = cleanGstRate, gstAmount = gstAmt, isoDate = resolvedIso,
+                    paymentMode = cleanMode,
                     bankAccountId = bankAccountId.trim(), notes = notes.trim(),
                     syncStatus = if (paired) SyncEntityStatus.PENDING else existing.syncStatus, updatedAt = now
                 )
@@ -4504,9 +4805,9 @@ class BuildXRepository(
             dao.insertIncome(
                 IncomeEntity(
                     companyId = cid, firmId = firmId, localTempRef = tempRef, voucherNo = docNo,
-                    isoDate = DateAndSeriesUtils.toIsoDate(isoDate), category = cleanCat,
+                    isoDate = resolvedIso, category = cleanCat,
                     partyName = partyName.trim(), amount = cleanAmt, gstRate = cleanGstRate,
-                    gstAmount = gstAmt, paymentMode = paymentMode.trim().uppercase(Locale.US).ifBlank { "CASH" },
+                    gstAmount = gstAmt, paymentMode = cleanMode,
                     bankAccountId = bankAccountId.trim(), notes = notes.trim(),
                     syncStatus = if (paired) SyncEntityStatus.PENDING else SyncEntityStatus.LOCAL_ONLY, updatedAt = now
                 )
@@ -4517,31 +4818,43 @@ class BuildXRepository(
             val payload = JSONObject().apply {
                 if (!existing?.serverId.isNullOrBlank()) put("id", existing?.serverId)
                 put("voucherNo", docNo)
-                put("date", DateAndSeriesUtils.toIsoDate(isoDate))
+                put("date", resolvedIso)
                 put("category", cleanCat)
                 put("partyName", partyName.trim())
                 put("amount", cleanAmt)
                 put("gstRate", cleanGstRate)
                 put("gstAmount", gstAmt)
-                put("paymentMode", paymentMode.trim().uppercase(Locale.US).ifBlank { "CASH" })
+                put("paymentMode", cleanMode)
                 put("bankAccountId", bankAccountId.trim())
                 put("notes", notes.trim())
             }
-            syncManager?.enqueueOperation(
-                entityType = "INCOME",
-                operationType = if (existing?.serverId.isNullOrBlank()) "CREATE" else "UPDATE",
-                localEntityId = savedId, payload = payload,
-                serverEntityId = existing?.serverId, localTempRef = tempRef, baseVersion = existing?.version ?: 1
-            )
+            if (existing?.serverId.isNullOrBlank()) {
+                val updatedPending = if (existing != null) {
+                    syncManager?.updatePendingCreatePayload("INCOME", savedId, payload, firmId) ?: false
+                } else false
+                if (!updatedPending) {
+                    syncManager?.enqueueOperation("INCOME", "CREATE", savedId, payload, localTempRef = tempRef, firmIdOverride = firmId)
+                }
+            } else {
+                syncManager?.upsertPendingUpdatePayload(
+                    entityType = "INCOME",
+                    localEntityId = savedId,
+                    payload = payload,
+                    serverEntityId = existing?.serverId,
+                    baseVersion = existing?.version ?: 1,
+                    firmIdOverride = firmId
+                )
+            }
         }
         return true to "Income $cleanCat saved"
     }
 
     suspend fun deleteIncome(income: IncomeEntity) {
+        checkFyLockedForDate(income.companyId, income.isoDate)?.let { throw IllegalStateException(it) }
         val now = System.currentTimeMillis()
         if (isPaired() && !income.serverId.isNullOrBlank()) {
             dao.updateIncome(income.copy(isDeleted = true, syncStatus = SyncEntityStatus.PENDING, updatedAt = now))
-            syncManager?.enqueueOperation("INCOME", "DELETE", income.id, JSONObject().put("id", income.serverId), serverEntityId = income.serverId, baseVersion = income.version)
+            syncManager?.enqueueOperation("INCOME", "DELETE", income.id, JSONObject().put("id", income.serverId), serverEntityId = income.serverId, baseVersion = income.version, firmIdOverride = income.firmId)
         } else {
             if (isPaired()) syncManager?.cancelPendingOutboxForLocalEntity("INCOME", income.id, income.firmId)
             dao.updateIncome(income.copy(isDeleted = true, updatedAt = now))
@@ -4610,12 +4923,23 @@ class BuildXRepository(
                 put("upiId", upiId.trim())
                 put("isPrimary", isPrimary)
             }
-            syncManager?.enqueueOperation(
-                entityType = "BANK_ACCOUNT",
-                operationType = if (existing?.serverId.isNullOrBlank()) "CREATE" else "UPDATE",
-                localEntityId = savedId, payload = payload,
-                serverEntityId = existing?.serverId, baseVersion = existing?.version ?: 1
-            )
+            if (existing?.serverId.isNullOrBlank()) {
+                val updatedPending = if (existing != null) {
+                    syncManager?.updatePendingCreatePayload("BANK_ACCOUNT", savedId, payload, firmId) ?: false
+                } else false
+                if (!updatedPending) {
+                    syncManager?.enqueueOperation("BANK_ACCOUNT", "CREATE", savedId, payload, firmIdOverride = firmId)
+                }
+            } else {
+                syncManager?.upsertPendingUpdatePayload(
+                    entityType = "BANK_ACCOUNT",
+                    localEntityId = savedId,
+                    payload = payload,
+                    serverEntityId = existing?.serverId,
+                    baseVersion = existing?.version ?: 1,
+                    firmIdOverride = firmId
+                )
+            }
         }
         return true to "Bank account ${cleanBank.ifBlank { cleanHolder }} saved"
     }
@@ -4634,6 +4958,8 @@ class BuildXRepository(
         businessCategory: String = ""
     ) {
         val firmId = activeFirmId()
+        val cid = activeCompanyIdFlow.value
+        val firmKey = activeFirmKey(cid)
         val now = System.currentTimeMillis()
         val existingFirm = dao.getFirmById(firmId)
         val cleanName = name.trim().ifBlank { existingFirm?.name ?: "My Business" }
@@ -4658,7 +4984,7 @@ class BuildXRepository(
             )
         }
         // Persist extended Business Profile fields in FirmSettingsEntity.extraSettingsJson (firm-isolated, zero-migration)
-        val curSettings = dao.getFirmSettings(firmId) ?: FirmSettingsEntity(firmKey = firmId, companyId = activeCompanyIdFlow.value)
+        val curSettings = dao.getFirmSettings(firmKey) ?: FirmSettingsEntity(firmKey = firmKey, companyId = cid)
         val exObj = runCatching {
             if (curSettings.extraSettingsJson.startsWith("{")) JSONObject(curSettings.extraSettingsJson) else JSONObject()
         }.getOrElse { JSONObject() }
@@ -4687,13 +5013,13 @@ class BuildXRepository(
                 put("businessType", businessType.trim())
                 put("businessCategory", businessCategory.trim())
             }
-            syncManager?.enqueueOperation(
+            syncManager?.upsertPendingUpdatePayload(
                 entityType = "FIRM_PROFILE",
-                operationType = "UPDATE",
-                localEntityId = activeCompanyIdFlow.value.toLong(),
+                localEntityId = cid.toLong(),
                 payload = payload,
                 serverEntityId = firmId,
-                baseVersion = 1
+                baseVersion = 1,
+                firmIdOverride = firmId
             )
         }
     }
@@ -4702,7 +5028,7 @@ class BuildXRepository(
         val now = System.currentTimeMillis()
         if (isPaired() && !bank.serverId.isNullOrBlank()) {
             dao.updateBankAccount(bank.copy(isDeleted = true, isActive = false, syncStatus = SyncEntityStatus.PENDING, updatedAt = now))
-            syncManager?.enqueueOperation("BANK_ACCOUNT", "DELETE", bank.id, JSONObject().put("id", bank.serverId), serverEntityId = bank.serverId, baseVersion = bank.version)
+            syncManager?.enqueueOperation("BANK_ACCOUNT", "DELETE", bank.id, JSONObject().put("id", bank.serverId), serverEntityId = bank.serverId, baseVersion = bank.version, firmIdOverride = bank.firmId)
         } else {
             if (isPaired()) syncManager?.cancelPendingOutboxForLocalEntity("BANK_ACCOUNT", bank.id, bank.firmId)
             dao.updateBankAccount(bank.copy(isDeleted = true, isActive = false, updatedAt = now))
@@ -4711,9 +5037,9 @@ class BuildXRepository(
 
     suspend fun closeFinancialYearAtomic(
         fyCode: String,
-        startDate: String = "2026-04-01",
-        endDate: String = "2027-03-31",
-        lockDate: String = DateAndSeriesUtils.todayIsoDate(),
+        startDate: String = "",
+        endDate: String = "",
+        lockDate: String = "",
         closingStockValuation: Double = 0.0,
         receivableCarryForward: Double = 0.0,
         payableCarryForward: Double = 0.0,
@@ -4721,12 +5047,21 @@ class BuildXRepository(
         sha256Digest: String = ""
     ) {
         val firmKey = activeFirmKey()
+        val firmId = activeFirmId()
         val current = getFirmSettingsSync(firmKey)
         val paired = isPaired()
+        val fyYearMatch = Regex("""(20\d{2})""").find(fyCode)?.groupValues?.getOrNull(1)?.toIntOrNull()
+        val derivedStart = startDate.ifBlank {
+            if (fyYearMatch != null) "$fyYearMatch-04-01" else "2026-04-01"
+        }
+        val derivedEnd = endDate.ifBlank {
+            if (fyYearMatch != null) "${fyYearMatch + 1}-03-31" else "2027-03-31"
+        }
+        val effectiveLockDate = lockDate.ifBlank { derivedEnd }
         dao.upsertFirmSettings(
             current.copy(
                 fyLocked = true,
-                fyLockDate = lockDate,
+                fyLockDate = effectiveLockDate,
                 financialYearLabel = fyCode,
                 syncStatus = if (paired) SyncEntityStatus.PENDING else SyncEntityStatus.LOCAL_ONLY,
                 updatedAt = System.currentTimeMillis()
@@ -4735,9 +5070,9 @@ class BuildXRepository(
         if (paired) {
             val payload = JSONObject().apply {
                 put("financialYear", fyCode)
-                put("startDate", startDate)
-                put("endDate", endDate)
-                put("lockDate", lockDate)
+                put("startDate", derivedStart)
+                put("endDate", derivedEnd)
+                put("lockDate", effectiveLockDate)
                 put("closingStockValuation", closingStockValuation)
                 put("receivableCarryForward", receivableCarryForward)
                 put("payableCarryForward", payableCarryForward)
@@ -4749,7 +5084,8 @@ class BuildXRepository(
                 operationType = "CREATE",
                 localEntityId = 0L,
                 payload = payload,
-                serverEntityId = activeFirmId()
+                serverEntityId = firmId,
+                firmIdOverride = firmId
             )
         }
     }

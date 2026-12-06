@@ -193,6 +193,8 @@ fun CloseFinancialYearScreen(
     parties: List<PartyEntity>,
     vouchers: List<VoucherEntity>,
     stockItems: List<StockItemEntity>,
+    stockMovements: List<com.example.data.StockMovementEntity> = emptyList(),
+    stockValuationMethod: String = "FIFO",
     totalReceivable: Double,
     totalPayable: Double,
     closedYears: List<ClosedFinancialYearRecord>,
@@ -255,11 +257,10 @@ fun CloseFinancialYearScreen(
     val pendingOutboxCount = remember(vouchers) {
         vouchers.count { it.syncStatus != com.example.data.SyncEntityStatus.SYNCED }
     }
-    val totalStockValuation = remember(stockItems) {
-        stockItems.filter { !it.isService }.sumOf { item ->
-            val cost = item.purchasePrice.takeIf { it > 0.0 } ?: item.salePrice
-            item.stockQuantity.coerceAtLeast(0.0) * cost
-        }
+    val totalStockValuation = remember(stockItems, stockMovements, stockValuationMethod) {
+        com.example.domain.WindowsStockValuationEngine
+            .evaluateClosingStock(stockItems, stockMovements, stockValuationMethod)
+            .totalClosingValue
     }
     val hasValidProfile = company.gstin.isNotBlank() && company.state.isNotBlank()
 

@@ -429,6 +429,7 @@ object SyncEntityStatus {
     const val PENDING = "PENDING"
     const val SYNCING = "SYNCING"
     const val FAILED = "FAILED"
+    const val REJECTED = "REJECTED"
     const val CONFLICT = "CONFLICT"
     const val LOCAL_ONLY = "LOCAL_ONLY"
 }

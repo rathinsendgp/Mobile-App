@@ -33,6 +33,7 @@ import com.example.data.VoucherAllocationEntity
 import com.example.data.VoucherEntity
 import com.example.data.VoucherLineItemEntity
 import com.example.data.VoucherType
+import com.example.domain.AndroidRbacGuard
 import com.example.domain.DateAndSeriesUtils
 import com.example.domain.PartyOutstandingEngine
 import com.example.domain.WindowsDoubleEntryEngine
@@ -200,6 +201,18 @@ class LanSyncManager(
 
         override fun onLost(network: Network) {
             if (tokenStore.isPairedAndAuthenticated()) {
+                val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                val activeNet = cm?.activeNetwork
+                val stillHasNetwork = activeNet != null &&
+                    cm.getNetworkCapabilities(activeNet)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+                if (stillHasNetwork) {
+                    logI("stage=NETWORK_LOST_FALLBACK activeNetworkStillAvailable=true verifying host")
+                    scope.launch {
+                        checkHostAndSync("network_lost_verify")
+                        if (!_uiState.value.wsConnected) connectWebSocket()
+                    }
+                    return
+                }
                 logW("stage=NETWORK_LOST Wi-Fi/LAN disconnected")
                 closeWebSocket()
                 _uiState.update {
@@ -520,9 +533,9 @@ class LanSyncManager(
         if (firmId.isBlank()) return null
 
         val activeFirm = dao.getFirmById(firmId)
-        if (activeFirm != null && activeFirm.role.equals("VIEWER", ignoreCase = true)) {
-            logW("stage=RBAC_DENIED role=VIEWER entityType=$entityType op=$operationType firm=$firmId")
-            _uiState.update { it.copy(lastError = "Read-only VIEWER role cannot modify or sync changes.") }
+        if (activeFirm != null && !hasOutboxPermission(activeFirm, entityType, operationType)) {
+            logW("stage=RBAC_DENIED role=${activeFirm.role} entityType=$entityType op=$operationType firm=$firmId")
+            _uiState.update { it.copy(lastError = "Your ${activeFirm.role} role cannot modify or sync $entityType.") }
             return null
         }
 
@@ -588,6 +601,76 @@ class LanSyncManager(
             triggerBackgroundSync("outbox_updated_${entityType.lowercase()}")
         }
         return true
+    }
+
+    /**
+     * Coalesces rapid consecutive UPDATEs for an already-synced entity while offline so only
+     * the latest payload is pushed on reconnect (reduces stale conflict waves).
+     */
+    suspend fun upsertPendingUpdatePayload(
+        entityType: String,
+        localEntityId: Long,
+        payload: JSONObject,
+        serverEntityId: String?,
+        baseVersion: Int = 1,
+        firmIdOverride: String? = null
+    ): OfflineOutboxEntity? {
+        val firmId = firmIdOverride?.ifBlank { null } ?: tokenStore.getActiveFirmId()
+        if (firmId.isBlank()) return null
+        if (localEntityId > 0L) {
+            val existingUpdate = dao.getPendingUpdateOutboxForLocalEntity(firmId, entityType.uppercase(), localEntityId)
+            if (existingUpdate != null) {
+                dao.updateOutboxPayload(existingUpdate.id, payload.toString())
+                refreshQueueMetrics()
+                if (tokenStore.isPairedAndAuthenticated()) {
+                    triggerBackgroundSync("outbox_update_coalesced_${entityType.lowercase()}")
+                }
+                return existingUpdate
+            }
+        }
+        return enqueueOperation(
+            entityType = entityType,
+            operationType = "UPDATE",
+            localEntityId = localEntityId,
+            payload = payload,
+            serverEntityId = serverEntityId,
+            baseVersion = baseVersion,
+            firmIdOverride = firmId
+        )
+    }
+
+    private fun hasOutboxPermission(
+        activeFirm: FirmCacheEntity,
+        entityType: String,
+        operationType: String
+    ): Boolean {
+        val typeUpper = entityType.uppercase()
+        val opUpper = operationType.uppercase()
+        return when (typeUpper) {
+            "PARTY_GROUP", "PARTY" ->
+                if (opUpper == "DELETE") AndroidRbacGuard.hasPermission(activeFirm, true, "parties.manage")
+                else AndroidRbacGuard.canManageParties(activeFirm, true)
+            "ITEM", "STOCK_ADJUSTMENT", "SERIAL_IMEI" ->
+                AndroidRbacGuard.canManageItems(activeFirm, true)
+            "SALES_INVOICE", "CREDIT_NOTE", "E_WAY_BILL" ->
+                if (opUpper == "DELETE") AndroidRbacGuard.canDeleteSale(activeFirm, true)
+                else AndroidRbacGuard.canCreateSale(activeFirm, true)
+            "PRE_BILLING_DOC" ->
+                if (opUpper == "DELETE") AndroidRbacGuard.canDeleteSale(activeFirm, true) || AndroidRbacGuard.canCreatePurchase(activeFirm, true)
+                else AndroidRbacGuard.canCreateSale(activeFirm, true) || AndroidRbacGuard.canCreatePurchase(activeFirm, true)
+            "PURCHASE_BILL", "DEBIT_NOTE" ->
+                AndroidRbacGuard.canCreatePurchase(activeFirm, true)
+            "PAYMENT_IN", "PAYMENT_OUT", "EXPENSE", "INCOME", "LOYALTY_TRANSACTION" ->
+                AndroidRbacGuard.canCreatePayment(activeFirm, true)
+            "CONTRA", "MANUAL_JOURNAL" ->
+                AndroidRbacGuard.hasPermission(activeFirm, true, "accounting.manage") ||
+                    AndroidRbacGuard.canCreatePurchase(activeFirm, true)
+            "BANK_ACCOUNT", "FIRM_SETTINGS", "FIRM_PROFILE", "FINANCIAL_YEAR_CLOSE" ->
+                AndroidRbacGuard.hasPermission(activeFirm, true, "settings.manage")
+            "STAFF_USER" ->
+                AndroidRbacGuard.hasPermission(activeFirm, true, "users.manage")
+            else -> !AndroidRbacGuard.isReadOnly(activeFirm, true)
+        }
     }
 
     /**
@@ -1041,9 +1124,28 @@ class LanSyncManager(
 
                     if (!pushRes.ok || pushRes.data == null) {
                         val errMsg = pushRes.errorMessage ?: "Host unreachable during push"
-                        for (op in wave) {
-                            dao.markOutboxError(op.id, SyncEntityStatus.FAILED, errMsg)
-                            markLocalEntitySyncState(op, if (pushRes.statusCode == 0) SyncEntityStatus.PENDING else SyncEntityStatus.FAILED)
+                        val isPermanentClientReject = pushRes.statusCode in 400..499 &&
+                            pushRes.statusCode !in setOf(401, 408, 429)
+                        if (isPermanentClientReject) {
+                            database.withTransaction {
+                                for (op in wave) {
+                                    dao.markOutboxError(op.id, SyncEntityStatus.REJECTED, errMsg)
+                                    markLocalEntitySyncState(op, SyncEntityStatus.REJECTED)
+                                    rollbackRejectedOperation(op, firmId)
+                                    if (op.entityType !in masterTypes) {
+                                        needsAuthoritativeReconcile = true
+                                    }
+                                }
+                            }
+                            if (needsAuthoritativeReconcile) {
+                                stage = "RECONCILE_AFTER_REJECT"
+                                hydrateBootstrap(firmId)
+                            }
+                        } else {
+                            for (op in wave) {
+                                dao.markOutboxError(op.id, SyncEntityStatus.FAILED, errMsg)
+                                markLocalEntitySyncState(op, if (pushRes.statusCode == 0) SyncEntityStatus.PENDING else SyncEntityStatus.FAILED)
+                            }
                         }
                         _uiState.update {
                             it.copy(
@@ -1064,7 +1166,7 @@ class LanSyncManager(
                         val r = resultsArr.getJSONObject(i)
                         val opId = r.optString("operationId")
                         val localOp = byOpId[opId] ?: continue
-                        val status = r.optString("status")
+                        val status = r.optString("status").uppercase()
                         val serverId = r.optString("entityId").ifBlank { null }
                         val officialNo = r.optString("officialDocNo").ifBlank { null }
                         val serverSeq = if (r.has("serverSequence") && !r.isNull("serverSequence")) r.optLong("serverSequence") else null
@@ -1105,11 +1207,30 @@ class LanSyncManager(
                                     )
                                 }
                             }
+                            "REJECTED", "ERROR", "VALIDATION_ERROR", "FORBIDDEN", "INVALID" -> {
+                                val msg = r.optString("message", "Host permanently rejected operation ($status)")
+                                database.withTransaction {
+                                    dao.markOutboxError(localOp.id, SyncEntityStatus.REJECTED, msg)
+                                    markLocalEntitySyncState(localOp, SyncEntityStatus.REJECTED)
+                                    rollbackRejectedOperation(localOp, firmId)
+                                }
+                                if (localOp.entityType !in masterTypes) {
+                                    needsAuthoritativeReconcile = true
+                                }
+                            }
                             else -> {
+                                val retryable = r.optBoolean("retryable", true)
+                                val targetOutboxStatus = if (retryable) SyncEntityStatus.FAILED else SyncEntityStatus.REJECTED
                                 val msg = r.optString("message", "Host rejected operation ($status)")
                                 database.withTransaction {
-                                    dao.markOutboxError(localOp.id, SyncEntityStatus.FAILED, msg)
-                                    markLocalEntitySyncState(localOp, SyncEntityStatus.FAILED)
+                                    dao.markOutboxError(localOp.id, targetOutboxStatus, msg)
+                                    markLocalEntitySyncState(localOp, targetOutboxStatus)
+                                    if (!retryable) {
+                                        rollbackRejectedOperation(localOp, firmId)
+                                    }
+                                }
+                                if (!retryable && localOp.entityType !in masterTypes) {
+                                    needsAuthoritativeReconcile = true
                                 }
                             }
                         }
@@ -1309,8 +1430,8 @@ class LanSyncManager(
 
     private suspend fun markLocalEntitySyncState(op: OfflineOutboxEntity, targetStatus: String) {
         val now = System.currentTimeMillis()
-        val restoreRejectedDelete = op.operationType == "DELETE" &&
-            (targetStatus == SyncEntityStatus.FAILED || targetStatus == SyncEntityStatus.CONFLICT)
+        val restoreRejectedDelete = (op.operationType == "DELETE" || op.operationType == "CANCEL") &&
+            (targetStatus == SyncEntityStatus.FAILED || targetStatus == SyncEntityStatus.REJECTED || targetStatus == SyncEntityStatus.CONFLICT)
         when (op.entityType) {
             "PARTY_GROUP" -> {
                 val existing = dao.getPartyGroupById(op.localEntityId)
@@ -1354,7 +1475,14 @@ class LanSyncManager(
             }
             "E_WAY_BILL" -> {
                 val existing = dao.getEWayBillById(op.localEntityId)
-                if (existing != null) dao.updateEWayBill(existing.copy(syncStatus = targetStatus, updatedAt = now))
+                if (existing != null) dao.updateEWayBill(
+                    existing.copy(
+                        isDeleted = if (restoreRejectedDelete && op.operationType == "DELETE") false else existing.isDeleted,
+                        status = if (restoreRejectedDelete && op.operationType == "CANCEL") "ACTIVE" else existing.status,
+                        syncStatus = targetStatus,
+                        updatedAt = now
+                    )
+                )
             }
             "STAFF_USER" -> {
                 val existing = dao.getStaffById(op.localEntityId)
@@ -1395,7 +1523,65 @@ class LanSyncManager(
             else -> {
                 val existing = dao.getVoucherById(op.localEntityId)
                     ?: op.localTempRef?.let { dao.getVoucherByTempRef(it) }
-                if (existing != null) dao.updateVoucher(existing.copy(syncStatus = targetStatus))
+                if (existing != null) {
+                    val restoredStatus = if (restoreRejectedDelete && existing.status.equals("CANCELLED", ignoreCase = true)) {
+                        if (existing.paidAmount > 0.009) "PARTIAL" else "POSTED"
+                    } else existing.status
+                    dao.updateVoucher(
+                        existing.copy(
+                            isDeleted = if (restoreRejectedDelete) false else existing.isDeleted,
+                            status = restoredStatus,
+                            syncStatus = targetStatus
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Reverts optimistic un-synced local mutations (stock movements, vouchers, allocations)
+     * when the Windows Host permanently rejects an offline CREATE operation.
+     */
+    private suspend fun rollbackRejectedOperation(op: OfflineOutboxEntity, firmId: String) {
+        if (op.operationType != "CREATE" || op.localEntityId <= 0L) return
+        val cid = dao.getFirmById(firmId)?.localCompanyId ?: return
+        when (op.entityType.uppercase()) {
+            "SALES_INVOICE", "PURCHASE_BILL", "CREDIT_NOTE", "DEBIT_NOTE", "PAYMENT_IN", "PAYMENT_OUT" -> {
+                val localV = dao.getVoucherById(op.localEntityId) ?: return
+                if (localV.serverId.isNullOrBlank()) {
+                    val lines = dao.getLineItemsForVoucher(localV.id)
+                    val stockDir = when (localV.voucherType) {
+                        VoucherType.SALE, VoucherType.DEBIT_NOTE -> 1.0
+                        VoucherType.PURCHASE, VoucherType.CREDIT_NOTE -> -1.0
+                        else -> 0.0
+                    }
+                    if (stockDir != 0.0) {
+                        for (li in lines) {
+                            val item = dao.getStockItemById(li.itemId) ?: continue
+                            if (!item.isService && item.trackInventory) {
+                                val nextQty = item.stockQuantity + (li.qty * stockDir)
+                                dao.updateStockItem(item.copy(stockQuantity = nextQty, quantity = kotlin.math.round(nextQty).toInt()))
+                            }
+                        }
+                    }
+                    dao.deleteAllocationsForVoucher(localV.id)
+                    dao.deleteLineItemsForVoucher(localV.id)
+                    dao.deleteVoucher(localV)
+                    PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, cid)
+                }
+            }
+            "STOCK_ADJUSTMENT" -> {
+                val mov = dao.getStockMovementById(op.localEntityId) ?: return
+                if (mov.serverId.isNullOrBlank()) {
+                    val item = dao.getStockItemById(mov.itemId)
+                    if (item != null && !item.isService) {
+                        val reverseDelta = if (mov.movementType.equals("IN", ignoreCase = true)) -mov.quantity else mov.quantity
+                        val nextQty = (item.stockQuantity + reverseDelta).coerceAtLeast(0.0)
+                        dao.updateStockItem(item.copy(stockQuantity = nextQty, quantity = kotlin.math.round(nextQty).toInt()))
+                    }
+                    dao.updateStockMovement(mov.copy(isDeleted = true, syncStatus = SyncEntityStatus.REJECTED))
+                }
             }
         }
     }
@@ -2028,13 +2214,21 @@ class LanSyncManager(
             extraObj.put("taxSettings", it)
             com.example.ui.screens.settings.SettingsPrefsStore.saveJson(appContext, "general_taxes_settings", it, firmId)
         }
+        s.optJSONObject("transactionSettings")?.let {
+            extraObj.put("transactionSettings", it)
+            com.example.ui.screens.settings.SettingsPrefsStore.saveJson(appContext, "transaction_settings", it, firmId)
+        }
+        s.optJSONObject("accountingSettings")?.let {
+            extraObj.put("accountingSettings", it)
+            com.example.ui.screens.settings.SettingsPrefsStore.saveJson(appContext, "accounting_settings", it, firmId)
+        }
         s.optJSONObject("partySettings")?.let {
             extraObj.put("partySettings", it)
             com.example.ui.screens.settings.SettingsPrefsStore.saveJson(appContext, "party_settings", it, firmId)
         }
         s.optJSONObject("txnMessages")?.let {
             extraObj.put("txnMessages", it)
-            com.example.ui.screens.settings.SettingsPrefsStore.saveJson(appContext, "txn_messages_settings", it, firmId)
+            com.example.ui.screens.settings.SettingsPrefsStore.saveJson(appContext, "transaction_messages_settings", it, firmId)
         }
         s.optJSONObject("serviceReminders")?.let {
             extraObj.put("serviceReminders", it)
@@ -2989,14 +3183,17 @@ class LanSyncManager(
         syncNow("conflict_retry")
     }
 
-    /** Safely discards a permanently failed outbox entry and reconciles local cache if needed. */
+    /** Safely discards a permanently failed/rejected outbox entry and reconciles local cache if needed. */
     suspend fun discardFailedOperation(op: OfflineOutboxEntity) {
         dao.deleteOutboxOperation(op.id)
         if (op.entityType != "PARTY" && op.entityType != "ITEM" && op.localEntityId > 0L) {
+            rollbackRejectedOperation(op, op.firmId)
             val localV = dao.getVoucherById(op.localEntityId)
             if (localV != null && localV.syncStatus != SyncEntityStatus.SYNCED) {
+                dao.deleteAllocationsForVoucher(localV.id)
                 dao.deleteLineItemsForVoucher(localV.id)
                 dao.deleteVoucher(localV)
+                PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, localV.companyId)
             }
         }
         if (tokenStore.isPairedAndAuthenticated() && op.firmId.isNotBlank()) {
@@ -3008,7 +3205,7 @@ class LanSyncManager(
     suspend fun refreshQueueMetrics() {
         val firmId = tokenStore.getActiveFirmId()
         val pending = if (firmId.isNotBlank()) dao.getPendingOutboxForFirm(firmId) else emptyList()
-        val failed = pending.filter { it.status == SyncEntityStatus.FAILED }
+        val failed = if (firmId.isNotBlank()) dao.getFailedOrRejectedOutboxForFirm(firmId) else emptyList()
         val conflicts = if (firmId.isNotBlank()) dao.getOpenConflictsForFirm(firmId) else emptyList()
         val cursor = if (firmId.isNotBlank()) dao.getSyncCursor(firmId) else null
 
