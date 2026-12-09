@@ -199,8 +199,14 @@ class PhaseFDocumentArchitectureAndLiveSyncTest {
         assertFalse(fyBlocked.allowed)
         assertEquals("FY_LOCKED", fyBlocked.errorCode)
 
-        val cashBlocked = com.example.domain.WindowsAccountingGuard.validateVoucherWrite(
+        val cashExactAllowed = com.example.domain.WindowsAccountingGuard.validateVoucherWrite(
             voucherType = VoucherType.SALE, isoDate = "2026-04-10", amount = 200000.0,
+            paymentMode = "CASH", candidateDocNo = "INV-0002", settings = lockedSettings, existingVouchers = emptyList()
+        )
+        assertTrue(cashExactAllowed.allowed)
+
+        val cashBlocked = com.example.domain.WindowsAccountingGuard.validateVoucherWrite(
+            voucherType = VoucherType.SALE, isoDate = "2026-04-10", amount = 200000.01,
             paymentMode = "CASH", candidateDocNo = "INV-0002", settings = lockedSettings, existingVouchers = emptyList()
         )
         assertFalse(cashBlocked.allowed)
@@ -240,9 +246,10 @@ class PhaseFDocumentArchitectureAndLiveSyncTest {
         // FIFO: first 10 @ 100 sold -> remaining 10 @ 150 = 1500.0
         val fifo = com.example.domain.WindowsStockValuationEngine.evaluateClosingStock(listOf(item), movements, "FIFO")
         assertEquals(1500.0, fifo.totalClosingValue, 0.01)
-        // Weighted Avg: avg cost = (1000 + 1500) / 20 = 125 -> remaining 10 @ 125 = 1250.0
-        val wavg = com.example.domain.WindowsStockValuationEngine.evaluateClosingStock(listOf(item), movements, "WEIGHTED_AVG")
-        assertEquals(1250.0, wavg.totalClosingValue, 0.01)
+        // Windows Section 4 Parity: ONLY FIFO is permitted (even if WEIGHTED_AVG is requested -> 10 @ 150 = 1500.0)
+        val enforcedFifo = com.example.domain.WindowsStockValuationEngine.evaluateClosingStock(listOf(item), movements, "WEIGHTED_AVG")
+        assertEquals("FIFO", enforcedFifo.method)
+        assertEquals(1500.0, enforcedFifo.totalClosingValue, 0.01)
     }
 
     @Test

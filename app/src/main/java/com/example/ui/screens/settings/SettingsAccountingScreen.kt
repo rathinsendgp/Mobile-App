@@ -130,14 +130,17 @@ fun SettingsAccountingScreen(
     val saved = remember(firmSettings.firmKey, firmSettings.updatedAt) {
         SettingsPrefsStore.loadMergedJson(context, PREF_KEY_ACCOUNTING, firmSettings, "accountingSettings")
     }
-    val extraValuationCode = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+    val extraJson = remember(firmSettings.firmKey, firmSettings.updatedAt) {
         try {
-            if (firmSettings.extraSettingsJson.startsWith("{")) {
-                JSONObject(firmSettings.extraSettingsJson).optString("stockValuationMethod", "")
-            } else ""
+            if (firmSettings.extraSettingsJson.trim().startsWith("{")) {
+                JSONObject(firmSettings.extraSettingsJson)
+            } else JSONObject()
         } catch (_: Exception) {
-            ""
+            JSONObject()
         }
+    }
+    val cashAccountJson = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        extraJson.optJSONObject("cashAccountSettings") ?: JSONObject()
     }
 
     var fyLocked by remember(firmSettings.firmKey, firmSettings.updatedAt) {
@@ -177,15 +180,20 @@ fun SettingsAccountingScreen(
         mutableStateOf(saved.optString("exportScope", "All Masters + All Vouchers"))
     }
     var inventoryValuation by remember(firmSettings.firmKey, firmSettings.updatedAt) {
-        val fromExtra = when (extraValuationCode.uppercase()) {
-            "WAC", "WEIGHTED_AVERAGE" -> "Weighted Average Cost (WAC)"
-            "LPP", "LAST_PURCHASE" -> "Last Purchase Price (LPP)"
-            "FIFO" -> "FIFO (First-In, First-Out)"
-            else -> ""
+        mutableStateOf("FIFO (First-In, First-Out)")
+    }
+    var cashOpeningBalance by remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        val raw = when {
+            cashAccountJson.has("openingBalance") -> cashAccountJson.optDouble("openingBalance", 0.0)
+            saved.has("cashOpeningBalance") -> saved.optDouble("cashOpeningBalance", 0.0)
+            else -> 0.0
         }
-        mutableStateOf(
-            saved.optString("inventoryValuation", "").ifBlank { fromExtra }.ifBlank { "FIFO (First-In, First-Out)" }
-        )
+        mutableStateOf(if (raw > 0.0) raw.toString() else "0")
+    }
+    var cashOpeningAsOfDate by remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        val raw = cashAccountJson.optString("asOfDate", "")
+            .ifBlank { saved.optString("cashOpeningAsOfDate", "") }
+        mutableStateOf(raw)
     }
     var depreciationPct by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(saved.optString("depreciationPct", "15"))
@@ -207,10 +215,12 @@ fun SettingsAccountingScreen(
     }
 
     fun persistAll(feedback: String = "Accounting policy saved for $companyName") {
-        val valCode = when {
-            inventoryValuation.startsWith("Weighted") -> "WAC"
-            inventoryValuation.startsWith("Last") -> "LPP"
-            else -> "FIFO"
+        val valCode = "FIFO"
+        val cashBalVal = cashOpeningBalance.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+        val cleanAsOf = cashOpeningAsOfDate.trim()
+        val cashObj = JSONObject().apply {
+            put("openingBalance", cashBalVal)
+            put("asOfDate", cleanAsOf)
         }
         val obj = JSONObject().apply {
             put("fyLocked", fyLocked)
@@ -223,8 +233,10 @@ fun SettingsAccountingScreen(
             put("exportFromDate", exportFromDate)
             put("exportToDate", exportToDate)
             put("exportScope", exportScope)
-            put("inventoryValuation", inventoryValuation)
+            put("inventoryValuation", "FIFO (First-In, First-Out)")
             put("stockValuationMethod", valCode)
+            put("cashOpeningBalance", cashBalVal)
+            put("cashOpeningAsOfDate", cleanAsOf)
             put("depreciationPct", depreciationPct)
         }
         SettingsPrefsStore.saveJson(context, PREF_KEY_ACCOUNTING, obj, firmSettings.firmKey)
@@ -235,6 +247,11 @@ fun SettingsAccountingScreen(
         )
         val mergedExtra2 = SettingsPrefsStore.mergeExtraSettingJson(
             mergedExtra1,
+            "cashAccountSettings",
+            cashObj
+        )
+        val mergedExtra3 = SettingsPrefsStore.mergeExtraSettingJson(
+            mergedExtra2,
             "accountingSettings",
             obj
         )
@@ -245,7 +262,7 @@ fun SettingsAccountingScreen(
                 cashCeilingEnforced = cashCeilingEnforced,
                 cashCeilingLimit = cashCeilingThreshold.toDoubleOrNull()?.coerceAtLeast(1.0) ?: 200000.0,
                 enableDoubleEntryPosting = strictDoubleEntry,
-                extraSettingsJson = mergedExtra2,
+                extraSettingsJson = mergedExtra3,
                 updatedAt = System.currentTimeMillis()
             )
         )
@@ -265,16 +282,14 @@ fun SettingsAccountingScreen(
         exportToDate = "2027-03-31"
         exportScope = "All Masters + All Vouchers"
         inventoryValuation = "FIFO (First-In, First-Out)"
+        cashOpeningBalance = "0"
+        cashOpeningAsOfDate = ""
         depreciationPct = "15"
         hasUnsavedChanges = true
         showToast("Accounting policy reset to statutory defaults")
     }
 
-    val valuationBadge = when {
-        inventoryValuation.startsWith("FIFO") -> "FIFO ACTIVE"
-        inventoryValuation.startsWith("Weighted") -> "WAC ACTIVE"
-        else -> "LPP ACTIVE"
-    }
+    val valuationBadge = "FIFO ACTIVE"
 
     val firmCode = gstin.ifBlank { firmSettings.firmKey.uppercase() }
 
@@ -752,6 +767,98 @@ fun SettingsAccountingScreen(
                     }
                 }
 
+                // Card 4B: Cash-in-Hand Opening Balance (Matches Windows cashAccountSettings)
+                item {
+                    AccCard {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(AccEmerald50),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.AccountBalance,
+                                        contentDescription = null,
+                                        tint = AccEmerald700,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                Text(
+                                    text = "Cash-in-Hand Opening Balance",
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = AccSlate900
+                                )
+                            }
+                            AccPillBadge("CASH BOOK", AccEmerald50, AccEmerald700, AccEmerald200)
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Opening Cash Balance (₹)",
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp,
+                                    color = AccSlate700
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                AccCompactTextField(
+                                    value = cashOpeningBalance,
+                                    onValueChange = { input ->
+                                        cashOpeningBalance = input.filter { it.isDigit() || it == '.' }
+                                        hasUnsavedChanges = true
+                                    },
+                                    placeholder = "0.00",
+                                    prefix = "₹",
+                                    keyboardType = KeyboardType.Decimal
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "As-of Date (YYYY-MM-DD)",
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp,
+                                    color = AccSlate700
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                AccCompactTextField(
+                                    value = cashOpeningAsOfDate,
+                                    onValueChange = {
+                                        cashOpeningAsOfDate = it
+                                        hasUnsavedChanges = true
+                                    },
+                                    placeholder = "2026-04-01"
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Entries prior to As-of Date are excluded from Cash-in-Hand roll-forward in Bank Statement & Cash Flow.",
+                            fontFamily = InterFontFamily,
+                            fontSize = 10.sp,
+                            color = AccSlate500,
+                            lineHeight = 14.sp
+                        )
+                    }
+                }
+
                 // Card 5: BUILDxGST Smart Export (Tally XML)
                 item {
                     AccCard {
@@ -1009,17 +1116,23 @@ fun SettingsAccountingScreen(
 
                         Spacer(Modifier.height(12.dp))
                         AccDropdownField(
-                            label = "Inventory Valuation Rule",
-                            selected = inventoryValuation,
+                            label = "Inventory Valuation Rule (AS-2 Locked)",
+                            selected = "FIFO (First-In, First-Out)",
                             options = listOf(
-                                "FIFO (First-In, First-Out)",
-                                "Weighted Average Cost (WAC)",
-                                "Last Purchase Price"
+                                "FIFO (First-In, First-Out)"
                             ),
                             onSelect = {
-                                inventoryValuation = it
+                                inventoryValuation = "FIFO (First-In, First-Out)"
                                 hasUnsavedChanges = true
                             }
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        Text(
+                            text = "Strictly locked to FIFO to preserve 1:1 batch COGS & closing stock parity with Windows Desktop.",
+                            fontFamily = InterFontFamily,
+                            fontSize = 10.sp,
+                            color = AccSlate500,
+                            lineHeight = 14.sp
                         )
 
                         Spacer(Modifier.height(10.dp))

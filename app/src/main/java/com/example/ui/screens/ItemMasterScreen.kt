@@ -105,6 +105,7 @@ private val ItemMasterRoseBorder = Color(0xFFFECDD3)
 fun ItemMasterScreen(
     items: List<StockItemEntity>,
     firmSettings: FirmSettingsEntity = FirmSettingsEntity("local_0"),
+    isLanPaired: Boolean = false,
     onUpdateFirmSettings: ((FirmSettingsEntity) -> Unit)? = null,
     onBack: () -> Unit,
     onItemClick: (Long) -> Unit,
@@ -321,7 +322,7 @@ fun ItemMasterScreen(
                     top = 10.dp,
                     bottom = 112.dp + navBarInset
                 ),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 if (filteredItems.isEmpty()) {
                     item(key = "item_master_empty") {
@@ -347,6 +348,7 @@ fun ItemMasterScreen(
                     items(filteredItems, key = { it.id }) { item ->
                         ItemMasterRowCard(
                             item = item,
+                            isLanPaired = isLanPaired,
                             onClick = { onItemClick(item.id) }
                         )
                     }
@@ -532,6 +534,7 @@ fun ItemMasterScreen(
 @Composable
 private fun ItemMasterRowCard(
     item: StockItemEntity,
+    isLanPaired: Boolean = false,
     onClick: () -> Unit
 ) {
     val isService = item.unit.equals("SRV", ignoreCase = true)
@@ -546,95 +549,124 @@ private fun ItemMasterRowCard(
         else -> "Out of Stock"
     }
     val statusCaptionColor = if (inStock) ReceivableSubText else PayableSubText
-    val sku = remember(item.id, item.name) { deriveItemMasterSku(item) }
+    val sku = remember(item.id, item.name, item.itemCode, item.serverId) {
+        com.example.util.ItemDisplaySanitizer.sanitizeDisplaySku(item.itemCode, item.serverId)
+    }
+    val showSyncBadge = com.example.ui.components.shouldShowSyncBadge(item.syncStatus, isLanPaired)
 
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = Color.White,
         border = BorderStroke(1.dp, CardStroke),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .testTag("item_master_card_${item.id}")
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(end = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(end = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.Top
             ) {
                 Box(
                     modifier = Modifier
-                        .padding(top = 6.dp)
-                        .size(9.dp)
+                        .padding(top = 5.dp)
+                        .size(8.dp)
                         .clip(CircleShape)
                         .background(dotColor)
                 )
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         text = item.name,
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        lineHeight = 20.sp
+                        lineHeight = 17.sp
                     )
-                    Spacer(modifier = Modifier.height(5.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(
-                            text = sku,
-                            fontSize = 12.sp,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Medium,
-                            color = SlateMuted
-                        )
-                        Text(text = "•", fontSize = 12.sp, color = SlateLight)
+                        if (!sku.isNullOrBlank()) {
+                            Text(
+                                text = sku,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Medium,
+                                color = SlateMuted
+                            )
+                            Text(text = "•", fontSize = 11.sp, color = SlateLight)
+                        }
                         Text(
                             text = formatInr(item.salePrice),
-                            fontSize = 14.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = ItemMasterBluePrice
                         )
+                        if (item.gstRate > 0) {
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = BlueSoftBg
+                            ) {
+                                Text(
+                                    text = "${item.gstRate}% GST",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Primary,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
 
-            Column(horizontalAlignment = Alignment.End) {
-                Surface(
-                    shape = CircleShape,
-                    color = badgeBg,
-                    border = BorderStroke(1.dp, badgeBorder)
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = if (isService) "SAC" else "${item.quantity} ${item.unit}",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = badgeText,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        text = statusCaption,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = statusCaptionColor
+                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = badgeBg,
+                        border = BorderStroke(1.dp, badgeBorder)
+                    ) {
+                        Text(
+                            text = if (isService) "SAC" else "${item.quantity} ${item.unit}",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = badgeText,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.5.dp)
+                        )
+                    }
+                }
+                if (showSyncBadge) {
+                    com.example.ui.components.SyncStatusBadge(
+                        syncStatus = item.syncStatus,
+                        isLanPaired = isLanPaired
                     )
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = statusCaption,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = statusCaptionColor
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-                com.example.ui.components.SyncStatusBadge(item.syncStatus)
             }
         }
     }

@@ -38,6 +38,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -90,6 +91,22 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.abs
 
+private enum class BankLedgerScope(
+    val label: String,
+    val detailLabel: String,
+    val subtitleHint: String
+) {
+    BANK("Bank", "Bank Channels Only", "Bank, UPI, NEFT & Cheque entries"),
+    CASH("Cash", "Cash in Hand Only", "Cash receipts, payments & expenses"),
+    BANK_AND_CASH("Bank & Cash", "Bank & Cash Combined", "All Bank + Cash transactions");
+
+    fun matchesChannel(isBankChannel: Boolean): Boolean = when (this) {
+        BANK -> isBankChannel
+        CASH -> !isBankChannel
+        BANK_AND_CASH -> true
+    }
+}
+
 private enum class BankFlowFilter(val label: String) {
     ALL("All Flow"),
     MONEY_IN("Money In"),
@@ -116,6 +133,8 @@ private enum class BankStatementPeriod(val labelKey: String) {
 
 private data class BankAccountOption(
     val id: Long,
+    val serverId: String? = null,
+    val asOfDate: String = "",
     val displayLabel: String,
     val shortBadge: String,
     val bankName: String,
@@ -146,7 +165,8 @@ private data class BankLedgerEntry(
     val partyGstin: String,
     val statusLabel: String,
     val sortIso: String = "",
-    val sortId: Long = 0L
+    val sortId: Long = 0L,
+    val isInternalContra: Boolean = false
 )
 
 private data class BankStatementComputed(
@@ -212,7 +232,10 @@ private fun resolveAuthoritativeBankProfiles(uiState: BuildXUiState): List<BankA
     }
 }
 
-private fun buildAccountOptions(accounts: List<BankAccountProfile>): List<BankAccountOption> {
+private fun buildAccountOptions(
+    accounts: List<BankAccountProfile>,
+    roomBanks: List<com.example.data.BankAccountEntity> = emptyList()
+): List<BankAccountOption> {
     if (accounts.isEmpty()) {
         return listOf(
             BankAccountOption(
@@ -230,12 +253,15 @@ private fun buildAccountOptions(accounts: List<BankAccountProfile>): List<BankAc
         )
     }
 
+    val roomServerById = roomBanks.associate { it.id to it.serverId }
     val singleOptions = accounts.map { acc ->
         val bName = acc.bankName.ifBlank { "Business Bank" }
         val shortName = shortenBankName(bName)
         val last4 = maskAccountLast4(acc.accountNumber)
         BankAccountOption(
             id = acc.id,
+            serverId = roomServerById[acc.id],
+            asOfDate = acc.asOfDate,
             displayLabel = "$bName (A/C: $last4)",
             shortBadge = "$shortName A/C $last4",
             bankName = bName,
@@ -285,19 +311,61 @@ private fun computeBankStatement(
     uiState: BuildXUiState,
     selectedAccount: BankAccountOption,
     period: BankStatementPeriod,
-    includeCashAndBank: Boolean
+    ledgerScope: BankLedgerScope
 ): BankStatementComputed {
     val companyName = uiState.activeCompany.name.ifBlank { "BuildX Enterprise" }
     val fyLabel = resolveActiveFyLabel(uiState.activeFirmSettings)
     val presetKey = period.presetKeyFor(fyLabel)
     val endDateLabel = period.endDateDisplay(fyLabel)
-    val baseOpening = selectedAccount.openingBalance
-    val shortAcct = selectedAccount.shortBadge.replace(" A/C ", " ")
+    var cashOpeningBal = 0.0
+    var cashAsOfRaw = ""
+    if (uiState.activeFirmSettings.extraSettingsJson.trim().startsWith("{")) {
+        try {
+            val extra = org.json.JSONObject(uiState.activeFirmSettings.extraSettingsJson)
+            val cashObj = extra.optJSONObject("cashAccountSettings")
+            val acctObj = extra.optJSONObject("accountingSettings")
+            cashOpeningBal = when {
+                cashObj != null -> cashObj.optDouble("openingBalance", 0.0)
+                acctObj != null -> acctObj.optDouble("cashOpeningBalance", 0.0)
+                else -> 0.0
+            }.let { if (it.isFinite()) it else 0.0 }
+            cashAsOfRaw = when {
+                cashObj != null -> cashObj.optString("asOfDate", "")
+                acctObj != null -> acctObj.optString("cashOpeningAsOfDate", "")
+                else -> ""
+            }.trim()
+        } catch (_: Exception) {
+        }
+    }
+    val baseOpening = when (ledgerScope) {
+        BankLedgerScope.CASH -> cashOpeningBal
+        BankLedgerScope.BANK -> selectedAccount.openingBalance
+        BankLedgerScope.BANK_AND_CASH -> selectedAccount.openingBalance + cashOpeningBal
+    }
+    val bankAsOfIso = selectedAccount.asOfDate.trim().takeIf { it.isNotBlank() }?.let {
+        com.example.domain.DateAndSeriesUtils.toIsoDate(it)
+    }.orEmpty()
+    val cashAsOfIso = cashAsOfRaw.takeIf { it.isNotBlank() }?.let {
+        com.example.domain.DateAndSeriesUtils.toIsoDate(it)
+    }.orEmpty()
+
+    val shortAcct = if (ledgerScope == BankLedgerScope.CASH) {
+        "Cash in Hand"
+    } else {
+        selectedAccount.shortBadge.replace(" A/C ", " ")
+    }
     val activeParties = uiState.parties.filter { !it.isDeleted }
     val allBankProfiles = resolveAuthoritativeBankProfiles(uiState)
 
-    fun matchesSelectedBankAccount(hintText: String): Boolean {
+    fun matchesSelectedBankAccount(hintText: String, bankAccountId: String = ""): Boolean {
         if (selectedAccount.isAllAccounts || allBankProfiles.size <= 1) return true
+        val cleanId = bankAccountId.trim()
+        if (cleanId.isNotBlank()) {
+            val exactLocalMatch = cleanId == selectedAccount.id.toString()
+            val exactServerMatch = !selectedAccount.serverId.isNullOrBlank() && cleanId == selectedAccount.serverId
+            if (exactLocalMatch || exactServerMatch) return true
+            return false
+        }
         val primaryId = allBankProfiles.firstOrNull { it.isPrimary }?.id ?: allBankProfiles.firstOrNull()?.id
         val noteLower = hintText.lowercase(Locale.getDefault())
         val bankHint = shortenBankName(selectedAccount.bankName).lowercase(Locale.getDefault())
@@ -315,11 +383,19 @@ private fun computeBankStatement(
         return true
     }
 
+    fun matchesAccountForChannel(isBank: Boolean, hintText: String, bankAccountId: String = ""): Boolean =
+        if (!isBank && ledgerScope == BankLedgerScope.CASH) true else matchesSelectedBankAccount(hintText, bankAccountId)
+
+    fun isBeforeAccountAsOfCutoff(isBank: Boolean, sortIso: String): Boolean {
+        val cutoff = if (isBank) bankAsOfIso else cashAsOfIso
+        return cutoff.isNotBlank() && sortIso.isNotBlank() && sortIso < cutoff
+    }
+
     val voucherEntries = uiState.vouchers.mapNotNull { v ->
         if (!isValidReportVoucher(v)) return@mapNotNull null
         val (modeLabel, isBank) = resolveDetailedMode(v.paymentMode, v.note, v.status)
-        if (!includeCashAndBank && !isBank) return@mapNotNull null
-        if (!matchesSelectedBankAccount("${v.paymentMode} ${v.note}")) return@mapNotNull null
+        if (!ledgerScope.matchesChannel(isBank)) return@mapNotNull null
+        if (!matchesAccountForChannel(isBank, "${v.paymentMode} ${v.note}", v.bankAccountId)) return@mapNotNull null
 
         val party = matchPartyForVoucher(v, activeParties)
         val gstin = party?.gstin?.takeIf { it.isNotBlank() } ?: "URP / Unregistered"
@@ -396,8 +472,8 @@ private fun computeBankStatement(
 
     val expenseEntries = uiState.expenses.filter { !it.isDeleted && it.amount > 0.004 }.mapNotNull { e ->
         val (modeLabel, isBank) = resolveDetailedMode(e.paymentMode, e.notes, "PAID")
-        if (!includeCashAndBank && !isBank) return@mapNotNull null
-        if (!matchesSelectedBankAccount("${e.paymentMode} ${e.notes}")) return@mapNotNull null
+        if (!ledgerScope.matchesChannel(isBank)) return@mapNotNull null
+        if (!matchesAccountForChannel(isBank, "${e.paymentMode} ${e.notes}", e.bankAccountId)) return@mapNotNull null
         val iso = e.isoDate.ifBlank { com.example.domain.DateAndSeriesUtils.todayIsoDate() }
         val refNo = e.voucherNo.ifBlank { "EXP-${e.id}" }
         BankLedgerEntry(
@@ -424,8 +500,8 @@ private fun computeBankStatement(
 
     val incomeEntries = uiState.incomes.filter { !it.isDeleted && it.amount > 0.004 }.mapNotNull { inc ->
         val (modeLabel, isBank) = resolveDetailedMode(inc.paymentMode, inc.notes, "PAID")
-        if (!includeCashAndBank && !isBank) return@mapNotNull null
-        if (!matchesSelectedBankAccount("${inc.paymentMode} ${inc.notes}")) return@mapNotNull null
+        if (!ledgerScope.matchesChannel(isBank)) return@mapNotNull null
+        if (!matchesAccountForChannel(isBank, "${inc.paymentMode} ${inc.notes}", inc.bankAccountId)) return@mapNotNull null
         val iso = inc.isoDate.ifBlank { com.example.domain.DateAndSeriesUtils.todayIsoDate() }
         val refNo = inc.voucherNo.ifBlank { "INC-${inc.id}" }
         BankLedgerEntry(
@@ -456,8 +532,12 @@ private fun computeBankStatement(
         val refNo = c.voucherNo.ifBlank { "CTR-${c.id}" }
         val (fromMode, fromBank) = resolveDetailedMode(c.fromAccount, c.narration, "CONTRA")
         val (toMode, toBank) = resolveDetailedMode(c.toAccount, c.narration, "CONTRA")
+        val isInternalPair = selectedAccount.isAllAccounts &&
+            ledgerScope == BankLedgerScope.BANK &&
+            fromBank &&
+            toBank
         buildList {
-            if ((includeCashAndBank || fromBank) && matchesSelectedBankAccount(c.fromAccount)) {
+            if (ledgerScope.matchesChannel(fromBank) && matchesAccountForChannel(fromBank, c.fromAccount)) {
                 add(
                     BankLedgerEntry(
                         entryKey = "ctr_out_${c.id}_$refNo",
@@ -477,11 +557,12 @@ private fun computeBankStatement(
                         partyGstin = "—",
                         statusLabel = "Settled",
                         sortIso = iso,
-                        sortId = 3_000_000L + c.id * 2
+                        sortId = 3_000_000L + c.id * 2,
+                        isInternalContra = isInternalPair
                     )
                 )
             }
-            if ((includeCashAndBank || toBank) && matchesSelectedBankAccount(c.toAccount)) {
+            if (ledgerScope.matchesChannel(toBank) && matchesAccountForChannel(toBank, c.toAccount)) {
                 add(
                     BankLedgerEntry(
                         entryKey = "ctr_in_${c.id}_$refNo",
@@ -501,7 +582,8 @@ private fun computeBankStatement(
                         partyGstin = "—",
                         statusLabel = "Settled",
                         sortIso = iso,
-                        sortId = 3_000_000L + c.id * 2 + 1
+                        sortId = 3_000_000L + c.id * 2 + 1,
+                        isInternalContra = isInternalPair
                     )
                 )
             }
@@ -509,6 +591,7 @@ private fun computeBankStatement(
     }
 
     val allChrono = (voucherEntries + expenseEntries + incomeEntries + contraEntries)
+        .filter { !isBeforeAccountAsOfCutoff(it.isBankChannel, it.sortIso) }
         .sortedWith(compareBy<BankLedgerEntry>({ it.sortIso }, { it.sortId }))
 
     val prePeriodDelta = allChrono
@@ -525,8 +608,13 @@ private fun computeBankStatement(
         entry.copy(runningBalance = running)
     }.reversed()
 
-    val moneyInEntries = entriesWithRunning.filter { it.isMoneyIn }
-    val moneyOutEntries = entriesWithRunning.filter { !it.isMoneyIn }
+    val kpiEligibleEntries = if (selectedAccount.isAllAccounts && ledgerScope == BankLedgerScope.BANK) {
+        entriesWithRunning.filter { !it.isInternalContra }
+    } else {
+        entriesWithRunning
+    }
+    val moneyInEntries = kpiEligibleEntries.filter { it.isMoneyIn }
+    val moneyOutEntries = kpiEligibleEntries.filter { !it.isMoneyIn }
     val totalIn = roundReportMoney(moneyInEntries.sumOf { it.amount })
     val totalOut = roundReportMoney(moneyOutEntries.sumOf { it.amount })
     val closing = roundReportMoney(opening + totalIn - totalOut)
@@ -556,20 +644,28 @@ private fun buildBankStatementExportPayload(
     data: BankStatementComputed,
     visibleEntries: List<BankLedgerEntry>,
     period: BankStatementPeriod,
-    includeCashAndBank: Boolean
+    ledgerScope: BankLedgerScope
 ): ReportExportPayload {
-    val scopeLabel = if (includeCashAndBank) "Cash + Bank" else "Bank Only"
+    val scopeLabel = ledgerScope.label
+    val reportTitle = when (ledgerScope) {
+        BankLedgerScope.BANK -> "Bank Statement"
+        BankLedgerScope.CASH -> "Cash Statement"
+        BankLedgerScope.BANK_AND_CASH -> "Bank & Cash Statement"
+    }
     val isFiltered = visibleEntries.size != data.allEntries.size
     val exportIn = if (isFiltered) roundReportMoney(visibleEntries.filter { it.isMoneyIn }.sumOf { it.amount }) else data.totalMoneyIn
     val exportOut = if (isFiltered) roundReportMoney(visibleEntries.filter { !it.isMoneyIn }.sumOf { it.amount }) else data.totalMoneyOut
+    val accountLabel = if (ledgerScope == BankLedgerScope.CASH) "Cash in Hand" else data.activeAccount.displayLabel
+    val accountBadge = if (ledgerScope == BankLedgerScope.CASH) "Cash in Hand" else data.activeAccount.shortBadge
     return ReportExportPayload(
-        title = "Bank Statement",
-        subtitle = "STATUTORY BANK LEDGER • ${data.activeAccount.shortBadge} • $scopeLabel",
+        title = reportTitle,
+        subtitle = "STATUTORY LEDGER • $accountBadge • $scopeLabel",
         companyName = data.companyName,
         fyLabel = data.fyLabel,
         periodLabel = "${period.startDateDisplay(data.fyLabel)} to ${period.endDateDisplay(data.fyLabel)}",
         kpiPairs = listOf(
-            "Account" to data.activeAccount.displayLabel,
+            "Account" to accountLabel,
+            "Ledger Scope" to ledgerScope.detailLabel,
             "Opening Balance" to formatInrExact(data.openingBalance),
             (if (isFiltered) "Visible Money In (Credit)" else "Total Money In (Credit)") to formatInrExact(exportIn, showSign = true),
             (if (isFiltered) "Visible Money Out (Debit)" else "Total Money Out (Debit)") to "-${formatInrExact(exportOut)}",
@@ -615,17 +711,18 @@ fun BankStatementScreen(
     BackHandler(onBack = onBack)
 
     val accountOptions = remember(uiState.bankAccounts, uiState.activeCompany.bankAccounts) {
-        buildAccountOptions(resolveAuthoritativeBankProfiles(uiState))
+        buildAccountOptions(resolveAuthoritativeBankProfiles(uiState), uiState.bankAccounts)
     }
 
     var selectedAccountId by remember(accountOptions) {
         mutableStateOf(accountOptions.first().id)
     }
     var selectedPeriod by remember { mutableStateOf(BankStatementPeriod.THIS_MONTH) }
-    var includeCashAndBank by remember { mutableStateOf(true) }
+    var ledgerScope by remember { mutableStateOf(BankLedgerScope.BANK_AND_CASH) }
     var selectedFlowFilter by remember { mutableStateOf(BankFlowFilter.ALL) }
     var searchQuery by remember { mutableStateOf("") }
     var accountMenuOpen by remember { mutableStateOf(false) }
+    var scopeMenuOpen by remember { mutableStateOf(false) }
     var periodMenuOpen by remember { mutableStateOf(false) }
     var showAuditSheet by remember { mutableStateOf(false) }
 
@@ -644,13 +741,13 @@ fun BankStatementScreen(
         uiState.contraVouchers,
         activeAccount,
         selectedPeriod,
-        includeCashAndBank
+        ledgerScope
     ) {
         computeBankStatement(
             uiState = uiState,
             selectedAccount = activeAccount,
             period = selectedPeriod,
-            includeCashAndBank = includeCashAndBank
+            ledgerScope = ledgerScope
         )
     }
     val fySlug = remember(computed.fyLabel) {
@@ -694,14 +791,14 @@ fun BankStatementScreen(
                         data = computed,
                         visibleEntries = visibleEntries,
                         period = selectedPeriod,
-                        includeCashAndBank = includeCashAndBank
+                        ledgerScope = ledgerScope
                     )
                     context.contentResolver.openOutputStream(uri)?.use { out ->
                         writePdfReportToStream(out, payload)
                     } ?: error("Unable to open PDF output stream")
                 }
             }
-            res.onSuccess { onShowFeedback("Bank Statement exported as PDF") }
+            res.onSuccess { onShowFeedback("${ledgerScope.label} Statement exported as PDF") }
                 .onFailure { onShowFeedback("PDF export failed: ${it.message ?: "Unknown error"}") }
         }
     }
@@ -717,14 +814,14 @@ fun BankStatementScreen(
                         data = computed,
                         visibleEntries = visibleEntries,
                         period = selectedPeriod,
-                        includeCashAndBank = includeCashAndBank
+                        ledgerScope = ledgerScope
                     )
                     context.contentResolver.openOutputStream(uri)?.use { out ->
                         writeXlsxReportToStream(out, payload)
                     } ?: error("Unable to open CSV output stream")
                 }
             }
-            res.onSuccess { onShowFeedback("Bank Statement exported as Excel (.xlsx)") }
+            res.onSuccess { onShowFeedback("${ledgerScope.label} Statement exported as Excel (.xlsx)") }
                 .onFailure { onShowFeedback("CSV export failed: ${it.message ?: "Unknown error"}") }
         }
     }
@@ -734,7 +831,7 @@ fun BankStatementScreen(
             data = computed,
             visibleEntries = visibleEntries,
             period = selectedPeriod,
-            includeCashAndBank = includeCashAndBank
+            ledgerScope = ledgerScope
         )
         val periodSlug = selectedPeriod.name
         shareReportPdfPayload(
@@ -886,7 +983,7 @@ fun BankStatementScreen(
                         data = computed,
                         visibleEntries = visibleEntries,
                         period = selectedPeriod,
-                        includeCashAndBank = includeCashAndBank
+                        ledgerScope = ledgerScope
                     ), onShowFeedback)
                         }
                     )
@@ -1000,32 +1097,91 @@ fun BankStatementScreen(
                                 }
                             }
 
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (includeCashAndBank) TxSurfaceMuted else TxTealBg,
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (includeCashAndBank) TxBorder else TxTealBorder
-                                ),
-                                modifier = Modifier
-                                    .heightIn(min = 42.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable { includeCashAndBank = !includeCashAndBank }
-                                    .testTag("bank_scope_toggle_btn")
-                            ) {
-                                Box(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
-                                    contentAlignment = Alignment.Center
+                            val (scopeBg, scopeBorder, scopeTextColor) = when (ledgerScope) {
+                                BankLedgerScope.BANK -> Triple(TxTealBg, TxTealBorder, TxTealDark)
+                                BankLedgerScope.CASH -> Triple(TxEmeraldBg, TxEmeraldBorder, TxEmeraldDark)
+                                BankLedgerScope.BANK_AND_CASH -> Triple(TxCard, TxBorder, TxInk)
+                            }
+                            Box {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = scopeBg,
+                                    border = BorderStroke(1.dp, scopeBorder),
+                                    modifier = Modifier
+                                        .heightIn(min = 42.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { scopeMenuOpen = true }
+                                        .testTag("bank_scope_dropdown_btn")
                                 ) {
-                                    Text(
-                                        text = if (includeCashAndBank) "Cash + Bank" else "Bank Only",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp,
-                                        lineHeight = 16.sp,
-                                        color = if (includeCashAndBank) TxInkSub else TxTealDark,
-                                        maxLines = 1
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = ledgerScope.label,
+                                            fontFamily = InterFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp,
+                                            color = scopeTextColor,
+                                            maxLines = 1
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Rounded.ExpandMore,
+                                            contentDescription = "Select Bank or Cash scope",
+                                            tint = scopeTextColor,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+
+                                DropdownMenu(
+                                    expanded = scopeMenuOpen,
+                                    onDismissRequest = { scopeMenuOpen = false },
+                                    modifier = Modifier.background(TxCard)
+                                ) {
+                                    BankLedgerScope.entries.forEach { scopeOption ->
+                                        val isSelected = scopeOption == ledgerScope
+                                        DropdownMenuItem(
+                                            text = {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = scopeOption.label,
+                                                            fontFamily = InterFontFamily,
+                                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                                            fontSize = 13.sp,
+                                                            color = if (isSelected) TxTealDark else TxInk
+                                                        )
+                                                        Text(
+                                                            text = scopeOption.subtitleHint,
+                                                            fontFamily = InterFontFamily,
+                                                            fontSize = 11.sp,
+                                                            color = TxMuted
+                                                        )
+                                                    }
+                                                    if (isSelected) {
+                                                        Icon(
+                                                            imageVector = Icons.Rounded.Check,
+                                                            contentDescription = "Selected",
+                                                            tint = TxTealDark,
+                                                            modifier = Modifier.size(16.dp)
+                                                        )
+                                                    }
+                                                }
+                                            },
+                                            onClick = {
+                                                ledgerScope = scopeOption
+                                                scopeMenuOpen = false
+                                            },
+                                            modifier = Modifier.testTag("bank_scope_option_${scopeOption.name.lowercase(Locale.ROOT)}")
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1133,7 +1289,7 @@ fun BankStatementScreen(
                                         .clickable {
                                             selectedAccountId = accountOptions.first().id
                                             selectedPeriod = BankStatementPeriod.THIS_MONTH
-                                            includeCashAndBank = true
+                                            ledgerScope = BankLedgerScope.BANK_AND_CASH
                                             selectedFlowFilter = BankFlowFilter.ALL
                                             searchQuery = ""
                                             onShowFeedback("Bank statement filters reset")
@@ -1574,14 +1730,18 @@ fun BankStatementScreen(
                                     modifier = Modifier.size(34.dp)
                                 )
                                 Text(
-                                    text = "No matching bank transactions",
+                                    text = when (ledgerScope) {
+                                        BankLedgerScope.BANK -> "No matching bank transactions"
+                                        BankLedgerScope.CASH -> "No matching cash transactions"
+                                        BankLedgerScope.BANK_AND_CASH -> "No matching bank or cash transactions"
+                                    },
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
                                     color = TxInk
                                 )
                                 Text(
-                                    text = "Try switching to Cash + Bank, clearing your search, or choosing another period.",
+                                    text = "Try switching between Bank, Cash, or Bank & Cash, clearing your search, or choosing another period.",
                                     fontFamily = InterFontFamily,
                                     fontSize = 12.sp,
                                     lineHeight = 18.sp,
@@ -1793,11 +1953,11 @@ fun BankStatementScreen(
         BankStatementAuditSheet(
             computed = computed,
             period = selectedPeriod,
-            includeCashAndBank = includeCashAndBank,
+            ledgerScope = ledgerScope,
             onDismiss = { showAuditSheet = false },
             onExportPdf = {
                 showAuditSheet = false
-                pdfLauncher.launch("BuildX_Bank_Statement_Audit_$fySlug.pdf")
+                pdfLauncher.launch("BuildX_${ledgerScope.name}_Statement_Audit_$fySlug.pdf")
             }
         )
     }
@@ -2168,7 +2328,7 @@ private fun BankSummaryLine(
 private fun BankStatementAuditSheet(
     computed: BankStatementComputed,
     period: BankStatementPeriod,
-    includeCashAndBank: Boolean,
+    ledgerScope: BankLedgerScope,
     onDismiss: () -> Unit,
     onExportPdf: () -> Unit
 ) {
@@ -2246,7 +2406,7 @@ private fun BankStatementAuditSheet(
                     BankSummaryLine("Account Number:", computed.activeAccount.accountNumber, TxInk)
                     BankSummaryLine("IFSC / Branch:", "${computed.activeAccount.ifscCode} • ${computed.activeAccount.branchName}", TxInk)
                     BankSummaryLine("UPI Handle:", computed.activeAccount.upiId, TxInkSub)
-                    BankSummaryLine("Ledger Scope:", if (includeCashAndBank) "Cash + Bank" else "Bank Channels Only", TxInkSub)
+                    BankSummaryLine("Ledger Scope:", ledgerScope.detailLabel, TxInkSub)
                 }
             }
 

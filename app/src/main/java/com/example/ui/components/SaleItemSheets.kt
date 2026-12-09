@@ -86,7 +86,12 @@ data class SaleLineItem(
     val stockItemId: Long = 0L,
     val fractionalQty: Double = quantity.toDouble(),
     val isTaxInclusive: Boolean? = false,
-    val mrp: Double = 0.0
+    val mrp: Double = 0.0,
+    val godownId: String = "",
+    val godownName: String = "",
+    val allocationsJson: String = "[]",
+    val orderedQty: Double = 0.0,
+    val receivedQty: Double = 0.0
 ) {
     val effectiveQty: Double get() = if (fractionalQty > 0.0) fractionalQty else quantity.toDouble()
     val grossAmount: Double get() = effectiveQty * rate
@@ -121,7 +126,12 @@ data class SaleLineItem(
             discountPercent = discountPercent,
             gstRate = gstPercent.toDouble(),
             isTaxInclusive = isTaxInclusive ?: matched?.isTaxInclusive ?: false,
-            batchNo = batch.trim()
+            batchNo = batch.trim(),
+            godownId = godownId,
+            godownName = godownName,
+            allocationsJson = allocationsJson,
+            orderedQty = orderedQty,
+            receivedQty = receivedQty
         )
     }
 }

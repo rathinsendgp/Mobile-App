@@ -109,6 +109,42 @@ object PartyOutstandingEngine {
     }
 
     /**
+     * Canonical chronological FIFO bill comparator: oldest bill first (`Bill 1` -> `Bill 2` -> ...).
+     * Normalizes both `isoDate` and `dateLabel` so legacy/local and synced bills always order consistently.
+     */
+    fun sortPendingBillsFifo(bills: List<VoucherEntity>): List<VoucherEntity> =
+        bills.sortedWith(
+            compareBy<VoucherEntity> {
+                DateAndSeriesUtils.toIsoDate(it.isoDate.ifBlank { it.dateLabel }).ifBlank { "9999-99-99" }
+            }.thenBy { it.createdAt }.thenBy { it.id }
+        )
+
+    /**
+     * Returns all active unpaid/partial bills for a party in strict FIFO oldest-first order
+     * (`SALE` for Payment-In, `PURCHASE` for Payment-Out).
+     */
+    fun findPartyPendingBillsFifo(
+        party: PartyEntity?,
+        vouchers: List<VoucherEntity>,
+        isPaymentOut: Boolean,
+        partyNameFallback: String = ""
+    ): List<VoucherEntity> {
+        val targetVoucherType = if (isPaymentOut) VoucherType.PURCHASE else VoucherType.SALE
+        val targetPartyId = party?.id ?: 0L
+        val normTargetName = normalizeName(party?.name?.ifBlank { partyNameFallback } ?: partyNameFallback)
+        if (targetPartyId <= 0L && normTargetName.isEmpty()) return emptyList()
+        return sortPendingBillsFifo(
+            vouchers.filter { v ->
+                !isCancelledOrDeleted(v) &&
+                    v.voucherType == targetVoucherType &&
+                    effectiveBillRemaining(v) > 0.009 &&
+                    ((targetPartyId > 0L && v.partyId == targetPartyId) ||
+                        (normTargetName.isNotEmpty() && normalizeName(v.partyName) == normTargetName))
+            }
+        )
+    }
+
+    /**
      * Authoritative gross settled amount (cash/bank + cash discount) for PAY_IN / PAY_OUT.
      * Handles both Android storage (`amount = cash`, `discountAmount = disc`) and Host JSON
      * where `amount` may already equal `paidAmount + discountAmount`.

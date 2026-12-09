@@ -16,6 +16,11 @@ object ItemEntryFormLogic {
     fun defaultQuantity(editingItem: SaleLineItem?): Int =
         (editingItem?.quantity ?: 0).coerceAtLeast(0)
 
+    fun initialQuantityText(editingItem: SaleLineItem?): String {
+        val q = defaultQuantity(editingItem)
+        return if (q > 0) q.toString() else ""
+    }
+
     fun parseQuantity(raw: String): Int =
         (raw.toIntOrNull() ?: 0).coerceAtLeast(0)
 
@@ -31,11 +36,47 @@ object ItemEntryFormLogic {
     fun stepQuantity(currentQty: Int, delta: Int): Int =
         (currentQty + delta).coerceAtLeast(0)
 
+    fun validateQuantityForNext(qtyText: String): String? {
+        val qty = parseQuantity(qtyText)
+        return if (qtyText.isBlank() || qty <= 0) "Enter a valid quantity (> 0)" else null
+    }
+
+    fun resolvePreservedUnitCode(rawUnit: String): String {
+        val upper = rawUnit.trim().uppercase(Locale.getDefault())
+        return when {
+            upper.isEmpty() -> "PCS"
+            upper.startsWith("BOX") -> "BOX"
+            upper.startsWith("BTL") -> "BTL"
+            upper.startsWith("UNT") -> "UNT"
+            upper.startsWith("KG") -> "KG"
+            upper.startsWith("LTR") -> "LTR"
+            else -> upper
+        }
+    }
+
     fun canAddItemToInvoice(
         itemName: String,
         quantity: Int,
         rate: Double
     ): Boolean = itemName.isNotBlank() && quantity > 0 && rate > 0.0
+
+    /**
+     * Exact barcode lookup against existing active Product Master records.
+     * - Trims surrounding whitespace only (preserves leading zeros).
+     * - Never performs partial barcode matching or name/SKU similarity fallback.
+     */
+    fun findProductsByBarcode(
+        stockItems: List<StockItemEntity>,
+        rawBarcode: String
+    ): List<StockItemEntity> {
+        val normalized = rawBarcode.trim()
+        if (normalized.isEmpty()) return emptyList()
+        return deduplicateCatalogItems(stockItems).filter { item ->
+            !item.isDeleted &&
+                item.isActive &&
+                item.barcode.trim().equals(normalized, ignoreCase = true)
+        }
+    }
 
     fun filterByCategory(
         stockItems: List<StockItemEntity>,

@@ -5,6 +5,7 @@ import com.example.data.BankAccountEntity
 import com.example.data.StockItemEntity
 import com.example.data.VoucherEntity
 import com.example.data.VoucherLineItemEntity
+import com.example.domain.DateAndSeriesUtils
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -162,7 +163,8 @@ data class InvoiceDocumentPlan(
     val totalRowCells: Map<String, String>,
     val financials: FinancialSummary,
     val paymentReceipt: PaymentReceiptSummary?,
-    val pageSlices: List<PageSlice>
+    val pageSlices: List<PageSlice>,
+    val displayDocNumber: String = DateAndSeriesUtils.resolveDisplayDocNo(voucher)
 )
 
 /**
@@ -720,9 +722,11 @@ object InvoiceDocumentPlanner {
             voucher.partyGstin
         )
 
+        val resolvedDisplayDocNo = DateAndSeriesUtils.resolveDisplayDocNo(voucher)
+
         val paymentReceipt = if (spec.isPaymentDoc) {
             PaymentReceiptSummary(
-                receiptNumber = voucher.voucherNumber,
+                receiptNumber = resolvedDisplayDocNo,
                 dateLabel = voucher.dateLabel,
                 timeLabel = voucher.timeLabel,
                 partyName = voucher.partyName.ifBlank { "Party" },
@@ -784,7 +788,8 @@ object InvoiceDocumentPlanner {
             totalRowCells = totalRowCells,
             financials = financials,
             paymentReceipt = paymentReceipt,
-            pageSlices = pageSlices
+            pageSlices = pageSlices,
+            displayDocNumber = resolvedDisplayDocNo
         )
     }
 

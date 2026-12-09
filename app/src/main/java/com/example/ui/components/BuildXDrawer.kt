@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.Warehouse
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -132,6 +133,10 @@ fun BuildXDrawerContent(
     val showPurchaseOrder = generalPrefs.optBoolean("enablePurchaseOrder", true)
     val showItemModule = itemPrefs.optBoolean("enableItemModule", true)
     val showLoyaltyModule = loyaltyEngineEnabled ?: partyPrefs.optBoolean("loyaltyEnabled", true)
+    val showGodownManagement = generalPrefs.optBoolean("godownManagementEnabled", false)
+    val showGodownTransfer = showGodownManagement && generalPrefs.optBoolean("godownTransferEnabled", false)
+    val isGodownActive = currentScreen == AppScreen.GODOWN_MANAGE_STORE ||
+        currentScreen == AppScreen.GODOWN_STOCK_TRANSFER
     val isInventoryActive = currentScreen == AppScreen.STOCK_ITEMS ||
         currentScreen == AppScreen.ITEM_MASTER ||
         currentScreen == AppScreen.ITEM_STATUS ||
@@ -158,6 +163,7 @@ fun BuildXDrawerContent(
             when {
                 isPartiesActive -> "parties"
                 isInventoryActive -> "items"
+                isGodownActive && showGodownManagement -> "godowns"
                 isResourcesActive -> "resources"
                 else -> null
             }
@@ -486,6 +492,34 @@ fun BuildXDrawerContent(
                                 "Stock Adjustment History" to { onOpenStockSection(StockSection.STOCK_ADJUSTMENT) },
                                 "Serial/IMEI Register" to { onOpenStockSection(StockSection.SERIAL_IMEI) }
                             )
+                        )
+                    }
+                }
+
+                // Card: Godown Management Accordion (strictly hidden when OFF in Settings)
+                if (showGodownManagement) {
+                    DrawerSectionCard {
+                        DrawerAccordion(
+                            icon = Icons.Rounded.Warehouse,
+                            iconTint = Secondary,
+                            title = "Godown Management",
+                            accentBorder = BlueSoftBorder,
+                            expanded = expandedGroup == "godowns",
+                            onToggle = { expandedGroup = if (expandedGroup == "godowns") null else "godowns" },
+                            headerTestTag = "drawer_godown_item",
+                            activeItemLabel = when (currentScreen) {
+                                AppScreen.GODOWN_MANAGE_STORE -> "Manage Store & Godowns"
+                                AppScreen.GODOWN_SMART_LOCATOR -> "Smart Stock Locator"
+                                AppScreen.GODOWN_STOCK_TRANSFER -> "Stock Transfer"
+                                else -> null
+                            },
+                            items = buildList {
+                                add("Manage Store & Godowns" to { onNavigate(AppScreen.GODOWN_MANAGE_STORE) })
+                                add("Smart Stock Locator" to { onNavigate(AppScreen.GODOWN_SMART_LOCATOR) })
+                                if (showGodownTransfer) {
+                                    add("Stock Transfer" to { onNavigate(AppScreen.GODOWN_STOCK_TRANSFER) })
+                                }
+                            }
                         )
                     }
                 }

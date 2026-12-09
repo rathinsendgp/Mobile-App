@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -92,6 +93,10 @@ import com.example.ui.screens.CreateSaleScreen
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.EWayBillsScreen
 import com.example.ui.screens.ExportItemsScreen
+import com.example.ui.screens.GodownManageStoreScreen
+import com.example.ui.screens.GodownReportsScreen
+import com.example.ui.screens.GodownTransferScreen
+import com.example.ui.screens.SmartStockLocatorScreen
 import com.example.ui.screens.ImportItemsScreen
 import com.example.ui.screens.ImportPartiesScreen
 import com.example.ui.screens.InventoryHubScreen
@@ -119,6 +124,8 @@ import com.example.ui.screens.settings.SettingsDetailHostScreen
 import com.example.ui.screens.settings.SettingsHomeScreen
 import com.example.ui.theme.BuildXGstTheme
 import com.example.ui.theme.SlateBg
+import com.example.util.InvoicePdfPrinter
+import com.example.util.WhatsAppShareHelper
 import com.example.viewmodel.AppScreen
 import com.example.viewmodel.BuildXViewModel
 import com.example.viewmodel.StockSection
@@ -177,14 +184,78 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lanSyncState by viewModel.lanSyncState.collectAsStateWithLifecycle()
     val syncedEwayBills by viewModel.syncedEwayBills.collectAsStateWithLifecycle()
+    val pendingWhatsApp by viewModel.pendingWhatsAppShare.collectAsStateWithLifecycle()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    var preselectedVoucherParty by remember { mutableStateOf<PartyEntity?>(null) }
-    var editingPartyTarget by remember { mutableStateOf<PartyEntity?>(null) }
-    var showExpenseDialog by remember { mutableStateOf(false) }
+    var preselectedVoucherParty by remember(uiState.activeCompany.id) { mutableStateOf<PartyEntity?>(null) }
+    var editingPartyTarget by remember(uiState.activeCompany.id) { mutableStateOf<PartyEntity?>(null) }
+    var showExpenseDialog by remember(uiState.activeCompany.id) { mutableStateOf(false) }
+
+    // 100% Free Local Offline Auto-WhatsApp PDF launcher triggered on Save & Generate / Payment Save
+    LaunchedEffect(pendingWhatsApp?.eventId) {
+        val event = pendingWhatsApp ?: return@LaunchedEffect
+        viewModel.consumePendingWhatsAppShare(event.eventId)
+
+        val matchedParty = uiState.parties.firstOrNull { p ->
+            (event.voucher.partyId > 0L && p.id == event.voucher.partyId) ||
+                p.name.equals(event.voucher.partyName, ignoreCase = true)
+        } ?: event.party
+        val recipientPhone = WhatsAppShareHelper.resolvePartyPhone(matchedParty)
+        val company = uiState.activeCompany
+        val companyAddress = listOf(company.fullAddress, company.city, company.pincode)
+            .filter { it.isNotBlank() }
+            .joinToString(", ")
+        val pdfMeta = InvoicePdfPrinter.InvoicePartyMeta(
+            companyAddress = companyAddress,
+            companyPhone = company.phone,
+            companyEmail = company.email,
+            companyPan = company.pan,
+            companyState = company.state,
+            partyAddress = matchedParty?.billingAddress?.ifBlank { matchedParty.area }.orEmpty(),
+            partyPhone = recipientPhone,
+            partyState = matchedParty?.state.orEmpty(),
+            logoUri = company.logoUri.orEmpty(),
+            signatureUri = company.signatureUri.orEmpty()
+        )
+        val primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary }
+            ?: uiState.bankAccounts.firstOrNull()
+
+        InvoicePdfPrinter.shareVoucherOnWhatsAppWithResult(
+            context = context,
+            companyName = company.name,
+            companyGstin = company.gstin,
+            docTitle = event.docTitle,
+            voucher = event.voucher,
+            lineItems = event.lineItems,
+            recipientPhone = recipientPhone,
+            primaryBank = primaryBank,
+            meta = pdfMeta,
+            printSettings = null,
+            firmSettings = uiState.activeFirmSettings,
+            firmKey = uiState.activeFirmSettings.firmKey,
+            stockItems = uiState.stockItems
+        ).onSuccess { launchRes ->
+            val displayDocNo = com.example.domain.DateAndSeriesUtils.resolveDisplayDocNo(event.voucher)
+            val msg = when {
+                launchRes.launchedDirectToNumber && !launchRes.normalizedNumber.isNullOrBlank() ->
+                    "Saved $displayDocNo — WhatsApp PDF opened for +${launchRes.normalizedNumber}"
+                launchRes.usedWhatsAppApp ->
+                    "Saved $displayDocNo — Select contact in WhatsApp (no mobile saved on party)"
+                else ->
+                    "Saved $displayDocNo — PDF ready to share"
+            }
+            viewModel.showMessage(msg)
+        }.onFailure { err ->
+            val displayDocNo = com.example.domain.DateAndSeriesUtils.resolveDisplayDocNo(event.voucher)
+            viewModel.showMessage(
+                "Saved $displayDocNo, WhatsApp share failed: ${err.message ?: "Unavailable"}"
+            )
+        }
+    }
 
     // Memoize drawer callbacks so BuildXDrawerContent skips recomposition cleanly
     val onDrawerClose = remember(scope, drawerState) { { scope.launch { drawerState.close() }; Unit } }
@@ -505,17 +576,41 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         allParties = uiState.parties,
                         partyGroups = uiState.partyGroups,
                         stockItems = uiState.stockItems,
+                        allVouchers = uiState.vouchers,
                         existingLineItems = uiState.voucherLineItems,
                         firmSettings = uiState.activeFirmSettings,
                         companyState = uiState.activeCompany.state,
                         companyGstin = uiState.activeCompany.gstin,
+                        loyaltyAccounts = uiState.loyaltyAccounts,
+                        godownManagementEnabled = uiState.godownManagementEnabled,
+                        godownDefaultAllocationEnabled = uiState.godownDefaultAllocationEnabled,
+                        godowns = uiState.godowns,
+                        godownStock = uiState.godownStock,
+                        defaultPurchaseGodownId = uiState.defaultPurchaseGodownId,
+                        defaultSalesGodownId = uiState.defaultSalesGodownId,
+                        godownAllocationMode = uiState.godownAllocationMode,
+                        onSuggestAllocations = { item, qty, prefId ->
+                            viewModel.suggestGodownAllocationsSuspend(item, qty, prefId)
+                        },
                         onBack = { viewModel.navigateBackFromCreateSale() },
                         onAddNewParty = { viewModel.openAddNewPartyScreen() },
                         onEditParty = { target ->
                             viewModel.openEditPartyScreen(target.id)
                         },
                         onShowFeedback = { msg -> viewModel.showMessage(msg) },
-                        onSaveInvoiceWithLines = { existing, party, invNo, date, time, total, received, gst, payType, notes, lines, discPct, discAmt ->
+                        onCreateQuickStockItem = { name, hsn, unit, rate, gst ->
+                            val isPurch = uiState.activeSalesDocMode.isPurchase
+                            viewModel.addStockItem(
+                                name = name,
+                                hsnCode = hsn,
+                                unit = unit,
+                                quantity = 0,
+                                salePrice = if (isPurch) 0.0 else rate,
+                                purchasePrice = if (isPurch) rate else 0.0,
+                                gstRate = gst
+                            )
+                        },
+                        onSaveInvoiceWithParityMeta = { existing, party, invNo, date, time, total, received, gst, payType, notes, lines, discPct, discAmt, loyaltyDisc, loyaltyPts, isRcm, isBlockedItc ->
                             viewModel.saveSalesDoc(
                                 mode = uiState.activeSalesDocMode,
                                 existingVoucher = existing,
@@ -530,7 +625,11 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                                 notes = notes,
                                 lineItems = lines,
                                 extraDiscPct = discPct,
-                                extraDiscAmt = discAmt
+                                extraDiscAmt = discAmt,
+                                loyaltyDiscount = loyaltyDisc,
+                                loyaltyPointsRedeemed = loyaltyPts,
+                                isRcm = isRcm,
+                                isBlockedItc = isBlockedItc
                             )
                         }
                     )
@@ -548,9 +647,34 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         companyState = uiState.activeCompany.state,
                         companyGstin = uiState.activeCompany.gstin,
                         availableCompanyNames = uiState.companies.map { it.name },
+                        loyaltyAccounts = uiState.loyaltyAccounts,
+                        godownManagementEnabled = uiState.godownManagementEnabled,
+                        godownDefaultAllocationEnabled = uiState.godownDefaultAllocationEnabled,
+                        godowns = uiState.godowns,
+                        godownStock = uiState.godownStock,
+                        defaultPurchaseGodownId = uiState.defaultPurchaseGodownId,
+                        defaultSalesGodownId = uiState.defaultSalesGodownId,
+                        godownAllocationMode = uiState.godownAllocationMode,
+                        onSuggestAllocations = { item, qty, prefId ->
+                            viewModel.suggestGodownAllocationsSuspend(item, qty, prefId)
+                        },
+                        onSwitchCompanyByName = { firmName ->
+                            val idx = uiState.companies.indexOfFirst { it.name == firmName }
+                            if (idx >= 0) viewModel.switchCompanyByIndex(idx)
+                        },
                         onBack = { viewModel.navigateBackFromCreateSale() },
                         onShowFeedback = { msg -> viewModel.showMessage(msg) },
-                        onSaveVoucherWithLines = { party, invNo, date, time, total, received, gst, payType, notes, stayOnScreen, lines, discPct, discAmt, linkedDoc ->
+                        onCreateQuickStockItem = { name, hsn, unit, rate, gst ->
+                            viewModel.addStockItem(
+                                name = name,
+                                hsnCode = hsn,
+                                unit = unit,
+                                quantity = 0,
+                                salePrice = rate,
+                                gstRate = gst
+                            )
+                        },
+                        onSaveVoucherWithParityMeta = { party, invNo, date, time, total, received, gst, payType, notes, stayOnScreen, lines, discPct, discAmt, linkedDoc, loyaltyDisc, loyaltyPts, isRcm, isBlockedItc ->
                             viewModel.saveSalesDoc(
                                 mode = uiState.activeSalesDocMode,
                                 existingVoucher = null,
@@ -567,7 +691,11 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                                 lineItems = lines,
                                 extraDiscPct = discPct,
                                 extraDiscAmt = discAmt,
-                                linkedDocNo = linkedDoc
+                                linkedDocNo = linkedDoc,
+                                loyaltyDiscount = loyaltyDisc,
+                                loyaltyPointsRedeemed = loyaltyPts,
+                                isRcm = isRcm,
+                                isBlockedItc = isBlockedItc
                             )
                         }
                     )
@@ -591,9 +719,34 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                             companyState = uiState.activeCompany.state,
                             companyGstin = uiState.activeCompany.gstin,
                             availableCompanyNames = uiState.companies.map { it.name },
+                            godownManagementEnabled = uiState.godownManagementEnabled,
+                            godownDefaultAllocationEnabled = uiState.godownDefaultAllocationEnabled,
+                            godowns = uiState.godowns,
+                            godownStock = uiState.godownStock,
+                            defaultPurchaseGodownId = uiState.defaultPurchaseGodownId,
+                            defaultSalesGodownId = uiState.defaultSalesGodownId,
+                            godownAllocationMode = uiState.godownAllocationMode,
+                            onSuggestAllocations = { item, qty, prefId ->
+                                viewModel.suggestGodownAllocationsSuspend(item, qty, prefId)
+                            },
+                            onSwitchCompanyByName = { firmName ->
+                                val idx = uiState.companies.indexOfFirst { it.name == firmName }
+                                if (idx >= 0) viewModel.switchCompanyByIndex(idx)
+                            },
                             onBack = { viewModel.navigateBackFromCreateSale() },
                             onShowFeedback = { msg -> viewModel.showMessage(msg) },
-                            onSaveVoucherWithLines = { party, docNo, date, time, total, paid, gst, payType, notes, stayOnScreen, lines, discPct, discAmt, linkedDoc ->
+                            onCreateQuickStockItem = { name, hsn, unit, rate, gst ->
+                                viewModel.addStockItem(
+                                    name = name,
+                                    hsnCode = hsn,
+                                    unit = unit,
+                                    quantity = 0,
+                                    salePrice = 0.0,
+                                    purchasePrice = rate,
+                                    gstRate = gst
+                                )
+                            },
+                            onSaveVoucherWithParityMeta = { party, docNo, date, time, total, paid, gst, payType, notes, stayOnScreen, lines, discPct, discAmt, linkedDoc, _, _, isRcm, isBlockedItc ->
                                 viewModel.saveSalesDoc(
                                     mode = activePurchaseMode,
                                     existingVoucher = null,
@@ -610,7 +763,9 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                                     lineItems = lines,
                                     extraDiscPct = discPct,
                                     extraDiscAmt = discAmt,
-                                    linkedDocNo = linkedDoc
+                                    linkedDocNo = linkedDoc,
+                                    isRcm = isRcm,
+                                    isBlockedItc = isBlockedItc
                                 )
                             }
                         )
@@ -627,6 +782,7 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary } ?: uiState.bankAccounts.firstOrNull(),
                         firmSettings = uiState.activeFirmSettings,
                         stockItems = uiState.stockItems,
+                        staffNames = uiState.staffMembers.map { it.name },
                         onBack = { viewModel.navigateBackToDashboard() },
                         onAddSaleClick = {
                             viewModel.openNewSaleVoucherScreen(partyId = null, mode = uiState.activeSalesDocMode)
@@ -708,6 +864,7 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                                 primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary } ?: uiState.bankAccounts.firstOrNull(),
                                 firmSettings = uiState.activeFirmSettings,
                                 stockItems = uiState.stockItems,
+                                staffNames = uiState.staffMembers.map { it.name },
                                 onBack = { viewModel.navigateBackToDashboard() },
                                 onAddSaleClick = {
                                     if (activeDocMode.isPurchase) {
@@ -751,6 +908,7 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary } ?: uiState.bankAccounts.firstOrNull(),
                         firmSettings = uiState.activeFirmSettings,
                         stockItems = uiState.stockItems,
+                        staffNames = uiState.staffMembers.map { it.name },
                         onBack = { viewModel.navigateBackToDashboard() },
                         onAddSaleClick = {
                             viewModel.openNewEstimateVoucherScreen(partyId = null)
@@ -816,6 +974,7 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                                 primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary } ?: uiState.bankAccounts.firstOrNull(),
                                 firmSettings = uiState.activeFirmSettings,
                                 stockItems = uiState.stockItems,
+                                staffNames = uiState.staffMembers.map { it.name },
                                 onBack = { viewModel.navigateBackToDashboard() },
                                 onAddSaleClick = {
                                     viewModel.openNewEstimateVoucherScreen(partyId = null)
@@ -848,8 +1007,32 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         companyState = uiState.activeCompany.state,
                         companyGstin = uiState.activeCompany.gstin,
                         availableCompanyNames = uiState.companies.map { it.name },
+                        godownManagementEnabled = uiState.godownManagementEnabled,
+                        godownDefaultAllocationEnabled = uiState.godownDefaultAllocationEnabled,
+                        godowns = uiState.godowns,
+                        godownStock = uiState.godownStock,
+                        defaultPurchaseGodownId = uiState.defaultPurchaseGodownId,
+                        defaultSalesGodownId = uiState.defaultSalesGodownId,
+                        godownAllocationMode = uiState.godownAllocationMode,
+                        onSuggestAllocations = { item, qty, prefId ->
+                            viewModel.suggestGodownAllocationsSuspend(item, qty, prefId)
+                        },
+                        onSwitchCompanyByName = { firmName ->
+                            val idx = uiState.companies.indexOfFirst { it.name == firmName }
+                            if (idx >= 0) viewModel.switchCompanyByIndex(idx)
+                        },
                         onBack = { viewModel.navigateBackFromCreateSale() },
                         onShowFeedback = { msg -> viewModel.showMessage(msg) },
+                        onCreateQuickStockItem = { name, hsn, unit, rate, gst ->
+                            viewModel.addStockItem(
+                                name = name,
+                                hsnCode = hsn,
+                                unit = unit,
+                                quantity = 0,
+                                salePrice = rate,
+                                gstRate = gst
+                            )
+                        },
                         onSaveVoucherWithLines = { party, estNo, date, time, total, _, gst, _, notes, stayOnScreen, lines, discPct, discAmt, _ ->
                             viewModel.saveSalesDoc(
                                 mode = SalesDocMode.ESTIMATE,
@@ -878,16 +1061,37 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         allParties = uiState.parties,
                         partyGroups = uiState.partyGroups,
                         stockItems = uiState.stockItems,
+                        allVouchers = uiState.vouchers,
                         existingLineItems = uiState.voucherLineItems,
                         firmSettings = uiState.activeFirmSettings,
                         companyState = uiState.activeCompany.state,
                         companyGstin = uiState.activeCompany.gstin,
+                        godownManagementEnabled = uiState.godownManagementEnabled,
+                        godownDefaultAllocationEnabled = uiState.godownDefaultAllocationEnabled,
+                        godowns = uiState.godowns,
+                        godownStock = uiState.godownStock,
+                        defaultPurchaseGodownId = uiState.defaultPurchaseGodownId,
+                        defaultSalesGodownId = uiState.defaultSalesGodownId,
+                        godownAllocationMode = uiState.godownAllocationMode,
+                        onSuggestAllocations = { item, qty, prefId ->
+                            viewModel.suggestGodownAllocationsSuspend(item, qty, prefId)
+                        },
                         onBack = { viewModel.navigateBackFromCreateSale() },
                         onAddNewParty = { viewModel.openAddNewPartyScreen() },
                         onEditParty = { target ->
                             viewModel.openEditPartyScreen(target.id)
                         },
                         onShowFeedback = { msg -> viewModel.showMessage(msg) },
+                        onCreateQuickStockItem = { name, hsn, unit, rate, gst ->
+                            viewModel.addStockItem(
+                                name = name,
+                                hsnCode = hsn,
+                                unit = unit,
+                                quantity = 0,
+                                salePrice = rate,
+                                gstRate = gst
+                            )
+                        },
                         onSaveInvoiceWithLines = { existing, party, estNo, date, time, total, _, gst, _, notes, lines, discPct, discAmt ->
                             viewModel.saveSalesDoc(
                                 mode = SalesDocMode.ESTIMATE,
@@ -953,6 +1157,7 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                             primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary } ?: uiState.bankAccounts.firstOrNull(),
                             firmSettings = uiState.activeFirmSettings,
                             stockItems = uiState.stockItems,
+                            staffNames = uiState.staffMembers.map { it.name },
                             onBack = { viewModel.navigateBackToDashboard() },
                             onAddSaleClick = {
                                 viewModel.openNewPurchaseVoucherScreen(partyId = null, mode = activePurchaseMode)
@@ -1112,6 +1317,7 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                     AppScreen.ITEM_MASTER -> ItemMasterScreen(
                         items = uiState.stockItems,
                         firmSettings = uiState.activeFirmSettings,
+                        isLanPaired = lanSyncState.isPaired,
                         onUpdateFirmSettings = { updated -> viewModel.saveFirmSettings(updated) },
                         onBack = { viewModel.navigateBackToDashboard() },
                         onItemClick = { itemId -> viewModel.openItemDetails(itemId) },
@@ -1237,6 +1443,9 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                     AppScreen.ADJUST_STOCK_LEDGER -> AdjustStockLedgerScreen(
                         initialItem = uiState.selectedStockItem,
                         allItems = uiState.stockItems,
+                        godownManagementEnabled = uiState.godownManagementEnabled,
+                        godowns = uiState.godowns,
+                        defaultGodownId = uiState.defaultPurchaseGodownId.ifBlank { uiState.defaultSalesGodownId },
                         onClose = { viewModel.navigateBackFromAdjustStock() },
                         onConfirmAdjustment = { targetItem, delta, rate, reason, batch, remarks ->
                             viewModel.adjustStockItem(
@@ -1247,6 +1456,18 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                                 batchNumber = batch,
                                 remarks = remarks,
                                 navigateBackAfter = true
+                            )
+                        },
+                        onConfirmAdjustmentWithGodown = { targetItem, delta, rate, reason, batch, remarks, gid ->
+                            viewModel.adjustStockItem(
+                                item = targetItem,
+                                deltaQty = delta,
+                                reason = reason,
+                                valuationRate = rate,
+                                batchNumber = batch,
+                                remarks = remarks,
+                                navigateBackAfter = true,
+                                godownId = gid
                             )
                         }
                     )
@@ -1314,6 +1535,33 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         activeTransactionReportId = uiState.activeTransactionReportId,
                         onBack = { viewModel.navigateBackToDashboard() },
                         onOpenTransactionReport = { reportId -> viewModel.openTransactionReport(reportId) },
+                        onOpenGodownReport = { reportId -> viewModel.openGodownReport(reportId) },
+                        onShowFeedback = { msg -> viewModel.showMessage(msg) }
+                    )
+
+                    AppScreen.GODOWN_MANAGE_STORE -> GodownManageStoreScreen(
+                        uiState = uiState,
+                        viewModel = viewModel,
+                        onBack = { viewModel.navigateBackToDashboard() }
+                    )
+
+                    AppScreen.GODOWN_SMART_LOCATOR -> SmartStockLocatorScreen(
+                        uiState = uiState,
+                        viewModel = viewModel,
+                        onBack = { viewModel.navigateBackToDashboard() }
+                    )
+
+                    AppScreen.GODOWN_STOCK_TRANSFER -> GodownTransferScreen(
+                        uiState = uiState,
+                        viewModel = viewModel,
+                        onBack = { viewModel.navigateTo(AppScreen.GODOWN_MANAGE_STORE) }
+                    )
+
+                    AppScreen.GODOWN_REPORTS -> GodownReportsScreen(
+                        reportId = uiState.activeGodownReportId,
+                        uiState = uiState,
+                        viewModel = viewModel,
+                        onBack = { viewModel.navigateTo(AppScreen.REPORTS_HUB) },
                         onShowFeedback = { msg -> viewModel.showMessage(msg) }
                     )
 
@@ -1543,6 +1791,7 @@ fun BuildXGstApp(viewModel: BuildXViewModel = viewModel()) {
                         companyProfile = uiState.activeCompany,
                         primaryBank = uiState.bankAccounts.firstOrNull { it.isPrimary } ?: uiState.bankAccounts.firstOrNull(),
                         firmSettings = uiState.activeFirmSettings,
+                        isLanPaired = lanSyncState.isPaired,
                         onShowFeedback = { msg -> viewModel.showMessage(msg) },
                         onBack = { viewModel.navigateBackToDashboard() },
                         onSaveExpense = { existing, cat, amt, mode, notes ->

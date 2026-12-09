@@ -73,6 +73,8 @@ import androidx.compose.ui.unit.sp
 import com.example.data.FirmSettingsEntity
 import com.example.data.StockItemEntity
 import com.example.ui.screens.settings.SettingsPrefsStore
+import com.example.ui.screens.settings.loadMasterTaxRates
+import kotlin.math.roundToInt
 import com.example.ui.components.BuildXBottomBarContainer
 import com.example.ui.components.BuildXTopBar
 import com.example.ui.components.mouseVerticalDragScroll
@@ -287,18 +289,35 @@ fun AddItemServiceScreen(
     val defaultUom = remember(itemPrefs) {
         itemPrefs.optString("defaultUom", "PCS").trim().ifBlank { "PCS" }.uppercase(Locale.US)
     }
-    val defaultGstRate = remember(generalPrefs) {
+    val activeMasterRates = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        loadMasterTaxRates(context, firmSettings.firmKey, firmSettings)
+            .filter { it.isActive }
+            .map { rate -> "${rate.rate.roundToInt()}% - ${rate.name}" to rate.rate.roundToInt() }
+            .distinctBy { it.second }
+            .ifEmpty { GstRateOptions }
+    }
+    val defaultGstRate = remember(generalPrefs, activeMasterRates) {
         val raw = generalPrefs.optString("defaultTaxSlab", "18")
-        Regex("\\d+").find(raw)?.value?.toIntOrNull()?.takeIf { it in listOf(0, 5, 12, 18, 28) } ?: 18
+        val parsed = Regex("\\d+").find(raw)?.value?.toIntOrNull()
+        parsed ?: activeMasterRates.firstOrNull { it.second == 18 }?.second ?: activeMasterRates.first().second
+    }
+    val hsnEnforcement = remember(generalPrefs) {
+        when {
+            generalPrefs.has("hsnEnforcement") -> generalPrefs.optBoolean("hsnEnforcement", false)
+            generalPrefs.has("showHsnColumn") -> generalPrefs.optBoolean("showHsnColumn", false)
+            else -> false
+        }
     }
     val sellingType = remember(itemPrefs) {
-        itemPrefs.optString("sellingType", "BOTH").uppercase(Locale.US)
+        itemPrefs.optString("sellingType", "BOTH").trim().uppercase(Locale.US)
     }
-    val resolvedInitialIsService = remember(initialIsService, sellingType, editingItem?.id) {
+    val isServiceOnlyMode = sellingType == "SERVICE_ONLY" || sellingType == "SERVICES ONLY"
+    val isProductOnlyMode = sellingType == "PRODUCT_ONLY" || sellingType == "PRODUCTS ONLY"
+    val resolvedInitialIsService = remember(initialIsService, isServiceOnlyMode, isProductOnlyMode, editingItem?.id) {
         when {
             editingItem != null -> initialIsService
-            sellingType == "SERVICE_ONLY" -> true
-            sellingType == "PRODUCT_ONLY" -> false
+            isServiceOnlyMode -> true
+            isProductOnlyMode -> false
             else -> initialIsService
         }
     }
@@ -382,21 +401,25 @@ fun AddItemServiceScreen(
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Item Classification Pill Switch Card
-            ItemClassificationCard(
-                isService = form.isService,
-                onSelect = { form.switchClassification(it) }
-            )
+            // Item Classification Pill Switch Card (respect sellingType setting)
+            if (editingItem != null || (!isServiceOnlyMode && !isProductOnlyMode)) {
+                ItemClassificationCard(
+                    isService = form.isService,
+                    onSelect = { form.switchClassification(it) }
+                )
+            }
 
             if (form.isService) {
                 ServiceFormSections(
                     form = form,
+                    gstRateOptions = activeMasterRates,
                     onAddCategoryClick = { showAddCategoryDialog = true },
                     onManageCategoriesClick = { showAddCategoryDialog = true }
                 )
             } else {
                 GoodsFormSections(
                     form = form,
+                    gstRateOptions = activeMasterRates,
                     mrpEnabled = mrpEnabled,
                     mrpLabel = mrpLabel,
                     purchasePriceEnabled = purchasePriceEnabled,
@@ -435,6 +458,13 @@ fun AddItemServiceScreen(
                 onClick = {
                     if (form.name.isBlank()) {
                         onShowFeedback(if (form.isService) "Please enter a Service Name" else "Please enter an Item Name")
+                        return@Button
+                    }
+                    if (firmSettings.enableGstBilling && hsnEnforcement && form.hsnSacCode.trim().isBlank()) {
+                        onShowFeedback(
+                            if (form.isService) "SAC Code is mandatory when HSN/SAC Enforcement is enabled"
+                            else "HSN Code is mandatory when HSN/SAC Enforcement is enabled"
+                        )
                         return@Button
                     }
                     val resolvedPrice = form.salePrice.toDoubleOrNull() ?: 0.0
@@ -616,6 +646,7 @@ private fun ClassificationOptionTile(
 @Composable
 private fun GoodsFormSections(
     form: AddItemFormState,
+    gstRateOptions: List<Pair<String, Int>> = GstRateOptions,
     mrpEnabled: Boolean = true,
     mrpLabel: String = "MRP",
     purchasePriceEnabled: Boolean = true,
@@ -725,12 +756,12 @@ private fun GoodsFormSections(
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("GST Tax Rate (%)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
-                val gstLabel = GstRateOptions.firstOrNull { it.second == form.gstRate }?.first ?: "18% - 18% (Standard GST Rate)"
+                val gstLabel = gstRateOptions.firstOrNull { it.second == form.gstRate }?.first ?: "${form.gstRate}% - GST"
                 CompactDropdownField(
                     selectedLabel = gstLabel,
-                    options = GstRateOptions.map { it.first },
+                    options = gstRateOptions.map { it.first },
                     onSelect = { chosen ->
-                        form.gstRate = GstRateOptions.firstOrNull { it.first == chosen }?.second ?: 18
+                        form.gstRate = gstRateOptions.firstOrNull { it.first == chosen }?.second ?: 18
                     }
                 )
             }
@@ -982,6 +1013,7 @@ private fun GoodsFormSections(
 @Composable
 private fun ServiceFormSections(
     form: AddItemFormState,
+    gstRateOptions: List<Pair<String, Int>> = GstRateOptions,
     onAddCategoryClick: () -> Unit,
     onManageCategoriesClick: () -> Unit
 ) {
@@ -1069,12 +1101,12 @@ private fun ServiceFormSections(
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("GST Tax Rate (%)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
-                val gstLabel = GstRateOptions.firstOrNull { it.second == form.gstRate }?.first ?: "18% - 18% (Standard GST Rate)"
+                val gstLabel = gstRateOptions.firstOrNull { it.second == form.gstRate }?.first ?: "${form.gstRate}% - GST"
                 CompactDropdownField(
                     selectedLabel = gstLabel,
-                    options = GstRateOptions.map { it.first },
+                    options = gstRateOptions.map { it.first },
                     onSelect = { chosen ->
-                        form.gstRate = GstRateOptions.firstOrNull { it.first == chosen }?.second ?: 18
+                        form.gstRate = gstRateOptions.firstOrNull { it.first == chosen }?.second ?: 18
                     }
                 )
             }

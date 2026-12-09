@@ -205,11 +205,38 @@ object TransactionReportPdfEngine {
             putExtra(Intent.EXTRA_STREAM, uri)
             putExtra(Intent.EXTRA_SUBJECT, "${document.documentTitle} — ${document.company.name}")
             putExtra(Intent.EXTRA_TEXT, caption)
+            clipData = android.content.ClipData.newRawUri(fileName, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(
             Intent.createChooser(shareIntent, "Share ${document.documentTitle} PDF")
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
         )
+    }
+
+    fun shareDocumentPdfOnWhatsApp(
+        context: Context,
+        document: WindowsTransactionReportDocument,
+        recipientPhone: String = "",
+        fileBaseNameOverride: String? = null,
+        extraCaption: String = ""
+    ): Result<com.example.util.WhatsAppLaunchResult> = runCatching {
+        val cacheDir = File(context.cacheDir, "shared_pdfs").apply { mkdirs() }
+        val rawBase = (fileBaseNameOverride ?: document.fileBaseName)
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .ifBlank { "BuildX_Report" }
+        val fileName = if (rawBase.endsWith(".pdf", true)) rawBase else "$rawBase.pdf"
+        val pdfFile = File(cacheDir, fileName)
+        FileOutputStream(pdfFile).use { fos ->
+            writeDocumentToStream(context, document, fos)
+        }
+        val caption = extraCaption.ifBlank { "${document.documentTitle} — ${document.company.name}" }
+        com.example.util.WhatsAppShareHelper.sharePdfFileOnWhatsApp(
+            context = context,
+            pdfFile = pdfFile,
+            recipientPhone = recipientPhone,
+            caption = caption,
+            chooserTitle = "Share ${document.documentTitle} PDF via WhatsApp"
+        ).getOrThrow()
     }
 }

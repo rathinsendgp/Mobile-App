@@ -268,7 +268,7 @@ class PhaseEReportsParityTest {
         assertEquals(1, gstr1.hsnRows.size)
         val hsnRow = gstr1.hsnRows.first()
         assertEquals("7214", hsnRow.hsnCode)
-        assertEquals(4, hsnRow.quantity)
+        assertEquals(4.0, hsnRow.quantity, 0.01)
         assertEquals(4000.0, hsnRow.taxableValue, 0.01)
         assertEquals(360.0, hsnRow.cgst, 0.01)
         assertEquals(360.0, hsnRow.sgst, 0.01)

@@ -37,7 +37,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [34])
 class WindowsMathAndMigrationTest {
 
     @Test
@@ -269,7 +269,11 @@ class WindowsMathAndMigrationTest {
                 BuildXDatabase.MIGRATION_7_8,
                 BuildXDatabase.MIGRATION_8_9,
                 BuildXDatabase.MIGRATION_9_10,
-                BuildXDatabase.MIGRATION_10_11
+                BuildXDatabase.MIGRATION_10_11,
+                BuildXDatabase.MIGRATION_11_12,
+                BuildXDatabase.MIGRATION_12_13,
+                BuildXDatabase.MIGRATION_13_14,
+                BuildXDatabase.MIGRATION_14_15
             )
             .allowMainThreadQueries()
             .build()

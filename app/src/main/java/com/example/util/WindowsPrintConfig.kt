@@ -57,11 +57,16 @@ data class PrintColumnMasterLocks(
     val expiryEnabled: Boolean = false,
     val mfgDateEnabled: Boolean = true,
     val modelNoEnabled: Boolean = true,
-    val sizeColorEnabled: Boolean = true
+    val sizeColorEnabled: Boolean = true,
+    val hsnEnabled: Boolean = true
 ) {
     fun isMasterOff(colKey: String): Boolean = when (colKey) {
         "col_batch" -> !batchEnabled
         "col_exp" -> !expiryEnabled
+        "col_mfg" -> !mfgDateEnabled
+        "col_model" -> !modelNoEnabled
+        "col_size" -> !sizeColorEnabled
+        "col_hsn" -> !hsnEnabled
         else -> false
     }
 }
@@ -521,13 +526,27 @@ data class WindowsPrintSettings(
                 fromPref ?: fromRoom
             }.getOrNull()
 
+            val taxJson = runCatching {
+                val extra = firmSettings?.extraSettingsJson
+                val fromRoom = if (!extra.isNullOrBlank()) JSONObject(extra).optJSONObject("taxSettings") else null
+                val fromPref = SettingsPrefsStore.loadJson(context, "general_taxes_settings", resolvedKey).takeIf { it.length() > 0 }
+                fromPref ?: fromRoom
+            }.getOrNull()
+            val hsnActive = when {
+                taxJson == null -> true
+                taxJson.has("hsnEnforcement") -> taxJson.optBoolean("hsnEnforcement", true)
+                taxJson.has("showHsnColumn") -> taxJson.optBoolean("showHsnColumn", true)
+                else -> true
+            }
+
             if (itemJson == null) {
                 return PrintColumnMasterLocks(
                     batchEnabled = false,
                     expiryEnabled = false,
                     mfgDateEnabled = true,
                     modelNoEnabled = true,
-                    sizeColorEnabled = true
+                    sizeColorEnabled = true,
+                    hsnEnabled = hsnActive
                 )
             }
             return PrintColumnMasterLocks(
@@ -535,7 +554,8 @@ data class WindowsPrintSettings(
                 expiryEnabled = itemJson.optBoolean("trackExpiryDate", false),
                 mfgDateEnabled = itemJson.optBoolean("trackMfgDate", true),
                 modelNoEnabled = itemJson.optBoolean("trackModelNo", true),
-                sizeColorEnabled = itemJson.optBoolean("trackSizeColor", true)
+                sizeColorEnabled = itemJson.optBoolean("trackSizeColor", true),
+                hsnEnabled = hsnActive
             )
         }
     }

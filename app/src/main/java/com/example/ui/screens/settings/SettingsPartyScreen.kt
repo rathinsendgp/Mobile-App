@@ -160,7 +160,7 @@ fun SettingsPartyScreen(
     var rule46AutoInclude by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("rule46AutoInclude", true)) }
     var creditFreezeEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("creditFreezeEnabled", true)) }
     var paymentRemindersEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("paymentRemindersEnabled", true)) }
-    var overdueRemindDays by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("overdueRemindDays", "15")) }
+    var overdueRemindDays by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("overdueRemindDays", "21")) }
     var reminderTemplate by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(
             saved.optString(
@@ -186,9 +186,9 @@ fun SettingsPartyScreen(
     var pointCashValue by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(saved.optString("pointCashValue", String.format("%.2f", initialLoyaltyPointValue.coerceAtLeast(0.1))))
     }
-    var minBillThreshold by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("minBillThreshold", "500")) }
-    var maxRedemptionCapPct by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("maxRedemptionCapPct", "25")) }
-    var calcBasis by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("calcBasis", "Grand Total")) }
+    var minBillThreshold by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("minBillThreshold", "0")) }
+    var maxRedemptionCapPct by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("maxRedemptionCapPct", "100")) }
+    var calcBasis by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("calcBasis", "Taxable Subtotal")) }
     var sampleInvoiceSpend by remember { mutableStateOf("5000") }
 
     // Section 3: Custom Master Schema

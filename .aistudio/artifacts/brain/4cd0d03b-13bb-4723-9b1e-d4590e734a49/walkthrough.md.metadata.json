@@ -1,0 +1,5 @@
+{
+  "summary": "Updated security hardening walkthrough with all 8 pre-release hardening items resolved and build-verified (SQLCipher DB encryption, AES-256-GCM passphrase-encrypted backups, ECDSA P-256 offline licensing with monotonic clock rollback guard, mandatory TLS certificate pinning, release-only network security config, FLAG_SECURE, and R8 minification/resource shrinking).",
+  "updatedAt": "2026-12-06T08:31:30.584849730Z",
+  "userFacing": true
+}

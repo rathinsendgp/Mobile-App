@@ -16,10 +16,14 @@ android {
     applicationId = "com.aistudio.buildxgst.kxpvqm"
     minSdk = 24
     targetSdk = 35
-    versionCode = 28
-    versionName = "1.10.7-party-groups"
+    versionCode = 45
+    versionName = "1.11.16-multi-godown"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+  }
+
+  base {
+    archivesName.set("BUILDXGST-1.11.16-vc45")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -124,6 +128,9 @@ dependencies {
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.okhttp)
   implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+  implementation("com.google.mlkit:text-recognition:16.0.1")
+  implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+  implementation("androidx.exifinterface:exifinterface:1.3.7")
   // implementation(libs.logging.interceptor)
   // implementation(libs.moshi.kotlin)
   // implementation(libs.okhttp)

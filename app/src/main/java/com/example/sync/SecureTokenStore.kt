@@ -41,6 +41,12 @@ class SecureTokenStore(context: Context) {
     }
 
     fun getHostUrl(): String = readProtectedString(KEY_HOST_URL)
+    fun getCloudUrl(): String = readProtectedString(KEY_CLOUD_URL)
+    fun setCloudUrl(cloudUrl: String) {
+        val editor = prefs.edit()
+        writeProtectedString(KEY_CLOUD_URL, cloudUrl.trim().trimEnd('/'), editor)
+        editor.apply()
+    }
     fun getCertFingerprint(): String = readProtectedString(KEY_CERT_FP)
     fun getActiveFirmId(): String = prefs.getString(KEY_FIRM_ID, "") ?: ""
     fun getActiveFirmName(): String = prefs.getString(KEY_FIRM_NAME, "") ?: ""
@@ -60,7 +66,7 @@ class SecureTokenStore(context: Context) {
     fun getRefreshToken(): String = readToken(KEY_REFRESH_TOKEN)
 
     fun isPairedAndAuthenticated(): Boolean =
-        getHostUrl().isNotBlank() && getAccessToken().isNotBlank() && getActiveFirmId().isNotBlank()
+        (getHostUrl().isNotBlank() || getCloudUrl().isNotBlank()) && getAccessToken().isNotBlank() && getActiveFirmId().isNotBlank()
 
     fun saveSession(
         hostUrl: String,
@@ -280,6 +286,7 @@ class SecureTokenStore(context: Context) {
         private const val KEY_DEVICE_UUID = "device_uuid"
         private const val KEY_DEVICE_NAME = "device_name"
         private const val KEY_HOST_URL = "host_url"
+        private const val KEY_CLOUD_URL = "cloud_url"
         private const val KEY_CERT_FP = "cert_fp"
         private const val KEY_ACCESS_TOKEN = "access_token_enc"
         private const val KEY_REFRESH_TOKEN = "refresh_token_enc"

@@ -1,6 +1,9 @@
 package com.example.util
 
 import com.example.data.StockItemEntity
+import com.example.data.StockMovementEntity
+import com.example.data.VoucherEntity
+import com.example.domain.DateAndSeriesUtils
 import java.util.Locale
 import kotlin.math.abs
 
@@ -78,6 +81,10 @@ object ItemDisplaySanitizer {
 
     private val EPOCH_SUFFIX_DOC_REGEX = Regex(
         pattern = "^([A-Za-z]+(?:-[A-Za-z0-9]+)*)-(\\d{10,})$"
+    )
+
+    private val DOC_NO_IN_TEXT_REGEX = Regex(
+        pattern = "\\b([A-Za-z]{2,6}-(?:\\d{2}-\\d{2}[-/])?\\d{1,8})\\b"
     )
 
     private val SCREAMING_SNAKE_REGEX = Regex("^[A-Z0-9]+(?:_[A-Z0-9]+)+$")
@@ -164,6 +171,204 @@ object ItemDisplaySanitizer {
         }
     }
 
+    fun isCancellationMovement(mv: StockMovementEntity): Boolean {
+        val src = mv.sourceDocumentType.trim().uppercase(Locale.US)
+        val rem = mv.remarks.trim()
+        return src.contains("CANCEL") ||
+            src == "REVERSAL" ||
+            src.endsWith("_VOID") ||
+            rem.contains("Reversed ", ignoreCase = true) ||
+            rem.contains("Cancelled", ignoreCase = true)
+    }
+
+    fun isVoucherCancelledOrDeleted(voucher: VoucherEntity): Boolean {
+        if (voucher.isDeleted) return true
+        val st = voucher.status.trim().uppercase(Locale.US)
+        return st == "CANCELLED" || st == "VOID" || st == "DELETED"
+    }
+
+    fun stripUuidPrefix(value: String): String {
+        val trimmed = value.trim()
+        val m = PREFIXED_UUID_REGEX.matchEntire(trimmed)
+        return if (m != null) m.groupValues[2] else trimmed
+    }
+
+    fun extractDocNumberFromText(text: String?): String? {
+        val cleaned = text?.trim().orEmpty()
+        if (cleaned.isEmpty()) return null
+        val match = DOC_NO_IN_TEXT_REGEX.find(cleaned) ?: return null
+        val token = match.groupValues[1].trim()
+        if (token.startsWith("OFF-", ignoreCase = true) || token.startsWith("TEMP-", ignoreCase = true)) return null
+        return cleanEpochSuffix(token.uppercase(Locale.US))
+    }
+
+    fun findMatchingVoucherForMovement(
+        mv: StockMovementEntity,
+        vouchers: List<VoucherEntity>
+    ): VoucherEntity? {
+        if (vouchers.isEmpty()) return null
+        if (mv.sourceDocumentId > 0L) {
+            vouchers.firstOrNull { it.id == mv.sourceDocumentId }?.let { return it }
+        }
+        val rawRef = mv.sourceDocNumber.trim()
+        if (rawRef.isNotEmpty() && !rawRef.equals("null", ignoreCase = true)) {
+            val rawLower = rawRef.lowercase(Locale.US)
+            val strippedLower = stripUuidPrefix(rawRef).lowercase(Locale.US)
+            val cleanedLower = cleanEpochSuffix(rawRef).lowercase(Locale.US)
+            vouchers.firstOrNull { v ->
+                val sid = v.serverId?.trim().orEmpty()
+                val sidLower = sid.lowercase(Locale.US)
+                val sidStripped = stripUuidPrefix(sid).lowercase(Locale.US)
+                val offNo = v.officialDocNo?.trim().orEmpty()
+                val vNo = v.voucherNumber.trim()
+                val tmp = v.localTempRef?.trim().orEmpty()
+                (sidLower.isNotEmpty() && (sidLower == rawLower || sidStripped == strippedLower)) ||
+                    (offNo.isNotEmpty() && (offNo.equals(rawRef, ignoreCase = true) || cleanEpochSuffix(offNo).lowercase(Locale.US) == cleanedLower)) ||
+                    (vNo.isNotEmpty() && (vNo.equals(rawRef, ignoreCase = true) || cleanEpochSuffix(vNo).lowercase(Locale.US) == cleanedLower)) ||
+                    (tmp.isNotEmpty() && tmp.equals(rawRef, ignoreCase = true))
+            }?.let { return it }
+        }
+        val fromRemarks = extractDocNumberFromText(mv.remarks)
+        if (!fromRemarks.isNullOrBlank()) {
+            vouchers.firstOrNull { v ->
+                v.officialDocNo.equals(fromRemarks, ignoreCase = true) ||
+                    v.voucherNumber.equals(fromRemarks, ignoreCase = true)
+            }?.let { return it }
+        }
+        return null
+    }
+
+    /**
+     * Filters out deleted stock movements, cancellation/reversal stock movements (`PURCHASE_BILL_CANCEL`,
+     * `SALE_INVOICE_CANCEL`, `REVERSAL`, etc.), their paired original cancelled bill movements, and any
+     * movements belonging to cancelled/deleted vouchers.
+     */
+    fun filterActiveStockMovements(
+        stockMovements: List<StockMovementEntity>,
+        vouchers: List<VoucherEntity> = emptyList()
+    ): List<StockMovementEntity> {
+        val nonDeleted = stockMovements.filter { !it.isDeleted }
+        if (nonDeleted.isEmpty()) return emptyList()
+
+        val activeVoucherKeys = HashSet<String>()
+        val cancelledVoucherKeys = HashSet<String>()
+        for (v in vouchers) {
+            val keys = buildList {
+                if (v.id > 0L) add("id:${v.id}")
+                v.serverId?.trim()?.takeIf { it.isNotEmpty() }?.let { sid ->
+                    add("ref:${sid.lowercase(Locale.US)}")
+                    add("ref:${stripUuidPrefix(sid).lowercase(Locale.US)}")
+                }
+                v.officialDocNo?.trim()?.takeIf { it.isNotEmpty() }?.let { off ->
+                    add("ref:${off.lowercase(Locale.US)}")
+                    add("ref:${cleanEpochSuffix(off).lowercase(Locale.US)}")
+                }
+                v.voucherNumber.trim().takeIf { it.isNotEmpty() }?.let { vn ->
+                    add("ref:${vn.lowercase(Locale.US)}")
+                    add("ref:${cleanEpochSuffix(vn).lowercase(Locale.US)}")
+                }
+                v.localTempRef?.trim()?.takeIf { it.isNotEmpty() }?.let { tmp ->
+                    add("ref:${tmp.lowercase(Locale.US)}")
+                }
+            }
+            if (isVoucherCancelledOrDeleted(v)) {
+                cancelledVoucherKeys.addAll(keys)
+            } else {
+                activeVoucherKeys.addAll(keys)
+            }
+        }
+
+        fun docKeysForMovement(mv: StockMovementEntity, matchedVoucher: VoucherEntity?): Set<String> {
+            val keys = LinkedHashSet<String>()
+            if (mv.sourceDocumentId > 0L) keys.add("id:${mv.sourceDocumentId}")
+            if (matchedVoucher != null && matchedVoucher.id > 0L) keys.add("id:${matchedVoucher.id}")
+            val rawRef = mv.sourceDocNumber.trim()
+            if (rawRef.isNotEmpty() && !rawRef.equals("null", ignoreCase = true)) {
+                keys.add("ref:${rawRef.lowercase(Locale.US)}")
+                keys.add("ref:${stripUuidPrefix(rawRef).lowercase(Locale.US)}")
+                keys.add("ref:${cleanEpochSuffix(rawRef).lowercase(Locale.US)}")
+            }
+            val formatted = formatMovementRefNumber(
+                rawRef = rawRef,
+                matchedVoucherNo = matchedVoucher?.let { DateAndSeriesUtils.resolveDisplayDocNo(it) },
+                sourceDocType = mv.sourceDocumentType,
+                fallbackId = mv.id,
+                remarks = mv.remarks
+            ).trim()
+            if (formatted.isNotEmpty() && !formatted.startsWith("MOV-") && !formatted.startsWith("ADJ-")) {
+                keys.add("fmt:${formatted.lowercase(Locale.US)}")
+            }
+            extractDocNumberFromText(mv.remarks)?.let { token ->
+                keys.add("ref:${token.lowercase(Locale.US)}")
+                keys.add("fmt:${token.lowercase(Locale.US)}")
+            }
+            return keys
+        }
+
+        fun itemKeyForMovement(mv: StockMovementEntity): String =
+            if (mv.itemId > 0L) "item:${mv.itemId}" else "name:${mv.itemName.trim().lowercase(Locale.US)}"
+
+        val matchedByMovIndex = nonDeleted.map { mv ->
+            findMatchingVoucherForMovement(mv, vouchers)
+        }
+        val keysByMovIndex = nonDeleted.mapIndexed { idx, mv ->
+            docKeysForMovement(mv, matchedByMovIndex[idx])
+        }
+
+        val excludedIndices = HashSet<Int>()
+        val cancelIndices = mutableListOf<Int>()
+
+        nonDeleted.forEachIndexed { idx, mv ->
+            val matched = matchedByMovIndex[idx]
+            if (isCancellationMovement(mv)) {
+                excludedIndices.add(idx)
+                cancelIndices.add(idx)
+            } else if (matched != null && isVoucherCancelledOrDeleted(matched)) {
+                excludedIndices.add(idx)
+            }
+        }
+
+        // Pair each cancellation movement with its original movement (and also exclude all movements
+        // sharing a cancelled doc key that does not belong to any currently active voucher).
+        val cancelledDocKeys = HashSet<String>()
+        for (cIdx in cancelIndices) {
+            val cMov = nonDeleted[cIdx]
+            val cKeys = keysByMovIndex[cIdx]
+            cancelledDocKeys.addAll(cKeys)
+            val cItemKey = itemKeyForMovement(cMov)
+            val cQty = abs(cMov.quantity)
+
+            // Find best matching non-cancellation movement for the same item & document reference
+            var pairedIdx = -1
+            for (i in nonDeleted.indices) {
+                if (i in excludedIndices) continue
+                val candidate = nonDeleted[i]
+                if (itemKeyForMovement(candidate) != cItemKey) continue
+                val candidateKeys = keysByMovIndex[i]
+                if (candidateKeys.any { it in cKeys }) {
+                    pairedIdx = i
+                    if (abs(abs(candidate.quantity) - cQty) < 1e-4) break
+                }
+            }
+            if (pairedIdx >= 0) {
+                excludedIndices.add(pairedIdx)
+            }
+        }
+
+        // Any remaining movement whose doc key is in cancelledDocKeys or cancelledVoucherKeys
+        // (and NOT in activeVoucherKeys) belongs to a cancelled bill and must be excluded.
+        nonDeleted.forEachIndexed { idx, _ ->
+            if (idx in excludedIndices) return@forEachIndexed
+            val mKeys = keysByMovIndex[idx]
+            val hasActiveVoucher = mKeys.any { it in activeVoucherKeys }
+            if (!hasActiveVoucher && mKeys.any { it in cancelledDocKeys || it in cancelledVoucherKeys }) {
+                excludedIndices.add(idx)
+            }
+        }
+
+        return nonDeleted.filterIndexed { idx, _ -> idx !in excludedIndices }
+    }
+
     /**
      * Produces a clean, concise document reference for Item Transaction History cards,
      * preferring the matched human-readable voucher number and avoiding raw UUIDs or 13-digit epoch timestamps.
@@ -172,7 +377,8 @@ object ItemDisplaySanitizer {
         rawRef: String,
         matchedVoucherNo: String?,
         sourceDocType: String,
-        fallbackId: Long
+        fallbackId: Long,
+        remarks: String = ""
     ): String {
         val voucherCandidate = matchedVoucherNo?.trim().orEmpty()
         if (voucherCandidate.isNotEmpty() &&
@@ -182,6 +388,9 @@ object ItemDisplaySanitizer {
             return cleanEpochSuffix(voucherCandidate)
         }
         val trimmed = rawRef.trim()
+        if ((trimmed.isEmpty() || trimmed.equals("null", ignoreCase = true) || isRawInternalDocId(trimmed)) && remarks.isNotBlank()) {
+            extractDocNumberFromText(remarks)?.let { return it }
+        }
         if (trimmed.isEmpty() || trimmed.equals("null", ignoreCase = true)) {
             return "${docPrefixForType(sourceDocType)}-${fallbackId.coerceAtLeast(1L)}"
         }
@@ -206,7 +415,7 @@ object ItemDisplaySanitizer {
             SYNTHETIC_ITEM_ID_REGEX.matches(value)
     }
 
-    private fun cleanEpochSuffix(value: String): String {
+    fun cleanEpochSuffix(value: String): String {
         val match = EPOCH_SUFFIX_DOC_REGEX.matchEntire(value) ?: return value
         val prefix = match.groupValues[1]
         val digits = match.groupValues[2]

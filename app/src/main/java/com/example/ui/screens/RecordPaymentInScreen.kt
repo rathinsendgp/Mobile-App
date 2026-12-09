@@ -5,7 +5,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -68,9 +68,10 @@ import com.example.data.PartyEntity
 import com.example.data.PartyType
 import com.example.data.VoucherEntity
 import com.example.data.VoucherType
+import com.example.domain.DateAndSeriesUtils
+import com.example.domain.PartyOutstandingEngine
 import com.example.ui.components.BuildXTopBar
 import com.example.ui.components.VerticalPartySearchSection
-import com.example.ui.components.mouseHorizontalDragScroll
 import com.example.ui.components.mouseVerticalDragScroll
 import com.example.ui.components.verticalColumnScrollbar
 import com.example.ui.theme.Error
@@ -123,19 +124,8 @@ class PaymentInFormState(
         allParties.firstOrNull { it.id == ev.partyId || it.name.equals(ev.partyName, ignoreCase = true) }
     } ?: initialParty
 
-    private val defaultInvoice = if (existingVoucher != null) {
-        null
-    } else {
-        defaultParty?.let { p ->
-            findPartyPendingInvoices(p, allVouchers, isPaymentOut).firstOrNull()
-        }
-    }
-
-    private val initialDue = if (existingVoucher != null) {
-        existingVoucher.amount
-    } else {
-        resolveDueAmount(defaultParty, defaultInvoice, isPaymentOut)
-    }
+    // Default to null = Auto Bill-by-Bill FIFO (clears Bill 1 oldest first, then Bill 2, etc.)
+    private val defaultInvoice: VoucherEntity? = null
 
     private fun detectPaymentMode(note: String): String {
         val lower = note.lowercase(Locale.getDefault())
@@ -148,12 +138,31 @@ class PaymentInFormState(
         }
     }
 
+    private fun extractEditableRemarks(note: String?): String {
+        val raw = note?.trim().orEmpty()
+        if (raw.isEmpty()) return ""
+        val parts = raw.split("•").map { it.trim() }.filter { it.isNotEmpty() }
+        val filtered = parts.filterIndexed { index, part ->
+            val isMode = index == 0 && (
+                PaymentModeOptions.any { it.equals(part, ignoreCase = true) } ||
+                    part.equals("CASH", ignoreCase = true) ||
+                    part.equals("BANK", ignoreCase = true) ||
+                    part.equals("UPI", ignoreCase = true)
+                )
+            val isDisc = part.startsWith("Disc ₹", ignoreCase = true)
+            val isAgainst = part.startsWith("Against ", ignoreCase = true)
+            !isMode && !isDisc && !isAgainst
+        }
+        return filtered.joinToString(" • ")
+    }
+
     var selectedGroup by mutableStateOf(com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL)
     var selectedParty by mutableStateOf(defaultParty)
-    var searchQuery by mutableStateOf("")
+    var searchQuery by mutableStateOf(defaultParty?.name.orEmpty())
     var phoneText by mutableStateOf(defaultParty?.phone?.removePrefix("+91")?.trim() ?: "")
     var voucherNo by mutableStateOf(
-        existingVoucher?.voucherNumber ?: nextPaymentVoucherNumber(isPaymentOut, allVouchers, configuredPrefix)
+        existingVoucher?.let { DateAndSeriesUtils.resolveDisplayDocNo(it) }
+            ?: nextPaymentVoucherNumber(isPaymentOut, allVouchers, configuredPrefix)
     )
     var receivedText by mutableStateOf(
         PaymentFormCalculations.initialAmountText(existingVoucher)
@@ -169,16 +178,26 @@ class PaymentInFormState(
         existingVoucher?.let { detectPaymentMode(it.note) } ?: PaymentModeOptions[0]
     )
     var linkedInvoice by mutableStateOf(defaultInvoice)
-    var remarks by mutableStateOf(existingVoucher?.note ?: "")
+    var remarks by mutableStateOf(extractEditableRemarks(existingVoucher?.note))
     var bankAccountId by mutableStateOf(existingVoucher?.bankAccountId ?: "")
     var referenceNumber by mutableStateOf(existingVoucher?.referenceNumber ?: "")
 
     fun selectParty(party: PartyEntity, allVouchers: List<VoucherEntity>) {
         selectedParty = party
+        searchQuery = party.name
         phoneText = party.phone.removePrefix("+91").trim()
-        val pending = findPartyPendingInvoices(party, allVouchers, isPaymentOut)
-        linkedInvoice = pending.firstOrNull()
+        // Default to Auto Bill-by-Bill FIFO (clears Bill 1 -> Bill 2 -> ...)
+        linkedInvoice = null
         // Never auto-fill Paid / Received Amount when selecting a Party (Windows EXE parity)
+        receivedText = PaymentFormCalculations.defaultAmountOnSelectionChanged()
+        discountText = "0.00"
+    }
+
+    fun clearPartySelection() {
+        selectedParty = null
+        searchQuery = ""
+        phoneText = ""
+        linkedInvoice = null
         receivedText = PaymentFormCalculations.defaultAmountOnSelectionChanged()
         discountText = "0.00"
     }
@@ -189,30 +208,28 @@ class PaymentInFormState(
         discountText = if ((discountText.toDoubleOrNull() ?: 0.0) <= 0.009) "0.00" else discountText
     }
 
-    fun currentOriginalDue(): Double = resolveDueAmount(selectedParty, linkedInvoice, isPaymentOut)
+    fun currentOriginalDue(pendingInvoices: List<VoucherEntity>): Double =
+        PaymentFormCalculations.resolveEligibleDue(selectedParty, pendingInvoices, isPaymentOut)
 
     companion object {
         fun findPartyPendingInvoices(
             party: PartyEntity,
             vouchers: List<VoucherEntity>,
             isPaymentOut: Boolean
-        ): List<VoucherEntity> {
-            val targetVoucherType = if (isPaymentOut) VoucherType.PURCHASE else VoucherType.SALE
-            return vouchers.filter { v ->
-                !v.isDeleted &&
-                    !v.status.equals("CANCELLED", ignoreCase = true) &&
-                    v.voucherType == targetVoucherType &&
-                    v.remainingBalance > 0.009 &&
-                    (v.partyId == party.id || v.partyName.equals(party.name, ignoreCase = true))
-            }
-        }
+        ): List<VoucherEntity> =
+            PartyOutstandingEngine.findPartyPendingBillsFifo(
+                party = party,
+                vouchers = vouchers,
+                isPaymentOut = isPaymentOut
+            )
 
         fun resolveDueAmount(
             party: PartyEntity?,
             invoice: VoucherEntity?,
             isPaymentOut: Boolean
         ): Double = when {
-            invoice != null && invoice.remainingBalance > 0.009 -> invoice.remainingBalance
+            invoice != null && PartyOutstandingEngine.effectiveBillRemaining(invoice) > 0.009 ->
+                PartyOutstandingEngine.effectiveBillRemaining(invoice)
             party != null && party.type == (if (isPaymentOut) PartyType.PAYABLE else PartyType.RECEIVABLE) -> party.balance
             else -> 0.0
         }
@@ -277,6 +294,18 @@ fun RecordPaymentInScreen(
 ) {
     BackHandler(onBack = onBack)
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val txnPrefs = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        com.example.ui.screens.settings.SettingsPrefsStore.loadMergedJson(
+            context,
+            "transaction_settings",
+            firmSettings,
+            "transactionSettings"
+        )
+    }
+    val discountDuringPayments = remember(txnPrefs) { txnPrefs.optBoolean("discountDuringPayments", true) }
+    val fifoPaymentLinking = remember(txnPrefs) { txnPrefs.optBoolean("fifoPaymentLinking", true) }
+
     val isEditMode = existingVoucher != null
     val scrollState = rememberScrollState()
     val configuredPrefix = if (isPaymentOut) firmSettings.paymentOutPrefix else firmSettings.paymentInPrefix
@@ -316,7 +345,7 @@ fun RecordPaymentInScreen(
     }
 
     val settlement = PaymentFormCalculations.computeSettlementSummary(
-        eligibleDue = form.currentOriginalDue(),
+        eligibleDue = form.currentOriginalDue(partyPendingInvoices),
         paidText = form.receivedText,
         discountText = form.discountText
     )
@@ -325,6 +354,13 @@ fun RecordPaymentInScreen(
     val discountVal = settlement.discountAmount
     val totalSettled = settlement.totalSettled
     val remainingBalance = settlement.remainingBalance
+    val fifoPreview = remember(partyPendingInvoices, form.linkedInvoice, totalSettled) {
+        PaymentFormCalculations.computeFifoAllocationPreview(
+            pendingBills = partyPendingInvoices,
+            pinnedBill = form.linkedInvoice,
+            totalSettled = totalSettled
+        )
+    }
 
     fun handleSave() {
         val chosenParty = form.selectedParty
@@ -427,15 +463,18 @@ fun RecordPaymentInScreen(
                 // Card 2: VOUCHER REFERENCE & DATE
                 PaymentInContactCard(form = form)
 
-                // Card 3: PAYMENT & FINANCIALS with Live Auto-Calculation
+                // Card 3: PAYMENT & FINANCIALS with Live Auto-Calculation & Bill-by-Bill FIFO Preview
                 PaymentInFinancialsCard(
                     form = form,
                     isPaymentOut = isPaymentOut,
+                    showDiscountField = discountDuringPayments || (isEditMode && discountVal > 0.009),
                     originalDue = originalDue,
                     receivedVal = receivedVal,
                     discountVal = discountVal,
                     totalSettled = totalSettled,
-                    remainingBalance = remainingBalance
+                    remainingBalance = remainingBalance,
+                    pendingInvoices = partyPendingInvoices,
+                    fifoPreview = if (fifoPaymentLinking) fifoPreview else null
                 )
 
                 // Card 4: SETTLEMENT & ALLOCATION
@@ -667,37 +706,27 @@ private fun PaymentInPartyCard(
             form.selectedGroup
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            PiDropdownField(
-                label = "Filter by Group",
-                selectedDisplay = groupLabel,
-                options = groupOptions,
-                onSelect = { form.selectedGroup = it },
-                testTag = "payment_party_group_dropdown",
-                modifier = Modifier.weight(0.95f)
-            )
+        PiDropdownField(
+            label = "Filter by Group",
+            selectedDisplay = groupLabel,
+            options = groupOptions,
+            onSelect = { form.selectedGroup = it },
+            testTag = "payment_party_group_dropdown",
+            modifier = Modifier.fillMaxWidth()
+        )
 
-            val partyDisplay = form.selectedParty?.let { party ->
-                if (party.area.isNotBlank()) "${party.name} (${party.area})" else party.name
-            } ?: if (isPaymentOut) "-- Select Supplier --" else "-- Select Customer --"
-            PiPartyDropdownField(
-                label = "Direct Party List",
-                selectedDisplay = partyDisplay,
-                parties = filteredParties,
-                onSelect = onSelectParty,
-                modifier = Modifier.weight(1.2f)
-            )
-        }
-
-        // Reusable Vertical Party Search (shared by Payment-In & Payment-Out — zero horizontal chips)
+        // Reusable Vertical Party Search (shows selected party directly in search box; zero separate party dropdown)
         VerticalPartySearchSection(
             searchQuery = form.searchQuery,
-            onSearchQueryChange = { form.searchQuery = it },
+            onSearchQueryChange = { newQuery ->
+                form.searchQuery = newQuery
+                if (newQuery.isBlank()) {
+                    form.clearPartySelection()
+                }
+            },
             filteredParties = filteredParties,
             selectedPartyId = form.selectedParty?.id,
+            selectedPartyName = form.selectedParty?.name.orEmpty(),
             selectedGroup = form.selectedGroup,
             placeholder = if (isPaymentOut) {
                 "Type supplier name, group, mobile, or GSTIN..."
@@ -705,6 +734,7 @@ private fun PaymentInPartyCard(
                 "Type customer name, group, mobile, or GSTIN..."
             },
             onSelectParty = onSelectParty,
+            onClearSearch = { form.clearPartySelection() },
             searchFieldTestTag = "payment_in_party_search",
             resultsListTestTag = "party_search_results_list"
         )
@@ -745,11 +775,14 @@ private fun PaymentInContactCard(form: PaymentInFormState) {
 private fun PaymentInFinancialsCard(
     form: PaymentInFormState,
     isPaymentOut: Boolean,
+    showDiscountField: Boolean = true,
     originalDue: Double,
     receivedVal: Double,
     discountVal: Double,
     totalSettled: Double,
-    remainingBalance: Double
+    remainingBalance: Double,
+    pendingInvoices: List<VoucherEntity> = emptyList(),
+    fifoPreview: PaymentFifoPreview? = null
 ) {
     PiSectionCard {
         Row(
@@ -772,10 +805,14 @@ private fun PaymentInFinancialsCard(
                 )
             }
             Text(
-                text = "Live Calculation",
+                text = if (pendingInvoices.size > 1) {
+                    "Auto FIFO (${pendingInvoices.size} Bills)"
+                } else {
+                    "Live Calculation"
+                },
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = OnSurfaceVariant
+                color = if (pendingInvoices.size > 1) Primary else OnSurfaceVariant
             )
         }
 
@@ -796,20 +833,66 @@ private fun PaymentInFinancialsCard(
                 },
                 modifier = Modifier.weight(1.1f)
             )
-            PiTextField(
-                label = "Cash / Disc (₹)",
-                value = form.discountText,
-                placeholder = "0.00",
-                keyboardType = KeyboardType.Decimal,
-                boldValue = true,
-                testTag = "payment_in_discount_field",
-                onValueChange = { raw ->
-                    form.discountText = PaymentFormCalculations.sanitizeCurrencyInput(form.discountText, raw)
-                },
-                modifier = Modifier.weight(0.9f)
-            )
+            if (showDiscountField) {
+                PiTextField(
+                    label = "Cash / Disc (₹)",
+                    value = form.discountText,
+                    placeholder = "0.00",
+                    keyboardType = KeyboardType.Decimal,
+                    boldValue = true,
+                    testTag = "payment_in_discount_field",
+                    onValueChange = { raw ->
+                        form.discountText = PaymentFormCalculations.sanitizeCurrencyInput(form.discountText, raw)
+                    },
+                    modifier = Modifier.weight(0.9f)
+                )
+            }
         }
 
+        // Quick Fill Chips for Bill 1 / All Bills
+        if (originalDue > 0.009) {
+            val firstBill = pendingInvoices.firstOrNull()
+            val firstBillDue = firstBill?.let { PartyOutstandingEngine.effectiveBillRemaining(it) } ?: 0.0
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (pendingInvoices.size > 1 && firstBillDue > 0.009) {
+                    PiQuickAmountChip(
+                        label = "Bill 1 (${formatInr(firstBillDue)})",
+                        testTag = "payment_quick_bill1_btn",
+                        onClick = {
+                            val (amt, disc) = PaymentFormCalculations.applyFullDue(firstBillDue)
+                            form.receivedText = amt
+                            form.discountText = disc
+                        }
+                    )
+                }
+                PiQuickAmountChip(
+                    label = if (pendingInvoices.size > 1) {
+                        "All Due (${formatInr(originalDue)})"
+                    } else {
+                        "Full Due (${formatInr(originalDue)})"
+                    },
+                    testTag = "payment_quick_full_due_btn",
+                    onClick = {
+                        val (amt, disc) = PaymentFormCalculations.applyFullDue(originalDue)
+                        form.receivedText = amt
+                        form.discountText = disc
+                    }
+                )
+                PiQuickAmountChip(
+                    label = "Clear",
+                    testTag = "payment_quick_clear_btn",
+                    onClick = {
+                        val (amt, disc) = PaymentFormCalculations.applyClear()
+                        form.receivedText = amt
+                        form.discountText = disc
+                    }
+                )
+            }
+        }
 
         // Live Settlement Breakdown Panel
         val breakdownShape = RoundedCornerShape(9.dp)
@@ -828,7 +911,11 @@ private fun PaymentInFinancialsCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (isPaymentOut) "Original Bill Due:" else "Original Invoice Due:",
+                    text = when {
+                        pendingInvoices.size > 1 -> "Total Pending (${pendingInvoices.size} Bills):"
+                        isPaymentOut -> "Original Bill Due:"
+                        else -> "Original Invoice Due:"
+                    },
                     fontSize = 12.sp,
                     color = OnSurfaceVariant
                 )
@@ -912,6 +999,200 @@ private fun PaymentInFinancialsCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 BalanceStatusPill(remainingBalance = remainingBalance)
+            }
+        }
+
+        // Live Bill-by-Bill FIFO Clearing Preview (Bill 1 clears first, then Bill 2...)
+        if (fifoPreview != null && fifoPreview.rows.isNotEmpty()) {
+            FifoBillAllocationPreviewCard(
+                preview = fifoPreview,
+                hasPinnedBill = form.linkedInvoice != null
+            )
+        }
+    }
+}
+
+@Composable
+private fun PiQuickAmountChip(
+    label: String,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = SurfaceContainer,
+        border = BorderStroke(1.dp, SlateBorder),
+        modifier = Modifier.testTag(testTag)
+    ) {
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Primary,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+        )
+    }
+}
+
+@Composable
+private fun FifoBillAllocationPreviewCard(
+    preview: PaymentFifoPreview,
+    hasPinnedBill: Boolean
+) {
+    val cardShape = RoundedCornerShape(9.dp)
+    val visibleRows = preview.rows.take(5)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .background(Color(0xFFF8FAFC))
+            .border(1.dp, SlateBorder, cardShape)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .testTag("payment_fifo_preview_card"),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (hasPinnedBill) "BILL CLEARING ORDER (SELECTED → FIFO)" else "BILL-BY-BILL CLEARING (BILL 1 → BILL 2)",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = Primary
+            )
+            if (preview.totalAllocated > 0.009) {
+                Text(
+                    text = "${preview.clearedBillsCount} Cleared",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PiEmeraldDark
+                )
+            }
+        }
+
+        visibleRows.forEachIndexed { idx, row ->
+            val (badgeBg, badgeTextColor, badgeLabel) = when (row.stage) {
+                BillAllocationStage.CLEARED -> Triple(PiEmeraldSoftBg, PiEmeraldDark, "CLEARED")
+                BillAllocationStage.PARTIAL -> Triple(PiAmberSoftBg, PiAmberDark, "PARTIAL")
+                BillAllocationStage.UNTOUCHED -> Triple(SurfaceContainer, OnSurfaceVariant, "PENDING")
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(Color.White)
+                    .border(1.dp, PiDivider, RoundedCornerShape(7.dp))
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .semantics(mergeDescendants = true) {}
+                    .testTag("payment_fifo_row_${idx + 1}"),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(5.dp),
+                        color = if (row.stage == BillAllocationStage.CLEARED) PiEmeraldSoftBg else SurfaceContainer
+                    ) {
+                        Text(
+                            text = "Bill ${idx + 1}",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (row.stage == BillAllocationStage.CLEARED) PiEmeraldDark else Primary,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = row.billNumber,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (row.billDateLabel.isNotBlank()) {
+                                "${row.billDateLabel} • Due ${formatInr(row.originalDue)}"
+                            } else {
+                                "Due ${formatInr(row.originalDue)}"
+                            },
+                            fontSize = 11.sp,
+                            color = OnSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Column(horizontalAlignment = Alignment.End) {
+                    Surface(
+                        shape = CircleShape,
+                        color = badgeBg
+                    ) {
+                        Text(
+                            text = badgeLabel,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = badgeTextColor,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                    val detailText = when (row.stage) {
+                        BillAllocationStage.CLEARED -> "Paid ${formatInr(row.allocatedAmount)}"
+                        BillAllocationStage.PARTIAL -> "Paid ${formatInr(row.allocatedAmount)} • Left ${formatInr(row.postRemainingDue)}"
+                        BillAllocationStage.UNTOUCHED -> "Left ${formatInr(row.originalDue)}"
+                    }
+                    Text(
+                        text = detailText,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = when (row.stage) {
+                            BillAllocationStage.CLEARED -> PiEmeraldDark
+                            BillAllocationStage.PARTIAL -> PiAmberDark
+                            BillAllocationStage.UNTOUCHED -> OnSurfaceVariant
+                        }
+                    )
+                }
+            }
+        }
+
+        if (preview.rows.size > visibleRows.size) {
+            Text(
+                text = "+ ${preview.rows.size - visibleRows.size} more pending bills in queue",
+                fontSize = 11.sp,
+                color = OnSurfaceVariant
+            )
+        }
+        if (preview.unallocatedAdvance > 0.009) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(PiPurpleSoftBg)
+                    .border(1.dp, PiPurpleBorder, RoundedCornerShape(7.dp))
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Excess After Clearing All Bills (Advance):",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = PiPurpleDark
+                )
+                Text(
+                    text = formatInr(preview.unallocatedAdvance),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PiPurpleDark
+                )
             }
         }
     }
@@ -1026,7 +1307,7 @@ private fun PaymentInSettlementCard(
                 modifier = Modifier.weight(0.95f)
             )
             PiInvoiceDropdownField(
-                label = if (isPaymentOut) "Link to Purchase Bill" else "Link to Sale Invoice",
+                label = if (isPaymentOut) "Allocation (Purchase Bills)" else "Allocation (Sale Invoices)",
                 selectedInvoice = form.linkedInvoice,
                 pendingInvoices = pendingInvoices,
                 onSelect = { form.selectLinkedInvoice(it) },
@@ -1271,86 +1552,6 @@ private fun PiDropdownField(
 }
 
 @Composable
-private fun PiPartyDropdownField(
-    label: String,
-    selectedDisplay: String,
-    parties: List<PartyEntity>,
-    modifier: Modifier = Modifier,
-    onSelect: (PartyEntity) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
-        Text(
-            text = label,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            color = OnSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Box {
-            Surface(
-                onClick = { expanded = true },
-                shape = RoundedCornerShape(8.dp),
-                color = PiFieldBg,
-                border = BorderStroke(1.dp, SlateBorder),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(36.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 9.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = selectedDisplay,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Icon(
-                        imageVector = Icons.Rounded.ExpandMore,
-                        contentDescription = null,
-                        tint = SlateMuted,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false }
-            ) {
-                parties.forEach { party ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = "${party.name} (${party.area})",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        },
-                        onClick = {
-                            onSelect(party)
-                            expanded = false
-                        }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun PiInvoiceDropdownField(
     label: String,
     selectedInvoice: VoucherEntity?,
@@ -1360,8 +1561,13 @@ private fun PiInvoiceDropdownField(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val displayLabel = selectedInvoice?.let {
-        "${it.voucherNumber} (${formatInr(it.remainingBalance)} Due)"
-    } ?: "-- None (Advance Payment) --"
+        val rem = PartyOutstandingEngine.effectiveBillRemaining(it)
+        "${DateAndSeriesUtils.resolveDisplayDocNo(it)} (${formatInr(rem)} Due)"
+    } ?: when {
+        pendingInvoices.size > 1 -> "Auto FIFO (Bill 1 → Bill ${pendingInvoices.size})"
+        pendingInvoices.size == 1 -> "Auto FIFO (${DateAndSeriesUtils.resolveDisplayDocNo(pendingInvoices.first())})"
+        else -> "-- Advance / On-Account --"
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -1384,6 +1590,7 @@ private fun PiInvoiceDropdownField(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(36.dp)
+                    .testTag("payment_bill_allocation_dropdown")
             ) {
                 Row(
                     modifier = Modifier
@@ -1413,11 +1620,29 @@ private fun PiInvoiceDropdownField(
                 expanded = expanded,
                 onDismissRequest = { expanded = false }
             ) {
-                pendingInvoices.forEach { inv ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = if (pendingInvoices.isNotEmpty()) {
+                                "Auto Bill-by-Bill (Bill 1 → Bill ${pendingInvoices.size})"
+                            } else {
+                                "-- Advance / On-Account --"
+                            },
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    },
+                    onClick = {
+                        onSelect(null)
+                        expanded = false
+                    }
+                )
+                pendingInvoices.forEachIndexed { idx, inv ->
+                    val rem = PartyOutstandingEngine.effectiveBillRemaining(inv)
                     DropdownMenuItem(
                         text = {
                             Text(
-                                text = "${inv.voucherNumber} (${formatInr(inv.remainingBalance)} Due)",
+                                text = "Bill ${idx + 1}: ${DateAndSeriesUtils.resolveDisplayDocNo(inv)} • ${inv.dateLabel} (${formatInr(rem)} Due)",
                                 fontSize = 12.sp
                             )
                         },
@@ -1427,13 +1652,6 @@ private fun PiInvoiceDropdownField(
                         }
                     )
                 }
-                DropdownMenuItem(
-                    text = { Text("-- None (Advance Payment) --", fontSize = 12.sp) },
-                    onClick = {
-                        onSelect(null)
-                        expanded = false
-                    }
-                )
             }
         }
     }

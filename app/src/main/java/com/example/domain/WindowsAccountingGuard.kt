@@ -69,13 +69,13 @@ object WindowsAccountingGuard {
             }
         }
 
-        // 4. Statutory Cash Ceiling Sec 269ST enforcement
+        // 4. Statutory Cash Ceiling Sec 269ST enforcement (strictly amount > limit per Windows)
         if (settings != null && settings.cashCeilingEnforced && paymentMode.equals("CASH", ignoreCase = true)) {
             val ceiling = settings.cashCeilingLimit.coerceAtLeast(1.0)
-            if (amount >= ceiling) {
+            if (amount > ceiling) {
                 return GuardResult.block(
                     "CASH_CEILING_EXCEEDED",
-                    "Cash transaction ₹${"%.2f".format(amount)} meets/exceeds Sec 269ST ceiling of ₹${"%.2f".format(ceiling)}. Use Bank/UPI."
+                    "Cash transaction ₹${"%.2f".format(amount)} exceeds Sec 269ST ceiling of ₹${"%.2f".format(ceiling)}. Use Bank/UPI."
                 )
             }
         }

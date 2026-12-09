@@ -33,13 +33,26 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
         ManualJournalEntity::class,
         ExpenseEntity::class,
         IncomeEntity::class,
-        BankAccountEntity::class
+        BankAccountEntity::class,
+        SettingEntryEntity::class,
+        SettingAuditHistoryEntity::class,
+        SyncOriginCursorEntity::class,
+        GodownEntity::class,
+        GodownUserEntity::class,
+        ProductGodownStockEntity::class,
+        StockTransferEntity::class,
+        StockTransferItemEntity::class,
+        StockReservationEntity::class,
+        StockAdjustmentRecordEntity::class,
+        StockReconciliationEntity::class,
+        StockBatchEntity::class
     ],
-    version = 11,
+    version = 15,
     exportSchema = false
 )
 abstract class BuildXDatabase : RoomDatabase() {
     abstract fun buildXDao(): BuildXDao
+    abstract fun godownDao(): GodownDao
 
     companion object {
         @Volatile
@@ -746,6 +759,433 @@ abstract class BuildXDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Safe non-destructive migration v11 -> v12:
+         * - Adds loyaltyPointsEarned, loyaltyPointsRedeemed, createdByUserId, createdByName on vouchers.
+         */
+        val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE vouchers ADD COLUMN loyaltyPointsEarned INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE vouchers ADD COLUMN loyaltyPointsRedeemed INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE vouchers ADD COLUMN createdByUserId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE vouchers ADD COLUMN createdByName TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        /**
+         * Safe non-destructive migration v12 -> v13:
+         * - Adds centralized settings_entries and settings_audit_history tables for scoped, versioned,
+         *   deterministic cross-platform settings sync and rollback.
+         * - Backfills core firm_settings columns into settings_entries cleanly with INSERT OR IGNORE.
+         */
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS settings_entries (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        settingId TEXT NOT NULL,
+                        settingKey TEXT NOT NULL,
+                        category TEXT NOT NULL,
+                        scope TEXT NOT NULL,
+                        scopeKey TEXT NOT NULL,
+                        firmId TEXT NOT NULL DEFAULT '',
+                        financialYear TEXT NOT NULL DEFAULT '',
+                        userId TEXT NOT NULL DEFAULT '',
+                        deviceId TEXT NOT NULL DEFAULT '',
+                        valueJson TEXT NOT NULL,
+                        dataType TEXT NOT NULL DEFAULT 'string',
+                        version INTEGER NOT NULL DEFAULT 1,
+                        schemaVersion INTEGER NOT NULL DEFAULT 1,
+                        syncPolicy TEXT NOT NULL DEFAULT 'SYNC_BIDIRECTIONAL',
+                        syncStatus TEXT NOT NULL DEFAULT 'LOCAL_ONLY',
+                        updatedByUserId TEXT NOT NULL DEFAULT '',
+                        updatedByDeviceId TEXT NOT NULL DEFAULT '',
+                        changeId TEXT NOT NULL DEFAULT '',
+                        updatedAt INTEGER NOT NULL DEFAULT 0
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_settings_entries_unique ON settings_entries(settingId, scope, scopeKey)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_settings_entries_firm_scope ON settings_entries(firmId, scope, category)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS settings_audit_history (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        serverHistoryId TEXT,
+                        settingId TEXT NOT NULL,
+                        scope TEXT NOT NULL,
+                        scopeKey TEXT NOT NULL,
+                        firmId TEXT NOT NULL DEFAULT '',
+                        previousValueJson TEXT,
+                        newValueJson TEXT NOT NULL,
+                        previousVersion INTEGER,
+                        newVersion INTEGER NOT NULL DEFAULT 1,
+                        resolutionStatus TEXT NOT NULL DEFAULT 'APPLIED',
+                        conflictPolicy TEXT NOT NULL DEFAULT 'REJECT_ON_STALE_REVISION',
+                        changedByUserId TEXT NOT NULL DEFAULT '',
+                        changedByDeviceId TEXT NOT NULL DEFAULT '',
+                        changeId TEXT NOT NULL DEFAULT '',
+                        reason TEXT NOT NULL DEFAULT '',
+                        createdAt INTEGER NOT NULL DEFAULT 0
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_settings_audit_firm ON settings_audit_history(firmId, settingId, createdAt)")
+
+                // Safe non-destructive backfill of existing firm_settings columns into settings_entries
+                // Note: Avoid SQLite json_quote() because android.database.sqlite on older Android builds / Robolectric may omit the json1 extension.
+                val nowExpr = "(strftime('%s','now') * 1000)"
+                fun sqlJsonStringExpr(col: String): String =
+                    """('"' || replace(replace(coalesce($col, ''), '\', '\\'), '"', '\"') || '"')"""
+                val mappings = listOf(
+                    Triple("SET_TAX_ENABLE_GST", "tax.enableGstOnInvoices", "CASE WHEN enableGstBilling != 0 THEN 'true' ELSE 'false' END"),
+                    Triple("SET_TAX_COMPOSITION", "tax.enableCompositionScheme", "CASE WHEN compositionScheme != 0 THEN 'true' ELSE 'false' END"),
+                    Triple("SET_TAX_POS_AUTO", "tax.enablePosDetermination", "CASE WHEN enablePosDetermination != 0 THEN 'true' ELSE 'false' END"),
+                    Triple("SET_TXN_TAX_INCLUSIVE", "transaction.defaultTaxInclusive", "CASE WHEN taxInclusiveDefault != 0 THEN 'true' ELSE 'false' END"),
+                    Triple("SET_TXN_ROUND_OFF_ON", "transaction.roundOffEnabled", "CASE WHEN roundOffEnabled != 0 THEN 'true' ELSE 'false' END"),
+                    Triple("SET_TXN_ROUND_OFF_METHOD", "transaction.roundOffMethod", sqlJsonStringExpr("roundOffMethod")),
+                    Triple("SET_TXN_ROUND_OFF_STEP", "transaction.roundOffStep", "CAST(roundOffStep AS TEXT)"),
+                    Triple("SET_GEN_STOP_NEG_STOCK", "general.stopSaleOnNegativeStock", "CASE WHEN stopSaleOnNegativeStock != 0 THEN 'true' ELSE 'false' END"),
+                    Triple("SET_GEN_PARTY_GSTIN_REQ", "general.partyGstinMandatory", "CASE WHEN partyGstinMandatory != 0 THEN 'true' ELSE 'false' END"),
+                    Triple("SET_ACC_CASH_CEILING", "accounting.cashCeilingEnforced", "CASE WHEN cashCeilingEnforced != 0 THEN 'true' ELSE 'false' END"),
+                    Triple("SET_ACC_CASH_LIMIT", "accounting.cashCeilingLimit", "CAST(cashCeilingLimit AS TEXT)"),
+                    Triple("SET_ACC_FY_LOCK", "accounting.fyLocked", "CASE WHEN fyLocked != 0 THEN 'true' ELSE 'false' END"),
+                    Triple("SET_ACC_FY_LOCK_DATE", "accounting.fyLockDate", sqlJsonStringExpr("fyLockDate")),
+                    Triple("SET_ACC_ACTIVE_FY", "accounting.financialYearLabel", sqlJsonStringExpr("financialYearLabel")),
+                    Triple("SET_ACC_DOUBLE_ENTRY", "accounting.enableDoubleEntryPosting", "CASE WHEN enableDoubleEntryPosting != 0 THEN 'true' ELSE 'false' END"),
+                    Triple("SET_RBAC_USER_MGMT", "rbac.userManagementEnabled", "CASE WHEN userManagementEnabled != 0 THEN 'true' ELSE 'false' END"),
+                    Triple("SET_RBAC_USER_FILTER", "rbac.userFilterEnabled", "CASE WHEN userFilterEnabled != 0 THEN 'true' ELSE 'false' END")
+                )
+                for ((settingId, settingKey, valueExpr) in mappings) {
+                    db.execSQL(
+                        """
+                        INSERT OR IGNORE INTO settings_entries (
+                            settingId, settingKey, category, scope, scopeKey, firmId,
+                            valueJson, dataType, version, schemaVersion, syncPolicy, syncStatus, updatedAt
+                        )
+                        SELECT '$settingId', '$settingKey',
+                            CASE
+                                WHEN '$settingId' LIKE 'SET_TAX_%' THEN 'TAX_GST'
+                                WHEN '$settingId' LIKE 'SET_TXN_%' THEN 'TRANSACTION'
+                                WHEN '$settingId' LIKE 'SET_ACC_%' THEN 'ACCOUNTING'
+                                WHEN '$settingId' LIKE 'SET_RBAC_%' THEN 'USER_RBAC'
+                                ELSE 'GENERAL'
+                            END,
+                            'FIRM', firmKey, firmKey,
+                            $valueExpr, 'auto', 1, 1, 'SYNC_BIDIRECTIONAL', syncStatus, $nowExpr
+                        FROM firm_settings
+                        """.trimIndent()
+                    )
+                }
+            }
+        }
+
+        /**
+         * Safe non-destructive migration v13 -> v14:
+         * - Adds origin-scoped cursor checkpoints (`sync_origin_cursors` keyed by `(firmId, targetOrigin)`)
+         *   so LAN SQLite and Cloud PostgreSQL sequence spaces never collide on failover.
+         * - Non-destructively preserves existing `sync_cursors` rows as `targetOrigin = 'LAN'`.
+         */
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS sync_origin_cursors (
+                        firmId TEXT NOT NULL,
+                        targetOrigin TEXT NOT NULL DEFAULT 'LAN',
+                        lastConfirmedCursor INTEGER NOT NULL DEFAULT 0,
+                        lastSyncedAt INTEGER NOT NULL DEFAULT 0,
+                        lastBootstrapAt INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY(firmId, targetOrigin)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT OR IGNORE INTO sync_origin_cursors (firmId, targetOrigin, lastConfirmedCursor, lastSyncedAt, lastBootstrapAt)
+                    SELECT firmId, 'LAN', lastConfirmedCursor, lastSyncedAt, lastBootstrapAt FROM sync_cursors
+                    """.trimIndent()
+                )
+            }
+        }
+
+        /**
+         * Safe non-destructive migration v14 -> v15:
+         * Adds Multi-Godown & Stock Transfer tables + additive godown columns on vouchers,
+         * voucher_line_items, and stock_movements without altering or deleting existing data.
+         */
+        val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE vouchers ADD COLUMN godownId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE voucher_line_items ADD COLUMN godownId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE voucher_line_items ADD COLUMN godownName TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE voucher_line_items ADD COLUMN allocationsJson TEXT NOT NULL DEFAULT '[]'")
+                db.execSQL("ALTER TABLE voucher_line_items ADD COLUMN orderedQty REAL NOT NULL DEFAULT 0.0")
+                db.execSQL("ALTER TABLE voucher_line_items ADD COLUMN receivedQty REAL NOT NULL DEFAULT 0.0")
+                db.execSQL("ALTER TABLE stock_movements ADD COLUMN godownId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE stock_movements ADD COLUMN toGodownId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE stock_movements ADD COLUMN transactionType TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE stock_movements ADD COLUMN userId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE stock_movements ADD COLUMN godownBalanceAfter REAL NOT NULL DEFAULT 0.0")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS godowns (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        firmId TEXT NOT NULL,
+                        companyId INTEGER NOT NULL DEFAULT 0,
+                        code TEXT NOT NULL,
+                        name TEXT NOT NULL,
+                        type TEXT NOT NULL DEFAULT 'MAIN',
+                        address TEXT NOT NULL DEFAULT '',
+                        contactPerson TEXT NOT NULL DEFAULT '',
+                        mobile TEXT NOT NULL DEFAULT '',
+                        isDefault INTEGER NOT NULL DEFAULT 0,
+                        isDefaultPurchase INTEGER NOT NULL DEFAULT 0,
+                        isDefaultSales INTEGER NOT NULL DEFAULT 0,
+                        isActive INTEGER NOT NULL DEFAULT 1,
+                        isDeleted INTEGER NOT NULL DEFAULT 0,
+                        version INTEGER NOT NULL DEFAULT 1,
+                        syncStatus TEXT NOT NULL DEFAULT 'LOCAL_ONLY',
+                        localTempRef TEXT,
+                        createdAt INTEGER NOT NULL DEFAULT 0,
+                        updatedAt INTEGER NOT NULL DEFAULT 0
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_godowns_firm ON godowns(firmId, isDeleted, isActive)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_godowns_code ON godowns(firmId, code)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS godown_users (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        firmId TEXT NOT NULL,
+                        godownId TEXT NOT NULL,
+                        userId TEXT NOT NULL,
+                        canView INTEGER NOT NULL DEFAULT 1,
+                        canPurchase INTEGER NOT NULL DEFAULT 1,
+                        canSale INTEGER NOT NULL DEFAULT 1,
+                        canTransferOut INTEGER NOT NULL DEFAULT 1,
+                        canTransferIn INTEGER NOT NULL DEFAULT 1,
+                        canAdjust INTEGER NOT NULL DEFAULT 1,
+                        canApproveTransfer INTEGER NOT NULL DEFAULT 0,
+                        isDeleted INTEGER NOT NULL DEFAULT 0,
+                        version INTEGER NOT NULL DEFAULT 1,
+                        syncStatus TEXT NOT NULL DEFAULT 'LOCAL_ONLY',
+                        updatedAt INTEGER NOT NULL DEFAULT 0
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_godown_users_unique ON godown_users(firmId, godownId, userId)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS product_godown_stock (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        firmId TEXT NOT NULL,
+                        companyId INTEGER NOT NULL DEFAULT 0,
+                        itemId INTEGER NOT NULL DEFAULT 0,
+                        serverItemId TEXT NOT NULL DEFAULT '',
+                        godownId TEXT NOT NULL,
+                        openingQty REAL NOT NULL DEFAULT 0.0,
+                        purchaseInQty REAL NOT NULL DEFAULT 0.0,
+                        purchaseReturnOutQty REAL NOT NULL DEFAULT 0.0,
+                        salesOutQty REAL NOT NULL DEFAULT 0.0,
+                        salesReturnInQty REAL NOT NULL DEFAULT 0.0,
+                        transferInQty REAL NOT NULL DEFAULT 0.0,
+                        transferOutQty REAL NOT NULL DEFAULT 0.0,
+                        adjustmentQty REAL NOT NULL DEFAULT 0.0,
+                        onHandQty REAL NOT NULL DEFAULT 0.0,
+                        reservedQty REAL NOT NULL DEFAULT 0.0,
+                        damagedQty REAL NOT NULL DEFAULT 0.0,
+                        inTransitQty REAL NOT NULL DEFAULT 0.0,
+                        minStockAlert REAL NOT NULL DEFAULT 0.0,
+                        reorderLevel REAL NOT NULL DEFAULT 0.0,
+                        lastReconciledAt TEXT NOT NULL DEFAULT '',
+                        isDeleted INTEGER NOT NULL DEFAULT 0,
+                        version INTEGER NOT NULL DEFAULT 1,
+                        syncStatus TEXT NOT NULL DEFAULT 'LOCAL_ONLY',
+                        updatedAt INTEGER NOT NULL DEFAULT 0
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_pgs_unique ON product_godown_stock(firmId, itemId, godownId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_pgs_godown ON product_godown_stock(firmId, godownId)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS stock_transfers (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        firmId TEXT NOT NULL,
+                        companyId INTEGER NOT NULL DEFAULT 0,
+                        transferNumber TEXT NOT NULL,
+                        transferDate TEXT NOT NULL,
+                        fromGodownId TEXT NOT NULL,
+                        toGodownId TEXT NOT NULL,
+                        status TEXT NOT NULL DEFAULT 'DRAFT',
+                        remarks TEXT NOT NULL DEFAULT '',
+                        rejectionReason TEXT NOT NULL DEFAULT '',
+                        createdBy TEXT NOT NULL DEFAULT '',
+                        approvedBy TEXT NOT NULL DEFAULT '',
+                        approvedAt TEXT NOT NULL DEFAULT '',
+                        dispatchedBy TEXT NOT NULL DEFAULT '',
+                        dispatchedAt TEXT NOT NULL DEFAULT '',
+                        receivedBy TEXT NOT NULL DEFAULT '',
+                        receivedAt TEXT NOT NULL DEFAULT '',
+                        completedAt TEXT NOT NULL DEFAULT '',
+                        cancelledBy TEXT NOT NULL DEFAULT '',
+                        cancelledAt TEXT NOT NULL DEFAULT '',
+                        auditTrailJson TEXT NOT NULL DEFAULT '[]',
+                        financialYear TEXT NOT NULL DEFAULT '2026-2027',
+                        isDeleted INTEGER NOT NULL DEFAULT 0,
+                        version INTEGER NOT NULL DEFAULT 1,
+                        syncStatus TEXT NOT NULL DEFAULT 'LOCAL_ONLY',
+                        localTempRef TEXT,
+                        createdAt INTEGER NOT NULL DEFAULT 0,
+                        updatedAt INTEGER NOT NULL DEFAULT 0
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_transfers_firm ON stock_transfers(firmId, isDeleted, transferDate)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS stock_transfer_items (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        transferId TEXT NOT NULL,
+                        firmId TEXT NOT NULL,
+                        itemId INTEGER NOT NULL DEFAULT 0,
+                        serverItemId TEXT NOT NULL DEFAULT '',
+                        itemName TEXT NOT NULL DEFAULT '',
+                        itemCode TEXT NOT NULL DEFAULT '',
+                        barcode TEXT NOT NULL DEFAULT '',
+                        unit TEXT NOT NULL DEFAULT 'PCS',
+                        transferQty REAL NOT NULL DEFAULT 0.0,
+                        dispatchedQty REAL NOT NULL DEFAULT 0.0,
+                        receivedQty REAL NOT NULL DEFAULT 0.0,
+                        damagedQty REAL NOT NULL DEFAULT 0.0,
+                        inTransitQty REAL NOT NULL DEFAULT 0.0,
+                        unitCost REAL NOT NULL DEFAULT 0.0,
+                        batchNumber TEXT NOT NULL DEFAULT '',
+                        serialNumbersJson TEXT NOT NULL DEFAULT '[]',
+                        remarks TEXT NOT NULL DEFAULT ''
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_sti_transfer ON stock_transfer_items(transferId, serverItemId)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS stock_reservations (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        firmId TEXT NOT NULL,
+                        companyId INTEGER NOT NULL DEFAULT 0,
+                        itemId INTEGER NOT NULL DEFAULT 0,
+                        serverItemId TEXT NOT NULL DEFAULT '',
+                        godownId TEXT NOT NULL,
+                        referenceType TEXT NOT NULL DEFAULT 'MANUAL',
+                        referenceId TEXT NOT NULL DEFAULT '',
+                        referenceNumber TEXT NOT NULL DEFAULT '',
+                        qty REAL NOT NULL DEFAULT 0.0,
+                        fulfilledQty REAL NOT NULL DEFAULT 0.0,
+                        status TEXT NOT NULL DEFAULT 'ACTIVE',
+                        expiresAt TEXT NOT NULL DEFAULT '',
+                        remarks TEXT NOT NULL DEFAULT '',
+                        createdBy TEXT NOT NULL DEFAULT '',
+                        isDeleted INTEGER NOT NULL DEFAULT 0,
+                        version INTEGER NOT NULL DEFAULT 1,
+                        syncStatus TEXT NOT NULL DEFAULT 'LOCAL_ONLY',
+                        localTempRef TEXT,
+                        createdAt INTEGER NOT NULL DEFAULT 0,
+                        updatedAt INTEGER NOT NULL DEFAULT 0
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_reservations_firm ON stock_reservations(firmId, godownId, status)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS stock_adjustments (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        firmId TEXT NOT NULL,
+                        companyId INTEGER NOT NULL DEFAULT 0,
+                        itemId INTEGER NOT NULL DEFAULT 0,
+                        serverItemId TEXT NOT NULL DEFAULT '',
+                        godownId TEXT NOT NULL,
+                        adjustmentType TEXT NOT NULL,
+                        quantity REAL NOT NULL DEFAULT 0.0,
+                        unitCost REAL NOT NULL DEFAULT 0.0,
+                        reason TEXT NOT NULL DEFAULT '',
+                        remarks TEXT NOT NULL DEFAULT '',
+                        batchNumber TEXT NOT NULL DEFAULT '',
+                        referenceId TEXT NOT NULL DEFAULT '',
+                        adjustmentDate TEXT NOT NULL DEFAULT '',
+                        createdBy TEXT NOT NULL DEFAULT '',
+                        isDeleted INTEGER NOT NULL DEFAULT 0,
+                        version INTEGER NOT NULL DEFAULT 1,
+                        syncStatus TEXT NOT NULL DEFAULT 'LOCAL_ONLY',
+                        localTempRef TEXT,
+                        createdAt INTEGER NOT NULL DEFAULT 0,
+                        updatedAt INTEGER NOT NULL DEFAULT 0
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_stock_adj_firm ON stock_adjustments(firmId, godownId, adjustmentDate)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS stock_reconciliations (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        firmId TEXT NOT NULL,
+                        companyId INTEGER NOT NULL DEFAULT 0,
+                        godownId TEXT NOT NULL,
+                        reconciliationNumber TEXT NOT NULL,
+                        reconciliationDate TEXT NOT NULL,
+                        status TEXT NOT NULL DEFAULT 'POSTED',
+                        itemsJson TEXT NOT NULL DEFAULT '[]',
+                        totalVarianceQty REAL NOT NULL DEFAULT 0.0,
+                        totalVarianceValue REAL NOT NULL DEFAULT 0.0,
+                        remarks TEXT NOT NULL DEFAULT '',
+                        createdBy TEXT NOT NULL DEFAULT '',
+                        isDeleted INTEGER NOT NULL DEFAULT 0,
+                        version INTEGER NOT NULL DEFAULT 1,
+                        syncStatus TEXT NOT NULL DEFAULT 'LOCAL_ONLY',
+                        localTempRef TEXT,
+                        createdAt INTEGER NOT NULL DEFAULT 0,
+                        updatedAt INTEGER NOT NULL DEFAULT 0
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_reconcil_firm ON stock_reconciliations(firmId, godownId, reconciliationDate)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS stock_batches (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        firmId TEXT NOT NULL,
+                        companyId INTEGER NOT NULL DEFAULT 0,
+                        itemId INTEGER NOT NULL DEFAULT 0,
+                        serverItemId TEXT NOT NULL DEFAULT '',
+                        godownId TEXT NOT NULL,
+                        batchNumber TEXT NOT NULL DEFAULT '',
+                        mfgDate TEXT NOT NULL DEFAULT '',
+                        expDate TEXT NOT NULL DEFAULT '',
+                        qty REAL NOT NULL DEFAULT 0.0,
+                        unitCost REAL NOT NULL DEFAULT 0.0,
+                        purchaseBillId TEXT NOT NULL DEFAULT '',
+                        isDeleted INTEGER NOT NULL DEFAULT 0,
+                        version INTEGER NOT NULL DEFAULT 1,
+                        updatedAt INTEGER NOT NULL DEFAULT 0
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_stock_batches_firm ON stock_batches(firmId, godownId, batchNumber)")
+            }
+        }
+
         fun getInstance(context: Context): BuildXDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: run {
@@ -771,7 +1211,8 @@ abstract class BuildXDatabase : RoomDatabase() {
                     builder
                         .addMigrations(
                             MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
-                            MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11
+                            MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
+                            MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15
                         )
                         // Destructive migration is permanently removed to guarantee zero offline data loss.
                         .build()

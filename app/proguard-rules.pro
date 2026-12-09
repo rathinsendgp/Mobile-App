@@ -30,6 +30,13 @@
 -keep class com.journeyapps.barcodescanner.** { *; }
 -keep class com.google.zxing.** { *; }
 
+# Keep offline PDFBox Android and ML Kit Text Recognition
+-keep class com.tom_roush.pdfbox.** { *; }
+-keep class com.tom_roush.fontbox.** { *; }
+-dontwarn com.tom_roush.**
+-dontwarn org.bouncycastle.**
+-keep class com.google.mlkit.** { *; }
+
 # Strip debug/verbose/info Log calls in minified release builds
 -assumenosideeffects class android.util.Log {
     public static boolean isLoggable(java.lang.String, int);

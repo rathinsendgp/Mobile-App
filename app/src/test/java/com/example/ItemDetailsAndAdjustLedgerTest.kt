@@ -129,4 +129,157 @@ class ItemDetailsAndAdjustLedgerTest {
             )
         )
     }
+
+    @Test
+    fun filterActiveStockMovements_excludesCancelledBillPairsAndResolvesActiveBillNumbers() {
+        val activePurchaseVoucher = com.example.data.VoucherEntity(
+            id = 101L,
+            companyId = 0,
+            partyName = "OJB HERBALS PVT LTD",
+            voucherType = com.example.data.VoucherType.PURCHASE,
+            voucherNumber = "PB-0001",
+            officialDocNo = "PB-0001",
+            serverId = "ab990011-192d-49f8-985b-acc18366211a",
+            amount = 925.0,
+            dateLabel = "03 Dec, 26",
+            status = "PAID"
+        )
+        val activeSaleVoucher = com.example.data.VoucherEntity(
+            id = 102L,
+            companyId = 0,
+            partyName = "CASH CUSTOMER",
+            voucherType = com.example.data.VoucherType.SALE,
+            voucherNumber = "INV-0001",
+            officialDocNo = "INV-0001",
+            serverId = "cd880022-192d-49f8-985b-acc18366211a",
+            amount = 145.0,
+            dateLabel = "04 Dec, 26",
+            status = "PAID"
+        )
+        val cancelledSaleVoucher = com.example.data.VoucherEntity(
+            id = 103L,
+            companyId = 0,
+            partyName = "VOID BUYER",
+            voucherType = com.example.data.VoucherType.SALE,
+            voucherNumber = "INV-0002",
+            officialDocNo = "INV-0002",
+            amount = 145.0,
+            dateLabel = "05 Dec, 26",
+            status = "CANCELLED",
+            isDeleted = true
+        )
+
+        val movements = listOf(
+            // Cancelled bill #1: PB-26-27-1796304744188 (+12 then -12 PURCHASE_BILL_CANCEL)
+            com.example.data.StockMovementEntity(
+                id = 1L,
+                itemId = 55L,
+                itemName = "LOUIS",
+                movementType = "IN",
+                quantity = 12.0,
+                unitRate = 77.08,
+                sourceDocumentType = "PURCHASE_BILL",
+                sourceDocNumber = "PB-26-27-1796304744188",
+                balanceAfter = 12.0,
+                isoDate = "2026-12-03"
+            ),
+            com.example.data.StockMovementEntity(
+                id = 2L,
+                itemId = 55L,
+                itemName = "LOUIS",
+                movementType = "OUT",
+                quantity = 12.0,
+                unitRate = 77.08,
+                sourceDocumentType = "PURCHASE_BILL_CANCEL",
+                sourceDocNumber = "PB-26-27-1796304744188",
+                balanceAfter = 0.0,
+                isoDate = "2026-12-03"
+            ),
+            // Cancelled bill #2: pur_ea211caa-192d-49f8-985b-acc18366211a (+12 then -12 PURCHASE_BILL_CANCEL)
+            com.example.data.StockMovementEntity(
+                id = 3L,
+                itemId = 55L,
+                itemName = "LOUIS",
+                movementType = "IN",
+                quantity = 12.0,
+                unitRate = 77.08,
+                sourceDocumentType = "PURCHASE_BILL",
+                sourceDocNumber = "pur_ea211caa-192d-49f8-985b-acc18366211a",
+                balanceAfter = 12.0,
+                isoDate = "2026-12-03"
+            ),
+            com.example.data.StockMovementEntity(
+                id = 4L,
+                itemId = 55L,
+                itemName = "LOUIS",
+                movementType = "OUT",
+                quantity = 12.0,
+                unitRate = 77.08,
+                sourceDocumentType = "PURCHASE_BILL_CANCEL",
+                sourceDocNumber = "pur_ea211caa-192d-49f8-985b-acc18366211a",
+                balanceAfter = 0.0,
+                isoDate = "2026-12-03"
+            ),
+            // Active Purchase Bill PB-0001 (even if movement arrived with prefixed UUID pur_ab990011-...)
+            com.example.data.StockMovementEntity(
+                id = 5L,
+                itemId = 55L,
+                itemName = "LOUIS",
+                movementType = "IN",
+                quantity = 12.0,
+                unitRate = 77.08,
+                sourceDocumentType = "PURCHASE_BILL",
+                sourceDocNumber = "pur_ab990011-192d-49f8-985b-acc18366211a",
+                balanceAfter = 12.0,
+                isoDate = "2026-12-03"
+            ),
+            // Active Sale INV-0001 (-1 PCS)
+            com.example.data.StockMovementEntity(
+                id = 6L,
+                itemId = 55L,
+                itemName = "LOUIS",
+                movementType = "OUT",
+                quantity = 1.0,
+                unitRate = 145.0,
+                sourceDocumentType = "SALE_INVOICE",
+                sourceDocNumber = "INV-0001",
+                balanceAfter = 11.0,
+                isoDate = "2026-12-04"
+            ),
+            // Cancelled Sale INV-0002 (linked to cancelled/deleted voucher)
+            com.example.data.StockMovementEntity(
+                id = 7L,
+                itemId = 55L,
+                itemName = "LOUIS",
+                movementType = "OUT",
+                quantity = 2.0,
+                unitRate = 145.0,
+                sourceDocumentType = "SALE_INVOICE",
+                sourceDocumentId = 103L,
+                sourceDocNumber = "INV-0002",
+                balanceAfter = 9.0,
+                isoDate = "2026-12-05"
+            )
+        )
+
+        val vouchers = listOf(activePurchaseVoucher, activeSaleVoucher, cancelledSaleVoucher)
+        val filtered = ItemDisplaySanitizer.filterActiveStockMovements(movements, vouchers)
+
+        // Only the 2 active transactions (id 5 = PB-0001 and id 6 = INV-0001) remain!
+        assertEquals(listOf(5L, 6L), filtered.map { it.id })
+
+        // Verify movement #5 with prefixed serverId matches activePurchaseVoucher and formats as PB-0001
+        val matchedPur = ItemDisplaySanitizer.findMatchingVoucherForMovement(filtered[0], vouchers)
+        assertEquals("OJB HERBALS PVT LTD", matchedPur?.partyName)
+        assertEquals(
+            "PB-0001",
+            ItemDisplaySanitizer.formatMovementRefNumber(
+                rawRef = filtered[0].sourceDocNumber,
+                matchedVoucherNo = matchedPur?.officialDocNo,
+                sourceDocType = filtered[0].sourceDocumentType,
+                fallbackId = filtered[0].id,
+                remarks = filtered[0].remarks
+            )
+        )
+    }
 }

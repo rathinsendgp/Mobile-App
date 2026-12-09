@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
@@ -86,6 +87,12 @@ interface BuildXDao {
 
     @Query("SELECT * FROM vouchers WHERE localTempRef = :tempRef LIMIT 1")
     suspend fun getVoucherByTempRef(tempRef: String): VoucherEntity?
+
+    @Query("SELECT * FROM vouchers WHERE companyId = :companyId AND localTempRef = :tempRef LIMIT 1")
+    suspend fun getVoucherByTempRefForCompany(companyId: Int, tempRef: String): VoucherEntity?
+
+    @Query("SELECT * FROM vouchers WHERE (firmId = :firmId OR companyId = :companyId) AND localTempRef = :tempRef LIMIT 1")
+    suspend fun getVoucherByTempRefForFirm(firmId: String, companyId: Int, tempRef: String): VoucherEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertVoucher(voucher: VoucherEntity): Long
@@ -253,6 +260,18 @@ interface BuildXDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertSyncCursor(cursor: SyncCursorEntity)
 
+    @Query("SELECT * FROM sync_origin_cursors WHERE firmId = :firmId AND targetOrigin = :origin LIMIT 1")
+    suspend fun getSyncOriginCursor(firmId: String, origin: String): SyncOriginCursorEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSyncOriginCursor(cursor: SyncOriginCursorEntity)
+
+    @Query("DELETE FROM sync_origin_cursors WHERE firmId = :firmKey")
+    suspend fun deleteSyncOriginCursorsForFirm(firmKey: String)
+
+    @Query("DELETE FROM sync_origin_cursors")
+    suspend fun clearAllSyncOriginCursors()
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSyncConflict(conflict: SyncConflictEntity): Long
 
@@ -389,6 +408,42 @@ interface BuildXDao {
 
     @Query("DELETE FROM stock_movements WHERE companyId = :companyId AND syncStatus = 'SYNCED'")
     suspend fun clearSyncedStockMovementsForCompany(companyId: Int)
+
+    @Query("DELETE FROM stock_movements WHERE companyId = :companyId AND sourceDocumentId = :voucherId")
+    suspend fun deleteStockMovementsForVoucher(companyId: Int, voucherId: Long)
+
+    @Query(
+        "UPDATE stock_movements SET sourceDocNumber = :newDocNumber, syncStatus = :syncStatus " +
+            "WHERE companyId = :companyId AND sourceDocumentId = :voucherId"
+    )
+    suspend fun updateStockMovementsSyncForVoucher(
+        companyId: Int,
+        voucherId: Long,
+        newDocNumber: String,
+        syncStatus: String
+    )
+
+    @Query(
+        "UPDATE stock_movements SET sourceDocumentId = :localVoucherId, sourceDocNumber = :docNumber " +
+            "WHERE companyId = :companyId AND (LOWER(sourceDocNumber) = LOWER(:serverVoucherId) OR LOWER(sourceDocNumber) = LOWER(:strippedServerId))"
+    )
+    suspend fun backfillStockMovementsForServerVoucher(
+        companyId: Int,
+        serverVoucherId: String,
+        strippedServerId: String,
+        localVoucherId: Long,
+        docNumber: String
+    )
+
+    @Query(
+        "SELECT * FROM stock_movements WHERE companyId = :companyId AND sourceDocumentId = :voucherId " +
+            "AND itemId = :itemId AND (serverId IS NULL OR serverId = '') LIMIT 1"
+    )
+    suspend fun findUnlinkedLocalStockMovement(
+        companyId: Int,
+        voucherId: Long,
+        itemId: Long
+    ): StockMovementEntity?
 
     // ------------------------------------------------------------------------
     // DOUBLE-ENTRY JOURNAL VOUCHERS & LINES (Room v5)
@@ -561,6 +616,12 @@ interface BuildXDao {
     @Update
     suspend fun updateLoyaltyTransaction(tx: LoyaltyTransactionEntity)
 
+    @Query("SELECT * FROM loyalty_transactions WHERE companyId = :companyId AND partyId = :partyId AND isDeleted = 0 ORDER BY isoDate DESC, id DESC")
+    suspend fun getLoyaltyTransactionsForParty(companyId: Int, partyId: Long): List<LoyaltyTransactionEntity>
+
+    @Query("SELECT * FROM loyalty_transactions WHERE companyId = :companyId AND LOWER(TRIM(invoiceNo)) = LOWER(TRIM(:invoiceNo)) AND isDeleted = 0")
+    suspend fun getLoyaltyTransactionsForInvoice(companyId: Int, invoiceNo: String): List<LoyaltyTransactionEntity>
+
     @Query("DELETE FROM loyalty_transactions WHERE companyId = :companyId AND syncStatus = 'SYNCED'")
     suspend fun clearSyncedLoyaltyTransactionsForCompany(companyId: Int)
 
@@ -725,4 +786,156 @@ interface BuildXDao {
 
     @Query("DELETE FROM bank_accounts")
     suspend fun clearAllBankAccounts()
+
+    // ------------------------------------------------------------------------
+    // MULTI-FIRM ISOLATION & SAFE SECONDARY FIRM PURGE
+    // ------------------------------------------------------------------------
+    @Query("DELETE FROM parties WHERE companyId = :companyId")
+    suspend fun deletePartiesForCompany(companyId: Int)
+
+    @Query("DELETE FROM party_groups WHERE companyId = :companyId")
+    suspend fun deletePartyGroupsForCompany(companyId: Int)
+
+    @Query("DELETE FROM voucher_line_items WHERE companyId = :companyId OR voucherId IN (SELECT id FROM vouchers WHERE companyId = :companyId)")
+    suspend fun deleteLineItemsForCompany(companyId: Int)
+
+    @Query("DELETE FROM voucher_allocations WHERE companyId = :companyId OR sourceVoucherId IN (SELECT id FROM vouchers WHERE companyId = :companyId)")
+    suspend fun deleteAllocationsForCompany(companyId: Int)
+
+    @Query("DELETE FROM vouchers WHERE companyId = :companyId")
+    suspend fun deleteVouchersForCompany(companyId: Int)
+
+    @Query("DELETE FROM stock_items WHERE companyId = :companyId")
+    suspend fun deleteStockItemsForCompany(companyId: Int)
+
+    @Query("DELETE FROM stock_movements WHERE companyId = :companyId")
+    suspend fun deleteStockMovementsForCompany(companyId: Int)
+
+    @Query("DELETE FROM journal_lines WHERE companyId = :companyId OR journalVoucherId IN (SELECT id FROM journal_vouchers WHERE companyId = :companyId)")
+    suspend fun deleteJournalLinesForCompany(companyId: Int)
+
+    @Query("DELETE FROM journal_vouchers WHERE companyId = :companyId")
+    suspend fun deleteJournalVouchersForCompany(companyId: Int)
+
+    @Query("DELETE FROM eway_bills WHERE companyId = :companyId")
+    suspend fun deleteEWayBillsForCompany(companyId: Int)
+
+    @Query("DELETE FROM staff_members WHERE companyId = :companyId")
+    suspend fun deleteStaffMembersForCompany(companyId: Int)
+
+    @Query("DELETE FROM serial_imei_records WHERE companyId = :companyId")
+    suspend fun deleteSerialRecordsForCompany(companyId: Int)
+
+    @Query("DELETE FROM loyalty_transactions WHERE companyId = :companyId")
+    suspend fun deleteLoyaltyTransactionsForCompany(companyId: Int)
+
+    @Query("DELETE FROM contra_vouchers WHERE companyId = :companyId")
+    suspend fun deleteContraVouchersForCompany(companyId: Int)
+
+    @Query("DELETE FROM manual_journal_vouchers WHERE companyId = :companyId")
+    suspend fun deleteManualJournalsForCompany(companyId: Int)
+
+    @Query("DELETE FROM expenses WHERE companyId = :companyId")
+    suspend fun deleteExpensesForCompany(companyId: Int)
+
+    @Query("DELETE FROM incomes WHERE companyId = :companyId")
+    suspend fun deleteIncomesForCompany(companyId: Int)
+
+    @Query("DELETE FROM bank_accounts WHERE companyId = :companyId")
+    suspend fun deleteBankAccountsForCompany(companyId: Int)
+
+    @Query("DELETE FROM firm_settings WHERE companyId = :companyId OR firmKey = :firmKey")
+    suspend fun deleteFirmSettingsForCompany(companyId: Int, firmKey: String)
+
+    @Query("DELETE FROM firms_cache WHERE localCompanyId = :companyId OR firmId = :firmKey")
+    suspend fun deleteFirmCacheForCompany(companyId: Int, firmKey: String)
+
+    @Query("DELETE FROM offline_outbox WHERE firmId = :firmKey")
+    suspend fun deleteOutboxForFirm(firmKey: String)
+
+    @Query("DELETE FROM sync_cursors WHERE firmId = :firmKey")
+    suspend fun deleteSyncCursorForFirm(firmKey: String)
+
+    @Query("DELETE FROM sync_conflicts WHERE firmId = :firmKey")
+    suspend fun deleteSyncConflictsForFirm(firmKey: String)
+
+    // ==================== CENTRALIZED SETTINGS ENTRIES & AUDIT HISTORY ====================
+
+    @Query("SELECT * FROM settings_entries WHERE firmId = :firmKey OR scope = 'GLOBAL' OR scope = 'DEVICE'")
+    suspend fun getSettingsEntriesForContext(firmKey: String): List<SettingEntryEntity>
+
+    @Query("SELECT * FROM settings_entries WHERE firmId = :firmKey OR scope = 'GLOBAL'")
+    fun observeSettingsEntriesForFirm(firmKey: String): kotlinx.coroutines.flow.Flow<List<SettingEntryEntity>>
+
+    @Query("SELECT * FROM settings_entries WHERE settingId = :settingId AND scope = :scope AND scopeKey = :scopeKey LIMIT 1")
+    suspend fun getSettingEntry(settingId: String, scope: String, scopeKey: String): SettingEntryEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSettingEntry(entry: SettingEntryEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSettingEntries(entries: List<SettingEntryEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSettingAuditHistory(entry: SettingAuditHistoryEntity)
+
+    @Query("SELECT * FROM settings_audit_history WHERE firmId = :firmKey ORDER BY createdAt DESC LIMIT :limit")
+    suspend fun getSettingAuditHistory(firmKey: String, limit: Int = 100): List<SettingAuditHistoryEntity>
+
+    @Query("DELETE FROM settings_entries WHERE firmId = :firmKey AND scope != 'DEVICE'")
+    suspend fun deleteSettingsEntriesForFirm(firmKey: String)
+
+    @Query("DELETE FROM settings_audit_history WHERE firmId = :firmKey")
+    suspend fun deleteSettingsAuditForFirm(firmKey: String)
+
+    @Transaction
+    suspend fun deleteAllDataForCompany(companyId: Int, firmKey: String) {
+        val cleanKey = firmKey.trim().ifBlank { "local_$companyId" }
+        deleteLineItemsForCompany(companyId)
+        deleteAllocationsForCompany(companyId)
+        deleteVouchersForCompany(companyId)
+        deletePartiesForCompany(companyId)
+        deletePartyGroupsForCompany(companyId)
+        deleteStockMovementsForCompany(companyId)
+        deleteStockItemsForCompany(companyId)
+        deleteJournalLinesForCompany(companyId)
+        deleteJournalVouchersForCompany(companyId)
+        deleteEWayBillsForCompany(companyId)
+        deleteStaffMembersForCompany(companyId)
+        deleteSerialRecordsForCompany(companyId)
+        deleteLoyaltyTransactionsForCompany(companyId)
+        deleteContraVouchersForCompany(companyId)
+        deleteManualJournalsForCompany(companyId)
+        deleteExpensesForCompany(companyId)
+        deleteIncomesForCompany(companyId)
+        deleteBankAccountsForCompany(companyId)
+        deleteFirmSettingsForCompany(companyId, cleanKey)
+        deleteFirmCacheForCompany(companyId, cleanKey)
+        deleteOutboxForFirm(cleanKey)
+        deleteSyncCursorForFirm(cleanKey)
+        deleteSyncOriginCursorsForFirm(cleanKey)
+        deleteSyncConflictsForFirm(cleanKey)
+        deleteSettingsEntriesForFirm(cleanKey)
+        deleteSettingsAuditForFirm(cleanKey)
+    }
+
+    @Query(
+        """
+        SELECT COALESCE(MAX(cid), 0) FROM (
+            SELECT MAX(companyId) AS cid FROM parties
+            UNION ALL SELECT MAX(companyId) FROM vouchers
+            UNION ALL SELECT MAX(companyId) FROM stock_items
+            UNION ALL SELECT MAX(companyId) FROM firm_settings
+            UNION ALL SELECT MAX(localCompanyId) FROM firms_cache
+            UNION ALL SELECT MAX(companyId) FROM party_groups
+            UNION ALL SELECT MAX(companyId) FROM bank_accounts
+            UNION ALL SELECT MAX(companyId) FROM staff_members
+            UNION ALL SELECT MAX(companyId) FROM expenses
+            UNION ALL SELECT MAX(companyId) FROM incomes
+            UNION ALL SELECT MAX(companyId) FROM contra_vouchers
+            UNION ALL SELECT MAX(companyId) FROM manual_journal_vouchers
+        )
+        """
+    )
+    suspend fun getMaxUsedCompanyId(): Int
 }

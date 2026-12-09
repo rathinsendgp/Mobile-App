@@ -55,6 +55,7 @@ fun SettingsDetailHostScreen(
             activeCompany = uiState.activeCompany,
             companies = uiState.companies,
             firmSettings = uiState.activeFirmSettings,
+            godowns = uiState.godowns,
             onUpdateFirmSettings = onUpdateFirmSettings,
             onBack = onBackToSettingsHome,
             onSwitchCompany = onSwitchCompanyByIndex,

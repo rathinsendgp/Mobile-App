@@ -14,6 +14,8 @@ import com.example.data.EWayBillEntity
 import com.example.data.ExpenseEntity
 import com.example.data.FirmCacheEntity
 import com.example.data.FirmSettingsEntity
+import com.example.data.GodownEntity
+import com.example.data.GodownUserEntity
 import com.example.data.IncomeEntity
 import com.example.data.LoyaltyTransactionEntity
 import com.example.data.ManualJournalEntity
@@ -21,13 +23,21 @@ import com.example.data.OfflineOutboxEntity
 import com.example.data.PartyEntity
 import com.example.data.PartyGroupEntity
 import com.example.data.PartyType
+import com.example.data.ProductGodownStockEntity
 import com.example.data.SerialImeiEntity
+import com.example.data.SettingEntryEntity
 import com.example.data.StaffMemberEntity
+import com.example.data.StockAdjustmentRecordEntity
 import com.example.data.StockItemEntity
 import com.example.data.StockMovementEntity
+import com.example.data.StockReconciliationEntity
+import com.example.data.StockReservationEntity
+import com.example.data.StockTransferEntity
+import com.example.data.StockTransferItemEntity
 import com.example.data.SyncConflictEntity
 import com.example.data.SyncCursorEntity
 import com.example.data.SyncEntityStatus
+import com.example.data.SyncOriginCursorEntity
 import com.example.data.TagStyle
 import com.example.data.VoucherAllocationEntity
 import com.example.data.VoucherEntity
@@ -131,6 +141,7 @@ class LanSyncManager(
 
     private val appContext = context.applicationContext
     private val dao = database.buildXDao()
+    private val godownDao = database.godownDao()
 
     /** Lifecycle scope for connectivity monitoring, health polling, and WS reconnect timers. */
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -364,6 +375,10 @@ class LanSyncManager(
             return false to err
         }
 
+        val existingCachedById = dao.observeCachedFirms().first().associateBy { it.firmId }
+        val usedCompanyIds = existingCachedById.values.map { it.localCompanyId }.toMutableSet()
+        var maxUsedCid = maxOf(dao.getMaxUsedCompanyId(), usedCompanyIds.maxOrNull() ?: -1)
+
         val cachedFirms = mutableListOf<FirmCacheEntity>()
         var pairedFirmName = "My Business"
         for (i in 0 until firmsArr.length()) {
@@ -375,10 +390,24 @@ class LanSyncManager(
             val permsObj = f.optJSONObject("permissions")
             val stateStr = f.optString("state", "West Bengal")
             val gstinStr = f.optString("gstin", "")
+            val resolvedLocalCid = existingCachedById[fid]?.localCompanyId ?: run {
+                val candidate = if (i !in usedCompanyIds) {
+                    val existingLocalParties = dao.observePartiesByCompany(i).first()
+                    val existingLocalVouchers = dao.observeVouchersByCompany(i).first()
+                    val hasForeignLocalData = existingLocalParties.any { it.firmId.isNotBlank() && it.firmId != fid } ||
+                        existingLocalVouchers.any { it.firmId.isNotBlank() && it.firmId != fid }
+                    if (!hasForeignLocalData) i else ++maxUsedCid
+                } else {
+                    ++maxUsedCid
+                }
+                usedCompanyIds.add(candidate)
+                if (candidate > maxUsedCid) maxUsedCid = candidate
+                candidate
+            }
             cachedFirms.add(
                 FirmCacheEntity(
                     firmId = fid,
-                    localCompanyId = i,
+                    localCompanyId = resolvedLocalCid,
                     name = fname,
                     gstin = gstinStr,
                     phone = f.optString("phone", ""),
@@ -393,7 +422,6 @@ class LanSyncManager(
             )
         }
         if (cachedFirms.isNotEmpty()) {
-            // Clear stale firms from any previous Host/account to prevent localCompanyId collisions
             dao.clearAllFirmsCache()
             dao.upsertFirms(cachedFirms)
         }
@@ -441,12 +469,40 @@ class LanSyncManager(
         val access = tokenStore.getAccessToken()
         val refresh = tokenStore.getRefreshToken()
         val deviceId = tokenStore.getOrCreateDeviceUuid()
+        val activeFirmId = tokenStore.getActiveFirmId().ifBlank { null }
 
         if (hostUrl.isNotBlank() && refresh.isNotBlank()) {
-            apiClient.logout(hostUrl, certFp, access, refresh, deviceId)
+            apiClient.logout(hostUrl, certFp, access, refresh, deviceId, firmId = activeFirmId)
         }
 
         stop()
+        // Purge cached Windows Host synced data & firms_cache on logout so restricted roles (VIEWER/BILLER)
+        // never fail-open to full offline ADMIN access over cached Host records after disconnecting.
+        val cachedFirms = runCatching { dao.observeCachedFirms().first() }.getOrDefault(emptyList())
+        database.withTransaction {
+            for (firm in cachedFirms) {
+                val cid = firm.localCompanyId
+                dao.clearSyncedLineItemsForCompany(cid)
+                dao.clearSyncedAllocationsForCompany(cid)
+                dao.clearSyncedVouchersForCompany(cid)
+                dao.clearSyncedPartiesForCompany(cid)
+                dao.clearSyncedPartyGroupsForCompany(cid)
+                dao.clearSyncedStockMovementsForCompany(cid)
+                dao.clearSyncedStockItemsForCompany(cid)
+                dao.clearSyncedEWayBillsForCompany(cid)
+                dao.clearSyncedStaffForCompany(cid)
+                dao.clearSyncedSerialRecordsForCompany(cid)
+                dao.clearSyncedLoyaltyTransactionsForCompany(cid)
+                dao.clearSyncedContraVouchersForCompany(cid)
+                dao.clearSyncedManualJournalsForCompany(cid)
+                dao.clearSyncedExpensesForCompany(cid)
+                dao.clearSyncedIncomesForCompany(cid)
+                dao.clearSyncedBankAccountsForCompany(cid)
+                dao.deleteSyncCursorForFirm(firm.firmId)
+                dao.deleteSyncConflictsForFirm(firm.firmId)
+            }
+            dao.clearAllFirmsCache()
+        }
         tokenStore.clearAllPairing()
         _uiState.update {
             LanSyncUiState(
@@ -533,6 +589,22 @@ class LanSyncManager(
      * immediate push if the Host is currently reachable.
      * NEVER deletes pending operations before Host confirmation.
      */
+    private fun withCreatorAttribution(payload: JSONObject): JSONObject {
+        val enriched = JSONObject(payload.toString())
+        val userName = tokenStore.getUserName().trim().ifBlank { "Admin" }
+        val userId = tokenStore.getUserIdentifier().trim().ifBlank { userName }
+        if (enriched.optString("createdByUserId").isBlank()) {
+            enriched.put("createdByUserId", userId)
+        }
+        if (enriched.optString("createdByName").isBlank()) {
+            enriched.put("createdByName", userName)
+        }
+        if (enriched.optString("created_by").isBlank()) {
+            enriched.put("created_by", enriched.optString("createdByName", userName))
+        }
+        return enriched
+    }
+
     suspend fun enqueueOperation(
         entityType: String,
         operationType: String,
@@ -555,6 +627,7 @@ class LanSyncManager(
 
         val opId = "op_and_${UUID.randomUUID()}"
         val idempKey = "idemp_and_${entityType.lowercase()}_${localTempRef ?: localEntityId}_${UUID.randomUUID().toString().take(8)}"
+        val enrichedPayload = withCreatorAttribution(payload)
         val op = OfflineOutboxEntity(
             operationId = opId,
             idempotencyKey = idempKey,
@@ -565,7 +638,7 @@ class LanSyncManager(
             localTempRef = localTempRef,
             operationType = operationType.uppercase(),
             baseVersion = baseVersion,
-            payloadJson = payload.toString(),
+            payloadJson = enrichedPayload.toString(),
             status = SyncEntityStatus.PENDING,
             createdAt = System.currentTimeMillis(),
             updatedAt = System.currentTimeMillis()
@@ -609,7 +682,7 @@ class LanSyncManager(
         if (firmId.isBlank() || localEntityId <= 0L) return false
         val existing = dao.getPendingCreateOutboxForLocalEntity(firmId, entityType.uppercase(), localEntityId)
             ?: return false
-        dao.updateOutboxPayload(existing.id, payload.toString())
+        dao.updateOutboxPayload(existing.id, withCreatorAttribution(payload).toString())
         refreshQueueMetrics()
         if (tokenStore.isPairedAndAuthenticated()) {
             triggerBackgroundSync("outbox_updated_${entityType.lowercase()}")
@@ -631,10 +704,11 @@ class LanSyncManager(
     ): OfflineOutboxEntity? {
         val firmId = firmIdOverride?.ifBlank { null } ?: tokenStore.getActiveFirmId()
         if (firmId.isBlank()) return null
+        val enriched = withCreatorAttribution(payload)
         if (localEntityId > 0L) {
             val existingUpdate = dao.getPendingUpdateOutboxForLocalEntity(firmId, entityType.uppercase(), localEntityId)
             if (existingUpdate != null) {
-                dao.updateOutboxPayload(existingUpdate.id, payload.toString())
+                dao.updateOutboxPayload(existingUpdate.id, enriched.toString())
                 refreshQueueMetrics()
                 if (tokenStore.isPairedAndAuthenticated()) {
                     triggerBackgroundSync("outbox_update_coalesced_${entityType.lowercase()}")
@@ -646,7 +720,7 @@ class LanSyncManager(
             entityType = entityType,
             operationType = "UPDATE",
             localEntityId = localEntityId,
-            payload = payload,
+            payload = enriched,
             serverEntityId = serverEntityId,
             baseVersion = baseVersion,
             firmIdOverride = firmId
@@ -679,7 +753,7 @@ class LanSyncManager(
             "CONTRA", "MANUAL_JOURNAL" ->
                 AndroidRbacGuard.hasPermission(activeFirm, true, "accounting.manage") ||
                     AndroidRbacGuard.canCreatePurchase(activeFirm, true)
-            "BANK_ACCOUNT", "FIRM_SETTINGS", "FIRM_PROFILE", "FINANCIAL_YEAR_CLOSE" ->
+            "BANK_ACCOUNT", "FIRM_SETTINGS", "SETTING_ENTRY", "FIRM_PROFILE", "FINANCIAL_YEAR_CLOSE" ->
                 AndroidRbacGuard.hasPermission(activeFirm, true, "settings.manage")
             "STAFF_USER" ->
                 AndroidRbacGuard.hasPermission(activeFirm, true, "users.manage")
@@ -742,9 +816,13 @@ class LanSyncManager(
                             if (hasPendingOutbox) {
                                 triggerBackgroundSync("periodic_outbox_retry")
                             } else {
+                                val (probeUrl, probeFp) = resolveActiveSyncEndpoint(
+                                    tokenStore.getHostUrl(),
+                                    tokenStore.getCertFingerprint()
+                                )
                                 val cursorRes = apiClient.getSyncCursor(
-                                    hostUrl = tokenStore.getHostUrl(),
-                                    certFingerprint = tokenStore.getCertFingerprint(),
+                                    hostUrl = probeUrl,
+                                    certFingerprint = probeFp,
                                     accessToken = accessToken,
                                     firmId = firmId,
                                     deviceId = tokenStore.getOrCreateDeviceUuid()
@@ -754,9 +832,10 @@ class LanSyncManager(
                                         ?: cursorRes.data?.optLong("currentServerCursor", 0L)
                                         ?: cursorRes.data?.optLong("cursor", 0L)
                                         ?: 0L
-                                    val localCursor = dao.getSyncCursor(firmId)?.lastConfirmedCursor ?: 0L
+                                    val activeOrigin = originKey(probeFp)
+                                    val localCursor = getCursorForOrigin(firmId, activeOrigin)?.lastConfirmedCursor ?: 0L
                                     if (serverCursor > localCursor) {
-                                        logI("stage=CURSOR_DRIFT_DETECTED local=$localCursor server=$serverCursor -> auto-sync")
+                                        logI("stage=CURSOR_DRIFT_DETECTED origin=$activeOrigin local=$localCursor server=$serverCursor -> auto-sync")
                                         triggerBackgroundSync("periodic_cursor_reconcile")
                                     }
                                 }
@@ -939,7 +1018,8 @@ class LanSyncManager(
             tokenStore.getHostUrl(),
             tokenStore.getCertFingerprint(),
             refresh,
-            tokenStore.getOrCreateDeviceUuid()
+            tokenStore.getOrCreateDeviceUuid(),
+            firmId = tokenStore.getActiveFirmId().ifBlank { null }
         )
         if (res.ok && res.data != null) {
             val newAccess = res.data.optString("accessToken")
@@ -1040,13 +1120,82 @@ class LanSyncManager(
         return false
     }
 
+    private fun originKey(certFp: String): String =
+        if (certFp.equals("SYSTEM_CA", ignoreCase = true)) "CLOUD" else "LAN"
+
+    private suspend fun getCursorForOrigin(firmId: String, origin: String): SyncOriginCursorEntity? {
+        val scoped = dao.getSyncOriginCursor(firmId, origin)
+        if (scoped != null) return scoped
+        if (origin == "LAN") {
+            val legacy = dao.getSyncCursor(firmId) ?: return null
+            return SyncOriginCursorEntity(
+                firmId = firmId,
+                targetOrigin = "LAN",
+                lastConfirmedCursor = legacy.lastConfirmedCursor,
+                lastSyncedAt = legacy.lastSyncedAt,
+                lastBootstrapAt = legacy.lastBootstrapAt
+            )
+        }
+        return null
+    }
+
+    private suspend fun saveCursorForOrigin(
+        firmId: String,
+        origin: String,
+        cursor: Long,
+        syncedAt: Long,
+        bootstrapAt: Long
+    ) {
+        dao.upsertSyncOriginCursor(
+            SyncOriginCursorEntity(
+                firmId = firmId,
+                targetOrigin = origin,
+                lastConfirmedCursor = cursor,
+                lastSyncedAt = syncedAt,
+                lastBootstrapAt = bootstrapAt
+            )
+        )
+        if (origin == "LAN") {
+            dao.upsertSyncCursor(
+                SyncCursorEntity(
+                    firmId = firmId,
+                    lastConfirmedCursor = cursor,
+                    lastSyncedAt = syncedAt,
+                    lastBootstrapAt = bootstrapAt
+                )
+            )
+        }
+    }
+
+    private suspend fun resolveActiveSyncEndpoint(
+        lanUrl: String,
+        lanCertFp: String
+    ): Pair<String, String> {
+        val cleanLan = lanUrl.trim().trimEnd('/')
+        val cleanCloud = tokenStore.getCloudUrl().trim().trimEnd('/')
+        if (cleanLan.isNotBlank()) {
+            val h = apiClient.checkHealth(cleanLan, lanCertFp)
+            if (h.ok) return cleanLan to lanCertFp
+        }
+        if (cleanCloud.isNotBlank()) {
+            val hc = apiClient.checkHealth(cleanCloud, "SYSTEM_CA")
+            if (hc.ok) {
+                logI("LAN unreachable; failing over cleanly to Cloud API ($cleanCloud)")
+                return cleanCloud to "SYSTEM_CA"
+            }
+        }
+        return if (cleanLan.isNotBlank()) cleanLan to lanCertFp else cleanCloud to "SYSTEM_CA"
+    }
+
     private suspend fun executeSyncLocked(reason: String): Pair<Boolean, String> = syncMutex.withLock {
         if (!tokenStore.isPairedAndAuthenticated()) {
             return false to "Not paired to a Windows Host."
         }
         val firmId = tokenStore.getActiveFirmId()
-        val hostUrl = tokenStore.getHostUrl()
-        val certFp = tokenStore.getCertFingerprint()
+        val (hostUrl, certFp) = resolveActiveSyncEndpoint(
+            tokenStore.getHostUrl(),
+            tokenStore.getCertFingerprint()
+        )
         val deviceId = tokenStore.getOrCreateDeviceUuid()
 
         var stage = "INIT"
@@ -1059,202 +1208,210 @@ class LanSyncManager(
             var pulledCount = 0
             var needsAuthoritativeReconcile = false
 
-            // STEP 1: Push Pending Outbox Operations in dependency waves (Groups/Settings -> Masters -> Financial/Operational Docs)
+            // STEP 1: Push Pending Outbox Operations in dependency waves across the active firm AND any inactive paired firms
             stage = "PUSH_LOAD_OUTBOX"
-            val allPending = dao.getPendingOutboxForFirm(firmId)
-            if (allPending.isNotEmpty()) {
-                val prereqTypes = setOf("FIRM_SETTINGS", "STAFF_USER", "PARTY_GROUP", "BANK_ACCOUNT")
-                val masterTypes = setOf("FIRM_SETTINGS", "STAFF_USER", "PARTY_GROUP", "BANK_ACCOUNT", "PARTY", "ITEM")
-                val prereqOps = allPending.filter { it.entityType in prereqTypes }
-                val masterOps = allPending.filter { it.entityType == "PARTY" || it.entityType == "ITEM" }
-                val financialOps = allPending.filter { it.entityType !in masterTypes }
-                val waves = listOfNotNull(
-                    prereqOps.takeIf { it.isNotEmpty() },
-                    masterOps.takeIf { it.isNotEmpty() },
-                    financialOps.takeIf { it.isNotEmpty() }
-                )
+            val otherPendingFirmIds = dao.getAllPendingOutbox()
+                .map { it.firmId.trim() }
+                .distinct()
+                .filter { it.isNotBlank() && it != firmId && !it.startsWith("local_") }
+            val firmsToPush = listOf(firmId) + otherPendingFirmIds
+            val prereqTypes = setOf("FIRM_SETTINGS", "SETTING_ENTRY", "STAFF_USER", "PARTY_GROUP", "BANK_ACCOUNT", "GODOWN", "GODOWN_USER")
+            val masterTypes = setOf("FIRM_SETTINGS", "SETTING_ENTRY", "STAFF_USER", "PARTY_GROUP", "BANK_ACCOUNT", "GODOWN", "GODOWN_USER", "PARTY", "ITEM")
 
-                for (wave in waves) {
-                    logI("stage=PUSH_BATCH count=${wave.size} firm=$firmId")
-                    val opsArray = JSONArray()
-                    for (op in wave) {
-                        dao.markOutboxSyncing(op.id)
-                        val resolvedPayload = resolveOfflineReferencesInPayload(firmId, JSONObject(op.payloadJson))
-                        if (resolvedPayload.toString() != op.payloadJson) {
-                            dao.updateOutboxPayload(op.id, resolvedPayload.toString())
-                        }
-                        // Decrypt sensitive credentials only on a transient outbound copy for TLS transmission
-                        val outboundPayload = JSONObject(resolvedPayload.toString())
-                        if (op.entityType == "STAFF_USER" && outboundPayload.has("password_enc")) {
-                            val encPwd = outboundPayload.optString("password_enc", "")
-                            outboundPayload.remove("password_enc")
-                            val plainPwd = tokenStore.decryptString(encPwd)
-                            if (!plainPwd.isNullOrBlank()) {
-                                outboundPayload.put("password", plainPwd)
+            for (pushFirmId in firmsToPush) {
+                val allPending = dao.getPendingOutboxForFirm(pushFirmId)
+                if (allPending.isNotEmpty()) {
+                    val prereqOps = allPending.filter { it.entityType in prereqTypes }
+                    val masterOps = allPending.filter { it.entityType == "PARTY" || it.entityType == "ITEM" }
+                    val financialOps = allPending.filter { it.entityType !in masterTypes }
+                    val waves = listOfNotNull(
+                        prereqOps.takeIf { it.isNotEmpty() },
+                        masterOps.takeIf { it.isNotEmpty() },
+                        financialOps.takeIf { it.isNotEmpty() }
+                    )
+
+                    for (wave in waves) {
+                        logI("stage=PUSH_BATCH count=${wave.size} firm=$pushFirmId")
+                        val opsArray = JSONArray()
+                        for (op in wave) {
+                            dao.markOutboxSyncing(op.id)
+                            val resolvedPayload = resolveOfflineReferencesInPayload(pushFirmId, JSONObject(op.payloadJson))
+                            if (resolvedPayload.toString() != op.payloadJson) {
+                                dao.updateOutboxPayload(op.id, resolvedPayload.toString())
                             }
-                        }
-                        val resolvedServerId = op.serverEntityId?.ifBlank { null } ?: when (op.entityType) {
-                            "PARTY_GROUP" -> dao.getPartyGroupById(op.localEntityId)?.serverId
-                            "PARTY" -> dao.getPartyById(op.localEntityId)?.serverId
-                            "ITEM" -> dao.getStockItemById(op.localEntityId)?.serverId
-                            "FIRM_SETTINGS" -> firmId
-                            "STOCK_ADJUSTMENT" -> dao.getStockMovementById(op.localEntityId)?.serverId
-                            "E_WAY_BILL" -> dao.getEWayBillById(op.localEntityId)?.serverId
-                            "STAFF_USER" -> dao.getStaffById(op.localEntityId)?.serverId
-                            "SERIAL_IMEI" -> dao.getSerialRecordById(op.localEntityId)?.serverId
-                            "LOYALTY_TRANSACTION" -> dao.getLoyaltyTransactionById(op.localEntityId)?.serverId
-                            "CONTRA" -> dao.getContraVoucherById(op.localEntityId)?.serverId
-                            "MANUAL_JOURNAL" -> dao.getManualJournalById(op.localEntityId)?.serverId
-                            "EXPENSE" -> dao.getExpenseById(op.localEntityId)?.serverId
-                            "INCOME" -> dao.getIncomeById(op.localEntityId)?.serverId
-                            "BANK_ACCOUNT" -> dao.getBankAccountById(op.localEntityId)?.serverId
-                            "FINANCIAL_YEAR_CLOSE" -> op.serverEntityId
-                            else -> dao.getVoucherById(op.localEntityId)?.serverId
-                        }
-                        opsArray.put(
-                            JSONObject().apply {
-                                put("operationId", op.operationId)
-                                put("idempotencyKey", op.idempotencyKey)
-                                put("entityType", op.entityType)
-                                put("operationType", op.operationType)
-                                if (!resolvedServerId.isNullOrBlank()) put("entityId", resolvedServerId)
-                                if (!op.localTempRef.isNullOrBlank()) put("localTempRef", op.localTempRef)
-                                put("baseVersion", op.baseVersion)
-                                put("payload", outboundPayload)
-                                put("clientTimestamp", SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).format(Date(op.createdAt)))
+                            // Decrypt sensitive credentials only on a transient outbound copy for TLS transmission
+                            val outboundPayload = JSONObject(resolvedPayload.toString())
+                            if (op.entityType == "STAFF_USER" && outboundPayload.has("password_enc")) {
+                                val encPwd = outboundPayload.optString("password_enc", "")
+                                outboundPayload.remove("password_enc")
+                                val plainPwd = tokenStore.decryptString(encPwd)
+                                if (!plainPwd.isNullOrBlank()) {
+                                    outboundPayload.put("password", plainPwd)
+                                }
                             }
-                        )
-                    }
-
-                    stage = "PUSH_HTTP"
-                    var pushRes = apiClient.pushSyncBatch(hostUrl, certFp, accessToken, firmId, deviceId, opsArray)
-                    if (pushRes.statusCode == 401 && tryRefreshTokens(accessToken)) {
-                        accessToken = tokenStore.getAccessToken()
-                        pushRes = apiClient.pushSyncBatch(hostUrl, certFp, accessToken, firmId, deviceId, opsArray)
-                    }
-
-                    if (pushRes.statusCode == 403 && pushRes.errorCode == "DEVICE_REVOKED") {
-                        for (op in wave) dao.markOutboxError(op.id, SyncEntityStatus.PENDING, "Device revoked")
-                        tokenStore.clearAuthTokensOnly()
-                        _uiState.update {
-                            it.copy(
-                                isSyncing = false,
-                                connectionState = LanConnectionState.REVOKED,
-                                lastError = pushRes.errorMessage ?: "Device revoked by Host administrator."
+                            val resolvedServerId = op.serverEntityId?.ifBlank { null } ?: when (op.entityType) {
+                                "PARTY_GROUP" -> dao.getPartyGroupById(op.localEntityId)?.serverId
+                                "PARTY" -> dao.getPartyById(op.localEntityId)?.serverId
+                                "ITEM" -> dao.getStockItemById(op.localEntityId)?.serverId
+                                "FIRM_SETTINGS" -> pushFirmId
+                                "STOCK_ADJUSTMENT" -> dao.getStockMovementById(op.localEntityId)?.serverId
+                                "E_WAY_BILL" -> dao.getEWayBillById(op.localEntityId)?.serverId
+                                "STAFF_USER" -> dao.getStaffById(op.localEntityId)?.serverId
+                                "SERIAL_IMEI" -> dao.getSerialRecordById(op.localEntityId)?.serverId
+                                "LOYALTY_TRANSACTION" -> dao.getLoyaltyTransactionById(op.localEntityId)?.serverId
+                                "CONTRA" -> dao.getContraVoucherById(op.localEntityId)?.serverId
+                                "MANUAL_JOURNAL" -> dao.getManualJournalById(op.localEntityId)?.serverId
+                                "EXPENSE" -> dao.getExpenseById(op.localEntityId)?.serverId
+                                "INCOME" -> dao.getIncomeById(op.localEntityId)?.serverId
+                                "BANK_ACCOUNT" -> dao.getBankAccountById(op.localEntityId)?.serverId
+                                "FINANCIAL_YEAR_CLOSE" -> op.serverEntityId
+                                else -> dao.getVoucherById(op.localEntityId)?.serverId
+                            }
+                            opsArray.put(
+                                JSONObject().apply {
+                                    put("operationId", op.operationId)
+                                    put("idempotencyKey", op.idempotencyKey)
+                                    put("entityType", op.entityType)
+                                    put("operationType", op.operationType)
+                                    if (!resolvedServerId.isNullOrBlank()) put("entityId", resolvedServerId)
+                                    if (!op.localTempRef.isNullOrBlank()) put("localTempRef", op.localTempRef)
+                                    put("baseVersion", op.baseVersion)
+                                    put("payload", outboundPayload)
+                                    put("clientTimestamp", SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).format(Date(op.createdAt)))
+                                }
                             )
                         }
-                        return false to "Device revoked"
-                    }
 
-                    if (!pushRes.ok || pushRes.data == null) {
-                        val errMsg = pushRes.errorMessage ?: "Host unreachable during push"
-                        val isPermanentClientReject = pushRes.statusCode in 400..499 &&
-                            pushRes.statusCode !in setOf(401, 408, 429)
-                        if (isPermanentClientReject) {
-                            database.withTransaction {
+                        stage = "PUSH_HTTP"
+                        var pushRes = apiClient.pushSyncBatch(hostUrl, certFp, accessToken, pushFirmId, deviceId, opsArray)
+                        if (pushRes.statusCode == 401 && tryRefreshTokens(accessToken)) {
+                            accessToken = tokenStore.getAccessToken()
+                            pushRes = apiClient.pushSyncBatch(hostUrl, certFp, accessToken, pushFirmId, deviceId, opsArray)
+                        }
+
+                        if (pushRes.statusCode == 403 && pushRes.errorCode == "DEVICE_REVOKED") {
+                            for (op in wave) dao.markOutboxError(op.id, SyncEntityStatus.PENDING, "Device revoked")
+                            tokenStore.clearAuthTokensOnly()
+                            _uiState.update {
+                                it.copy(
+                                    isSyncing = false,
+                                    connectionState = LanConnectionState.REVOKED,
+                                    lastError = pushRes.errorMessage ?: "Device revoked by Host administrator."
+                                )
+                            }
+                            return false to "Device revoked"
+                        }
+
+                        if (!pushRes.ok || pushRes.data == null) {
+                            val errMsg = pushRes.errorMessage ?: "Host unreachable during push"
+                            val isPermanentClientReject = pushRes.statusCode in 400..499 &&
+                                pushRes.statusCode !in setOf(401, 408, 429)
+                            if (isPermanentClientReject) {
+                                database.withTransaction {
+                                    for (op in wave) {
+                                        dao.markOutboxError(op.id, SyncEntityStatus.REJECTED, errMsg)
+                                        markLocalEntitySyncState(op, SyncEntityStatus.REJECTED)
+                                        rollbackRejectedOperation(op, pushFirmId)
+                                        if (op.entityType !in masterTypes && pushFirmId == firmId) {
+                                            needsAuthoritativeReconcile = true
+                                        }
+                                    }
+                                }
+                                if (needsAuthoritativeReconcile) {
+                                    stage = "RECONCILE_AFTER_REJECT"
+                                    hydrateBootstrap(firmId)
+                                }
+                            } else {
                                 for (op in wave) {
-                                    dao.markOutboxError(op.id, SyncEntityStatus.REJECTED, errMsg)
-                                    markLocalEntitySyncState(op, SyncEntityStatus.REJECTED)
-                                    rollbackRejectedOperation(op, firmId)
-                                    if (op.entityType !in masterTypes) {
+                                    dao.markOutboxError(op.id, SyncEntityStatus.FAILED, errMsg)
+                                    markLocalEntitySyncState(op, if (pushRes.statusCode == 0) SyncEntityStatus.PENDING else SyncEntityStatus.FAILED)
+                                }
+                            }
+                            _uiState.update {
+                                it.copy(
+                                    isSyncing = false,
+                                    connectionState = if (pushRes.statusCode == 0) LanConnectionState.OFFLINE else it.connectionState,
+                                    lastError = errMsg
+                                )
+                            }
+                            refreshQueueMetrics()
+                            return false to errMsg
+                        }
+
+                        stage = "PUSH_APPLY_CONFIRMATIONS"
+                        val resultsArr = pushRes.data.optJSONArray("results") ?: JSONArray()
+                        val byOpId = wave.associateBy { it.operationId }
+
+                        for (i in 0 until resultsArr.length()) {
+                            val r = resultsArr.getJSONObject(i)
+                            val opId = r.optString("operationId")
+                            val localOp = byOpId[opId] ?: continue
+                            val status = r.optString("status").uppercase()
+                            val serverId = r.optString("entityId").ifBlank { null }
+                            val officialNo = r.optString("officialDocNo").ifBlank { null }
+                            val serverSeq = if (r.has("serverSequence") && !r.isNull("serverSequence")) r.optLong("serverSequence") else null
+                            val serverVer = r.optInt("serverVersion", localOp.baseVersion + 1)
+
+                            when (status) {
+                                "SYNCED", "DUPLICATE" -> {
+                                    database.withTransaction {
+                                        dao.markOutboxConfirmed(localOp.id, serverId, officialNo, serverSeq)
+                                        applyPushConfirmationToCache(localOp, serverId, officialNo, serverVer)
+                                    }
+                                    if (localOp.entityType !in masterTypes && pushFirmId == firmId) {
+                                        needsAuthoritativeReconcile = true
+                                    }
+                                    pushedCount++
+                                }
+                                "CONFLICT" -> {
+                                    val errCode = r.optString("errorCode", "CONFLICT")
+                                    val msg = r.optString("message", "Conflict detected by Host")
+                                    val srvRec = r.optJSONObject("serverRecord")?.toString() ?: "{}"
+                                    database.withTransaction {
+                                        dao.markOutboxError(localOp.id, SyncEntityStatus.CONFLICT, msg)
+                                        markLocalEntitySyncState(localOp, SyncEntityStatus.CONFLICT)
+                                        dao.insertSyncConflict(
+                                            SyncConflictEntity(
+                                                operationId = localOp.operationId,
+                                                firmId = pushFirmId,
+                                                entityType = localOp.entityType,
+                                                localEntityId = localOp.localEntityId,
+                                                serverEntityId = serverId,
+                                                localTempRef = localOp.localTempRef,
+                                                errorCode = errCode,
+                                                message = msg,
+                                                localPayloadJson = redactSensitivePayloadJson(localOp.payloadJson),
+                                                serverRecordJson = srvRec,
+                                                status = "OPEN"
+                                            )
+                                        )
+                                    }
+                                }
+                                "REJECTED", "ERROR", "VALIDATION_ERROR", "FORBIDDEN", "INVALID" -> {
+                                    val msg = r.optString("message", "Host permanently rejected operation ($status)")
+                                    database.withTransaction {
+                                        dao.markOutboxError(localOp.id, SyncEntityStatus.REJECTED, msg)
+                                        markLocalEntitySyncState(localOp, SyncEntityStatus.REJECTED)
+                                        rollbackRejectedOperation(localOp, pushFirmId)
+                                    }
+                                    if (localOp.entityType !in masterTypes && pushFirmId == firmId) {
                                         needsAuthoritativeReconcile = true
                                     }
                                 }
-                            }
-                            if (needsAuthoritativeReconcile) {
-                                stage = "RECONCILE_AFTER_REJECT"
-                                hydrateBootstrap(firmId)
-                            }
-                        } else {
-                            for (op in wave) {
-                                dao.markOutboxError(op.id, SyncEntityStatus.FAILED, errMsg)
-                                markLocalEntitySyncState(op, if (pushRes.statusCode == 0) SyncEntityStatus.PENDING else SyncEntityStatus.FAILED)
-                            }
-                        }
-                        _uiState.update {
-                            it.copy(
-                                isSyncing = false,
-                                connectionState = if (pushRes.statusCode == 0) LanConnectionState.OFFLINE else it.connectionState,
-                                lastError = errMsg
-                            )
-                        }
-                        refreshQueueMetrics()
-                        return false to errMsg
-                    }
-
-                    stage = "PUSH_APPLY_CONFIRMATIONS"
-                    val resultsArr = pushRes.data.optJSONArray("results") ?: JSONArray()
-                    val byOpId = wave.associateBy { it.operationId }
-
-                    for (i in 0 until resultsArr.length()) {
-                        val r = resultsArr.getJSONObject(i)
-                        val opId = r.optString("operationId")
-                        val localOp = byOpId[opId] ?: continue
-                        val status = r.optString("status").uppercase()
-                        val serverId = r.optString("entityId").ifBlank { null }
-                        val officialNo = r.optString("officialDocNo").ifBlank { null }
-                        val serverSeq = if (r.has("serverSequence") && !r.isNull("serverSequence")) r.optLong("serverSequence") else null
-                        val serverVer = r.optInt("serverVersion", localOp.baseVersion + 1)
-
-                        when (status) {
-                            "SYNCED", "DUPLICATE" -> {
-                                database.withTransaction {
-                                    dao.markOutboxConfirmed(localOp.id, serverId, officialNo, serverSeq)
-                                    applyPushConfirmationToCache(localOp, serverId, officialNo, serverVer)
-                                }
-                                if (localOp.entityType !in masterTypes) {
-                                    needsAuthoritativeReconcile = true
-                                }
-                                pushedCount++
-                            }
-                            "CONFLICT" -> {
-                                val errCode = r.optString("errorCode", "CONFLICT")
-                                val msg = r.optString("message", "Conflict detected by Host")
-                                val srvRec = r.optJSONObject("serverRecord")?.toString() ?: "{}"
-                                database.withTransaction {
-                                    dao.markOutboxError(localOp.id, SyncEntityStatus.CONFLICT, msg)
-                                    markLocalEntitySyncState(localOp, SyncEntityStatus.CONFLICT)
-                                    dao.insertSyncConflict(
-                                        SyncConflictEntity(
-                                            operationId = localOp.operationId,
-                                            firmId = firmId,
-                                            entityType = localOp.entityType,
-                                            localEntityId = localOp.localEntityId,
-                                            serverEntityId = serverId,
-                                            localTempRef = localOp.localTempRef,
-                                            errorCode = errCode,
-                                            message = msg,
-                                            localPayloadJson = redactSensitivePayloadJson(localOp.payloadJson),
-                                            serverRecordJson = srvRec,
-                                            status = "OPEN"
-                                        )
-                                    )
-                                }
-                            }
-                            "REJECTED", "ERROR", "VALIDATION_ERROR", "FORBIDDEN", "INVALID" -> {
-                                val msg = r.optString("message", "Host permanently rejected operation ($status)")
-                                database.withTransaction {
-                                    dao.markOutboxError(localOp.id, SyncEntityStatus.REJECTED, msg)
-                                    markLocalEntitySyncState(localOp, SyncEntityStatus.REJECTED)
-                                    rollbackRejectedOperation(localOp, firmId)
-                                }
-                                if (localOp.entityType !in masterTypes) {
-                                    needsAuthoritativeReconcile = true
-                                }
-                            }
-                            else -> {
-                                val retryable = r.optBoolean("retryable", true)
-                                val targetOutboxStatus = if (retryable) SyncEntityStatus.FAILED else SyncEntityStatus.REJECTED
-                                val msg = r.optString("message", "Host rejected operation ($status)")
-                                database.withTransaction {
-                                    dao.markOutboxError(localOp.id, targetOutboxStatus, msg)
-                                    markLocalEntitySyncState(localOp, targetOutboxStatus)
-                                    if (!retryable) {
-                                        rollbackRejectedOperation(localOp, firmId)
+                                else -> {
+                                    val retryable = r.optBoolean("retryable", true)
+                                    val targetOutboxStatus = if (retryable) SyncEntityStatus.FAILED else SyncEntityStatus.REJECTED
+                                    val msg = r.optString("message", "Host rejected operation ($status)")
+                                    database.withTransaction {
+                                        dao.markOutboxError(localOp.id, targetOutboxStatus, msg)
+                                        markLocalEntitySyncState(localOp, targetOutboxStatus)
+                                        if (!retryable) {
+                                            rollbackRejectedOperation(localOp, pushFirmId)
+                                        }
                                     }
-                                }
-                                if (!retryable && localOp.entityType !in masterTypes) {
-                                    needsAuthoritativeReconcile = true
+                                    if (!retryable && localOp.entityType !in masterTypes && pushFirmId == firmId) {
+                                        needsAuthoritativeReconcile = true
+                                    }
                                 }
                             }
                         }
@@ -1262,9 +1419,10 @@ class LanSyncManager(
                 }
             }
 
-            // STEP 2: Pull Incremental CDC Changes (Windows -> Mobile)
+            // STEP 2: Pull Incremental CDC Changes (Origin-Scoped: LAN vs CLOUD)
             stage = "PULL_LOAD_CURSOR"
-            val existingCursor = dao.getSyncCursor(firmId)
+            val activeOrigin = originKey(certFp)
+            val existingCursor = getCursorForOrigin(firmId, activeOrigin)
             var currentCursor = existingCursor?.lastConfirmedCursor ?: 0L
             var hasMore = true
             var safetyPages = 0
@@ -1314,31 +1472,44 @@ class LanSyncManager(
                     database.withTransaction {
                         for (i in 0 until changes.length()) {
                             val ch = changes.getJSONObject(i)
+                            val chFirmId = ch.optString("firm_id", "").trim()
+                            if (chFirmId.isNotBlank() && chFirmId != firmId) {
+                                logW("Skipping cross-firm CDC change: expected=$firmId got=$chFirmId")
+                                continue
+                            }
                             val chType = ch.optString("entity_type").uppercase()
-                            if (chType != "PARTY" && chType != "ITEM" && chType != "PARTY_GROUP") {
+                            if (chType in setOf(
+                                    "SALES_INVOICE",
+                                    "PURCHASE_BILL",
+                                    "CREDIT_NOTE",
+                                    "DEBIT_NOTE",
+                                    "PAYMENT_IN",
+                                    "PAYMENT_OUT",
+                                    "STOCK_ADJUSTMENT",
+                                    "STOCK_MOVEMENT"
+                                )
+                            ) {
                                 needsAuthoritativeReconcile = true
                             }
                             applyServerChangeToRoom(firmId, localCompanyId, ch)
                             pulledCount++
                         }
-                        dao.upsertSyncCursor(
-                            SyncCursorEntity(
-                                firmId = firmId,
-                                lastConfirmedCursor = nextCursor,
-                                lastSyncedAt = System.currentTimeMillis(),
-                                lastBootstrapAt = existingCursor?.lastBootstrapAt ?: 0L
-                            )
+                        saveCursorForOrigin(
+                            firmId = firmId,
+                            origin = activeOrigin,
+                            cursor = nextCursor,
+                            syncedAt = System.currentTimeMillis(),
+                            bootstrapAt = existingCursor?.lastBootstrapAt ?: 0L
                         )
                     }
                     currentCursor = nextCursor
                 } else {
-                    dao.upsertSyncCursor(
-                        SyncCursorEntity(
-                            firmId = firmId,
-                            lastConfirmedCursor = currentCursor,
-                            lastSyncedAt = System.currentTimeMillis(),
-                            lastBootstrapAt = existingCursor?.lastBootstrapAt ?: 0L
-                        )
+                    saveCursorForOrigin(
+                        firmId = firmId,
+                        origin = activeOrigin,
+                        cursor = currentCursor,
+                        syncedAt = System.currentTimeMillis(),
+                        bootstrapAt = existingCursor?.lastBootstrapAt ?: 0L
                     )
                     hasMore = false
                 }
@@ -1545,8 +1716,9 @@ class LanSyncManager(
                 if (existing != null) dao.upsertFirmSettings(existing.copy(syncStatus = targetStatus, updatedAt = now))
             }
             else -> {
-                val existing = dao.getVoucherById(op.localEntityId)
-                    ?: op.localTempRef?.let { dao.getVoucherByTempRef(it) }
+                val opCompanyId = dao.getFirmById(op.firmId)?.localCompanyId ?: -1
+                val existing = dao.getVoucherById(op.localEntityId)?.takeIf { it.firmId == op.firmId || it.companyId == opCompanyId }
+                    ?: op.localTempRef?.let { dao.getVoucherByTempRefForFirm(op.firmId, opCompanyId, it) }
                 if (existing != null) {
                     val restoredStatus = if (restoreRejectedDelete && existing.status.equals("CANCELLED", ignoreCase = true)) {
                         if (existing.paidAmount > 0.009) "PARTIAL" else "POSTED"
@@ -1611,8 +1783,11 @@ class LanSyncManager(
     }
 
     private suspend fun hydrateBootstrap(firmId: String, minCursor: Long = 0L) {
-        val hostUrl = tokenStore.getHostUrl()
-        val certFp = tokenStore.getCertFingerprint()
+        val (hostUrl, certFp) = resolveActiveSyncEndpoint(
+            tokenStore.getHostUrl(),
+            tokenStore.getCertFingerprint()
+        )
+        val activeOrigin = originKey(certFp)
         val deviceId = tokenStore.getOrCreateDeviceUuid()
         var accessToken = tokenStore.getAccessToken()
         var res = apiClient.fetchBootstrap(hostUrl, certFp, accessToken, firmId, deviceId)
@@ -1636,6 +1811,12 @@ class LanSyncManager(
             return
         }
         val snap = res.data
+        val firmJsonCheck = snap.optJSONObject("firm")
+        val returnedFirmId = firmJsonCheck?.optString("id", "")?.trim().orEmpty()
+        if (returnedFirmId.isNotBlank() && returnedFirmId != firmId) {
+            logW("stage=BOOTSTRAP_REJECTED firmId mismatch: requested=$firmId returned=$returnedFirmId")
+            return
+        }
         val existingFirm = dao.getFirmById(firmId)
         val localCompanyId = existingFirm?.localCompanyId ?: 0
         val cursor = maxOf(minCursor, snap.optLong("currentCursor", 0L))
@@ -1654,7 +1835,7 @@ class LanSyncManager(
                 upsertFirmSettingsFromHostJson(firmId, localCompanyId, settingsJson, now)
             }
 
-            val isInitialBootstrap = (dao.getSyncCursor(firmId)?.lastBootstrapAt ?: 0L) <= 0L
+            val isInitialBootstrap = (getCursorForOrigin(firmId, activeOrigin)?.lastBootstrapAt ?: 0L) <= 0L
             dao.clearSyncedLineItemsForCompany(localCompanyId)
             dao.clearSyncedAllocationsForCompany(localCompanyId)
             dao.clearSyncedPartyGroupsForCompany(localCompanyId)
@@ -1800,18 +1981,52 @@ class LanSyncManager(
                 upsertIncomeFromHostJson(firmId, localCompanyId, incomesArr.getJSONObject(i), now)
             }
 
+            val godownsArr = snap.optJSONArray("godowns") ?: JSONArray()
+            for (i in 0 until godownsArr.length()) {
+                upsertGodownFromHostJson(firmId, localCompanyId, godownsArr.getJSONObject(i), now)
+            }
+
+            val godownUsersArr = snap.optJSONArray("godownUsers") ?: JSONArray()
+            for (i in 0 until godownUsersArr.length()) {
+                upsertGodownUserFromHostJson(firmId, godownUsersArr.getJSONObject(i), now)
+            }
+
+            val godownStockArr = snap.optJSONArray("godownStock") ?: JSONArray()
+            for (i in 0 until godownStockArr.length()) {
+                upsertGodownStockFromHostJson(firmId, localCompanyId, godownStockArr.getJSONObject(i), now)
+            }
+
+            val transfersArr = snap.optJSONArray("stockTransfers") ?: JSONArray()
+            for (i in 0 until transfersArr.length()) {
+                upsertTransferFromHostJson(firmId, localCompanyId, transfersArr.getJSONObject(i), now)
+            }
+
+            val reservationsArr = snap.optJSONArray("stockReservations") ?: JSONArray()
+            for (i in 0 until reservationsArr.length()) {
+                upsertReservationFromHostJson(firmId, localCompanyId, reservationsArr.getJSONObject(i), now)
+            }
+
+            val adjustmentsArr = snap.optJSONArray("stockAdjustments") ?: JSONArray()
+            for (i in 0 until adjustmentsArr.length()) {
+                upsertGodownAdjustmentFromHostJson(firmId, localCompanyId, adjustmentsArr.getJSONObject(i), now)
+            }
+
+            val recsArr = snap.optJSONArray("stockReconciliations") ?: JSONArray()
+            for (i in 0 until recsArr.length()) {
+                upsertReconciliationFromHostJson(firmId, localCompanyId, recsArr.getJSONObject(i), now)
+            }
+
             // Rebuild balanced double-entry journals and reconcile live party balances from authoritative vouchers
             val allFirmVouchers = dao.observeVouchersByCompany(localCompanyId).first()
             WindowsDoubleEntryEngine.rebuildJournalsForCompany(dao, localCompanyId, firmId, allFirmVouchers)
             PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, localCompanyId)
 
-            dao.upsertSyncCursor(
-                SyncCursorEntity(
-                    firmId = firmId,
-                    lastConfirmedCursor = cursor,
-                    lastSyncedAt = now,
-                    lastBootstrapAt = now
-                )
+            saveCursorForOrigin(
+                firmId = firmId,
+                origin = activeOrigin,
+                cursor = cursor,
+                syncedAt = now,
+                bootstrapAt = now
             )
         }
 
@@ -2038,9 +2253,13 @@ class LanSyncManager(
                 }
             }
             "SALES_INVOICE", "PURCHASE_BILL", "PAYMENT_IN", "PAYMENT_OUT", "CREDIT_NOTE", "DEBIT_NOTE", "PRE_BILLING_DOC" -> {
-                val existing = dao.getVoucherById(op.localEntityId)
-                    ?: op.localTempRef?.let { dao.getVoucherByTempRef(it) }
+                val opCompanyId = dao.getFirmById(op.firmId)?.localCompanyId ?: -1
+                val existing = dao.getVoucherById(op.localEntityId)?.takeIf { it.firmId == op.firmId || it.companyId == opCompanyId }
+                    ?: op.localTempRef?.let { dao.getVoucherByTempRefForFirm(op.firmId, opCompanyId, it) }
                 if (existing != null) {
+                    val resolvedDocNo = officialDocNo?.ifBlank { null }
+                        ?: existing.officialDocNo?.ifBlank { null }
+                        ?: existing.voucherNumber
                     dao.updateVoucher(
                         existing.copy(
                             serverId = serverId ?: existing.serverId,
@@ -2052,12 +2271,22 @@ class LanSyncManager(
                             lastSyncedAt = now
                         )
                     )
+                    if (isDeleteOp) {
+                        dao.deleteStockMovementsForVoucher(existing.companyId, existing.id)
+                    } else {
+                        dao.updateStockMovementsSyncForVoucher(
+                            companyId = existing.companyId,
+                            voucherId = existing.id,
+                            newDocNumber = resolvedDocNo,
+                            syncStatus = SyncEntityStatus.SYNCED
+                        )
+                    }
                 }
             }
         }
     }
 
-    private suspend fun applyServerChangeToRoom(firmId: String, localCompanyId: Int, change: JSONObject) {
+    internal suspend fun applyServerChangeToRoom(firmId: String, localCompanyId: Int, change: JSONObject) {
         val entityType = change.optString("entity_type").uppercase()
         val entityId = change.optString("entity_id")
         val action = change.optString("action").uppercase()
@@ -2097,8 +2326,142 @@ class LanSyncManager(
                 }
             }
             "FIRM_SETTINGS" -> upsertFirmSettingsFromHostJson(firmId, localCompanyId, payload, now)
+            "SETTING_ENTRY" -> {
+                val settingId = payload.optString("settingId", payload.optString("setting_id", ""))
+                val scope = payload.optString("scope", "FIRM")
+                val scopeKey = payload.optString("scopeKey", payload.optString("scope_key", firmId))
+                if (settingId.isNotBlank() && !com.example.domain.SettingsRegistry.isDeviceLocalOnly(settingId)) {
+                    val valueJson = when (val rawV = payload.opt("value")) {
+                        is JSONObject -> rawV.toString()
+                        is org.json.JSONArray -> rawV.toString()
+                        is String -> JSONObject.quote(rawV)
+                        null, JSONObject.NULL -> "null"
+                        else -> rawV.toString()
+                    }
+                    dao.upsertSettingEntry(
+                        SettingEntryEntity(
+                            settingId = settingId,
+                            settingKey = payload.optString("settingKey", settingId),
+                            category = payload.optString("category", "GENERAL"),
+                            scope = scope,
+                            scopeKey = scopeKey,
+                            firmId = if (scope == "GLOBAL") "" else firmId,
+                            financialYear = payload.optString("financialYear", ""),
+                            userId = payload.optString("userId", ""),
+                            valueJson = valueJson,
+                            dataType = payload.optString("dataType", "string"),
+                            version = payload.optInt("version", 1),
+                            schemaVersion = payload.optInt("schemaVersion", 1),
+                            syncPolicy = "SYNC_BIDIRECTIONAL",
+                            syncStatus = SyncEntityStatus.SYNCED,
+                            updatedByUserId = payload.optString("updatedByUserId", ""),
+                            updatedByDeviceId = payload.optString("updatedByDeviceId", ""),
+                            changeId = payload.optString("changeId", ""),
+                            updatedAt = now
+                        )
+                    )
+                    // Project ALL synced SETTING_ENTRY updates into FirmSettingsEntity + extraSettingsJson + SettingsPrefsStore
+                    val curEntity = dao.getFirmSettings(firmId) ?: FirmSettingsEntity(firmKey = firmId, companyId = localCompanyId)
+                    val curExtra = try {
+                        if (curEntity.extraSettingsJson.startsWith("{")) JSONObject(curEntity.extraSettingsJson) else JSONObject()
+                    } catch (_: Exception) { JSONObject() }
+                    fun mergedSub(key: String, keyField: String, valAny: Any?): JSONObject {
+                        val sub = JSONObject(curExtra.optJSONObject(key)?.toString() ?: "{}")
+                        if (valAny != null) sub.put(keyField, valAny)
+                        return sub
+                    }
+                    val rawVal = payload.opt("value")
+                    val proj = JSONObject()
+                    when (settingId) {
+                        "SET_FIRM_MULTI_ENABLED" -> proj.put("taxSettings", mergedSub("taxSettings", "multiFirmEnabled", payload.optBoolean("value", true)))
+                        "SET_GEN_DECIMAL_PLACES" -> proj.put("taxSettings", mergedSub("taxSettings", "decimalPlaces", payload.optInt("value", 2).toString()))
+                        "SET_GEN_CURRENCY" -> proj.put("taxSettings", mergedSub("taxSettings", "currency", payload.optString("value", "INR (₹)")))
+                        "SET_GEN_PARTY_GSTIN_FIELD" -> proj.put("taxSettings", mergedSub("taxSettings", "partyGstinFieldEnabled", payload.optBoolean("value", true)))
+                        "SET_GEN_PARTY_GSTIN_REQ" -> proj.put("partyGstinMandatory", payload.optBoolean("value", false))
+                        "SET_GEN_STOP_NEG_STOCK" -> proj.put("stopSaleOnNegativeStock", payload.optBoolean("value", false))
+                        "SET_GEN_BLOCK_NEW_ITEMS" -> proj.put("taxSettings", mergedSub("taxSettings", "blockNewItems", payload.optBoolean("value", false)))
+                        "SET_GEN_BLOCK_NEW_PARTIES" -> proj.put("taxSettings", mergedSub("taxSettings", "blockNewParties", payload.optBoolean("value", false)))
+                        "SET_GEN_ESTIMATE_ENABLE" -> proj.put("taxSettings", mergedSub("taxSettings", "enableEstimates", payload.optBoolean("value", true)))
+                        "SET_GEN_PROFORMA_ENABLE" -> proj.put("taxSettings", mergedSub("taxSettings", "enableProforma", payload.optBoolean("value", true)))
+                        "SET_GEN_CHALLAN_ENABLE" -> proj.put("taxSettings", mergedSub("taxSettings", "enableDeliveryChallan", payload.optBoolean("value", true)))
+                        "SET_GEN_CHALLAN_PRINT_AMT" -> proj.put("taxSettings", mergedSub("taxSettings", "printAmountOnChallan", payload.optBoolean("value", false)))
+                        "SET_GEN_SALE_ORDER_ENABLE" -> proj.put("taxSettings", mergedSub("taxSettings", "enableSaleOrder", payload.optBoolean("value", true)))
+                        "SET_GEN_PURCH_ORDER_ENABLE" -> proj.put("taxSettings", mergedSub("taxSettings", "enablePurchaseOrder", payload.optBoolean("value", true)))
+                        "SET_GEN_GODOWN_ENABLED" -> proj.put("taxSettings", mergedSub("taxSettings", "godownManagementEnabled", payload.optBoolean("value", false)))
+                        "SET_GEN_GODOWN_TRANSFER" -> proj.put("taxSettings", mergedSub("taxSettings", "godownTransferEnabled", payload.optBoolean("value", false)))
+                        "SET_GEN_GODOWN_DEFAULTS" -> (rawVal as? JSONObject)?.let { proj.put("taxSettings", mergedSub("taxSettings", "godownDefaults", it)) }
+                        "SET_TAX_ENABLE_GST" -> proj.put("enableGstBilling", payload.optBoolean("value", true))
+                        "SET_TAX_HSN_ENFORCE" -> proj.put("taxSettings", mergedSub("taxSettings", "hsnEnforcement", payload.optBoolean("value", true)))
+                        "SET_TAX_POS_AUTO" -> proj.put("enablePosDetermination", payload.optBoolean("value", true))
+                        "SET_TAX_RCM_ENABLE" -> proj.put("taxSettings", mergedSub("taxSettings", "enableRcm", payload.optBoolean("value", false)))
+                        "SET_TAX_CESS_ENABLE" -> proj.put("taxSettings", mergedSub("taxSettings", "enableCess", payload.optBoolean("value", false)))
+                        "SET_TAX_DEFAULT_CESS" -> proj.put("taxSettings", mergedSub("taxSettings", "defaultCessRate", payload.optDouble("value", 0.0)))
+                        "SET_TAX_COMPOSITION" -> proj.put("compositionScheme", payload.optBoolean("value", false))
+                        "SET_TAX_COMP_RATE" -> proj.put("taxSettings", mergedSub("taxSettings", "compositionRate", payload.optDouble("value", 1.0).toString()))
+                        "SET_TAX_COMP_BIZ_TYPE" -> proj.put("taxSettings", mergedSub("taxSettings", "compositionBusinessType", payload.optString("value", "Trader")))
+                        "SET_TAX_BUSINESS_STATE" -> proj.put("taxSettings", mergedSub("taxSettings", "businessState", payload.optString("value", "West Bengal (19)")))
+                        "SET_TAX_DEFAULT_SLAB" -> proj.put("taxSettings", mergedSub("taxSettings", "defaultTaxSlab", payload.optString("value", "18%")))
+                        "SET_TAX_MASTER_SLABS" -> (rawVal as? org.json.JSONArray)?.let { proj.put("taxSettings", mergedSub("taxSettings", "masterTaxRatesFull", it)) }
+                        "SET_TAX_CUSTOM_SLABS" -> (rawVal as? org.json.JSONArray)?.let { proj.put("taxSettings", mergedSub("taxSettings", "customSlabs", it)) }
+                        "SET_TAX_CLASSIFICATIONS" -> (rawVal as? org.json.JSONArray)?.let { proj.put("taxSettings", mergedSub("taxSettings", "gstClassifications", it)) }
+                        "SET_TXN_DOC_CONFIGS" -> (rawVal as? JSONObject)?.let { proj.put("docConfigs", it) }
+                        "SET_TXN_TAX_INCLUSIVE" -> proj.put("defaultTaxInclusive", payload.optBoolean("value", false))
+                        "SET_TXN_ROUND_OFF_ON" -> proj.put("enableAutoRoundOff", payload.optBoolean("value", true))
+                        "SET_TXN_ROUND_OFF_METHOD" -> proj.put("roundOffMethod", payload.optString("value", "Nearest"))
+                        "SET_TXN_ROUND_OFF_STEP" -> proj.put("roundOffStep", payload.optInt("value", 1))
+                        "SET_TXN_HEADER_FLAGS" -> (rawVal as? JSONObject)?.let {
+                            val base = JSONObject(curExtra.optJSONObject("transactionSettings")?.toString() ?: "{}")
+                            it.keys().forEach { k -> base.put(k, it.opt(k)) }
+                            proj.put("transactionSettings", base)
+                        }
+                        "SET_TXN_ITEM_FLAGS" -> (rawVal as? JSONObject)?.let {
+                            val base = JSONObject(curExtra.optJSONObject("transactionSettings")?.toString() ?: "{}")
+                            base.put("itemFlags", it)
+                            proj.put("transactionSettings", base)
+                        }
+                        "SET_ITEM_MODULE_CONFIG" -> (rawVal as? JSONObject)?.let { proj.put("itemSettings", it) }
+                        "SET_PARTY_CONFIG" -> (rawVal as? JSONObject)?.let { proj.put("partySettings", it) }
+                        "SET_LOYALTY_CONFIG" -> (rawVal as? JSONObject)?.let { l ->
+                            val base = JSONObject(curExtra.optJSONObject("partySettings")?.toString() ?: "{}")
+                            if (l.has("enableLoyalty")) base.put("loyaltyEnabled", l.optBoolean("enableLoyalty", true))
+                            if (l.has("earningRateAmount")) base.put("earnRupeesPerPoint", l.optDouble("earningRateAmount", 100.0).toInt().toString())
+                            if (l.has("pointValueRupees")) base.put("pointCashValue", l.optDouble("pointValueRupees", 1.0).toString())
+                            if (l.has("minBillThreshold")) base.put("minBillThreshold", l.optDouble("minBillThreshold", 0.0).toString())
+                            if (l.has("maxRedemptionCap")) base.put("maxRedemptionCapPct", l.optDouble("maxRedemptionCap", 100.0).toString())
+                            if (l.has("calcBasis")) base.put("calcBasis", l.optString("calcBasis", "Taxable Subtotal"))
+                            proj.put("partySettings", base)
+                        }
+                        "SET_PRINT_BRANDING_CONFIG" -> (rawVal as? JSONObject)?.let { proj.put("printSettings", it) }
+                        "SET_PRINT_COLUMNS_FY" -> (rawVal as? JSONObject)?.let {
+                            val base = JSONObject(curExtra.optJSONObject("printSettings")?.toString() ?: "{}")
+                            base.put("columnCustomization", it)
+                            proj.put("printSettings", base)
+                        }
+                        "SET_ACC_FY_LOCK" -> proj.put("fyLocked", payload.optBoolean("value", false))
+                        "SET_ACC_FY_LOCK_DATE" -> proj.put("fyLockDate", payload.optString("value", ""))
+                        "SET_ACC_ACTIVE_FY" -> proj.put("financialYearLabel", payload.optString("value", "2026-27"))
+                        "SET_ACC_DOUBLE_ENTRY" -> proj.put("enableDoubleEntryPosting", payload.optBoolean("value", true))
+                        "SET_ACC_CASH_CEILING" -> proj.put("cashCeilingEnforced", payload.optBoolean("value", true))
+                        "SET_ACC_CASH_LIMIT" -> proj.put("cashCeilingLimit", payload.optDouble("value", 200000.0))
+                        "SET_ACC_STOCK_VALUATION" -> proj.put("stockValuationMethod", payload.optString("value", "FIFO"))
+                        "SET_ACC_EXPORT_CONFIG" -> (rawVal as? JSONObject)?.let {
+                            val base = JSONObject(curExtra.optJSONObject("accountingSettings")?.toString() ?: "{}")
+                            it.keys().forEach { k -> base.put(k, it.opt(k)) }
+                            proj.put("accountingSettings", base)
+                        }
+                        "SET_CASH_OPENING" -> (rawVal as? JSONObject)?.let { proj.put("cashAccountSettings", it) }
+                        "SET_RBAC_USER_MGMT" -> proj.put("userManagementEnabled", payload.optBoolean("value", false))
+                        "SET_RBAC_USER_FILTER" -> proj.put("userFilterEnabled", payload.optBoolean("value", false))
+                        "SET_MSG_TXN_CONFIG" -> (rawVal as? JSONObject)?.let { proj.put("txnMessages", it) }
+                        "SET_REM_SERVICE_CONFIG" -> (rawVal as? JSONObject)?.let { proj.put("serviceReminders", it) }
+                    }
+                    if (proj.length() > 0) {
+                        upsertFirmSettingsFromHostJson(firmId, localCompanyId, proj, now)
+                    }
+                }
+            }
             "FIRM_PROFILE" -> upsertFirmProfileFromHostJson(firmId, localCompanyId, payload, now)
-            "STOCK_ADJUSTMENT" -> upsertStockMovementFromHostJson(firmId, localCompanyId, payload, now, isDeleted)
+            "STOCK_ADJUSTMENT", "STOCK_MOVEMENT" -> upsertStockMovementFromHostJson(firmId, localCompanyId, payload, now, isDeleted)
             "PRE_BILLING_DOC", "ESTIMATE", "PROFORMA_INVOICE", "SALE_ORDER", "DELIVERY_CHALLAN", "PURCHASE_ORDER" -> {
                 val pbType = if (entityType == "PRE_BILLING_DOC") resolvePreBillingVoucherType(payload) else entityType
                 upsertPreBillingFromHostJson(firmId, localCompanyId, pbType, payload, now, isDeleted)
@@ -2131,6 +2494,12 @@ class LanSyncManager(
             "PAYMENT_OUT" -> upsertVoucherFromHostJson(firmId, localCompanyId, VoucherType.PAY_OUT, payload, now, isDeleted)
             "CREDIT_NOTE" -> upsertVoucherFromHostJson(firmId, localCompanyId, VoucherType.CREDIT_NOTE, payload, now, isDeleted)
             "DEBIT_NOTE" -> upsertVoucherFromHostJson(firmId, localCompanyId, VoucherType.DEBIT_NOTE, payload, now, isDeleted)
+            "GODOWN" -> upsertGodownFromHostJson(firmId, localCompanyId, payload, now, isDeleted)
+            "GODOWN_USER" -> upsertGodownUserFromHostJson(firmId, payload, now, isDeleted)
+            "GODOWN_STOCK" -> upsertGodownStockFromHostJson(firmId, localCompanyId, payload, now, isDeleted)
+            "STOCK_TRANSFER" -> upsertTransferFromHostJson(firmId, localCompanyId, payload, now, isDeleted)
+            "STOCK_RESERVATION" -> upsertReservationFromHostJson(firmId, localCompanyId, payload, now, isDeleted)
+            "STOCK_RECONCILIATION" -> upsertReconciliationFromHostJson(firmId, localCompanyId, payload, now, isDeleted)
         }
         if (entityType in setOf(
                 "PARTY",
@@ -2144,6 +2513,287 @@ class LanSyncManager(
         ) {
             PartyOutstandingEngine.reconcileCompanyPartiesInDb(dao, localCompanyId)
         }
+    }
+
+    private suspend fun upsertGodownFromHostJson(
+        firmId: String,
+        localCompanyId: Int,
+        g: JSONObject,
+        now: Long,
+        isDeleted: Boolean = false
+    ) {
+        val id = g.optString("id").ifBlank { return }
+        val effDeleted = isDeleted || g.optBoolean("isDeleted", g.optInt("is_deleted", 0) == 1)
+        val existing = godownDao.getGodownById(id, firmId)
+        val entity = GodownEntity(
+            id = id,
+            firmId = firmId,
+            companyId = localCompanyId,
+            code = g.optString("code", existing?.code ?: "GD-001"),
+            name = g.optString("name", existing?.name ?: "Godown"),
+            type = g.optString("type", existing?.type ?: "MAIN").uppercase(),
+            address = g.optString("address", existing?.address ?: ""),
+            contactPerson = g.optString("contactPerson", g.optString("contact_person", existing?.contactPerson ?: "")),
+            mobile = g.optString("mobile", existing?.mobile ?: ""),
+            isDefault = g.optBoolean("isDefault", g.optInt("is_default", 0) == 1),
+            isDefaultPurchase = g.optBoolean("isDefaultPurchase", g.optInt("is_default_purchase", 0) == 1),
+            isDefaultSales = g.optBoolean("isDefaultSales", g.optInt("is_default_sales", 0) == 1),
+            isActive = !effDeleted && g.optBoolean("isActive", g.optInt("is_active", 1) == 1),
+            isDeleted = effDeleted,
+            version = g.optInt("version", 1),
+            syncStatus = SyncEntityStatus.SYNCED,
+            createdAt = existing?.createdAt ?: now,
+            updatedAt = now
+        )
+        godownDao.upsertGodown(entity)
+    }
+
+    private suspend fun upsertGodownUserFromHostJson(
+        firmId: String,
+        u: JSONObject,
+        now: Long,
+        isDeleted: Boolean = false
+    ) {
+        val godownId = u.optString("godownId", u.optString("godown_id", "")).ifBlank { return }
+        val userId = u.optString("userId", u.optString("user_id", "")).ifBlank { return }
+        val id = u.optString("id").ifBlank { "gu_${firmId}_${godownId}_${userId}" }
+        val effDeleted = isDeleted || u.optBoolean("isDeleted", u.optInt("is_deleted", 0) == 1)
+        godownDao.upsertGodownUser(
+            GodownUserEntity(
+                id = id,
+                firmId = firmId,
+                godownId = godownId,
+                userId = userId,
+                canView = u.optBoolean("canView", u.optInt("can_view", 1) == 1),
+                canPurchase = u.optBoolean("canPurchase", u.optInt("can_purchase", 1) == 1),
+                canSale = u.optBoolean("canSale", u.optInt("can_sale", 1) == 1),
+                canTransferOut = u.optBoolean("canTransferOut", u.optInt("can_transfer_out", 1) == 1),
+                canTransferIn = u.optBoolean("canTransferIn", u.optInt("can_transfer_in", 1) == 1),
+                canAdjust = u.optBoolean("canAdjust", u.optInt("can_adjust", 1) == 1),
+                canApproveTransfer = u.optBoolean("canApproveTransfer", u.optInt("can_approve_transfer", 0) == 1),
+                isDeleted = effDeleted,
+                version = u.optInt("version", 1),
+                syncStatus = SyncEntityStatus.SYNCED,
+                updatedAt = now
+            )
+        )
+    }
+
+    private suspend fun upsertGodownStockFromHostJson(
+        firmId: String,
+        localCompanyId: Int,
+        s: JSONObject,
+        now: Long,
+        isDeleted: Boolean = false
+    ) {
+        val godownId = s.optString("godownId", s.optString("godown_id", "")).ifBlank { return }
+        val srvItemId = s.optString("itemId", s.optString("item_id", "")).ifBlank { return }
+        val localItem = dao.getStockItemByServerId(firmId, srvItemId)
+        val id = s.optString("id").ifBlank { "${firmId}__${srvItemId}__${godownId}" }
+        godownDao.upsertGodownStock(
+            ProductGodownStockEntity(
+                id = id,
+                firmId = firmId,
+                companyId = localCompanyId,
+                itemId = localItem?.id ?: 0L,
+                serverItemId = srvItemId,
+                godownId = godownId,
+                openingQty = s.optDouble("openingQty", s.optDouble("opening_qty", 0.0)),
+                purchaseInQty = s.optDouble("purchaseInQty", s.optDouble("purchase_in_qty", 0.0)),
+                purchaseReturnOutQty = s.optDouble("purchaseReturnOutQty", s.optDouble("purchase_return_out_qty", 0.0)),
+                salesOutQty = s.optDouble("salesOutQty", s.optDouble("sales_out_qty", 0.0)),
+                salesReturnInQty = s.optDouble("salesReturnInQty", s.optDouble("sales_return_in_qty", 0.0)),
+                transferInQty = s.optDouble("transferInQty", s.optDouble("transfer_in_qty", 0.0)),
+                transferOutQty = s.optDouble("transferOutQty", s.optDouble("transfer_out_qty", 0.0)),
+                adjustmentQty = s.optDouble("adjustmentQty", s.optDouble("adjustment_qty", 0.0)),
+                onHandQty = s.optDouble("onHandQty", s.optDouble("on_hand_qty", 0.0)),
+                reservedQty = s.optDouble("reservedQty", s.optDouble("reserved_qty", 0.0)),
+                damagedQty = s.optDouble("damagedQty", s.optDouble("damaged_qty", 0.0)),
+                inTransitQty = s.optDouble("inTransitQty", s.optDouble("in_transit_qty", 0.0)),
+                minStockAlert = s.optDouble("minStockAlert", s.optDouble("min_stock_alert", 0.0)),
+                reorderLevel = s.optDouble("reorderLevel", s.optDouble("reorder_level", 0.0)),
+                lastReconciledAt = s.optString("lastReconciledAt", s.optString("last_reconciled_at", "")),
+                isDeleted = isDeleted,
+                version = s.optInt("version", 1),
+                syncStatus = SyncEntityStatus.SYNCED,
+                updatedAt = now
+            )
+        )
+    }
+
+    private suspend fun upsertTransferFromHostJson(
+        firmId: String,
+        localCompanyId: Int,
+        t: JSONObject,
+        now: Long,
+        isDeleted: Boolean = false
+    ) {
+        val id = t.optString("id").ifBlank { return }
+        val existing = godownDao.getTransferById(id, firmId)
+        val effDeleted = isDeleted || t.optBoolean("isDeleted", t.optInt("is_deleted", 0) == 1)
+        val auditStr = t.optJSONArray("auditTrail")?.toString()
+            ?: t.optString("auditTrailJson", t.optString("audit_trail_json", "[]"))
+        godownDao.upsertTransfer(
+            StockTransferEntity(
+                id = id,
+                firmId = firmId,
+                companyId = localCompanyId,
+                transferNumber = t.optString("transferNumber", t.optString("transfer_number", existing?.transferNumber ?: "TRF-0001")),
+                transferDate = t.optString("transferDate", t.optString("transfer_date", existing?.transferDate ?: "")),
+                fromGodownId = t.optString("fromGodownId", t.optString("from_godown_id", existing?.fromGodownId ?: "")),
+                toGodownId = t.optString("toGodownId", t.optString("to_godown_id", existing?.toGodownId ?: "")),
+                status = t.optString("status", existing?.status ?: "DRAFT").uppercase(),
+                remarks = t.optString("remarks", ""),
+                rejectionReason = t.optString("rejectionReason", t.optString("rejection_reason", "")),
+                createdBy = t.optString("createdBy", t.optString("created_by", "")),
+                approvedBy = t.optString("approvedBy", t.optString("approved_by", "")),
+                approvedAt = t.optString("approvedAt", t.optString("approved_at", "")),
+                dispatchedBy = t.optString("dispatchedBy", t.optString("dispatched_by", "")),
+                dispatchedAt = t.optString("dispatchedAt", t.optString("dispatched_at", "")),
+                receivedBy = t.optString("receivedBy", t.optString("received_by", "")),
+                receivedAt = t.optString("receivedAt", t.optString("received_at", "")),
+                completedAt = t.optString("completedAt", t.optString("completed_at", "")),
+                cancelledBy = t.optString("cancelledBy", t.optString("cancelled_by", "")),
+                cancelledAt = t.optString("cancelledAt", t.optString("cancelled_at", "")),
+                auditTrailJson = auditStr,
+                financialYear = t.optString("financialYear", "2026-2027"),
+                isDeleted = effDeleted,
+                version = t.optInt("version", 1),
+                syncStatus = SyncEntityStatus.SYNCED,
+                createdAt = existing?.createdAt ?: now,
+                updatedAt = now
+            )
+        )
+        val lines = t.optJSONArray("items")
+        if (lines != null) {
+            godownDao.deleteTransferItems(id)
+            val savedLines = mutableListOf<StockTransferItemEntity>()
+            for (i in 0 until lines.length()) {
+                val li = lines.optJSONObject(i) ?: continue
+                val srvItemId = li.optString("itemId", li.optString("item_id", ""))
+                val localItem = srvItemId.takeIf { it.isNotBlank() }?.let { dao.getStockItemByServerId(firmId, it) }
+                savedLines.add(
+                    StockTransferItemEntity(
+                        id = li.optString("id").ifBlank { "${id}_line_${i + 1}" },
+                        transferId = id,
+                        firmId = firmId,
+                        itemId = localItem?.id ?: 0L,
+                        serverItemId = srvItemId,
+                        itemName = li.optString("itemName", li.optString("item_name", localItem?.name ?: "")),
+                        itemCode = li.optString("itemCode", li.optString("item_code", localItem?.itemCode ?: "")),
+                        barcode = li.optString("barcode", localItem?.barcode ?: ""),
+                        unit = li.optString("unit", localItem?.unit ?: "PCS"),
+                        transferQty = li.optDouble("transferQty", li.optDouble("transfer_qty", 0.0)),
+                        dispatchedQty = li.optDouble("dispatchedQty", li.optDouble("dispatched_qty", 0.0)),
+                        receivedQty = li.optDouble("receivedQty", li.optDouble("received_qty", 0.0)),
+                        damagedQty = li.optDouble("damagedQty", li.optDouble("damaged_qty", 0.0)),
+                        inTransitQty = li.optDouble("inTransitQty", li.optDouble("in_transit_qty", 0.0)),
+                        unitCost = li.optDouble("unitCost", li.optDouble("unit_cost", 0.0)),
+                        batchNumber = li.optString("batchNumber", li.optString("batch_number", "")),
+                        remarks = li.optString("remarks", "")
+                    )
+                )
+            }
+            if (savedLines.isNotEmpty()) godownDao.upsertTransferItems(savedLines)
+        }
+    }
+
+    private suspend fun upsertReservationFromHostJson(
+        firmId: String,
+        localCompanyId: Int,
+        r: JSONObject,
+        now: Long,
+        isDeleted: Boolean = false
+    ) {
+        val id = r.optString("id").ifBlank { return }
+        val srvItemId = r.optString("itemId", r.optString("item_id", ""))
+        val localItem = srvItemId.takeIf { it.isNotBlank() }?.let { dao.getStockItemByServerId(firmId, it) }
+        godownDao.upsertReservation(
+            StockReservationEntity(
+                id = id,
+                firmId = firmId,
+                companyId = localCompanyId,
+                itemId = localItem?.id ?: 0L,
+                serverItemId = srvItemId,
+                godownId = r.optString("godownId", r.optString("godown_id", "")),
+                referenceType = r.optString("referenceType", r.optString("reference_type", "MANUAL")),
+                referenceId = r.optString("referenceId", r.optString("reference_id", "")),
+                referenceNumber = r.optString("referenceNumber", r.optString("reference_number", "")),
+                qty = r.optDouble("qty", 0.0),
+                fulfilledQty = r.optDouble("fulfilledQty", r.optDouble("fulfilled_qty", 0.0)),
+                status = r.optString("status", "ACTIVE").uppercase(),
+                expiresAt = r.optString("expiresAt", ""),
+                remarks = r.optString("remarks", ""),
+                createdBy = r.optString("createdBy", ""),
+                isDeleted = isDeleted || r.optBoolean("isDeleted", r.optInt("is_deleted", 0) == 1),
+                version = r.optInt("version", 1),
+                syncStatus = SyncEntityStatus.SYNCED,
+                updatedAt = now
+            )
+        )
+    }
+
+    private suspend fun upsertGodownAdjustmentFromHostJson(
+        firmId: String,
+        localCompanyId: Int,
+        a: JSONObject,
+        now: Long
+    ) {
+        val id = a.optString("id").ifBlank { return }
+        val srvItemId = a.optString("itemId", a.optString("item_id", ""))
+        val localItem = srvItemId.takeIf { it.isNotBlank() }?.let { dao.getStockItemByServerId(firmId, it) }
+        godownDao.upsertAdjustment(
+            StockAdjustmentRecordEntity(
+                id = id,
+                firmId = firmId,
+                companyId = localCompanyId,
+                itemId = localItem?.id ?: 0L,
+                serverItemId = srvItemId,
+                godownId = a.optString("godownId", a.optString("godown_id", "")),
+                adjustmentType = a.optString("adjustmentType", a.optString("adjustment_type", "INCREASE")),
+                quantity = a.optDouble("quantity", 0.0),
+                unitCost = a.optDouble("unitCost", a.optDouble("unit_cost", 0.0)),
+                reason = a.optString("reason", ""),
+                remarks = a.optString("remarks", ""),
+                batchNumber = a.optString("batchNumber", a.optString("batch_number", "")),
+                adjustmentDate = a.optString("adjustmentDate", a.optString("adjustment_date", "")),
+                createdBy = a.optString("createdBy", a.optString("created_by", "")),
+                isDeleted = a.optInt("is_deleted", 0) == 1,
+                version = a.optInt("version", 1),
+                syncStatus = SyncEntityStatus.SYNCED,
+                updatedAt = now
+            )
+        )
+    }
+
+    private suspend fun upsertReconciliationFromHostJson(
+        firmId: String,
+        localCompanyId: Int,
+        r: JSONObject,
+        now: Long,
+        isDeleted: Boolean = false
+    ) {
+        val id = r.optString("id").ifBlank { return }
+        godownDao.upsertReconciliation(
+            StockReconciliationEntity(
+                id = id,
+                firmId = firmId,
+                companyId = localCompanyId,
+                godownId = r.optString("godownId", r.optString("godown_id", "")),
+                reconciliationNumber = r.optString("reconciliationNumber", r.optString("reconciliation_number", "REC-0001")),
+                reconciliationDate = r.optString("reconciliationDate", r.optString("reconciliation_date", "")),
+                status = r.optString("status", "POSTED"),
+                itemsJson = r.optString("itemsJson", r.optString("items_json", "[]")),
+                totalVarianceQty = r.optDouble("totalVarianceQty", r.optDouble("total_variance_qty", 0.0)),
+                totalVarianceValue = r.optDouble("totalVarianceValue", r.optDouble("total_variance_value", 0.0)),
+                remarks = r.optString("remarks", ""),
+                createdBy = r.optString("createdBy", r.optString("created_by", "")),
+                isDeleted = isDeleted || r.optBoolean("isDeleted", r.optInt("is_deleted", 0) == 1),
+                version = r.optInt("version", 1),
+                syncStatus = SyncEntityStatus.SYNCED,
+                updatedAt = now
+            )
+        )
     }
 
     private fun resolvePreBillingVoucherType(pb: JSONObject): String {
@@ -2211,7 +2861,7 @@ class LanSyncManager(
         }
     }
 
-    private suspend fun upsertFirmSettingsFromHostJson(firmId: String, localCompanyId: Int, s: JSONObject, now: Long) {
+    internal suspend fun upsertFirmSettingsFromHostJson(firmId: String, localCompanyId: Int, s: JSONObject, now: Long) {
         val existing = dao.getFirmSettings(firmId) ?: FirmSettingsEntity(firmKey = firmId, companyId = localCompanyId)
         val stopNeg = when {
             s.has("stopSaleOnNegativeStock") -> s.optBoolean("stopSaleOnNegativeStock", existing.stopSaleOnNegativeStock)
@@ -2230,59 +2880,106 @@ class LanSyncManager(
             JSONObject()
         }
         if (s.has("stockValuationMethod")) extraObj.put("stockValuationMethod", s.optString("stockValuationMethod", "FIFO"))
-        s.optJSONObject("printSettings")?.let {
-            extraObj.put("printSettings", it)
-            com.example.ui.screens.settings.SettingsPrefsStore.saveJson(appContext, "print_settings", it, firmId)
+        fun mergeSubSetting(subKey: String, prefsKey: String?, incoming: JSONObject?): JSONObject? {
+            if (incoming == null) return extraObj.optJSONObject(subKey)
+            val isExplicitClear = incoming.optBoolean("_cleared", false)
+            if (isExplicitClear) {
+                extraObj.remove(subKey)
+                if (!prefsKey.isNullOrBlank()) {
+                    com.example.ui.screens.settings.SettingsPrefsStore.saveJson(appContext, prefsKey, JSONObject(), firmId)
+                }
+                return null
+            }
+            val curLocal = if (!prefsKey.isNullOrBlank()) {
+                com.example.ui.screens.settings.SettingsPrefsStore.loadJson(appContext, prefsKey, firmId)
+            } else JSONObject()
+            val curExtraSub = extraObj.optJSONObject(subKey) ?: JSONObject()
+            if (incoming.length() == 0) {
+                // Missing/empty server sub-object must NEVER overwrite existing populated local or Room settings
+                val preserved = JSONObject()
+                curExtraSub.keys().forEach { k -> preserved.put(k, curExtraSub.get(k)) }
+                curLocal.keys().forEach { k -> if (!preserved.has(k)) preserved.put(k, curLocal.get(k)) }
+                if (preserved.length() > 0) {
+                    extraObj.put(subKey, preserved)
+                    if (!prefsKey.isNullOrBlank() && curLocal.length() == 0) {
+                        com.example.ui.screens.settings.SettingsPrefsStore.saveJson(appContext, prefsKey, preserved, firmId)
+                    }
+                }
+                return if (preserved.length() > 0) preserved else null
+            }
+            val merged = JSONObject()
+            curLocal.keys().forEach { k -> merged.put(k, curLocal.get(k)) }
+            curExtraSub.keys().forEach { k -> merged.put(k, curExtraSub.get(k)) }
+            incoming.keys().forEach { k ->
+                if (k != "_cleared") merged.put(k, incoming.get(k))
+            }
+            extraObj.put(subKey, merged)
+            if (!prefsKey.isNullOrBlank()) {
+                com.example.ui.screens.settings.SettingsPrefsStore.saveJson(appContext, prefsKey, merged, firmId)
+            }
+            return merged
         }
-        s.optJSONObject("taxSettings")?.let {
-            extraObj.put("taxSettings", it)
-            com.example.ui.screens.settings.SettingsPrefsStore.saveJson(appContext, "general_taxes_settings", it, firmId)
+
+        mergeSubSetting("printSettings", "print_settings", s.optJSONObject("printSettings"))
+        val mergedTaxObj = mergeSubSetting("taxSettings", "general_taxes_settings", s.optJSONObject("taxSettings"))
+        mergedTaxObj?.optJSONArray("masterTaxRatesFull")?.let { fullArr ->
+            val ratePayload = JSONObject().put("rates", fullArr.toString())
+            com.example.ui.screens.settings.SettingsPrefsStore.saveJson(
+                appContext,
+                "master_tax_rates",
+                ratePayload,
+                firmId
+            )
         }
-        s.optJSONObject("transactionSettings")?.let {
-            extraObj.put("transactionSettings", it)
-            com.example.ui.screens.settings.SettingsPrefsStore.saveJson(appContext, "transaction_settings", it, firmId)
-        }
-        s.optJSONObject("accountingSettings")?.let {
-            extraObj.put("accountingSettings", it)
-            com.example.ui.screens.settings.SettingsPrefsStore.saveJson(appContext, "accounting_settings", it, firmId)
-        }
-        s.optJSONObject("partySettings")?.let {
-            extraObj.put("partySettings", it)
-            com.example.ui.screens.settings.SettingsPrefsStore.saveJson(appContext, "party_settings", it, firmId)
-        }
-        s.optJSONObject("txnMessages")?.let {
-            extraObj.put("txnMessages", it)
-            com.example.ui.screens.settings.SettingsPrefsStore.saveJson(appContext, "transaction_messages_settings", it, firmId)
-        }
-        s.optJSONObject("serviceReminders")?.let {
-            extraObj.put("serviceReminders", it)
-            com.example.ui.screens.settings.SettingsPrefsStore.saveJson(appContext, "service_reminders_settings", it, firmId)
-        }
+        mergeSubSetting("transactionSettings", "transaction_settings", s.optJSONObject("transactionSettings"))
+        val mergedAccObj = mergeSubSetting("accountingSettings", "accounting_settings", s.optJSONObject("accountingSettings"))
+        mergeSubSetting("cashAccountSettings", null, s.optJSONObject("cashAccountSettings"))
+        mergeSubSetting("partySettings", "party_settings", s.optJSONObject("partySettings"))
+        mergeSubSetting("txnMessages", "transaction_messages_settings", s.optJSONObject("txnMessages"))
+        mergeSubSetting("serviceReminders", "service_reminders_settings", s.optJSONObject("serviceReminders"))
         s.optJSONArray("itemGroups")?.let {
-            extraObj.put("itemGroups", it)
+            if (it.length() > 0 || !extraObj.has("itemGroups")) extraObj.put("itemGroups", it)
         }
-        s.optJSONObject("itemSettings")?.let {
-            extraObj.put("itemSettings", it)
-            com.example.ui.screens.settings.SettingsPrefsStore.saveJson(appContext, "item_settings", it, firmId)
+        mergeSubSetting("itemSettings", "item_settings", s.optJSONObject("itemSettings"))
+
+        val taxObj = mergedTaxObj ?: extraObj.optJSONObject("taxSettings")
+        val resolvedPosDet = when {
+            s.has("enablePosDetermination") -> s.optBoolean("enablePosDetermination", existing.enablePosDetermination)
+            taxObj != null && taxObj.has("autoInterIntraState") -> taxObj.optBoolean("autoInterIntraState", existing.enablePosDetermination)
+            else -> existing.enablePosDetermination
+        }
+        val accObj = mergedAccObj ?: extraObj.optJSONObject("accountingSettings")
+        val resolvedDoubleEntry = when {
+            s.has("enableDoubleEntryPosting") -> s.optBoolean("enableDoubleEntryPosting", existing.enableDoubleEntryPosting)
+            accObj != null && accObj.has("strictDoubleEntry") -> accObj.optBoolean("strictDoubleEntry", existing.enableDoubleEntryPosting)
+            else -> existing.enableDoubleEntryPosting
         }
 
         val updated = existing.copy(
             companyId = localCompanyId,
             enableGstBilling = s.optBoolean("enableGstBilling", existing.enableGstBilling),
             compositionScheme = s.optBoolean("compositionScheme", existing.compositionScheme),
-            enablePosDetermination = s.optBoolean("enablePosDetermination", existing.enablePosDetermination),
+            enablePosDetermination = resolvedPosDet,
+            enableDoubleEntryPosting = resolvedDoubleEntry,
             stopSaleOnNegativeStock = stopNeg,
             partyGstinMandatory = s.optBoolean("partyGstinMandatory", existing.partyGstinMandatory),
             taxInclusiveDefault = s.optBoolean("defaultTaxInclusive", s.optBoolean("taxInclusiveDefault", existing.taxInclusiveDefault)),
             roundOffEnabled = s.optBoolean("enableAutoRoundOff", s.optBoolean("roundOffEnabled", existing.roundOffEnabled)),
-            roundOffMethod = s.optString("roundOffMethod", existing.roundOffMethod).ifBlank { existing.roundOffMethod },
+            roundOffMethod = com.example.domain.SettingsRegistry.normalizeRoundOffMethod(
+                s.optString("roundOffMethod", existing.roundOffMethod).ifBlank { existing.roundOffMethod }
+            ),
             roundOffStep = s.optInt("roundOffStep", existing.roundOffStep).coerceAtLeast(1),
             cashCeilingEnforced = s.optBoolean("cashCeilingEnforced", s.optBoolean("enableCashCeilingAlert", existing.cashCeilingEnforced)),
             cashCeilingLimit = s.optDouble("cashCeilingLimit", existing.cashCeilingLimit),
             fyLocked = s.optBoolean("fyLocked", s.optBoolean("enableFyLock", existing.fyLocked)),
             fyLockDate = s.optString("fyLockDate", existing.fyLockDate),
+            financialYearLabel = s.optString("financialYearLabel", existing.financialYearLabel).ifBlank { existing.financialYearLabel },
             userManagementEnabled = s.optBoolean("userManagementEnabled", existing.userManagementEnabled),
-            userFilterEnabled = s.optBoolean("userFilterEnabled", existing.userFilterEnabled),
+            userFilterEnabled = if (s.optBoolean("userManagementEnabled", existing.userManagementEnabled)) {
+                s.optBoolean("userFilterEnabled", existing.userFilterEnabled)
+            } else {
+                false
+            },
             salePrefix = s.optString("salePrefix", existing.salePrefix).ifBlank { existing.salePrefix },
             purchasePrefix = s.optString("purchasePrefix", existing.purchasePrefix).ifBlank { existing.purchasePrefix },
             creditNotePrefix = s.optString("creditNotePrefix", existing.creditNotePrefix).ifBlank { existing.creditNotePrefix },
@@ -2356,13 +3053,57 @@ class LanSyncManager(
             cleanDocType
         }
         val isoDate = DateAndSeriesUtils.toIsoDate(sm.optClean("date"))
+        val rawSourceDocId = sm.optClean("source_document_id", "sourceDocumentId")
+        val strippedSourceDocId = com.example.util.ItemDisplaySanitizer.stripUuidPrefix(rawSourceDocId)
+        val matchedVoucher = if (rawSourceDocId.isNotBlank()) {
+            dao.getVoucherByServerId(firmId, rawSourceDocId)
+                ?: (if (strippedSourceDocId != rawSourceDocId) dao.getVoucherByServerId(firmId, strippedSourceDocId) else null)
+        } else null
         val existing = dao.getStockMovementByServerId(firmId, serverId)
-        val cleanSourceDoc = sm.optClean(
+            ?: if (matchedVoucher != null && (localItem?.id ?: 0L) > 0L) {
+                dao.findUnlinkedLocalStockMovement(localCompanyId, matchedVoucher.id, localItem!!.id)
+            } else null
+
+        val explicitDocNo = sm.optClean(
             "source_doc_number",
             "doc_no",
+            "docNo",
             "voucher_number",
-            "source_document_id"
-        )
+            "voucherNo",
+            "bill_no",
+            "billNo",
+            "bill_number",
+            "billNumber",
+            "invoice_no",
+            "invoiceNo",
+            "invoice_number",
+            "invoiceNumber",
+            "ref_no",
+            "refNo"
+        ).ifBlank {
+            detailsObj?.optClean(
+                "source_doc_number",
+                "doc_no",
+                "docNo",
+                "voucher_number",
+                "voucherNo",
+                "bill_no",
+                "billNo",
+                "bill_number",
+                "billNumber",
+                "invoice_no",
+                "invoiceNo",
+                "invoice_number",
+                "invoiceNumber",
+                "ref_no",
+                "refNo"
+            ).orEmpty()
+        }
+        val cleanSourceDoc = explicitDocNo
+            .ifBlank { matchedVoucher?.let { DateAndSeriesUtils.resolveDisplayDocNo(it) }.orEmpty() }
+            .ifBlank { com.example.util.ItemDisplaySanitizer.extractDocNumberFromText(reason).orEmpty() }
+            .ifBlank { rawSourceDocId }
+
         val entity = StockMovementEntity(
             id = existing?.id ?: 0L,
             companyId = localCompanyId,
@@ -2374,7 +3115,7 @@ class LanSyncManager(
             quantity = abs(sm.optDouble("quantity", 0.0)),
             unitRate = sm.optDouble("unit_rate", sm.optDouble("unitRate", 0.0)),
             sourceDocumentType = cleanDocType,
-            sourceDocumentId = existing?.sourceDocumentId ?: 0L,
+            sourceDocumentId = matchedVoucher?.id ?: existing?.sourceDocumentId ?: 0L,
             sourceDocNumber = cleanSourceDoc,
             batchNumber = sm.optClean("batch_number"),
             balanceAfter = sm.optDouble("balance_after", sm.optDouble("newStock", 0.0)),
@@ -2900,7 +3641,7 @@ class LanSyncManager(
         val serverId = v.optString("id").ifBlank { return }
         val tempRef = v.optString("local_temp_ref", v.optString("localTempRef", "")).ifBlank { null }
         val existing = dao.getVoucherByServerId(firmId, serverId)
-            ?: tempRef?.let { dao.getVoucherByTempRef(it) }
+            ?: tempRef?.let { dao.getVoucherByTempRefForFirm(firmId, localCompanyId, it) }
 
         val docNo = v.optString("officialDocNo")
             .ifBlank { v.optString("invoiceNo") }
@@ -3057,13 +3798,27 @@ class LanSyncManager(
             referenceNumber = v.optString(
                 "referenceNumber",
                 v.optString("reference_number", v.optString("referenceNo", existing?.referenceNumber ?: ""))
-            )
+            ),
+            loyaltyPointsEarned = v.optInt("loyaltyPointsEarned", v.optInt("loyalty_points_earned", existing?.loyaltyPointsEarned ?: 0)),
+            loyaltyPointsRedeemed = v.optInt("loyaltyPointsRedeemed", v.optInt("loyalty_points_redeemed", existing?.loyaltyPointsRedeemed ?: 0)),
+            createdByUserId = v.optString("createdByUserId", v.optString("created_by_user_id", existing?.createdByUserId ?: "")),
+            createdByName = v.optString("createdByName", v.optString("created_by", existing?.createdByName ?: "Admin")),
+            godownId = v.optString("godownId", v.optString("godown_id", existing?.godownId ?: ""))
         )
         val savedVoucherId = if (existing != null) {
             dao.updateVoucher(entity)
             existing.id
         } else {
             dao.insertVoucher(entity)
+        }
+        if (docNo.isNotBlank() && !docNo.equals(serverId, ignoreCase = true)) {
+            dao.backfillStockMovementsForServerVoucher(
+                companyId = localCompanyId,
+                serverVoucherId = serverId,
+                strippedServerId = com.example.util.ItemDisplaySanitizer.stripUuidPrefix(serverId),
+                localVoucherId = savedVoucherId,
+                docNumber = docNo
+            )
         }
 
         // Persist real nested line items from Host DTO
@@ -3114,7 +3869,12 @@ class LanSyncManager(
                         isTaxInclusive = itJson.optBoolean("isTaxInclusive", false),
                         batchNo = itJson.optString("batch", ""),
                         expDate = itJson.optString("expDate", ""),
-                        serialNumbersJson = itJson.optJSONArray("selectedSerials")?.toString() ?: "[]"
+                        serialNumbersJson = itJson.optJSONArray("selectedSerials")?.toString() ?: "[]",
+                        godownId = itJson.optString("godownId", itJson.optString("godown_id", entity.godownId)),
+                        godownName = itJson.optString("godownName", itJson.optString("godown_name", "")),
+                        allocationsJson = itJson.optJSONArray("allocations")?.toString() ?: "[]",
+                        orderedQty = itJson.optDouble("orderedQty", itJson.optDouble("ordered_qty", qty)),
+                        receivedQty = itJson.optDouble("receivedQty", itJson.optDouble("received_qty", qty))
                     )
                 )
             }
@@ -3228,9 +3988,17 @@ class LanSyncManager(
 
     suspend fun refreshQueueMetrics() {
         val firmId = tokenStore.getActiveFirmId()
-        val pending = if (firmId.isNotBlank()) dao.getPendingOutboxForFirm(firmId) else emptyList()
+        val pending = if (firmId.isNotBlank()) {
+            val activePending = dao.getPendingOutboxForFirm(firmId)
+            val allPairedPending = dao.getAllPendingOutbox().filter { !it.firmId.startsWith("local_") }
+            (activePending + allPairedPending).distinctBy { it.id }
+        } else emptyList()
         val failed = if (firmId.isNotBlank()) dao.getFailedOrRejectedOutboxForFirm(firmId) else emptyList()
-        val conflicts = if (firmId.isNotBlank()) dao.getOpenConflictsForFirm(firmId) else emptyList()
+        val conflicts = if (firmId.isNotBlank()) {
+            val activeConflicts = dao.getOpenConflictsForFirm(firmId)
+            val allPairedConflicts = dao.getAllOpenConflicts().filter { !it.firmId.startsWith("local_") }
+            (activeConflicts + allPairedConflicts).distinctBy { it.id }
+        } else emptyList()
         val cursor = if (firmId.isNotBlank()) dao.getSyncCursor(firmId) else null
 
         _uiState.update {

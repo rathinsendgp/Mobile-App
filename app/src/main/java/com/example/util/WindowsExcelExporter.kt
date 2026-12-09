@@ -853,39 +853,14 @@ object WindowsExcelExporter {
             )
             fos.flush()
         }
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", pdfFile)
         val caption = extraCaption.ifBlank { "$title ($periodLabel) — $companyName" }
-        val pm = context.packageManager
-        val targetPkg = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { pkg ->
-            runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess
-        }
-        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "application/pdf"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_TEXT, caption)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (targetPkg != null) {
-                setPackage(targetPkg)
-                val digits = recipientPhone.filter { it.isDigit() }
-                if (digits.length >= 10) {
-                    val normalized = if (digits.length == 10) "91$digits" else digits
-                    putExtra("jid", "$normalized@s.whatsapp.net")
-                }
-            }
-        }
-        try {
-            if (targetPkg != null) {
-                context.startActivity(sendIntent)
-            } else {
-                context.startActivity(
-                    Intent.createChooser(sendIntent, "Share $title PDF").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-            }
-        } catch (_: Exception) {
-            sendIntent.setPackage(null)
-            context.startActivity(
-                Intent.createChooser(sendIntent, "Share $title PDF").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-        }
+        WhatsAppShareHelper.sharePdfFileOnWhatsApp(
+            context = context,
+            pdfFile = pdfFile,
+            recipientPhone = recipientPhone,
+            caption = caption,
+            chooserTitle = "Share $title PDF"
+        ).getOrThrow()
+        Unit
     }
 }

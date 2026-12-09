@@ -75,17 +75,23 @@ fun VerticalPartySearchSection(
     placeholder: String,
     onSelectParty: (PartyEntity) -> Unit,
     modifier: Modifier = Modifier,
+    selectedPartyName: String = "",
+    onClearSearch: (() -> Unit)? = null,
     searchFieldTestTag: String = "payment_in_party_search",
     resultsListTestTag: String = "party_search_results_list"
 ) {
+    val isShowingSelectedParty = selectedPartyName.isNotBlank() &&
+        searchQuery.equals(selectedPartyName, ignoreCase = true)
+    val showResultsPanel = searchQuery.isNotBlank() && !isShowingSelectedParty
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // Search Input Box
+        // Search Input Box (shows selected party name directly when picked)
         Surface(
             shape = RoundedCornerShape(8.dp),
-            color = Color.White,
+            color = if (isShowingSelectedParty) BlueSoftBg.copy(alpha = 0.45f) else Color.White,
             border = BorderStroke(
                 width = 1.dp,
                 color = if (searchQuery.isNotBlank()) Secondary else SlateBorder
@@ -102,8 +108,8 @@ fun VerticalPartySearchSection(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Search,
-                    contentDescription = "Search party",
+                    imageVector = if (isShowingSelectedParty) Icons.Rounded.Check else Icons.Rounded.Search,
+                    contentDescription = if (isShowingSelectedParty) "Selected party" else "Search party",
                     tint = if (searchQuery.isNotBlank()) Secondary else SlateMuted,
                     modifier = Modifier.size(18.dp)
                 )
@@ -128,8 +134,8 @@ fun VerticalPartySearchSection(
                         textStyle = TextStyle(
                             fontFamily = InterFontFamily,
                             fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            fontWeight = if (isShowingSelectedParty) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isShowingSelectedParty) Primary else MaterialTheme.colorScheme.onSurface
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -140,7 +146,9 @@ fun VerticalPartySearchSection(
                     Box(
                         modifier = Modifier
                             .size(32.dp)
-                            .clickable { onSearchQueryChange("") }
+                            .clickable {
+                                if (onClearSearch != null) onClearSearch() else onSearchQueryChange("")
+                            }
                             .testTag("party_search_clear_btn"),
                         contentAlignment = Alignment.Center
                     ) {
@@ -156,7 +164,7 @@ fun VerticalPartySearchSection(
         }
 
         // Vertical Full-Width Results Panel directly below the Search Box
-        if (searchQuery.isNotBlank()) {
+        if (showResultsPanel) {
             Surface(
                 shape = RoundedCornerShape(10.dp),
                 color = Color.White,
@@ -239,7 +247,6 @@ fun VerticalPartySearchSection(
                                     isSelected = party.id == selectedPartyId,
                                     onClick = {
                                         onSelectParty(party)
-                                        onSearchQueryChange("")
                                     }
                                 )
                                 if (index < filteredParties.lastIndex) {

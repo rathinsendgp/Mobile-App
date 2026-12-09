@@ -2,8 +2,10 @@ package com.example.util
 
 import android.content.ContentValues
 import android.content.Context
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import com.example.data.BuildXDao
 import kotlinx.coroutines.flow.first
@@ -206,10 +208,24 @@ object LocalBackupManager {
         } else {
             Triple("BUILDxGST_Backup_${ts}.json", "application/json", plainBytes)
         }
-        writeBytesToDownloads(context, fileName, mimeType, outBytes)
+        val generalPrefs = com.example.ui.screens.settings.SettingsPrefsStore.loadJson(
+            context,
+            "general_taxes_settings",
+            firmKey
+        )
+        val backupTreeUri = generalPrefs.optString("backupTreeUri", "").trim()
+        val backupPath = generalPrefs.optString("backupPath", "Downloads/BUILDxGST_Backups/").trim()
+        val savedLocation = writeBytesToBackupLocation(
+            context = context,
+            fileName = fileName,
+            mimeType = mimeType,
+            bytes = outBytes,
+            backupTreeUri = backupTreeUri,
+            backupPath = backupPath
+        )
 
         val totalRecords = parties.size + items.size + vouchers.size + expenses.size + incomes.size + bankAccounts.size
-        fileName to totalRecords
+        savedLocation to totalRecords
     }
 
     suspend fun restoreFirmSettingsFromBackupBytes(
@@ -481,6 +497,51 @@ object LocalBackupManager {
             s
         }
         return "\"${safe.replace("\"", "\"\"")}\""
+    }
+
+    private fun writeBytesToBackupLocation(
+        context: Context,
+        fileName: String,
+        mimeType: String,
+        bytes: ByteArray,
+        backupTreeUri: String,
+        backupPath: String
+    ): String {
+        if (backupTreeUri.isNotBlank()) {
+            val wroteToTree = runCatching {
+                val treeUri = Uri.parse(backupTreeUri)
+                val parentDocId = DocumentsContract.getTreeDocumentId(treeUri)
+                val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId)
+                val createdUri = DocumentsContract.createDocument(
+                    context.contentResolver,
+                    parentDocUri,
+                    mimeType,
+                    fileName
+                ) ?: throw IllegalStateException("Unable to create backup file in selected folder")
+                context.contentResolver.openOutputStream(createdUri)?.use { it.write(bytes) }
+                    ?: throw IllegalStateException("Unable to write backup file to selected folder")
+                true
+            }.getOrDefault(false)
+            if (wroteToTree) {
+                val cleanDir = backupPath.trim().trimEnd('/').ifBlank { "Selected Folder" }
+                return "$cleanDir/$fileName"
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                put(MediaStore.Downloads.MIME_TYPE, mimeType)
+                put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/BUILDxGST_Backups")
+            }
+            val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IllegalStateException("Unable to create export file in Downloads")
+            context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+        } else {
+            val baseDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.cacheDir
+            val backupDir = File(baseDir, "BUILDxGST_Backups").apply { mkdirs() }
+            File(backupDir, fileName).writeBytes(bytes)
+        }
+        return "Downloads/BUILDxGST_Backups/$fileName"
     }
 
     private fun writeBytesToDownloads(context: Context, fileName: String, mimeType: String, bytes: ByteArray) {

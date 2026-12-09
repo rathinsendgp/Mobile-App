@@ -308,14 +308,11 @@ fun ReportPnLScreen(
             activeStockItems
                 .filter { it.trackInventory && !it.isService }
                 .sumOf { item ->
-                    val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
+                    val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else 0.0
                     item.openingStock.coerceAtLeast(0.0) * unitCost
                 }
         )
-        val firmStockMethod = runCatching {
-            val raw = uiState.activeFirmSettings.extraSettingsJson
-            if (raw.startsWith("{")) org.json.JSONObject(raw).optString("stockValuationMethod", "FIFO").ifBlank { "FIFO" } else "FIFO"
-        }.getOrDefault("FIFO")
+        val firmStockMethod = "FIFO"
         val closingStockValue = com.example.ui.screens.reports.roundReportMoney(
             if (uiState.stockMovements.isNotEmpty()) {
                 com.example.domain.WindowsStockValuationEngine.evaluateClosingStock(
@@ -327,7 +324,7 @@ fun ReportPnLScreen(
                 activeStockItems
                     .filter { it.trackInventory && !it.isService }
                     .sumOf { item ->
-                        val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
+                        val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else 0.0
                         item.stockQuantity.coerceAtLeast(0.0) * unitCost
                     }
             }
@@ -508,11 +505,11 @@ fun ReportPnLScreen(
                             testTag = "pnl_whatsapp_button",
                             onClick = {
                                 val doc = buildPnlDocument()
-                                com.example.util.reports.TransactionReportPdfEngine.shareDocumentPdf(
+                                com.example.util.reports.TransactionReportPdfEngine.shareDocumentPdfOnWhatsApp(
                                     context = context,
                                     document = doc
                                 ).onFailure { err ->
-                                    onShowFeedback("PDF share failed: ${err.message ?: "Unavailable"}")
+                                    onShowFeedback("WhatsApp PDF share failed: ${err.message ?: "Unavailable"}")
                                 }
                             }
                         )

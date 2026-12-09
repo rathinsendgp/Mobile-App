@@ -147,6 +147,7 @@ fun SaleInvoicesScreen(
     primaryBank: BankAccountEntity? = null,
     firmSettings: com.example.data.FirmSettingsEntity? = null,
     stockItems: List<com.example.data.StockItemEntity> = emptyList(),
+    staffNames: List<String> = emptyList(),
     referenceDate: Date = Date(),
     timeZone: TimeZone = TimeZone.getDefault(),
     exportDownloadsDirOverride: File? = null,
@@ -193,8 +194,10 @@ fun SaleInvoicesScreen(
         periodOptions.firstOrNull { it.kind == selectedPeriodKind } ?: periodOptions.first()
     }
     var selectedGroup by remember { mutableStateOf(com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL) }
+    var selectedUserFilter by remember { mutableStateOf("All Users") }
     var periodMenuExpanded by remember { mutableStateOf(false) }
     var groupMenuExpanded by remember { mutableStateOf(false) }
+    var userMenuExpanded by remember { mutableStateOf(false) }
     var showFilterSheet by remember { mutableStateOf(false) }
     var viewingReceiptItem by remember { mutableStateOf<SaleInvoiceDisplayItem?>(null) }
     var deletingInvoiceItem by remember { mutableStateOf<SaleInvoiceDisplayItem?>(null) }
@@ -317,14 +320,24 @@ fun SaleInvoicesScreen(
     val partialCount = remember(periodFilteredItems) { periodFilteredItems.count { it.bucket == SaleInvoiceBucket.PARTIAL } }
     val settledCount = remember(periodFilteredItems) { periodFilteredItems.count { it.bucket == SaleInvoiceBucket.SETTLED } }
 
-    val activeFilterCount = remember(selectedPeriodKind, selectedGroup, selectedStatusTab) {
+    val showUserFilter = firmSettings?.userManagementEnabled == true && firmSettings.userFilterEnabled
+    val availableUserOptions = remember(staffNames, periodFilteredItems) {
+        (staffNames + periodFilteredItems.mapNotNull { it.voucher.createdByName.takeIf { n -> n.isNotBlank() } })
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .distinctBy { it.lowercase(Locale.ROOT) }
+            .sortedWith(String.CASE_INSENSITIVE_ORDER)
+    }
+
+    val activeFilterCount = remember(selectedPeriodKind, selectedGroup, selectedStatusTab, selectedUserFilter, showUserFilter) {
         var count = if (selectedPeriodKind == TransactionPeriodKind.ALL_TIME) 0 else 1
         if (!com.example.util.ItemDisplaySanitizer.isAllPartyGroups(selectedGroup)) count++
         if (selectedStatusTab != "all") count++
+        if (showUserFilter && selectedUserFilter != "All Users") count++
         count
     }
 
-    val filteredItems = remember(periodFilteredItems, searchQuery, selectedStatusTab, selectedGroup) {
+    val filteredItems = remember(periodFilteredItems, searchQuery, selectedStatusTab, selectedGroup, selectedUserFilter, showUserFilter) {
         val q = searchQuery.trim().lowercase(Locale.getDefault())
         periodFilteredItems.filter { item ->
             val statusOk = when (selectedStatusTab) {
@@ -339,8 +352,14 @@ fun SaleInvoicesScreen(
                 item.groupLabel.equals(selectedGroup, ignoreCase = true)
             if (!groupOk) return@filter false
 
+            val userOk = !showUserFilter || selectedUserFilter == "All Users" ||
+                item.voucher.createdByName.equals(selectedUserFilter, ignoreCase = true)
+            if (!userOk) return@filter false
+
             if (q.isEmpty()) return@filter true
-            item.voucher.voucherNumber.lowercase(Locale.getDefault()).contains(q) ||
+            val resolvedDocNo = com.example.domain.DateAndSeriesUtils.resolveDisplayDocNo(item.voucher)
+            resolvedDocNo.lowercase(Locale.getDefault()).contains(q) ||
+                item.voucher.voucherNumber.lowercase(Locale.getDefault()).contains(q) ||
                 item.voucher.partyName.lowercase(Locale.getDefault()).contains(q) ||
                 item.gstin.lowercase(Locale.getDefault()).contains(q) ||
                 item.groupLabel.lowercase(Locale.getDefault()).contains(q)
@@ -733,6 +752,68 @@ fun SaleInvoicesScreen(
                         }
                     }
 
+                    if (showUserFilter && availableUserOptions.isNotEmpty()) {
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color.White,
+                                border = BorderStroke(1.dp, CardStroke),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(36.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { userMenuExpanded = true }
+                                    .testTag("sale_user_filter_dropdown")
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Created by: $selectedUserFilter",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = OnSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Rounded.ExpandMore,
+                                        contentDescription = null,
+                                        tint = SlateLight,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                            DropdownMenu(
+                                expanded = userMenuExpanded,
+                                onDismissRequest = { userMenuExpanded = false },
+                                containerColor = Color.White
+                            ) {
+                                (listOf("All Users") + availableUserOptions).forEach { userOpt ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = userOpt,
+                                                fontSize = 12.sp,
+                                                fontWeight = if (userOpt == selectedUserFilter) FontWeight.Bold else FontWeight.Medium,
+                                                color = if (userOpt == selectedUserFilter) Secondary else OnSurface
+                                            )
+                                        },
+                                        onClick = {
+                                            selectedUserFilter = userOpt
+                                            userMenuExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     // Search Bar
                     BuildXSearchBar(
                         query = searchQuery,
@@ -923,30 +1004,48 @@ fun SaleInvoicesScreen(
                                 firmSettings = firmSettings,
                                 stockItems = stockItems
                             ).onSuccess {
-                                onShowFeedback("Opened print preview for ${docMode.docSingular} ${item.voucher.voucherNumber}")
+                                val displayNo = com.example.domain.DateAndSeriesUtils.resolveDisplayDocNo(item.voucher)
+                                onShowFeedback("Opened print preview for ${docMode.docSingular} $displayNo")
                             }.onFailure { err ->
                                 onShowFeedback("Print failed: ${err.message ?: "Unavailable"}")
                             }
                         },
                         onShareClick = {
-                            InvoicePdfPrinter.shareVoucherPdf(
+                            val displayNo = com.example.domain.DateAndSeriesUtils.resolveDisplayDocNo(item.voucher)
+                            val preferredPhone = com.example.util.WhatsAppShareHelper.resolvePartyPhone(item.party)
+                            InvoicePdfPrinter.shareVoucherOnWhatsApp(
                                 context = context,
                                 companyName = companyName,
                                 companyGstin = resolvedCompanyGstin,
                                 docTitle = docMode.docSingular.uppercase(Locale.US),
                                 voucher = item.voucher,
                                 lineItems = itemLines,
+                                recipientPhone = preferredPhone,
                                 primaryBank = primaryBank,
                                 meta = pdfMeta,
                                 printSettings = null,
                                 firmSettings = firmSettings,
                                 stockItems = stockItems
                             ).onFailure {
-                                shareText(
-                                    subject = "${docMode.docSingular} ${item.voucher.voucherNumber}",
-                                    body = "$companyName — ${docMode.docSingular} ${item.voucher.voucherNumber}\nParty: ${item.voucher.partyName}\nDate: ${item.voucher.dateLabel}\nTotal: ${formatInr(item.voucher.amount)}\nStatus: ${item.voucher.status}",
-                                    fallbackMsg = "${docMode.docSingular} ${item.voucher.voucherNumber} ready to share"
-                                )
+                                InvoicePdfPrinter.shareVoucherPdf(
+                                    context = context,
+                                    companyName = companyName,
+                                    companyGstin = resolvedCompanyGstin,
+                                    docTitle = docMode.docSingular.uppercase(Locale.US),
+                                    voucher = item.voucher,
+                                    lineItems = itemLines,
+                                    primaryBank = primaryBank,
+                                    meta = pdfMeta,
+                                    printSettings = null,
+                                    firmSettings = firmSettings,
+                                    stockItems = stockItems
+                                ).onFailure {
+                                    shareText(
+                                        subject = "${docMode.docSingular} $displayNo",
+                                        body = "$companyName — ${docMode.docSingular} $displayNo\nParty: ${item.voucher.partyName}\nDate: ${item.voucher.dateLabel}\nTotal: ${formatInr(item.voucher.amount)}\nStatus: ${item.voucher.status}",
+                                        fallbackMsg = "${docMode.docSingular} $displayNo ready to share"
+                                    )
+                                }
                             }
                         },
                         onDeleteClick = {
@@ -958,8 +1057,7 @@ fun SaleInvoicesScreen(
                                 docMode.isCreditNote -> onSettleCreditNoteClick(item.voucher)
                                 docMode.isPurchase -> onRecordPaymentClick(item.party?.id)
                                 else -> {
-                                    val preferredPhone = item.party?.whatsappPhone?.takeIf { it.isNotBlank() }
-                                        ?: item.party?.phone.orEmpty()
+                                    val preferredPhone = com.example.util.WhatsAppShareHelper.resolvePartyPhone(item.party)
                                     InvoicePdfPrinter.shareVoucherOnWhatsApp(
                                         context = context,
                                         companyName = companyName,
@@ -1053,7 +1151,7 @@ fun SaleInvoicesScreen(
                             isExportingPdfZip = true
                             exportCompletedCount = 0
                             exportTotalCount = exportInputs.size
-                            exportCurrentDocNo = exportInputs.first().voucher.voucherNumber
+                            exportCurrentDocNo = com.example.domain.DateAndSeriesUtils.resolveDisplayDocNo(exportInputs.first().voucher)
 
                             coroutineScope.launch {
                                 val result = withContext(Dispatchers.IO) {
@@ -1303,6 +1401,7 @@ fun SaleInvoicesScreen(
                         onClick = {
                             selectedStatusTab = "all"
                             selectedGroup = com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL
+                            selectedUserFilter = "All Users"
                             selectedPeriodKind = TransactionPeriodKind.THIS_MONTH
                             searchQuery = ""
                             showFilterSheet = false
@@ -1347,7 +1446,7 @@ fun SaleInvoicesScreen(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = "Receipt ${rec.voucher.voucherNumber}",
+                        text = "Receipt ${com.example.domain.DateAndSeriesUtils.resolveDisplayDocNo(rec.voucher)}",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = OnSurface
@@ -1414,7 +1513,7 @@ fun SaleInvoicesScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "Are you sure you want to permanently delete ${target.voucher.voucherNumber}?",
+                        text = "Are you sure you want to permanently delete ${com.example.domain.DateAndSeriesUtils.resolveDisplayDocNo(target.voucher)}?",
                         fontSize = 12.sp,
                         color = OnSurfaceVariant
                     )
@@ -1608,7 +1707,7 @@ private fun HighDensitySaleInvoiceCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        text = item.voucher.voucherNumber,
+                        text = com.example.domain.DateAndSeriesUtils.resolveDisplayDocNo(item.voucher),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = OnSurface,

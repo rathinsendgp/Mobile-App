@@ -1,6 +1,13 @@
 package com.example.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,6 +44,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Category
@@ -50,6 +58,8 @@ import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sell
+import androidx.compose.material.icons.rounded.Warehouse
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -57,19 +67,27 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -78,7 +96,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.FirmSettingsEntity
 import com.example.data.StockItemEntity
+import com.example.ui.screens.settings.SettingsPrefsStore
+import com.example.ui.screens.settings.loadMasterTaxRates
+import com.example.util.DecimalPlacesUtils
 import com.example.ui.components.BuildXBottomBarContainer
 import com.example.ui.components.BuildXTopBar
 import com.example.ui.components.BuildXTopBarPill
@@ -99,6 +121,9 @@ import com.example.ui.theme.SurfaceContainer
 import com.example.ui.theme.SurfaceContainerHigh
 import com.example.ui.theme.Tertiary
 import com.example.viewmodel.formatInr
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -123,13 +148,59 @@ fun AddItemToSaleScreen(
     invoiceNumber: String,
     editingItem: SaleLineItem?,
     stockItems: List<StockItemEntity>,
+    firmSettings: FirmSettingsEntity = FirmSettingsEntity("local_0"),
     isPurchase: Boolean = false,
     initialCategory: String = ALL_CATEGORIES_LABEL,
     onCategoryChange: (String) -> Unit = {},
     onBack: () -> Unit,
-    onAddItemToInvoice: (SaleLineItem) -> Unit
+    onAddItemToInvoice: (SaleLineItem) -> Unit,
+    godownManagementEnabled: Boolean = false,
+    godowns: List<com.example.data.GodownEntity> = emptyList(),
+    godownStock: List<com.example.data.ProductGodownStockEntity> = emptyList(),
+    defaultGodownId: String = "",
+    godownAllocationMode: String = "SMART",
+    requireExplicitGodown: Boolean = false,
+    allowAutoAllocation: Boolean = true,
+    onSuggestAllocations: (suspend (StockItemEntity, Double, String) -> com.example.data.GodownAllocationSuggestionResult)? = null
 ) {
     BackHandler(onBack = onBack)
+    val context = LocalContext.current
+    val generalPrefs = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        SettingsPrefsStore.loadMergedJson(context, "general_taxes_settings", firmSettings, "taxSettings")
+    }
+    val itemPrefs = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        SettingsPrefsStore.loadMergedJson(context, "item_settings", firmSettings, "itemSettings")
+    }
+    val txnPrefs = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        SettingsPrefsStore.loadMergedJson(context, "transaction_settings", firmSettings, "transactionSettings")
+    }
+    val dp = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        DecimalPlacesUtils.getDecimalPlaces(context, firmSettings.firmKey, firmSettings)
+    }
+    val activeGstSlabs = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        loadMasterTaxRates(context, firmSettings.firmKey, firmSettings)
+            .filter { it.isActive }
+            .map { it.rate.roundToInt() }
+            .distinct()
+            .sorted()
+            .ifEmpty { GstSlabs }
+    }
+    val defaultGstSlab = remember(generalPrefs, activeGstSlabs) {
+        val raw = generalPrefs.optString("defaultTaxSlab", "18%")
+        Regex("\\d+").find(raw)?.value?.toIntOrNull()
+            ?: activeGstSlabs.firstOrNull { it == 18 }
+            ?: activeGstSlabs.first()
+    }
+    val defaultUom = remember(itemPrefs) {
+        itemPrefs.optString("defaultUom", "PCS").trim().ifBlank { "PCS" }.uppercase(Locale.US)
+    }
+    val mrpEnabled = remember(itemPrefs) { itemPrefs.optBoolean("mrpEnabled", true) }
+    val mrpLabel = remember(itemPrefs) { itemPrefs.optString("mrpLabel", "MRP").ifBlank { "MRP" } }
+    val itemDiscountEnabled = remember(itemPrefs) { itemPrefs.optBoolean("itemDiscountEnabled", true) }
+    val showPurchasePriceHint = remember(txnPrefs) {
+        txnPrefs.optBoolean("showPurchasePriceHint", txnPrefs.optBoolean("displayPurchasePrice", false))
+    }
+    val enableCess = remember(generalPrefs) { generalPrefs.optBoolean("enableCess", false) }
 
     // Load real Item Categories / Product Groups from database records (Windows EXE parity)
     val categoryOptions = remember(stockItems) {
@@ -182,42 +253,42 @@ fun AddItemToSaleScreen(
     }
 
     var qtyText by remember(editingItem?.id) {
-        mutableStateOf(ItemEntryFormLogic.defaultQuantity(editingItem).toString())
+        mutableStateOf(ItemEntryFormLogic.initialQuantityText(editingItem))
     }
-    var selectedUnitCode by remember(editingItem?.id) {
-        val raw = editingItem?.unit?.uppercase(Locale.getDefault()) ?: "PCS"
-        val normalized = when {
-            raw.startsWith("PC") -> "PCS"
-            raw.startsWith("BOX") -> "BOX"
-            raw.startsWith("BTL") -> "BTL"
-            raw.startsWith("UNT") -> "UNT"
-            raw.startsWith("KG") -> "KG"
-            else -> "PCS"
-        }
-        mutableStateOf(normalized)
+    var selectedUnitCode by remember(editingItem?.id, defaultUom) {
+        mutableStateOf(ItemEntryFormLogic.resolvePreservedUnitCode(editingItem?.unit ?: defaultUom))
     }
 
-    var taxWithInclusive by remember(editingItem?.id, isPurchase) {
+    var taxWithInclusive by remember(editingItem?.id, isPurchase, firmSettings.taxInclusiveDefault) {
         mutableStateOf(
             if (isPurchase) {
                 editingItem?.isTaxInclusive ?: false
             } else {
-                editingItem?.isTaxInclusive ?: editingStockMatch?.isTaxInclusive ?: false
+                editingItem?.isTaxInclusive ?: editingStockMatch?.isTaxInclusive ?: firmSettings.taxInclusiveDefault
             }
         )
     }
-    var gstRate by remember(editingItem?.id) {
-        mutableIntStateOf(editingItem?.gstPercent ?: editingStockMatch?.gstRate ?: 18)
+    var gstRate by remember(editingItem?.id, defaultGstSlab, firmSettings.enableGstBilling, firmSettings.compositionScheme) {
+        mutableIntStateOf(
+            if (!firmSettings.enableGstBilling || firmSettings.compositionScheme) {
+                0
+            } else {
+                editingItem?.gstPercent ?: editingStockMatch?.gstRate ?: defaultGstSlab
+            }
+        )
+    }
+    var cessPercentText by remember(editingItem?.id) {
+        mutableStateOf("")
     }
 
     // Exact stored MRP (never auto-multiplied by GST, blank when no product selected)
-    var mrpText by remember(editingItem?.id) {
+    var mrpText by remember(editingItem?.id, dp) {
         val initMrp = editingItem?.mrp?.takeIf { it > 0.0 } ?: editingStockMatch?.mrp?.takeIf { it > 0.0 }
-        mutableStateOf(initMrp?.let { String.format(Locale.US, "%.2f", it) } ?: "")
+        mutableStateOf(initMrp?.let { DecimalPlacesUtils.formatNumberRaw(it, dp) } ?: "")
     }
-    var rateText by remember(editingItem?.id) {
+    var rateText by remember(editingItem?.id, dp) {
         val initRate = editingItem?.rate?.takeIf { it > 0.0 }
-        mutableStateOf(initRate?.let { String.format(Locale.US, "%.2f", it) } ?: "")
+        mutableStateOf(initRate?.let { DecimalPlacesUtils.formatNumberRaw(it, dp) } ?: "")
     }
 
     var discountPercentText by remember(editingItem?.id) {
@@ -242,10 +313,66 @@ fun AddItemToSaleScreen(
 
     // Dropdown & picker states
     var brandMenuExpanded by remember { mutableStateOf(false) }
-    var unitMenuExpanded by remember { mutableStateOf(false) }
     var taxModeMenuExpanded by remember { mutableStateOf(false) }
     var gstMenuExpanded by remember { mutableStateOf(false) }
-    var showStockScannerSheet by remember { mutableStateOf(false) }
+    var barcodeScanNotice by remember { mutableStateOf<String?>(null) }
+    var multipleBarcodeMatches by remember { mutableStateOf<List<StockItemEntity>>(emptyList()) }
+    val qtyFocusRequester = remember { FocusRequester() }
+    val discountPctFocusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    var qtyValidationError by remember { mutableStateOf<String?>(null) }
+    var pendingQtyFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(pendingQtyFocus) {
+        if (pendingQtyFocus) {
+            kotlinx.coroutines.delay(50)
+            qtyFocusRequester.requestFocus()
+            keyboardController?.show()
+            pendingQtyFocus = false
+        }
+    }
+    val coroutineScope = rememberCoroutineScope()
+    val activeGodowns = remember(godowns) { godowns.filter { it.isActive && !it.isDeleted } }
+    var selectedGodownId by remember(editingItem?.id, defaultGodownId, requireExplicitGodown, allowAutoAllocation, activeGodowns) {
+        val initId = if (requireExplicitGodown) {
+            editingItem?.godownId?.takeIf { id -> activeGodowns.any { it.id == id } } ?: ""
+        } else {
+            editingItem?.godownId?.takeIf { id -> activeGodowns.any { it.id == id } }
+                ?: defaultGodownId.takeIf { id -> activeGodowns.any { it.id == id } }
+                ?: (if (allowAutoAllocation) activeGodowns.firstOrNull { if (isPurchase) it.isDefaultPurchase else it.isDefaultSales }?.id else null)
+                ?: activeGodowns.firstOrNull { it.isDefault }?.id
+                ?: activeGodowns.firstOrNull()?.id
+                ?: ""
+        }
+        mutableStateOf(initId)
+    }
+    var godownMenuExpanded by remember { mutableStateOf(false) }
+    var showSplitDialog by remember { mutableStateOf(false) }
+    var splitShortfall by remember { mutableStateOf(0.0) }
+    var lineAllocations by remember(editingItem?.id) {
+        val parsed = mutableListOf<com.example.data.GodownAllocationEntry>()
+        val raw = editingItem?.allocationsJson.orEmpty()
+        if (raw.isNotBlank() && raw != "[]") {
+            try {
+                val arr = JSONArray(raw)
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val gid = o.optString("godownId")
+                    val q = o.optDouble("qty", 0.0)
+                    if (gid.isNotBlank() && q > 0.0) {
+                        parsed.add(
+                            com.example.data.GodownAllocationEntry(
+                                godownId = gid,
+                                godownName = o.optString("godownName"),
+                                godownCode = o.optString("godownCode"),
+                                qty = q
+                            )
+                        )
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+        mutableStateOf(parsed.toList())
+    }
 
     val parsedQty = ItemEntryFormLogic.parseQuantity(qtyText)
     val parsedRate = (rateText.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
@@ -270,7 +397,9 @@ fun AddItemToSaleScreen(
         parsedDiscountAmt
     }
     val taxableAmount = (subtotalBase - effectiveDiscountBase).coerceAtLeast(0.0)
-    val taxAmount = (taxableAmount * gstRate) / 100.0
+    val parsedCessPct = if (enableCess) (cessPercentText.toDoubleOrNull() ?: 0.0).coerceIn(0.0, 100.0) else 0.0
+    val cessAmount = (taxableAmount * parsedCessPct) / 100.0
+    val taxAmount = ((taxableAmount * gstRate) / 100.0) + cessAmount
     val totalItemAmount = taxableAmount + taxAmount
     val halfTaxLabel = String.format(Locale.US, "%.1f", gstRate / 2.0)
 
@@ -281,7 +410,7 @@ fun AddItemToSaleScreen(
         }
         val pct = (pctVal ?: 0.0).coerceIn(0.0, 100.0)
         val amt = (newRate * newQty * pct) / 100.0
-        discountAmountText = if (amt > 0.009) String.format(Locale.US, "%.2f", amt) else ""
+        discountAmountText = if (amt > 0.009) DecimalPlacesUtils.formatNumberRaw(amt, dp) else ""
     }
 
     fun clearSelectedProductPricing() {
@@ -295,6 +424,8 @@ fun AddItemToSaleScreen(
         rateText = ""
         discountPercentText = ""
         discountAmountText = ""
+        taxWithInclusive = if (isPurchase) false else firmSettings.taxInclusiveDefault
+        gstRate = if (!firmSettings.enableGstBilling || firmSettings.compositionScheme) 0 else defaultGstSlab
     }
 
     fun applyStockItem(stock: StockItemEntity) {
@@ -303,24 +434,77 @@ fun AddItemToSaleScreen(
         hsnCode = stock.hsnCode
         batchCode = stock.itemCode.ifBlank { "STK-${stock.id}" }
         inStockQty = stock.quantity
-        gstRate = stock.gstRate
-        // Purchase Bill strictly uses Purchase Price + Exclusive default; Sale uses Sale Price + Sale Tax Type
-        taxWithInclusive = if (isPurchase) false else stock.isTaxInclusive
-        val unitUpper = stock.unit.uppercase(Locale.getDefault())
-        selectedUnitCode = when {
-            unitUpper.startsWith("BOX") -> "BOX"
-            unitUpper.startsWith("BTL") -> "BTL"
-            unitUpper.startsWith("UNT") -> "UNT"
-            unitUpper.startsWith("KG") -> "KG"
-            else -> "PCS"
-        }
+        gstRate = if (!firmSettings.enableGstBilling || firmSettings.compositionScheme) 0 else stock.gstRate
+        // Purchase Bill strictly uses Purchase Price + Exclusive default; Sale uses Sale Price + Sale Tax Type (or firm default)
+        taxWithInclusive = if (isPurchase) false else (stock.isTaxInclusive || firmSettings.taxInclusiveDefault)
+        selectedUnitCode = ItemEntryFormLogic.resolvePreservedUnitCode(stock.unit)
         // EXACT Windows EXE MRP parity: display stored product MRP verbatim (never multiply rate by GST!)
-        mrpText = if (stock.mrp > 0.0) String.format(Locale.US, "%.2f", stock.mrp) else ""
+        mrpText = if (stock.mrp > 0.0) DecimalPlacesUtils.formatNumberRaw(stock.mrp, dp) else ""
         val exactRate = (if (isPurchase) stock.purchasePrice else stock.salePrice).coerceAtLeast(0.0)
-        rateText = if (exactRate > 0.0) String.format(Locale.US, "%.2f", exactRate) else ""
+        rateText = if (exactRate > 0.0) DecimalPlacesUtils.formatNumberRaw(exactRate, dp) else ""
         val itemCat = stock.category.trim().ifBlank { stock.brand.trim() }
         if (itemCat.isNotBlank()) selectedBrand = itemCat
-        syncDiscountAmountFromPercent(newQty = parsedQty, newRate = exactRate)
+        qtyText = ""
+        syncDiscountAmountFromPercent(newQty = 0, newRate = exactRate)
+        qtyValidationError = null
+        barcodeScanNotice = null
+        pendingQtyFocus = true
+    }
+
+    val barcodeLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val raw = result.contents ?: return@rememberLauncherForActivityResult
+        if (raw.isBlank()) return@rememberLauncherForActivityResult
+        val matches = ItemEntryFormLogic.findProductsByBarcode(stockItems, raw)
+        when {
+            matches.isEmpty() -> {
+                barcodeScanNotice = "Product not found for this barcode."
+            }
+            matches.size == 1 -> {
+                barcodeScanNotice = null
+                applyStockItem(matches.first())
+            }
+            else -> {
+                barcodeScanNotice = null
+                multipleBarcodeMatches = matches
+            }
+        }
+    }
+
+    fun launchBarcodeScanner() {
+        runCatching {
+            val opts = ScanOptions().apply {
+                setDesiredBarcodeFormats(ScanOptions.ALL_CODE_TYPES)
+                setPrompt("Align product barcode inside the scan frame")
+                setBeepEnabled(true)
+                setOrientationLocked(false)
+            }
+            barcodeLauncher.launch(opts)
+        }.onFailure { err ->
+            barcodeScanNotice = "Camera scanner unavailable: ${err.message ?: "enable Camera permission in App Settings."}"
+        }
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            barcodeScanNotice = null
+            launchBarcodeScanner()
+        } else {
+            barcodeScanNotice = "Camera permission is required to scan barcodes. Please enable Camera permission in App Settings."
+        }
+    }
+
+    fun requestCameraAndScan() {
+        val granted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            launchBarcodeScanner()
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
     }
 
     // Products filtered by selected Item Category / Product Group
@@ -528,7 +712,7 @@ fun AddItemToSaleScreen(
                                 border = BorderStroke(1.dp, Secondary.copy(alpha = 0.25f)),
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
-                                    .clickable { showStockScannerSheet = true }
+                                    .clickable { requestCameraAndScan() }
                                     .testTag("add_item_scan_btn")
                             ) {
                                 Row(
@@ -590,7 +774,10 @@ fun AddItemToSaleScreen(
                                 }
                                 BasicTextField(
                                     value = itemName,
-                                    onValueChange = { itemName = it },
+                                    onValueChange = {
+                                        itemName = it
+                                        barcodeScanNotice = null
+                                    },
                                     singleLine = true,
                                     cursorBrush = SolidColor(Secondary),
                                     textStyle = TextStyle(
@@ -771,6 +958,23 @@ fun AddItemToSaleScreen(
                         }
                     }
 
+                    if (barcodeScanNotice != null) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = Color(0xFFFEF2F2),
+                            border = BorderStroke(1.dp, Color(0xFFFCA5A5)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = barcodeScanNotice!!,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFFB91C1C),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+
                     // Info Pills Row: In Stock, Batch, Expiry
                     val pillScroll = rememberScrollState()
                     Row(
@@ -884,6 +1088,7 @@ fun AddItemToSaleScreen(
                                         .clickable(enabled = parsedQty > 0) {
                                             val next = ItemEntryFormLogic.stepQuantity(parsedQty, -1)
                                             qtyText = next.toString()
+                                            if (next > 0) qtyValidationError = null
                                             syncDiscountAmountFromPercent(newQty = next)
                                         }
                                         .testTag("add_item_qty_minus")
@@ -918,6 +1123,7 @@ fun AddItemToSaleScreen(
                                             val normalized = ItemEntryFormLogic.normalizeQuantityInput(raw)
                                             qtyText = normalized
                                             val q = ItemEntryFormLogic.parseQuantity(normalized)
+                                            if (q > 0) qtyValidationError = null
                                             syncDiscountAmountFromPercent(newQty = q)
                                         },
                                         singleLine = true,
@@ -932,6 +1138,7 @@ fun AddItemToSaleScreen(
                                         ),
                                         modifier = Modifier
                                             .fillMaxWidth()
+                                            .focusRequester(qtyFocusRequester)
                                             .testTag("add_item_qty_input")
                                     )
                                 }
@@ -946,6 +1153,7 @@ fun AddItemToSaleScreen(
                                         .clickable {
                                             val next = ItemEntryFormLogic.stepQuantity(parsedQty, 1)
                                             qtyText = next.toString()
+                                            if (next > 0) qtyValidationError = null
                                             syncDiscountAmountFromPercent(newQty = next)
                                         }
                                         .testTag("add_item_qty_plus")
@@ -961,30 +1169,165 @@ fun AddItemToSaleScreen(
                                 }
                             }
                         }
+                        if (qtyValidationError != null) {
+                            Text(
+                                text = qtyValidationError!!,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFFDC2626)
+                            )
+                        }
                     }
 
-                    // Unit Card
+                    // Next Navigation Card (replaces Unit selector box visually while preserving internal selectedUnitCode)
                     AddItemSectionCard(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Unit",
+                            text = "Next",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = SlateMuted
                         )
 
+                        Surface(
+                            shape = RoundedCornerShape(9.dp),
+                            color = Primary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(36.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .clickable {
+                                    val err = ItemEntryFormLogic.validateQuantityForNext(qtyText)
+                                    if (err != null) {
+                                        qtyValidationError = err
+                                        runCatching {
+                                            qtyFocusRequester.requestFocus()
+                                            keyboardController?.show()
+                                        }
+                                    } else {
+                                        qtyValidationError = null
+                                        if (itemDiscountEnabled) {
+                                            runCatching {
+                                                discountPctFocusRequester.requestFocus()
+                                                keyboardController?.show()
+                                            }
+                                        }
+                                    }
+                                }
+                                .testTag("add_item_next_button")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = "NEXT",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = "Next to Discount",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // CARD 3B: Godown / Warehouse Selector & Partial Receiving / Multi-Godown Split (Strictly hidden when OFF)
+                if (godownManagementEnabled && activeGodowns.isNotEmpty()) {
+                    val activeG = activeGodowns.firstOrNull { it.id == selectedGodownId }
+                    val matchedItemForStock = remember(selectedStockItemId, itemName, stockItems) {
+                        stockItems.firstOrNull { (selectedStockItemId > 0L && it.id == selectedStockItemId) || (itemName.isNotBlank() && it.name.equals(itemName.trim(), ignoreCase = true)) }
+                    }
+                    val activeStockRow = remember(godownStock, matchedItemForStock?.id, activeG?.id) {
+                        val g = activeG ?: return@remember null
+                        matchedItemForStock?.let { item ->
+                            godownStock.firstOrNull {
+                                it.godownId == g.id && ((it.itemId > 0L && it.itemId == item.id) || (!item.serverId.isNullOrBlank() && it.serverItemId == item.serverId))
+                            }
+                        }
+                    }
+                    val availQty = if (activeG == null) {
+                        0.0
+                    } else if (activeStockRow != null) {
+                        ((activeStockRow.onHandQty - activeStockRow.reservedQty) * 1000.0).roundToInt() / 1000.0
+                    } else if (activeG.isDefault && matchedItemForStock != null && godownStock.none { it.itemId == matchedItemForStock.id }) {
+                        matchedItemForStock.quantity.toDouble()
+                    } else {
+                        0.0
+                    }
+                    val hasStockItem = matchedItemForStock != null || itemName.trim().isNotEmpty()
+                    val isSaleInsufficient = !isPurchase && hasStockItem && activeG != null && lineAllocations.size <= 1 && (availQty <= 0.0 || parsedQty.toDouble() > availQty)
+
+                    AddItemSectionCard {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Warehouse,
+                                    contentDescription = null,
+                                    tint = if (isSaleInsufficient) Color(0xFFDC2626) else Primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Godown / Warehouse",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            if (activeG == null) {
+                                Text(
+                                    text = "Select Godown",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFD97706)
+                                )
+                            } else {
+                                Text(
+                                    text = "Avail: ${com.example.util.ItemDisplaySanitizer.formatQuantityValue(availQty)} $selectedUnitCode",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isSaleInsufficient) Color(0xFFDC2626) else Color(0xFF047857)
+                                )
+                            }
+                        }
+
                         Box(modifier = Modifier.fillMaxWidth()) {
-                            val activeUnitLabel = UnitOptions.firstOrNull { it.first == selectedUnitCode }?.second
-                                ?: "PCS (Pieces)"
                             Surface(
                                 shape = RoundedCornerShape(9.dp),
-                                color = AddItemFieldBg,
-                                border = BorderStroke(1.dp, SlateBorder),
+                                color = when {
+                                    activeG == null -> Color(0xFFFFFBEB)
+                                    isSaleInsufficient -> Color(0xFFFEF2F2)
+                                    else -> AddItemFieldBg
+                                },
+                                border = BorderStroke(
+                                    1.dp,
+                                    when {
+                                        activeG == null -> Color(0xFFF59E0B)
+                                        isSaleInsufficient -> Color(0xFFFCA5A5)
+                                        else -> SlateBorder
+                                    }
+                                ),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(36.dp)
+                                    .height(38.dp)
                                     .clip(RoundedCornerShape(9.dp))
-                                    .clickable { unitMenuExpanded = true }
-                                    .testTag("add_item_unit_selector")
+                                    .clickable { godownMenuExpanded = true }
+                                    .testTag("add_item_godown_selector")
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -994,44 +1337,298 @@ fun AddItemToSaleScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(
-                                        text = activeUnitLabel,
+                                        text = when {
+                                            lineAllocations.size > 1 -> "Multi-Godown Split (${lineAllocations.size} locations)"
+                                            activeG != null -> "${activeG.name} (${activeG.code})"
+                                            else -> "-- Select Godown (Manual Mode) --"
+                                        },
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = when {
+                                            activeG == null -> Color(0xFF92400E)
+                                            isSaleInsufficient -> Color(0xFF991B1B)
+                                            else -> MaterialTheme.colorScheme.onSurface
+                                        },
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Icon(
                                         imageVector = Icons.Rounded.ExpandMore,
-                                        contentDescription = "Select unit",
+                                        contentDescription = "Select godown",
                                         tint = SlateMuted,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
                             }
-
                             DropdownMenu(
-                                expanded = unitMenuExpanded,
-                                onDismissRequest = { unitMenuExpanded = false },
+                                expanded = godownMenuExpanded,
+                                onDismissRequest = { godownMenuExpanded = false },
                                 containerColor = Color.White
                             ) {
-                                UnitOptions.forEach { (code, label) ->
+                                activeGodowns.forEach { g ->
+                                    val stRow = matchedItemForStock?.let { item ->
+                                        godownStock.firstOrNull {
+                                            it.godownId == g.id && ((it.itemId > 0L && it.itemId == item.id) || (!item.serverId.isNullOrBlank() && it.serverItemId == item.serverId))
+                                        }
+                                    }
+                                    val av = stRow?.let { ((it.onHandQty - it.reservedQty) * 1000.0).roundToInt() / 1000.0 }
+                                        ?: if (g.isDefault && matchedItemForStock != null && godownStock.none { it.itemId == matchedItemForStock.id }) {
+                                            matchedItemForStock.quantity.toDouble()
+                                        } else 0.0
+                                    val menuLow = !isPurchase && (av <= 0.0 || av < parsedQty.toDouble())
                                     DropdownMenuItem(
                                         text = {
                                             Text(
-                                                text = label,
-                                                fontWeight = if (code == selectedUnitCode) FontWeight.Bold else FontWeight.Normal
+                                                text = "${g.name} (${g.code}) • Avail: ${com.example.util.ItemDisplaySanitizer.formatQuantityValue(av)}",
+                                                fontWeight = if (g.id == selectedGodownId) FontWeight.Bold else FontWeight.Normal,
+                                                color = if (menuLow) Color(0xFFDC2626) else Color(0xFF0F172A)
                                             )
                                         },
                                         onClick = {
-                                            selectedUnitCode = code
-                                            unitMenuExpanded = false
+                                            selectedGodownId = g.id
+                                            lineAllocations = emptyList()
+                                            godownMenuExpanded = false
                                         }
                                     )
                                 }
                             }
                         }
+
+                        if (activeG == null) {
+                            Text(
+                                text = "Default Godown & Auto Allocation is OFF. Pick the Godown for this product row.",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = Color(0xFFB45309)
+                            )
+                        } else if (isSaleInsufficient) {
+                            val afterBal = ((availQty - parsedQty.toDouble()) * 1000.0).roundToInt() / 1000.0
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = Color(0xFFFEF2F2),
+                                border = BorderStroke(1.dp, Color(0xFFFCA5A5)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = if (firmSettings.stopSaleOnNegativeStock) {
+                                        "Insufficient stock in ${activeG.name} (Avail: ${com.example.util.ItemDisplaySanitizer.formatQuantityValue(availQty)} $selectedUnitCode). Select another Godown above or reduce qty (Stop Sale on Negative Stock is ON)."
+                                    } else {
+                                        "Low/Negative Stock Warning in ${activeG.name}: Avail ${com.example.util.ItemDisplaySanitizer.formatQuantityValue(availQty)}, After Sale: ${com.example.util.ItemDisplaySanitizer.formatQuantityValue(afterBal)} $selectedUnitCode. Stop Sale is OFF (negative stock allowed or switch Godown)."
+                                    },
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFFB91C1C),
+                                    lineHeight = 15.sp,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                                )
+                            }
+                        }
+
+                        if (!isPurchase && activeGodowns.size > 1 && matchedItemForStock != null) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        splitShortfall = 0.0
+                                        showSplitDialog = true
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                                ) {
+                                    Text("Split Across Godowns", fontSize = 11.sp, maxLines = 1)
+                                }
+                                if (allowAutoAllocation && onSuggestAllocations != null) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            coroutineScope.launch {
+                                                val res = onSuggestAllocations(matchedItemForStock, parsedQty.toDouble(), selectedGodownId)
+                                                if (res.allocations.isNotEmpty()) {
+                                                    lineAllocations = res.allocations
+                                                    selectedGodownId = res.allocations.first().godownId
+                                                }
+                                                splitShortfall = res.shortfall
+                                                if (res.shortfall > 0.0001) {
+                                                    showSplitDialog = true
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                                    ) {
+                                        Text("Smart Auto-Split ($godownAllocationMode)", fontSize = 11.sp, maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (showSplitDialog && matchedItemForStock != null) {
+                        val splitOptions = remember(activeGodowns, godownStock, matchedItemForStock.id, matchedItemForStock.serverId) {
+                            activeGodowns.map { g ->
+                                val stRow = godownStock.firstOrNull {
+                                    it.godownId == g.id && ((it.itemId > 0L && it.itemId == matchedItemForStock.id) || (!matchedItemForStock.serverId.isNullOrBlank() && it.serverItemId == matchedItemForStock.serverId))
+                                }
+                                val av = stRow?.let { ((it.onHandQty - it.reservedQty) * 1000.0).roundToInt() / 1000.0 }
+                                    ?: if (g.isDefault && godownStock.none { it.itemId == matchedItemForStock.id }) {
+                                        matchedItemForStock.quantity.toDouble()
+                                    } else 0.0
+                                com.example.util.SplitGodownOption(
+                                    godownId = g.id,
+                                    godownName = g.name,
+                                    godownCode = g.code,
+                                    availableQty = av,
+                                    isDefaultSales = g.isDefaultSales,
+                                    isDefault = g.isDefault,
+                                    type = g.type
+                                )
+                            }
+                        }
+                        var qtyInputs by remember(showSplitDialog, lineAllocations) {
+                            val map = mutableMapOf<String, String>()
+                            lineAllocations.forEach { a ->
+                                if (a.qty > 0.0) {
+                                    map[a.godownId] = com.example.util.ItemDisplaySanitizer.formatQuantityValue(a.qty)
+                                }
+                            }
+                            mutableStateOf(map.toMap())
+                        }
+                        val splitValidation = remember(parsedQty, splitOptions, qtyInputs, firmSettings.stopSaleOnNegativeStock) {
+                            com.example.util.GodownSplitUtils.validateGodownSplitAllocation(
+                                requiredQty = parsedQty.toDouble(),
+                                godowns = splitOptions,
+                                rawInputs = qtyInputs,
+                                stopSaleOnNegativeStock = firmSettings.stopSaleOnNegativeStock
+                            )
+                        }
+                        AlertDialog(
+                            onDismissRequest = { showSplitDialog = false },
+                            title = { Text("Multi-Godown Line Allocation", fontSize = 15.sp, fontWeight = FontWeight.Bold) },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        text = "${matchedItemForStock.name} ($selectedUnitCode)",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(Color(0xFFF8FAFC), RoundedCornerShape(8.dp))
+                                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text("Required: ${com.example.util.GodownSplitUtils.formatTwoDecimals(splitValidation.requiredQty)}", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text("Allocated: ${com.example.util.GodownSplitUtils.formatTwoDecimals(splitValidation.allocatedQty)}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Primary)
+                                        Text(
+                                            text = "Remaining: ${com.example.util.GodownSplitUtils.formatTwoDecimals(splitValidation.remainingQty)}",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (kotlin.math.abs(splitValidation.remainingQty) <= 0.0001) Color(0xFF047857) else Color(0xFFDC2626)
+                                        )
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            coroutineScope.launch {
+                                                val remote = onSuggestAllocations?.invoke(matchedItemForStock, parsedQty.toDouble(), selectedGodownId)
+                                                val (allocs, shortfall) = if (remote != null) {
+                                                    remote.allocations to remote.shortfall
+                                                } else {
+                                                    val local = com.example.util.GodownSplitUtils.computeSmartSplitSuggestion(
+                                                        requestedQty = parsedQty.toDouble(),
+                                                        godowns = splitOptions,
+                                                        preferredGodownId = selectedGodownId,
+                                                        mode = godownAllocationMode
+                                                    )
+                                                    local.allocations to local.shortfall
+                                                }
+                                                val nextMap = mutableMapOf<String, String>()
+                                                allocs.forEach { a ->
+                                                    if (a.qty > 0.0) {
+                                                        nextMap[a.godownId] = com.example.util.ItemDisplaySanitizer.formatQuantityValue(a.qty)
+                                                    }
+                                                }
+                                                qtyInputs = nextMap
+                                                splitShortfall = com.example.util.GodownSplitUtils.roundQty(shortfall)
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                                    ) {
+                                        Text("Smart Auto-Suggest Split", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    }
+                                    if (splitShortfall > 0.0001) {
+                                        Text(
+                                            text = "Insufficient total stock. Remaining shortage: ${com.example.util.GodownSplitUtils.formatTwoDecimals(splitShortfall)}",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color(0xFFB45309)
+                                        )
+                                    }
+                                    splitOptions.forEach { g ->
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Text("${g.godownName} (${g.godownCode})", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                                Text(
+                                                    text = "Avail: ${com.example.util.GodownSplitUtils.formatTwoDecimals(g.availableQty)}",
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (g.availableQty <= 0.0) Color(0xFFDC2626) else Color(0xFF047857)
+                                                )
+                                            }
+                                            OutlinedTextField(
+                                                value = qtyInputs[g.godownId] ?: "",
+                                                onValueChange = { v ->
+                                                    splitShortfall = 0.0
+                                                    qtyInputs = qtyInputs + (g.godownId to v)
+                                                },
+                                                placeholder = { Text("0") },
+                                                singleLine = true,
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
+                                    }
+                                    if (!splitValidation.canConfirm && splitValidation.blockingReason.isNotBlank()) {
+                                        Text(
+                                            text = splitValidation.blockingReason,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color(0xFFDC2626)
+                                        )
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                Button(
+                                    enabled = splitValidation.canConfirm,
+                                    onClick = {
+                                        if (!splitValidation.canConfirm) return@Button
+                                        lineAllocations = splitValidation.allocations
+                                        if (splitValidation.allocations.isNotEmpty()) {
+                                            selectedGodownId = splitValidation.allocations.first().godownId
+                                        }
+                                        showSplitDialog = false
+                                    }
+                                ) {
+                                    Text("Done")
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showSplitDialog = false }) {
+                                    Text("Cancel")
+                                }
+                            }
+                        )
                     }
                 }
 
@@ -1122,23 +1719,25 @@ fun AddItemToSaleScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        // MRP
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Text(
-                                text = "MRP",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = SlateMuted
-                            )
-                            PrefixNumberInputBox(
-                                prefix = "₹",
-                                value = mrpText,
-                                testTag = "add_item_mrp_input",
-                                onValueChange = { mrpText = it }
-                            )
+                        // MRP (respect mrpEnabled & mrpLabel setting)
+                        if (mrpEnabled) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = mrpLabel,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = SlateMuted
+                                )
+                                PrefixNumberInputBox(
+                                    prefix = "₹",
+                                    value = mrpText,
+                                    testTag = "add_item_mrp_input",
+                                    onValueChange = { mrpText = it }
+                                )
+                            }
                         }
 
                         // Rate / Unit
@@ -1176,9 +1775,23 @@ fun AddItemToSaleScreen(
                             )
                         }
                     }
+
+                    // Show Purchase Price Hint when enabled in Transaction Settings
+                    if (showPurchasePriceHint && selectedStockItemId > 0L) {
+                        val matchedPurchasePrice = stockItems.firstOrNull { it.id == selectedStockItemId }?.purchasePrice ?: 0.0
+                        if (matchedPurchasePrice > 0.0) {
+                            Text(
+                                text = "Purchase Cost Hint: ${DecimalPlacesUtils.formatAmountRaw(matchedPurchasePrice, dp)}",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = SlateMuted
+                            )
+                        }
+                    }
                 }
 
-                // CARD 5: Trade Discount
+                // CARD 5: Trade Discount (respect itemDiscountEnabled setting)
+                if (itemDiscountEnabled) {
                 AddItemSectionCard {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -1217,6 +1830,7 @@ fun AddItemToSaleScreen(
                                 suffix = "%",
                                 value = discountPercentText,
                                 testTag = "add_item_discount_pct_input",
+                                focusRequester = discountPctFocusRequester,
                                 onValueChange = { raw ->
                                     discountPercentText = raw
                                     if (raw.isBlank()) {
@@ -1224,7 +1838,7 @@ fun AddItemToSaleScreen(
                                     } else {
                                         val pct = (raw.toDoubleOrNull() ?: 0.0).coerceIn(0.0, 100.0)
                                         val amt = (parsedRate * parsedQty * pct) / 100.0
-                                        discountAmountText = if (amt > 0.009) String.format(Locale.US, "%.2f", amt) else ""
+                                        discountAmountText = if (amt > 0.009) DecimalPlacesUtils.formatNumberRaw(amt, dp) else ""
                                     }
                                 }
                             )
@@ -1260,6 +1874,7 @@ fun AddItemToSaleScreen(
                             )
                         }
                     }
+                }
                 }
 
                 // CARD 6: GST Tax Slab & Calculation Breakdown
@@ -1322,7 +1937,7 @@ fun AddItemToSaleScreen(
                                 onDismissRequest = { gstMenuExpanded = false },
                                 containerColor = Color.White
                             ) {
-                                GstSlabs.forEach { slab ->
+                                activeGstSlabs.forEach { slab ->
                                     DropdownMenuItem(
                                         text = {
                                             Text(
@@ -1336,6 +1951,29 @@ fun AddItemToSaleScreen(
                                         }
                                     )
                                 }
+                            }
+                        }
+                    }
+
+                    if (enableCess) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Additional Cess (%)",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = SlateMuted
+                            )
+                            Box(modifier = Modifier.width(120.dp)) {
+                                SuffixNumberInputBox(
+                                    suffix = "%",
+                                    value = cessPercentText,
+                                    testTag = "add_item_cess_pct_input",
+                                    onValueChange = { cessPercentText = it }
+                                )
                             }
                         }
                     }
@@ -1474,6 +2112,33 @@ fun AddItemToSaleScreen(
                             it.name.equals(finalName, ignoreCase = true)
                     }
                     val finalMrp = mrpText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: matchedStock?.mrp ?: 0.0
+                    val chosenGodown = if (godownManagementEnabled && activeGodowns.isNotEmpty()) {
+                        activeGodowns.firstOrNull { it.id == selectedGodownId }
+                            ?: if (requireExplicitGodown) null else activeGodowns.first()
+                    } else null
+                    if (godownManagementEnabled && requireExplicitGodown && chosenGodown == null && lineAllocations.isEmpty()) {
+                        return@Button
+                    }
+                    val finalAllocJson = if (godownManagementEnabled && lineAllocations.size > 1) {
+                        JSONArray().apply {
+                            lineAllocations.forEach { a ->
+                                put(JSONObject().apply {
+                                    put("godownId", a.godownId)
+                                    put("godownName", a.godownName)
+                                    put("godownCode", a.godownCode)
+                                    put("qty", a.qty)
+                                })
+                            }
+                        }.toString()
+                    } else {
+                        "[]"
+                    }
+                    val finalOrdQty = if (isPurchase && godownManagementEnabled) {
+                        (editingItem?.orderedQty?.takeIf { it > 0.0 } ?: parsedQty.toDouble()).coerceAtLeast(parsedQty.toDouble())
+                    } else {
+                        0.0
+                    }
+                    val finalRecQty = if (isPurchase && godownManagementEnabled) parsedQty.toDouble() else 0.0
                     onAddItemToInvoice(
                         SaleLineItem(
                             id = editingItem?.id ?: System.currentTimeMillis(),
@@ -1488,11 +2153,43 @@ fun AddItemToSaleScreen(
                             stockItemId = matchedStock?.id ?: editingItem?.stockItemId ?: 0L,
                             fractionalQty = parsedQty.toDouble(),
                             isTaxInclusive = taxWithInclusive,
-                            mrp = finalMrp
+                            mrp = finalMrp,
+                            godownId = chosenGodown?.id ?: editingItem?.godownId ?: "",
+                            godownName = chosenGodown?.name ?: editingItem?.godownName ?: "",
+                            allocationsJson = finalAllocJson,
+                            orderedQty = finalOrdQty,
+                            receivedQty = finalRecQty
                         )
                     )
                 },
-                enabled = ItemEntryFormLogic.canAddItemToInvoice(itemName, parsedQty, parsedRate),
+                enabled = ItemEntryFormLogic.canAddItemToInvoice(itemName, parsedQty, parsedRate) &&
+                    (!godownManagementEnabled || !requireExplicitGodown || selectedGodownId.isNotBlank() || lineAllocations.isNotEmpty()) &&
+                    !(
+                        !isPurchase &&
+                            godownManagementEnabled &&
+                            firmSettings.stopSaleOnNegativeStock &&
+                            activeGodowns.isNotEmpty() &&
+                            selectedGodownId.isNotBlank() &&
+                            lineAllocations.size <= 1 &&
+                            run {
+                                val matchedForBtn = stockItems.firstOrNull {
+                                    (selectedStockItemId > 0L && it.id == selectedStockItemId) ||
+                                        (itemName.isNotBlank() && it.name.equals(itemName.trim(), ignoreCase = true))
+                                }
+                                if (matchedForBtn != null && matchedForBtn.trackInventory && !matchedForBtn.isService) {
+                                    val stRow = godownStock.firstOrNull {
+                                        it.godownId == selectedGodownId &&
+                                            ((it.itemId > 0L && it.itemId == matchedForBtn.id) ||
+                                                (!matchedForBtn.serverId.isNullOrBlank() && it.serverItemId == matchedForBtn.serverId))
+                                    }
+                                    val av = stRow?.let { it.onHandQty - it.reservedQty }
+                                        ?: if (activeGodowns.firstOrNull { it.id == selectedGodownId }?.isDefault == true &&
+                                            godownStock.none { it.itemId == matchedForBtn.id }
+                                        ) matchedForBtn.quantity.toDouble() else 0.0
+                                    parsedQty.toDouble() > av + 1e-6
+                                } else false
+                            }
+                    ),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Secondary,
@@ -1519,15 +2216,60 @@ fun AddItemToSaleScreen(
         }
     }
 
-    // Barcode / Stock quick picker sheet triggered from the Scan button
-    if (showStockScannerSheet) {
-        QuickStockPickerBottomSheet(
-            stockItems = categoryFilteredStockItems,
-            isPurchase = isPurchase,
-            onDismiss = { showStockScannerSheet = false },
-            onPickStockItem = { picked ->
-                applyStockItem(picked)
-                showStockScannerSheet = false
+    if (multipleBarcodeMatches.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { multipleBarcodeMatches = emptyList() },
+            title = { Text("Select Matching Product", fontSize = 15.sp, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Multiple products matched this barcode. Select the correct product:",
+                        fontSize = 12.sp,
+                        color = SlateMuted
+                    )
+                    multipleBarcodeMatches.forEach { prod ->
+                        val price = if (isPurchase) prod.purchasePrice else prod.salePrice
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = AddItemFieldBg,
+                            border = BorderStroke(1.dp, SlateBorder),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable {
+                                    multipleBarcodeMatches = emptyList()
+                                    applyStockItem(prod)
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(prod.name, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        text = listOfNotNull(
+                                            prod.itemCode.takeIf { it.isNotBlank() }?.let { "SKU: $it" },
+                                            "Stock: ${prod.quantity} ${prod.unit.ifBlank { "PCS" }}"
+                                        ).joinToString(" • "),
+                                        fontSize = 10.sp,
+                                        color = SlateMuted
+                                    )
+                                }
+                                Text(formatInr(price), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Primary)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { multipleBarcodeMatches = emptyList() }) {
+                    Text("Cancel")
+                }
             }
         )
     }
@@ -1605,6 +2347,7 @@ private fun SuffixNumberInputBox(
     suffix: String,
     value: String,
     testTag: String,
+    focusRequester: FocusRequester? = null,
     onValueChange: (String) -> Unit
 ) {
     Surface(
@@ -1636,6 +2379,7 @@ private fun SuffixNumberInputBox(
                 ),
                 modifier = Modifier
                     .weight(1f)
+                    .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                     .testTag(testTag)
             )
             Text(

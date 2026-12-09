@@ -233,9 +233,9 @@ class PhaseG34ReportsParityTest {
         assertEquals("Bengal Traders", row.partyName)
         assertEquals("Bosch Hammer Drill", row.itemName)
         assertEquals("8467", row.hsn)
-        assertEquals(3, row.grossQty)
-        assertEquals(1, row.returnQty)
-        assertEquals(2, row.netQty)
+        assertEquals(3.0, row.grossQty, 0.01)
+        assertEquals(1.0, row.returnQty, 0.01)
+        assertEquals(2.0, row.netQty, 0.01)
         assertEquals(100.0, row.discountAmount, 0.01)
         assertEquals(1900.0, row.netSales, 0.01)
 

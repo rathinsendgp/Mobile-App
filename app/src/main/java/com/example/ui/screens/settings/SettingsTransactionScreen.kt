@@ -159,7 +159,7 @@ fun SettingsTransactionScreen(
     // Tab 1: Billing & Tax
     var operationalWorkflowOn by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("operationalWorkflowOn", true)) }
     var operationalMode by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("operationalMode", "Full Sale")) }
-    var cashSaleByDefault by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("cashSaleByDefault", true)) }
+    var cashSaleByDefault by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("cashSaleByDefault", false)) }
     var quickEntryMode by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("quickEntryMode", false)) }
     var repeatInvoices by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("repeatInvoices", true)) }
     var showProfitOnInvoice by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("showProfitOnInvoice", true)) }
@@ -177,9 +177,13 @@ fun SettingsTransactionScreen(
     var transactionWiseTax by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("transactionWiseTax", true)) }
     var transactionWiseDiscount by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("transactionWiseDiscount", true)) }
     var roundOffEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.roundOffEnabled) }
-    var roundOffMethod by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.roundOffMethod.ifBlank { "Nearest" }) }
-    var roundOffTo by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(firmSettings.roundOffStep.coerceAtLeast(1).toString()) }
-    var discountDuringPayments by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("discountDuringPayments", false)) }
+    var roundOffMethod by remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        mutableStateOf(com.example.domain.SettingsRegistry.normalizeRoundOffMethod(firmSettings.roundOffMethod.ifBlank { "Nearest" }))
+    }
+    var roundOffTo by remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        mutableStateOf(com.example.domain.SettingsRegistry.normalizeRoundOffStep(firmSettings.roundOffStep.toString()).toString())
+    }
+    var discountDuringPayments by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("discountDuringPayments", true)) }
     var fifoPaymentLinking by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("fifoPaymentLinking", true)) }
 
     // Tab 2: Entry Form Field Visibility (9 options matching HTML)
@@ -211,7 +215,7 @@ fun SettingsTransactionScreen(
     var eWayBillMandatory by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("eWayBillMandatory", true)) }
     var skipInvoicePreview by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("skipInvoicePreview", false)) }
     var dueDatesAndTerms by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("dueDatesAndTerms", true)) }
-    var defaultPaymentTermsDays by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("defaultPaymentTermsDays", "15")) }
+    var defaultPaymentTermsDays by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("defaultPaymentTermsDays", "30")) }
     var termsEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("termsEnabled", true)) }
     var termsText by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(
@@ -294,12 +298,8 @@ fun SettingsTransactionScreen(
         }
         SettingsPrefsStore.saveJson(context, PREF_KEY_TRANSACTION, obj, firmSettings.firmKey)
 
-        val stepVal = when {
-            roundOffTo.contains("100") -> 10
-            roundOffTo.contains("10") -> 10
-            roundOffTo.contains("5") -> 5
-            else -> 1
-        }
+        val stepVal = com.example.domain.SettingsRegistry.normalizeRoundOffStep(roundOffTo)
+        val normalizedMethod = com.example.domain.SettingsRegistry.normalizeRoundOffMethod(roundOffMethod)
         val normalizedConfigs = DateAndSeriesUtils.CANONICAL_DOC_SPECS.associate { spec ->
             val raw = docConfigs[spec.key] ?: DateAndSeriesUtils.DocSeriesConfig(spec.defaultPrefix)
             val smartNext = DateAndSeriesUtils.computeSmartNextNumber(spec.voucherType, raw, existingVouchers)
@@ -314,7 +314,7 @@ fun SettingsTransactionScreen(
             firmSettings.copy(
                 taxInclusiveDefault = inclusiveExclusiveOnRate,
                 roundOffEnabled = roundOffEnabled,
-                roundOffMethod = roundOffMethod,
+                roundOffMethod = normalizedMethod,
                 roundOffStep = stepVal,
                 extraSettingsJson = SettingsPrefsStore.mergeExtraSettingJson(
                     firmSettings.extraSettingsJson,
@@ -900,7 +900,7 @@ fun SettingsTransactionScreen(
                                                             Text(roundOffMethod, fontSize = 10.sp, color = TxSlate800, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp))
                                                         }
                                                         DropdownMenu(expanded = methodExpanded, onDismissRequest = { methodExpanded = false }) {
-                                                            listOf("Nearest", "Upward", "Downward").forEach { m ->
+                                                            listOf("Nearest", "Ceiling", "Floor").forEach { m ->
                                                                 DropdownMenuItem(text = { Text(m, fontSize = 12.sp) }, onClick = { roundOffMethod = m; methodExpanded = false; hasUnsavedChanges = true })
                                                             }
                                                         }
@@ -916,7 +916,7 @@ fun SettingsTransactionScreen(
                                                             Text(roundOffTo, fontSize = 10.sp, color = TxSlate800, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp))
                                                         }
                                                         DropdownMenu(expanded = toExpanded, onDismissRequest = { toExpanded = false }) {
-                                                            listOf("1", "0.50", "10", "100").forEach { s ->
+                                                            listOf("1", "5", "10").forEach { s ->
                                                                 DropdownMenuItem(text = { Text(s, fontSize = 12.sp) }, onClick = { roundOffTo = s; toExpanded = false; hasUnsavedChanges = true })
                                                             }
                                                         }

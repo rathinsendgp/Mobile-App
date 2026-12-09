@@ -294,7 +294,7 @@ class TransactionReportPdfParityAndCleanWipeTest {
         assertTrue(partyByItem.isLandscape)
         assertEquals(1, partyByItem.rows.size)
         assertEquals("-", partyByItem.rows[0].itemCode)
-        assertEquals(4, partyByItem.netQty)
+        assertEquals(4.0, partyByItem.netQty, 0.01)
         assertTrue(partyByItem.fileBaseName.startsWith("Party_Report_By_Item_"))
 
         val salePurchaseByParty = TransactionReportPdfBuilder.buildForReportType(

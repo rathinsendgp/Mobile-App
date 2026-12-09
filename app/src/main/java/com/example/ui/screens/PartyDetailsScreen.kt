@@ -313,6 +313,22 @@ fun PartyDetailsScreen(
                                     }
                                 )
                                 DropdownMenuItem(
+                                    text = { Text("WhatsApp Ledger PDF") },
+                                    onClick = {
+                                        headerMenuExpanded = false
+                                        val doc = buildWindowsStatementDoc()
+                                        val phone = com.example.util.WhatsAppShareHelper.resolvePartyPhone(party)
+                                        com.example.util.reports.TransactionReportPdfEngine.shareDocumentPdfOnWhatsApp(
+                                            context = context,
+                                            document = doc,
+                                            recipientPhone = phone,
+                                            extraCaption = "Party Statement — ${party.name}\nCurrent Balance: ${formatInr(party.balance)}\n— $resolvedCompanyName"
+                                        ).onFailure { err ->
+                                            onShowFeedback("WhatsApp ledger share failed: ${err.message ?: "Unavailable"}")
+                                        }
+                                    }
+                                )
+                                DropdownMenuItem(
                                     text = { Text("Share Ledger PDF") },
                                     onClick = {
                                         headerMenuExpanded = false
@@ -324,13 +340,6 @@ fun PartyDetailsScreen(
                                         ).onFailure { err ->
                                             onShowFeedback("Ledger share failed: ${err.message ?: "Unavailable"}")
                                         }
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Edit Party Details") },
-                                    onClick = {
-                                        headerMenuExpanded = false
-                                        onEditParty()
                                     }
                                 )
                                 if (onDeleteParty != null) {
@@ -379,9 +388,11 @@ fun PartyDetailsScreen(
                             onSendReminder = {
                                 val msg = "Payment Reminder from $resolvedCompanyName:\nHi ${party.name}, your current pending balance is ${formatInr(party.balance)}. Please find your statement PDF attached."
                                 val doc = buildWindowsStatementDoc()
-                                com.example.util.reports.TransactionReportPdfEngine.shareDocumentPdf(
+                                val phone = com.example.util.WhatsAppShareHelper.resolvePartyPhone(party)
+                                com.example.util.reports.TransactionReportPdfEngine.shareDocumentPdfOnWhatsApp(
                                     context = context,
                                     document = doc,
+                                    recipientPhone = phone,
                                     extraCaption = msg
                                 ).onFailure {
                                     shareText("Payment Reminder - ${party.name}", msg)
@@ -640,7 +651,8 @@ fun PartyDetailsScreen(
                                         firmSettings = firmSettings,
                                         stockItems = stockItems
                                     ).onSuccess {
-                                        onShowFeedback("Opened print preview for ${tx.voucherNumber}")
+                                        val displayNo = com.example.domain.DateAndSeriesUtils.resolveDisplayDocNo(tx)
+                                        onShowFeedback("Opened print preview for $displayNo")
                                     }.onFailure { err ->
                                         onShowFeedback("Print failed: ${err.message ?: "Unavailable"}")
                                     }
@@ -663,7 +675,7 @@ fun PartyDetailsScreen(
                                     }
                                 },
                                 onWhatsAppPdf = {
-                                    val phone = party.whatsappPhone.ifBlank { party.phone }
+                                    val phone = com.example.util.WhatsAppShareHelper.resolvePartyPhone(party)
                                     InvoicePdfPrinter.shareVoucherOnWhatsApp(
                                         context = context,
                                         companyName = resolvedCompanyName,
@@ -689,11 +701,12 @@ fun PartyDetailsScreen(
         }
 
         deletingVoucher?.let { target ->
+            val targetDocNo = com.example.domain.DateAndSeriesUtils.resolveDisplayDocNo(target)
             AlertDialog(
                 onDismissRequest = { deletingVoucher = null },
                 containerColor = Color.White,
-                title = { Text("Delete ${target.voucherNumber}?", fontWeight = FontWeight.Bold) },
-                text = { Text("Permanently delete ${target.voucherNumber} (${formatInr(target.amount)}) for ${party.name}?") },
+                title = { Text("Delete $targetDocNo?", fontWeight = FontWeight.Bold) },
+                text = { Text("Permanently delete $targetDocNo (${formatInr(target.amount)}) for ${party.name}?") },
                 confirmButton = {
                     Button(
                         onClick = {
@@ -1060,8 +1073,7 @@ private fun TransactionLedgerCard(
     onWhatsAppPdf: () -> Unit,
     onDelete: () -> Unit
 ) {
-    var txMenuExpanded by remember { mutableStateOf(false) }
-
+    val displayDocNo = com.example.domain.DateAndSeriesUtils.resolveDisplayDocNo(voucher)
     val isPaymentIn = voucher.voucherType == VoucherType.PAY_IN
     val isPaymentOut = voucher.voucherType == VoucherType.PAY_OUT
     val isOverdueOrUnpaid = voucher.status.equals("OVERDUE", ignoreCase = true) ||
@@ -1127,7 +1139,7 @@ private fun TransactionLedgerCard(
             // Top Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.Top
             ) {
                 Row(
@@ -1149,16 +1161,18 @@ private fun TransactionLedgerCard(
                             modifier = Modifier.size(18.dp)
                         )
                     }
-                    Column {
+                    Column(modifier = Modifier.weight(1f, fill = false)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
                                 text = typeTitle,
-                                fontSize = 16.sp,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Surface(
                                 shape = RoundedCornerShape(5.dp),
@@ -1180,6 +1194,8 @@ private fun TransactionLedgerCard(
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = OnSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(top = 3.dp)
                             )
                         }
@@ -1188,16 +1204,18 @@ private fun TransactionLedgerCard(
 
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        text = voucher.voucherNumber,
+                        text = displayDocNo,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1
                     )
                     Text(
                         text = "${voucher.dateLabel} • ${voucher.timeLabel}",
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
                         color = Outline,
+                        maxLines = 1,
                         modifier = Modifier.padding(top = 2.dp)
                     )
                 }
@@ -1205,129 +1223,114 @@ private fun TransactionLedgerCard(
 
             HorizontalDivider(color = SlateBorder.copy(alpha = 0.6f))
 
-            // Bottom Row: Metrics + Print / Share / More buttons
+            // Metrics Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(22.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                    Column {
-                        Text(
-                            text = "Total",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = OnSurfaceVariant
-                        )
-                        Text(
-                            text = formatInr(voucher.amount),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = secondaryMetricLabel,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = secondaryLabelColor
-                        )
-                        Text(
-                            text = formatInr(voucher.remainingBalance),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = secondaryMetricColor
-                        )
-                    }
+                Column {
+                    Text(
+                        text = "Total",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = OnSurfaceVariant
+                    )
+                    Text(
+                        text = formatInr(voucher.amount),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                 }
+                Column {
+                    Text(
+                        text = secondaryMetricLabel,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = secondaryLabelColor
+                    )
+                    Text(
+                        text = formatInr(voucher.remainingBalance),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = secondaryMetricColor
+                    )
+                }
+            }
 
+            // Action Strip: Download PDF / Print / Share / Delete + Direct WhatsApp PDF pill (no duplicate 3-dot menu)
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = SurfaceContainerLow,
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
-                        onClick = onDownloadPdf,
-                        modifier = Modifier
-                            .size(32.dp)
-                            .testTag("party_tx_pdf_${voucher.id}")
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.PictureAsPdf,
                             contentDescription = "Download PDF",
                             tint = Primary,
-                            modifier = Modifier.size(17.dp)
+                            modifier = Modifier
+                                .size(17.dp)
+                                .clickable(onClick = onDownloadPdf)
+                                .testTag("party_tx_pdf_${voucher.id}")
                         )
-                    }
-                    IconButton(
-                        onClick = onPrint,
-                        modifier = Modifier
-                            .size(32.dp)
-                            .testTag("party_tx_print_${voucher.id}")
-                    ) {
                         Icon(
                             imageVector = Icons.Rounded.Print,
                             contentDescription = "Print",
                             tint = Outline,
-                            modifier = Modifier.size(17.dp)
+                            modifier = Modifier
+                                .size(16.dp)
+                                .clickable(onClick = onPrint)
+                                .testTag("party_tx_print_${voucher.id}")
                         )
-                    }
-                    IconButton(
-                        onClick = onShare,
-                        modifier = Modifier
-                            .size(32.dp)
-                            .testTag("party_tx_share_${voucher.id}")
-                    ) {
                         Icon(
                             imageVector = Icons.Rounded.Share,
                             contentDescription = "Share PDF",
                             tint = Outline,
-                            modifier = Modifier.size(17.dp)
-                        )
-                    }
-                    if (canDelete) {
-                        IconButton(
-                            onClick = onDelete,
                             modifier = Modifier
-                                .size(32.dp)
-                                .testTag("party_tx_delete_${voucher.id}")
-                        ) {
+                                .size(16.dp)
+                                .clickable(onClick = onShare)
+                                .testTag("party_tx_share_${voucher.id}")
+                        )
+                        if (canDelete) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
                                 contentDescription = "Delete",
                                 tint = PayableSubText,
-                                modifier = Modifier.size(17.dp)
+                                modifier = Modifier
+                                    .size(17.dp)
+                                    .clickable(onClick = onDelete)
+                                    .testTag("party_tx_delete_${voucher.id}")
                             )
                         }
                     }
-                    Box {
-                        IconButton(onClick = { txMenuExpanded = true }, modifier = Modifier.size(28.dp)) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = "More Options",
-                                tint = Outline,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = txMenuExpanded,
-                            onDismissRequest = { txMenuExpanded = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("WhatsApp PDF") },
-                                onClick = {
-                                    txMenuExpanded = false
-                                    onWhatsAppPdf()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Download PDF") },
-                                onClick = {
-                                    txMenuExpanded = false
-                                    onDownloadPdf()
-                                }
-                            )
-                        }
+
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = Color(0xFF059669),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable(onClick = onWhatsAppPdf)
+                            .testTag("party_tx_whatsapp_${voucher.id}")
+                    ) {
+                        Text(
+                            text = "WhatsApp PDF",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
                     }
                 }
             }

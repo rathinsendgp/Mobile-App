@@ -26,6 +26,7 @@ import com.example.data.FirmSettingsEntity
 import com.example.data.StockItemEntity
 import com.example.data.VoucherEntity
 import com.example.data.VoucherLineItemEntity
+import com.example.domain.DateAndSeriesUtils
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
@@ -219,23 +220,92 @@ object InvoicePdfPrinter {
         firmKey: String? = null,
         stockItems: List<StockItemEntity> = emptyList()
     ): InvoiceDocumentPlan {
+        val resolvedKey = firmKey?.takeIf { it.isNotBlank() }
+            ?: firmSettings?.firmKey?.takeIf { it.isNotBlank() }
+            ?: "default"
         val locks = if (context != null) {
-            WindowsPrintSettings.loadMasterColumnLocks(context, firmSettings, firmKey)
+            WindowsPrintSettings.loadMasterColumnLocks(context, firmSettings, resolvedKey)
         } else {
             PrintColumnMasterLocks()
         }
+        val txnJson = if (context != null) {
+            if (firmSettings != null) {
+                com.example.ui.screens.settings.SettingsPrefsStore.loadMergedJson(
+                    context,
+                    "transaction_settings",
+                    firmSettings,
+                    "transactionSettings"
+                )
+            } else {
+                com.example.ui.screens.settings.SettingsPrefsStore.loadJson(context, "transaction_settings", resolvedKey)
+            }
+        } else null
+        val taxJson = if (context != null) {
+            if (firmSettings != null) {
+                com.example.ui.screens.settings.SettingsPrefsStore.loadMergedJson(
+                    context,
+                    "general_taxes_settings",
+                    firmSettings,
+                    "taxSettings"
+                )
+            } else {
+                com.example.ui.screens.settings.SettingsPrefsStore.loadJson(context, "general_taxes_settings", resolvedKey)
+            }
+        } else null
+
+        val printPartyGstin = txnJson?.optBoolean("printGstin", true) ?: true
+        val printPartyPhone = txnJson?.optBoolean("printPartyPhone", true) ?: true
+        val printBillingAddr = txnJson?.optBoolean("printBillingAddr", true) ?: true
+        val printCreditDue = txnJson?.optBoolean("printCreditDue", true) ?: true
+        val printTimeOnInvoice = txnJson?.optBoolean("printTimeOnInvoice", true) ?: true
+        val printAmountOnChallan = when {
+            taxJson == null -> true
+            taxJson.has("printAmountOnChallan") -> taxJson.optBoolean("printAmountOnChallan", false)
+            taxJson.has("challanInSaleRegister") -> taxJson.optBoolean("challanInSaleRegister", false)
+            else -> true
+        }
+
+        val effectiveVoucher = voucher.copy(
+            partyGstin = if (printPartyGstin) voucher.partyGstin else "",
+            timeLabel = if (printTimeOnInvoice) voucher.timeLabel else ""
+        )
+        val effectiveMeta = meta.copy(
+            partyAddress = if (printBillingAddr) meta.partyAddress else "",
+            partyPhone = if (printPartyPhone) meta.partyPhone else "",
+            partyPrevBalance = if (printCreditDue) meta.partyPrevBalance else null
+        )
+        val isChallanHideAmount = voucher.voucherType == com.example.data.VoucherType.DELIVERY_CHALLAN && !printAmountOnChallan
+        val monetaryColKeys = setOf(
+            "col_mrp", "col_rate", "col_disc_pct", "col_disc_amt", "col_taxable",
+            "col_gst_rate", "col_cgst_pct", "col_cgst_amt", "col_sgst_pct", "col_sgst_amt",
+            "col_igst_pct", "col_tax_total", "col_total"
+        )
+        val effectiveSettings = if (isChallanHideAmount) {
+            printSettings.copy(
+                displayTaxSummary = false,
+                printAmountInWords = false,
+                includeYouSavedBanner = false,
+                showTotalMrpDiscount = false,
+                columns = printSettings.columns.map { col ->
+                    if (col.key in monetaryColKeys) col.copy(show = false) else col
+                }
+            )
+        } else {
+            printSettings
+        }
+
         val byId = if (stockItems.isNotEmpty()) stockItems.associateBy { it.id } else emptyMap()
         val byName = if (stockItems.isNotEmpty()) stockItems.associateBy { it.name.trim().lowercase(Locale.US) } else emptyMap()
         return InvoiceDocumentPlanner.buildPlan(
             companyName = companyName,
             companyGstin = companyGstin,
             explicitDocTitle = docTitle,
-            voucher = voucher,
-            lineItems = lineItems,
+            voucher = effectiveVoucher,
+            lineItems = GodownSplitUtils.collapseSplitPrintLineItems(lineItems),
             primaryBank = primaryBank,
             termsText = termsText,
-            meta = meta,
-            settings = printSettings,
+            meta = effectiveMeta,
+            settings = effectiveSettings,
             masterLocks = locks,
             stockItemsById = byId,
             stockItemsByName = byName
@@ -333,7 +403,8 @@ object InvoicePdfPrinter {
     ): File {
         val resolvedSettings = resolveSettingsForFirm(context, printSettings, firmSettings, firmKey)
         val dir = File(context.cacheDir, "shared_pdfs").apply { mkdirs() }
-        val safeDoc = voucher.voucherNumber.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "Preview" }
+        val resolvedDocNo = DateAndSeriesUtils.resolveDisplayDocNo(voucher)
+        val safeDoc = resolvedDocNo.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "Preview" }
         val outFile = File(dir, "preview_${safeDoc}_${System.currentTimeMillis()}.pdf")
         FileOutputStream(outFile).use { fos ->
             generateVoucherPdf(
@@ -373,7 +444,8 @@ object InvoicePdfPrinter {
         stockItems: List<StockItemEntity> = emptyList()
     ): Result<String> = runCatching {
         val resolvedSettings = resolveSettingsForFirm(context, printSettings, firmSettings, firmKey)
-        val safeDoc = voucher.voucherNumber.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "Invoice" }
+        val resolvedDocNo = DateAndSeriesUtils.resolveDisplayDocNo(voucher)
+        val safeDoc = resolvedDocNo.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "Invoice" }
         val fileName = "$safeDoc.pdf"
 
         val pdfBytes = ByteArrayOutputStream().use { baos ->
@@ -450,7 +522,8 @@ object InvoicePdfPrinter {
         val resolvedSettings = resolveSettingsForFirm(context, printSettings, firmSettings, firmKey)
         val resolvedTitle = resolvedSettings.resolveDocumentTitle(voucher.voucherType, voucher.isBillOfSupply).ifBlank { docTitle }
         val cacheDir = File(context.cacheDir, "shared_pdfs").apply { mkdirs() }
-        val safeDoc = voucher.voucherNumber.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "Invoice" }
+        val resolvedDocNo = DateAndSeriesUtils.resolveDisplayDocNo(voucher)
+        val safeDoc = resolvedDocNo.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "Invoice" }
         val pdfFile = File(cacheDir, "$safeDoc.pdf")
         FileOutputStream(pdfFile).use { fos ->
             generateVoucherPdf(
@@ -475,15 +548,17 @@ object InvoicePdfPrinter {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "application/pdf"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "$resolvedTitle ${voucher.voucherNumber} — $companyName")
+            putExtra(Intent.EXTRA_SUBJECT, "$resolvedTitle $resolvedDocNo — $companyName")
             putExtra(
                 Intent.EXTRA_TEXT,
-                "$resolvedTitle ${voucher.voucherNumber} for ${voucher.partyName} — Total ${DecimalPlacesUtils.formatAmountRaw(voucher.amount, resolvedSettings.effectiveDecimalPlaces)}"
+                "$resolvedTitle $resolvedDocNo for ${voucher.partyName} — Total ₹${DecimalPlacesUtils.formatAmountRaw(voucher.amount, resolvedSettings.effectiveDecimalPlaces)}"
             )
+            clipData = android.content.ClipData.newRawUri(pdfFile.name, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(
-            Intent.createChooser(shareIntent, "Share $resolvedTitle PDF").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            Intent.createChooser(shareIntent, "Share $resolvedTitle PDF")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
         )
     }
 
@@ -493,6 +568,86 @@ object InvoicePdfPrinter {
      * and optional recipient `jid` (`91XXXXXXXXXX@s.whatsapp.net`), falling back cleanly to
      * Android's share chooser if neither WhatsApp app is installed.
      */
+    private fun buildWhatsAppCaptionForVoucher(
+        context: Context,
+        companyName: String,
+        resolvedTitle: String,
+        resolvedDocNo: String,
+        voucher: VoucherEntity,
+        lineItems: List<VoucherLineItemEntity>,
+        primaryBank: BankAccountEntity?,
+        decimalPlaces: Int,
+        firmSettings: FirmSettingsEntity?,
+        firmKey: String?
+    ): String {
+        val resolvedKey = firmKey?.takeIf { it.isNotBlank() }
+            ?: firmSettings?.firmKey?.takeIf { it.isNotBlank() }
+            ?: "default"
+        val msgPrefs = if (firmSettings != null) {
+            com.example.ui.screens.settings.SettingsPrefsStore.loadMergedJson(
+                context = context,
+                key = "transaction_messages_settings",
+                firmSettings = firmSettings,
+                extraSubKey = "txnMessages",
+                legacyAltKey = "txn_messages_settings"
+            )
+        } else {
+            com.example.ui.screens.settings.SettingsPrefsStore.loadJson(
+                context,
+                "transaction_messages_settings",
+                resolvedKey
+            )
+        }
+        val schemaKey = when (voucher.voucherType) {
+            com.example.data.VoucherType.PURCHASE -> "tpl_Purchase Transaction #BX-PR-402"
+            com.example.data.VoucherType.PAY_IN -> "tpl_Payment In #BX-RC-308"
+            com.example.data.VoucherType.PAY_OUT -> "tpl_Payment Out #BX-PO-119"
+            com.example.data.VoucherType.CREDIT_NOTE -> "tpl_Credit Note #BX-CN-604"
+            else -> "tpl_Tax Invoice #BX-TX-901"
+        }
+        val customTpl = msgPrefs.optString(schemaKey, "").trim()
+        val partyDisplay = voucher.partyName.ifBlank { "Customer" }
+        val grandTotalStr = DecimalPlacesUtils.formatAmountRaw(voucher.amount, decimalPlaces)
+        val balanceDueVal = if (voucher.remainingBalance > 0.004) voucher.remainingBalance else 0.0
+        val balanceDueStr = DecimalPlacesUtils.formatAmountRaw(balanceDueVal, decimalPlaces)
+        val dateStr = voucher.dateLabel.ifBlank { voucher.isoDate }
+        val upiId = primaryBank?.upiId?.trim().orEmpty()
+        val upiLink = if (upiId.isNotBlank()) {
+            "upi://pay?pa=$upiId&pn=${URLEncoder.encode(companyName.ifBlank { "Merchant" }, "UTF-8")}&am=${String.format(Locale.US, "%.2f", voucher.amount)}&cu=INR"
+        } else ""
+
+        val baseCaption = if (customTpl.isNotBlank()) {
+            customTpl
+                .replace("{PartyName}", partyDisplay)
+                .replace("{party_name}", partyDisplay)
+                .replace("{InvoiceNo}", resolvedDocNo)
+                .replace("{doc_no}", resolvedDocNo)
+                .replace("{InvoiceDate}", dateStr)
+                .replace("{GrandTotal}", grandTotalStr)
+                .replace("{net_amount}", grandTotalStr)
+                .replace("{BalanceDue}", balanceDueStr)
+                .replace("{balance_due}", balanceDueStr)
+                .replace("{FirmName}", companyName)
+                .replace("{DueDate}", dateStr)
+                .replace("{InvoiceLink}", "")
+                .replace("{UPIPayLink}", upiLink)
+                .trim()
+        } else {
+            "$resolvedTitle $resolvedDocNo\nParty: $partyDisplay\nTotal: $grandTotalStr\n— $companyName"
+        }
+
+        val sb = StringBuilder(baseCaption)
+        if (msgPrefs.optBoolean("includeItemSummary", false) && lineItems.isNotEmpty()) {
+            val previewItems = lineItems.take(3).joinToString(", ") { "${it.itemName} x${it.qty.toInt()}" }
+            sb.append("\nItems: ").append(previewItems)
+            if (lineItems.size > 3) sb.append(" (+${lineItems.size - 3} more)")
+        }
+        if (msgPrefs.optBoolean("includeUpiQr", false) && upiLink.isNotBlank() && !sb.contains("upi://pay")) {
+            sb.append("\nPay via UPI: ").append(upiLink)
+        }
+        return sb.toString()
+    }
+
     fun shareVoucherOnWhatsApp(
         context: Context,
         companyName: String,
@@ -512,7 +667,8 @@ object InvoicePdfPrinter {
         val resolvedSettings = resolveSettingsForFirm(context, printSettings, firmSettings, firmKey)
         val resolvedTitle = resolvedSettings.resolveDocumentTitle(voucher.voucherType, voucher.isBillOfSupply).ifBlank { docTitle }
         val cacheDir = File(context.cacheDir, "shared_pdfs").apply { mkdirs() }
-        val safeDoc = voucher.voucherNumber.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "Invoice" }
+        val resolvedDocNo = DateAndSeriesUtils.resolveDisplayDocNo(voucher)
+        val safeDoc = resolvedDocNo.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "Invoice" }
         val pdfFile = File(cacheDir, "$safeDoc.pdf")
         FileOutputStream(pdfFile).use { fos ->
             generateVoucherPdf(
@@ -533,45 +689,90 @@ object InvoicePdfPrinter {
             )
             fos.flush()
         }
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", pdfFile)
-        val caption = "$resolvedTitle ${voucher.voucherNumber}\nParty: ${voucher.partyName}\nTotal: ${DecimalPlacesUtils.formatAmountRaw(voucher.amount, resolvedSettings.effectiveDecimalPlaces)}\n— $companyName"
+        val caption = buildWhatsAppCaptionForVoucher(
+            context = context,
+            companyName = companyName,
+            resolvedTitle = resolvedTitle,
+            resolvedDocNo = resolvedDocNo,
+            voucher = voucher,
+            lineItems = lineItems,
+            primaryBank = primaryBank,
+            decimalPlaces = resolvedSettings.effectiveDecimalPlaces,
+            firmSettings = firmSettings,
+            firmKey = firmKey
+        )
 
-        val pm = context.packageManager
-        val targetPkg = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { pkg ->
-            runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess
-        }
+        WhatsAppShareHelper.sharePdfFileOnWhatsApp(
+            context = context,
+            pdfFile = pdfFile,
+            recipientPhone = recipientPhone,
+            caption = caption,
+            chooserTitle = "Share $resolvedTitle PDF via WhatsApp"
+        ).getOrThrow()
+        Unit
+    }
 
-        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "application/pdf"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_TEXT, caption)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (targetPkg != null) {
-                setPackage(targetPkg)
-                val digits = recipientPhone.filter { it.isDigit() }
-                if (digits.length >= 10) {
-                    val normalized = if (digits.length == 10) "91$digits" else digits
-                    putExtra("jid", "$normalized@s.whatsapp.net")
-                }
-            }
-        }
-
-        try {
-            if (targetPkg != null) {
-                context.startActivity(sendIntent)
-            } else {
-                context.startActivity(
-                    Intent.createChooser(sendIntent, "Share $resolvedTitle PDF via WhatsApp")
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-            }
-        } catch (_: Exception) {
-            sendIntent.setPackage(null)
-            context.startActivity(
-                Intent.createChooser(sendIntent, "Share $resolvedTitle PDF")
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    fun shareVoucherOnWhatsAppWithResult(
+        context: Context,
+        companyName: String,
+        companyGstin: String,
+        docTitle: String,
+        voucher: VoucherEntity,
+        lineItems: List<VoucherLineItemEntity>,
+        recipientPhone: String = "",
+        primaryBank: BankAccountEntity? = null,
+        termsText: String = WindowsPrintSettings.DEFAULT_TERMS_TEXT,
+        meta: InvoicePartyMeta = InvoicePartyMeta(),
+        printSettings: WindowsPrintSettings? = null,
+        firmSettings: FirmSettingsEntity? = null,
+        firmKey: String? = null,
+        stockItems: List<StockItemEntity> = emptyList()
+    ): Result<WhatsAppLaunchResult> = runCatching {
+        val resolvedSettings = resolveSettingsForFirm(context, printSettings, firmSettings, firmKey)
+        val resolvedTitle = resolvedSettings.resolveDocumentTitle(voucher.voucherType, voucher.isBillOfSupply).ifBlank { docTitle }
+        val cacheDir = File(context.cacheDir, "shared_pdfs").apply { mkdirs() }
+        val resolvedDocNo = DateAndSeriesUtils.resolveDisplayDocNo(voucher)
+        val safeDoc = resolvedDocNo.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "Invoice" }
+        val pdfFile = File(cacheDir, "$safeDoc.pdf")
+        FileOutputStream(pdfFile).use { fos ->
+            generateVoucherPdf(
+                companyName = companyName,
+                companyGstin = companyGstin,
+                docTitle = resolvedTitle,
+                voucher = voucher,
+                lineItems = lineItems,
+                output = fos,
+                primaryBank = primaryBank,
+                termsText = termsText,
+                meta = meta,
+                printSettings = resolvedSettings,
+                context = context,
+                firmSettings = firmSettings,
+                firmKey = firmKey,
+                stockItems = stockItems
             )
+            fos.flush()
         }
+        val caption = buildWhatsAppCaptionForVoucher(
+            context = context,
+            companyName = companyName,
+            resolvedTitle = resolvedTitle,
+            resolvedDocNo = resolvedDocNo,
+            voucher = voucher,
+            lineItems = lineItems,
+            primaryBank = primaryBank,
+            decimalPlaces = resolvedSettings.effectiveDecimalPlaces,
+            firmSettings = firmSettings,
+            firmKey = firmKey
+        )
+
+        WhatsAppShareHelper.sharePdfFileOnWhatsApp(
+            context = context,
+            pdfFile = pdfFile,
+            recipientPhone = recipientPhone,
+            caption = caption,
+            chooserTitle = "Share $resolvedTitle PDF via WhatsApp"
+        ).getOrThrow()
     }
 
     fun printVoucher(
@@ -592,7 +793,8 @@ object InvoicePdfPrinter {
         val resolvedSettings = resolveSettingsForFirm(context, printSettings, firmSettings, firmKey)
         val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
             ?: throw IllegalStateException("Android PrintManager unavailable")
-        val jobName = "BUILDxGST_${voucher.voucherNumber}"
+        val resolvedDocNo = DateAndSeriesUtils.resolveDisplayDocNo(voucher)
+        val jobName = "BUILDxGST_$resolvedDocNo"
         val attrs = InvoiceDocumentPlanner.buildPrintAttributes(resolvedSettings)
 
         val adapter = object : PrintDocumentAdapter() {
@@ -607,7 +809,7 @@ object InvoicePdfPrinter {
                     callback.onLayoutCancelled()
                     return
                 }
-                val info = PrintDocumentInfo.Builder("${voucher.voucherNumber}.pdf")
+                val info = PrintDocumentInfo.Builder("$resolvedDocNo.pdf")
                     .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
                     .setPageCount(PrintDocumentInfo.PAGE_COUNT_UNKNOWN)
                     .build()

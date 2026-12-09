@@ -685,7 +685,10 @@ object ItemStockReportPdfBuilder {
         val itemsTouched = mutableSetOf<Long>()
         val broughtForwardByItem = mutableMapOf<String, Double>()
 
-        val allNonDeletedMovements = uiState.stockMovements.filter { !it.isDeleted }
+        val allNonDeletedMovements = ItemDisplaySanitizer.filterActiveStockMovements(
+            stockMovements = uiState.stockMovements,
+            vouchers = uiState.vouchers
+        )
         if (allNonDeletedMovements.isNotEmpty()) {
             // Seed brought-forward opening balance strictly before period start
             activeItems.forEach { item ->
@@ -718,7 +721,8 @@ object ItemStockReportPdfBuilder {
             movements.forEach { m ->
                 val stockItem = itemById[m.itemId]
                 if (stockItem != null) itemsTouched += stockItem.id
-                val linkedVoucher = if (m.sourceDocumentId > 0L) voucherById[m.sourceDocumentId] else null
+                val linkedVoucher = (if (m.sourceDocumentId > 0L) voucherById[m.sourceDocumentId] else null)
+                    ?: ItemDisplaySanitizer.findMatchingVoucherForMovement(m, uiState.vouchers)
                 val party = linkedVoucher?.let { matchPartyForVoucher(it, activeParties) }
                 val isInward = m.movementType.equals("IN", true) ||
                     m.sourceDocumentType.equals("OPENING", true) ||
@@ -747,14 +751,16 @@ object ItemStockReportPdfBuilder {
                     ?: 0.0
                 val rawDate = m.isoDate.ifBlank { linkedVoucher?.isoDate ?: linkedVoucher?.dateLabel.orEmpty() }
                 val dateIso = DateAndSeriesUtils.toIsoDate(rawDate).ifBlank { rawDate.ifBlank { startIso } }
+                val matchedDocNo = linkedVoucher?.let { DateAndSeriesUtils.resolveDisplayDocNo(it) }
                 val rawDocNo = m.sourceDocNumber.ifBlank {
-                    linkedVoucher?.officialDocNo ?: linkedVoucher?.voucherNumber ?: "ADJ-${m.id}"
+                    matchedDocNo ?: "ADJ-${m.id}"
                 }
                 val cleanDocNo = ItemDisplaySanitizer.formatMovementRefNumber(
                     rawRef = rawDocNo,
-                    matchedVoucherNo = linkedVoucher?.officialDocNo ?: linkedVoucher?.voucherNumber,
+                    matchedVoucherNo = matchedDocNo,
                     sourceDocType = m.sourceDocumentType,
-                    fallbackId = m.id
+                    fallbackId = m.id,
+                    remarks = m.remarks
                 )
                 val itemName = m.itemName.ifBlank { stockItem?.name ?: "Item #${m.itemId}" }
                 val itemKey = if (m.itemId > 0L) "id_${m.itemId}" else "nm_${itemName.trim().lowercase(Locale.US)}"
@@ -1024,7 +1030,10 @@ object ItemStockReportPdfBuilder {
         val outByItem = mutableMapOf<Long, Double>()
         val afterInByItem = mutableMapOf<Long, Double>()
         val afterOutByItem = mutableMapOf<Long, Double>()
-        val allNonDeletedMovements = uiState.stockMovements.filter { !it.isDeleted }
+        val allNonDeletedMovements = ItemDisplaySanitizer.filterActiveStockMovements(
+            stockMovements = uiState.stockMovements,
+            vouchers = uiState.vouchers
+        )
         val allNonOpeningMovements = allNonDeletedMovements.filter {
             !it.sourceDocumentType.equals("OPENING", true)
         }
@@ -1324,7 +1333,7 @@ object ItemStockReportPdfBuilder {
         val valuedUnitCostByItem = if (uiState.stockMovements.isNotEmpty()) {
             WindowsStockValuationEngine.evaluateClosingStock(
                 items = activeItems,
-                movements = uiState.stockMovements.filter { !it.isDeleted },
+                movements = ItemDisplaySanitizer.filterActiveStockMovements(uiState.stockMovements, uiState.vouchers),
                 method = valuationMethod
             ).items.associate { it.itemId to it.unitCost }
         } else {
@@ -1487,7 +1496,7 @@ object ItemStockReportPdfBuilder {
         val valuedUnitCostByItem = if (uiState.stockMovements.isNotEmpty()) {
             WindowsStockValuationEngine.evaluateClosingStock(
                 items = activeItems,
-                movements = uiState.stockMovements.filter { !it.isDeleted },
+                movements = ItemDisplaySanitizer.filterActiveStockMovements(uiState.stockMovements, uiState.vouchers),
                 method = valuationMethod
             ).items.associate { it.itemId to it.unitCost }
         } else {

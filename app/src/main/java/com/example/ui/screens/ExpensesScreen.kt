@@ -48,6 +48,7 @@ fun ExpensesScreen(
     companyProfile: CompanyProfile? = null,
     primaryBank: BankAccountEntity? = null,
     firmSettings: FirmSettingsEntity? = null,
+    isLanPaired: Boolean = false,
     canEdit: Boolean = true,
     onBack: () -> Unit,
     onSaveExpense: (existing: VoucherEntity?, category: String, amount: Double, mode: String, notes: String) -> Unit,
@@ -255,7 +256,7 @@ fun ExpensesScreen(
                                             fontSize = 14.sp,
                                             color = Color(0xFF0F172A)
                                         )
-                                        SyncStatusBadge(exp.syncStatus)
+                                        SyncStatusBadge(exp.syncStatus, isLanPaired = isLanPaired)
                                     }
                                     Text(
                                         text = "${exp.officialDocNo ?: exp.voucherNumber} • ${exp.dateLabel} • ${exp.paymentMode.ifBlank { "CASH" }}",

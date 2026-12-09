@@ -301,4 +301,29 @@ object DateAndSeriesUtils {
                     (v.officialDocNo != null && v.officialDocNo.equals(clean, ignoreCase = true)))
         }
     }
+
+    /**
+     * Resolves the authoritative human-readable document number for display, PDFs, filenames,
+     * and WhatsApp sharing. Prefers confirmed Host [VoucherEntity.officialDocNo] (if non-OFF/TEMP),
+     * then [VoucherEntity.voucherNumber], falling back only as last resort to [VoucherEntity.localTempRef]
+     * or `DOC-<id>`.
+     */
+    fun resolveDisplayDocNo(voucher: VoucherEntity): String {
+        val official = voucher.officialDocNo?.trim().orEmpty()
+        if (official.isNotEmpty() &&
+            !official.startsWith("OFF-", ignoreCase = true) &&
+            !official.startsWith("TEMP-", ignoreCase = true)
+        ) {
+            return official
+        }
+        val local = voucher.voucherNumber.trim()
+        if (local.isNotEmpty() &&
+            !local.startsWith("OFF-", ignoreCase = true) &&
+            !local.startsWith("TEMP-", ignoreCase = true)
+        ) {
+            return local
+        }
+        if (local.isNotEmpty()) return local
+        return voucher.localTempRef?.trim().orEmpty().ifBlank { "DOC-${voucher.id}" }
+    }
 }

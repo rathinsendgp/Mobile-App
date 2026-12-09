@@ -170,6 +170,16 @@ private fun sortDocsBySerial(docs: List<String>): List<String> =
         )
     )
 
+private val STRICT_GSTIN_REGEX = Regex("^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z][ZC][0-9A-Z]$")
+
+private fun isStrictValidGstin(gstin: String): Boolean =
+    STRICT_GSTIN_REGEX.matches(gstin.trim().uppercase(Locale.US))
+
+private fun b2clThresholdForIso(isoDate: String): Double {
+    val clean = isoDate.trim()
+    return if (clean.isNotBlank() && clean <= "2024-07-31") 250_000.0 else 100_000.0
+}
+
 private fun countSeriesBreaks(docs: List<String>): Int {
     val grouped = docs.groupBy { it.replace(Regex("""\d+$"""), "") }
     var gaps = 0
@@ -224,8 +234,8 @@ internal fun computeGstr1Data(
 
     val allSaleRows = saleVouchers.map { v ->
         val party = matchPartyForVoucher(v, uiState.parties)
-        val rawGstin = party?.gstin?.trim()?.ifBlank { v.partyGstin.trim() } ?: v.partyGstin.trim()
-        val isReg = rawGstin.length >= 15 && !rawGstin.equals("URP", ignoreCase = true)
+        val rawGstin = (party?.gstin?.trim()?.ifBlank { v.partyGstin.trim() } ?: v.partyGstin.trim()).uppercase(Locale.US)
+        val isReg = isStrictValidGstin(rawGstin)
         val partyStateCode = when {
             isReg && rawGstin.take(2).all(Char::isDigit) -> rawGstin.take(2)
             party != null && party.stateCode.length == 2 -> party.stateCode
@@ -288,8 +298,8 @@ internal fun computeGstr1Data(
     val nilExempt = allSaleRows.filter { it.isBillOfSupply || (it.gstRate == 0 && it.totalGst <= 0.004) }
     val taxableSales = allSaleRows.filter { !it.isBillOfSupply && (it.gstRate > 0 || it.totalGst > 0.004) }
     val b2b = taxableSales.filter { it.isRegistered }
-    val b2cl = taxableSales.filter { !it.isRegistered && it.isInterState && it.invoiceValue > 250_000.0 }
-    val b2cs = taxableSales.filter { !it.isRegistered && !(it.isInterState && it.invoiceValue > 250_000.0) }
+    val b2cl = taxableSales.filter { !it.isRegistered && it.isInterState && it.invoiceValue > b2clThresholdForIso(it.isoDate) }
+    val b2cs = taxableSales.filter { !it.isRegistered && !(it.isInterState && it.invoiceValue > b2clThresholdForIso(it.isoDate)) }
 
     val b2csSlabs = b2cs.groupBy { Triple(it.placeOfSupply, it.isInterState, it.gstRate) }
         .map { (key, list) ->
@@ -310,8 +320,8 @@ internal fun computeGstr1Data(
 
     fun mapNote(v: VoucherEntity, defaultPrefix: String, defaultReason: String): Gstr1NoteRow {
         val party = matchPartyForVoucher(v, uiState.parties)
-        val rawGstin = party?.gstin?.trim()?.ifBlank { v.partyGstin.trim() } ?: v.partyGstin.trim()
-        val isReg = rawGstin.length >= 15 && !rawGstin.equals("URP", ignoreCase = true)
+        val rawGstin = (party?.gstin?.trim()?.ifBlank { v.partyGstin.trim() } ?: v.partyGstin.trim()).uppercase(Locale.US)
+        val isReg = isStrictValidGstin(rawGstin)
         val partyStateCode = when {
             isReg && rawGstin.take(2).all(Char::isDigit) -> rawGstin.take(2)
             party != null && party.stateCode.length == 2 -> party.stateCode
@@ -477,22 +487,6 @@ internal fun computeGstr1Data(
             fallbackIgst = inv.igst,
             fallbackCess = inv.cess,
             sign = 1.0
-        )
-    }
-    creditNotes.forEach { cn ->
-        accumulateHsn(
-            voucherId = cn.voucherId,
-            docNo = cn.noteNo,
-            partyGroup = "Sales Return",
-            isReg = cn.isRegistered,
-            fallbackRate = cn.gstRate,
-            fallbackGross = cn.grossValue,
-            fallbackTaxable = cn.taxableValue,
-            fallbackCgst = cn.cgst,
-            fallbackSgst = cn.sgst,
-            fallbackIgst = cn.igst,
-            fallbackCess = cn.cess,
-            sign = -1.0
         )
     }
 
@@ -914,9 +908,10 @@ internal fun buildGstr1PortalJson(data: Gstr1ComputedData): String {
             .put("samt", r2(cn.sgst))
             .put("iamt", r2(cn.igst))
             .put("csamt", r2(cn.cess))
+        val cdnurTyp = if (cn.isInterState && cn.grossValue > b2clThresholdForIso(cn.isoDate)) "B2CL" else "B2CS"
         cdnurArr.put(
             JSONObject()
-                .put("typ", "B2CL")
+                .put("typ", cdnurTyp)
                 .put("nt_num", cn.noteNo)
                 .put("nt_dt", formatPortalDateDdMmYyyy(cn.isoDate, cn.dateLabel))
                 .put("ntty", "C")
@@ -939,25 +934,37 @@ internal fun buildGstr1PortalJson(data: Gstr1ComputedData): String {
         .put(JSONObject().put("sply_ty", "INTRB2C").put("expt_amt", r2(nilInterB2c)).put("nil_amt", 0.0).put("ngsup_amt", 0.0))
     root.put("nil", JSONObject().put("inv", nilInvArr))
 
-    // Table 12 HSN
+    // Table 12 HSN (including Phase-3 B2B / B2C bifurcation from April 2025 onward)
+    fun mapHsnItemJson(idx: Int, h: Gstr1HsnRow): JSONObject =
+        JSONObject()
+            .put("num", idx + 1)
+            .put("hsn_sc", h.hsnCode)
+            .put("desc", h.description)
+            .put("uqc", h.uqc)
+            .put("qty", r2(h.quantity))
+            .put("rt", h.gstRate)
+            .put("txval", r2(h.taxableValue))
+            .put("camt", r2(h.cgst))
+            .put("samt", r2(h.sgst))
+            .put("iamt", r2(h.igst))
+            .put("csamt", r2(h.cess))
+
     val hsnData = JSONArray()
-    data.hsnRows.forEachIndexed { i, h ->
-        hsnData.put(
-            JSONObject()
-                .put("num", i + 1)
-                .put("hsn_sc", h.hsnCode)
-                .put("desc", h.description)
-                .put("uqc", h.uqc)
-                .put("qty", r2(h.quantity))
-                .put("rt", h.gstRate)
-                .put("txval", r2(h.taxableValue))
-                .put("camt", r2(h.cgst))
-                .put("samt", r2(h.sgst))
-                .put("iamt", r2(h.igst))
-                .put("csamt", r2(h.cess))
-        )
+    data.hsnRows.forEachIndexed { i, h -> hsnData.put(mapHsnItemJson(i, h)) }
+    val fpStr = root.optString("fp", "")
+    val fpMonth = fpStr.take(2).toIntOrNull() ?: 0
+    val fpYear = fpStr.drop(2).toIntOrNull() ?: 0
+    val isPhase3Hsn = fpYear > 2025 || (fpYear == 2025 && fpMonth >= 4)
+    val hsnObj = JSONObject().put("data", hsnData)
+    if (isPhase3Hsn) {
+        val hsnB2b = JSONArray()
+        data.hsnRows.filter { it.isB2b }.forEachIndexed { i, h -> hsnB2b.put(mapHsnItemJson(i, h)) }
+        val hsnB2c = JSONArray()
+        data.hsnRows.filter { !it.isB2b }.forEachIndexed { i, h -> hsnB2c.put(mapHsnItemJson(i, h)) }
+        hsnObj.put("b2b_data", hsnB2b)
+        hsnObj.put("b2c_data", hsnB2c)
     }
-    root.put("hsn", JSONObject().put("data", hsnData))
+    root.put("hsn", hsnObj)
 
     // Table 13 Documents Issued
     val docDetArr = JSONArray()

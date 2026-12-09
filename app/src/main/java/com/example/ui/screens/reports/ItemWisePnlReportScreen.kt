@@ -120,21 +120,8 @@ private fun computeItemWisePnl(
     val stockById = activeStockItems.associateBy { it.id }
     val stockByName = activeStockItems.associateBy { it.name.trim().lowercase(Locale.US) }
     val linesByVoucher = uiState.voucherLineItems.groupBy { it.voucherId }
-
-    val valuationMethod = runCatching {
-        org.json.JSONObject(uiState.activeFirmSettings.extraSettingsJson.ifBlank { "{}" })
-            .optString("stockValuationMethod", "FIFO")
-            .ifBlank { "FIFO" }
-    }.getOrDefault("FIFO")
-    val valuationByItemId = if (uiState.stockMovements.isNotEmpty()) {
-        com.example.domain.WindowsStockValuationEngine.evaluateClosingStock(
-            items = activeStockItems,
-            movements = uiState.stockMovements,
-            method = valuationMethod
-        ).items.associateBy { it.itemId }
-    } else {
-        emptyMap()
-    }
+    val movementsByItem = uiState.stockMovements.filter { !it.isDeleted }.groupBy { it.itemId }
+    val valuationMethod = "FIFO"
 
     val docs = uiState.vouchers.filter { v ->
         isValidReportVoucher(v) &&
@@ -173,15 +160,12 @@ private fun computeItemWisePnl(
                     if (line.taxableAmount > 0.0 && line.taxableAmount.isFinite()) line.taxableAmount
                     else (grossLine - discountAmt).coerceAtLeast(0.0)
                 )
-                val valItem = stockItem?.let { valuationByItemId[it.id] }
-                val unitCost = when {
-                    valItem != null && valItem.closingQty > 0.0001 && valItem.closingValue > 0.0 ->
-                        valItem.closingValue / valItem.closingQty
-                    stockItem != null && stockItem.purchasePrice > 0.0 && stockItem.purchasePrice.isFinite() ->
-                        stockItem.purchasePrice
-                    else -> 0.0
-                }
-                val lineCogs = roundReportMoney(qty * unitCost)
+                val lineCogs = com.example.domain.WindowsStockValuationEngine.calculateFifoCogs(
+                    item = stockItem,
+                    soldQty = qty,
+                    movementsForItem = stockItem?.let { movementsByItem[it.id].orEmpty() }.orEmpty(),
+                    voucherIdToExclude = v.id
+                )
 
                 val signedQty = if (isReturn) -qty else qty
                 val signedNet = if (isReturn) -netTaxable else netTaxable

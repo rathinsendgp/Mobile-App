@@ -268,6 +268,8 @@ fun SaleInvoiceDetailScreen(
 
     val listState = rememberLazyListState()
 
+    val displayDocNo = com.example.domain.DateAndSeriesUtils.resolveDisplayDocNo(voucher)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -275,7 +277,7 @@ fun SaleInvoiceDetailScreen(
     ) {
         // Unified Clean Light Accounting Top Bar matching code_09efb7e7.html
         BuildXTopBar(
-            title = voucher.voucherNumber,
+            title = displayDocNo,
             badgeText = invoiceTypeTag,
             companyName = companyName,
             onBack = onBack,
@@ -327,9 +329,9 @@ fun SaleInvoiceDetailScreen(
                         )
                         res.onFailure {
                             shareInvoiceText(
-                                subject = "${docMode.docSingular} ${voucher.voucherNumber} — $partyName",
-                                body = "$companyName\n${docMode.docSingular}: ${voucher.voucherNumber}\nParty: $partyName (GSTIN: $gstin)\nDate: ${voucher.dateLabel}\nTotal: ${formatInr(voucher.amount)}",
-                                fallbackMsg = "${docMode.docSingular} ${voucher.voucherNumber} ready to share"
+                                subject = "${docMode.docSingular} $displayDocNo — $partyName",
+                                body = "$companyName\n${docMode.docSingular}: $displayDocNo\nParty: $partyName (GSTIN: $gstin)\nDate: ${voucher.dateLabel}\nTotal: ${formatInr(voucher.amount)}",
+                                fallbackMsg = "${docMode.docSingular} $displayDocNo ready to share"
                             )
                         }
                     },
@@ -469,8 +471,8 @@ fun SaleInvoiceDetailScreen(
                             onClick = {
                                 moreMenuExpanded = false
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                clipboard?.setPrimaryClip(ClipData.newPlainText("Document Number", voucher.voucherNumber))
-                                onShowFeedback("Copied ${voucher.voucherNumber}")
+                                clipboard?.setPrimaryClip(ClipData.newPlainText("Document Number", displayDocNo))
+                                onShowFeedback("Copied $displayDocNo")
                             }
                         )
                         DropdownMenuItem(
@@ -515,7 +517,7 @@ fun SaleInvoiceDetailScreen(
             // 1. Compact Document Meta & Status Card
             item(key = "invoice_meta_card") {
                 InvoiceMetaStatusCard(
-                    invoiceNumber = voucher.voucherNumber,
+                    invoiceNumber = displayDocNo,
                     status = detailStatus,
                     issuedShort = issuedShort,
                     dueShort = dueShort,
@@ -544,7 +546,7 @@ fun SaleInvoiceDetailScreen(
                         }
                     },
                     onWhatsAppClick = {
-                        val preferredWhatsapp = party?.whatsappPhone?.takeIf { it.isNotBlank() } ?: partyPhone
+                        val preferredWhatsapp = com.example.util.WhatsAppShareHelper.resolvePartyPhone(party, partyPhone)
                         val res = com.example.util.InvoicePdfPrinter.shareVoucherOnWhatsApp(
                             context = context,
                             companyName = companyName,
@@ -561,15 +563,15 @@ fun SaleInvoiceDetailScreen(
                         )
                         res.onFailure {
                             shareInvoiceText(
-                                subject = "${docMode.docSingular} ${voucher.voucherNumber}",
-                                body = "Hello $partyName, ${docMode.docSingular} ${voucher.voucherNumber} total ${formatInr(voucher.amount)}.",
+                                subject = "${docMode.docSingular} $displayDocNo",
+                                body = "Hello $partyName, ${docMode.docSingular} $displayDocNo total ${formatInr(voucher.amount)}.",
                                 fallbackMsg = "WhatsApp PDF share ready for $partyName"
                             )
                         }
                     },
                     onRemindClick = {
                         reminderSent = true
-                        val preferredWhatsapp = party?.whatsappPhone?.takeIf { it.isNotBlank() } ?: partyPhone
+                        val preferredWhatsapp = com.example.util.WhatsAppShareHelper.resolvePartyPhone(party, partyPhone)
                         com.example.util.InvoicePdfPrinter.shareVoucherOnWhatsApp(
                             context = context,
                             companyName = companyName,
@@ -698,7 +700,7 @@ fun SaleInvoiceDetailScreen(
                                 onConvertToInvoice(voucher)
                             } else {
                                 onShowFeedback(
-                                    "${voucher.voucherNumber} is already converted to ${if (docMode.isPurchase) "Purchase Bill" else "Sale Invoice"}"
+                                    "$displayDocNo is already converted to ${if (docMode.isPurchase) "Purchase Bill" else "Sale Invoice"}"
                                 )
                             }
                         },
@@ -741,7 +743,7 @@ fun SaleInvoiceDetailScreen(
                             if (!isSettled) {
                                 onSettleCreditNote(voucher)
                             } else {
-                                onShowFeedback("${voucher.voucherNumber} is already settled")
+                                onShowFeedback("$displayDocNo is already settled")
                             }
                         },
                         shape = RoundedCornerShape(10.dp),

@@ -27,8 +27,16 @@ object DecimalPlacesUtils {
     /**
      * Reads the saved decimal places setting (0–4). Returns 2 (default) if unset or invalid.
      */
-    fun getDecimalPlaces(context: Context, firmKey: String = "local_0"): Int {
-        val json = SettingsPrefsStore.loadJson(context, PREF_KEY_GENERAL_TAXES, firmKey)
+    fun getDecimalPlaces(
+        context: Context,
+        firmKey: String = "local_0",
+        firmSettings: com.example.data.FirmSettingsEntity? = null
+    ): Int {
+        val json = if (firmSettings != null) {
+            SettingsPrefsStore.loadMergedJson(context, PREF_KEY_GENERAL_TAXES, firmSettings, "taxSettings")
+        } else {
+            SettingsPrefsStore.loadJson(context, PREF_KEY_GENERAL_TAXES, firmKey)
+        }
         val raw = json.optString(KEY_DECIMAL_PLACES, "")
         return parseDecimalPlaces(raw)
     }

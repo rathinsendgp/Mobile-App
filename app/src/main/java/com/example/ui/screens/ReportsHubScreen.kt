@@ -51,6 +51,7 @@ import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material.icons.rounded.Warehouse
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -294,6 +295,25 @@ private val ReportGroupsCatalog: List<ReportGroupSpec> = listOf(
                 description = "Bank reconciliations, passbook feed, and payment settlements."
             )
         )
+    ),
+    ReportGroupSpec(
+        id = "godown",
+        title = "Godown Report",
+        subtitle = "Warehouse stock, transfers, audit & valuation",
+        icon = Icons.Rounded.Warehouse,
+        iconBg = RepSecondaryFixedDim,
+        iconTint = RepPrimary,
+        countBadge = "5 Reports",
+        countBadgeBg = RepSurfaceContainer,
+        countBadgeText = RepOnSurfaceVariant,
+        defaultExpanded = false,
+        items = listOf(
+            ReportEntrySpec(id = "godown_stock_summary", name = "Godown-wise Stock Summary", groupId = "godown"),
+            ReportEntrySpec(id = "godown_stock_details", name = "Godown-wise Stock Details", groupId = "godown"),
+            ReportEntrySpec(id = "godown_transfer_register", name = "Stock Transfer Register", groupId = "godown"),
+            ReportEntrySpec(id = "godown_sales_report", name = "Godown-wise Sales Report", groupId = "godown"),
+            ReportEntrySpec(id = "godown_purchase_report", name = "Godown-wise Purchase Report", groupId = "godown")
+        )
     )
 )
 
@@ -339,6 +359,7 @@ fun ReportsHubScreen(
     activeTransactionReportId: String = "sales_report",
     onBack: () -> Unit,
     onOpenTransactionReport: (String) -> Unit,
+    onOpenGodownReport: (String) -> Unit = {},
     onShowFeedback: (String) -> Unit
 ) {
     BackHandler(onBack = onBack)
@@ -389,11 +410,15 @@ fun ReportsHubScreen(
     }
 
     val normalizedQuery = searchQuery.trim().lowercase(Locale.getDefault())
-    val filteredGroups = remember(normalizedQuery) {
+    val visibleCatalog = remember(uiState.godownManagementEnabled) {
+        if (uiState.godownManagementEnabled) ReportGroupsCatalog
+        else ReportGroupsCatalog.filter { it.id != "godown" }
+    }
+    val filteredGroups = remember(normalizedQuery, visibleCatalog) {
         if (normalizedQuery.isEmpty()) {
-            ReportGroupsCatalog
+            visibleCatalog
         } else {
-            ReportGroupsCatalog.mapNotNull { group ->
+            visibleCatalog.mapNotNull { group ->
                 val matchingItems = group.items.filter { item ->
                     item.name.lowercase(Locale.getDefault()).contains(normalizedQuery) ||
                         (item.badgeText?.lowercase(Locale.getDefault())?.contains(normalizedQuery) == true) ||
@@ -658,7 +683,9 @@ fun ReportsHubScreen(
                                     expandedGroupId = if (expandedGroupId == group.id) null else group.id
                                 },
                                 onSelectReport = { entry ->
-                                    if (entry.id in DedicatedTransactionReportIds) {
+                                    if (entry.groupId == "godown") {
+                                        onOpenGodownReport(entry.id)
+                                    } else if (entry.id in DedicatedTransactionReportIds) {
                                         onOpenTransactionReport(entry.id)
                                     } else {
                                         activePreviewReport = entry

@@ -45,7 +45,12 @@ object WindowsInvoiceMathEngine {
         val isTaxInclusive: Boolean? = null,
         val batchNo: String = "",
         val expDate: String = "",
-        val serialNumbersJson: String = "[]"
+        val serialNumbersJson: String = "[]",
+        val godownId: String = "",
+        val godownName: String = "",
+        val allocationsJson: String = "[]",
+        val orderedQty: Double = 0.0,
+        val receivedQty: Double = 0.0
     )
 
     data class InvoiceMathConfig(
@@ -192,8 +197,8 @@ object WindowsInvoiceMathEngine {
         }
         val safeStep = if (step == 5 || step == 10) step.toDouble() else 1.0
         val rounded = when (method.trim().lowercase()) {
-            "ceiling", "up" -> ceil(cleanUnrounded / safeStep) * safeStep
-            "floor", "down" -> floor(cleanUnrounded / safeStep) * safeStep
+            "ceiling", "up", "upward" -> ceil(cleanUnrounded / safeStep) * safeStep
+            "floor", "down", "downward" -> floor(cleanUnrounded / safeStep) * safeStep
             // Use floor(x + 0.5) instead of kotlin.math.round (IEEE half-to-even) to match
             // Windows JavaScript Math.round() / Indian GST commercial HALF_UP rounding on .50 totals (e.g., 324.50 -> 325.00).
             else -> floor((cleanUnrounded / safeStep) + 0.5) * safeStep
@@ -319,10 +324,12 @@ object WindowsInvoiceMathEngine {
         for (i in preLines.indices) {
             val pl = preLines[i]
             val netBase = max(0.0, pl.discountWeight - allocations[i])
+            val effCessRate = if (taxEnabled) max(0.0, pl.input.cessRate) else 0.0
             if (pl.inclusive) {
                 anyInclusive = true
                 val gross = roundMoney(netBase)
-                val unroundedTax = if (pl.effRate > 0.0) gross / (1.0 + pl.effRate / 100.0) else gross
+                val combinedRatePct = pl.effRate + effCessRate
+                val unroundedTax = if (combinedRatePct > 0.0) gross / (1.0 + combinedRatePct / 100.0) else gross
                 lineGrosses[i] = gross
                 lineUnroundedTaxables[i] = unroundedTax
                 lineTaxables[i] = roundMoney(unroundedTax)
@@ -332,8 +339,8 @@ object WindowsInvoiceMathEngine {
                 lineTaxables[i] = taxable
                 lineGrosses[i] = roundMoney(taxable * (1.0 + pl.effRate / 100.0))
             }
-            lineCesses[i] = if (taxEnabled && pl.input.cessRate > 0.0) {
-                roundMoney(lineTaxables[i] * pl.input.cessRate / 100.0)
+            lineCesses[i] = if (effCessRate > 0.0) {
+                roundMoney(lineTaxables[i] * effCessRate / 100.0)
             } else 0.0
         }
 
@@ -350,7 +357,10 @@ object WindowsInvoiceMathEngine {
             targetSgst = 0.0
             targetIgst = 0.0
         } else if (anyInclusive) {
-            val rawTax = max(0.0, roundMoney(totalGrossLines - totalTaxable))
+            val inclusiveCessSum = roundMoney(
+                preLines.indices.filter { preLines[it].inclusive }.sumOf { lineCesses[it] }
+            )
+            val rawTax = max(0.0, roundMoney(totalGrossLines - totalTaxable - inclusiveCessSum))
             if (config.isInterState) {
                 targetIgst = rawTax
                 targetCgst = 0.0

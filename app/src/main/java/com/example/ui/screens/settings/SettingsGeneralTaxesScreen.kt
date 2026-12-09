@@ -1,6 +1,9 @@
 package com.example.ui.screens.settings
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -59,6 +62,7 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Warehouse
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -66,6 +70,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -191,9 +196,24 @@ private val DEFAULT_MASTER_TAX_RATES = listOf(
     MasterTaxRate("rate-1", 1.0, "1% (Afford. / Composition)", 0.5, 0.5, 1.0, true, false, "Special rate for specific notified goods")
 )
 
-fun loadMasterTaxRates(context: Context, firmKey: String): List<MasterTaxRate> {
+fun loadMasterTaxRates(
+    context: Context,
+    firmKey: String,
+    firmSettings: FirmSettingsEntity? = null
+): List<MasterTaxRate> {
     val saved = SettingsPrefsStore.loadJson(context, PREF_KEY_MASTER_TAX_RATES, firmKey)
-    val raw = saved.optString("rates", "")
+    var raw = saved.optString("rates", "")
+    if (raw.isNullOrBlank()) {
+        val taxJson = if (firmSettings != null) {
+            SettingsPrefsStore.loadMergedJson(context, PREF_KEY_GENERAL_TAXES, firmSettings, "taxSettings")
+        } else {
+            SettingsPrefsStore.loadJson(context, PREF_KEY_GENERAL_TAXES, firmKey)
+        }
+        val syncedArr = taxJson.optJSONArray("masterTaxRatesFull")
+        if (syncedArr != null && syncedArr.length() > 0) {
+            raw = syncedArr.toString()
+        }
+    }
     if (raw.isNullOrBlank()) return DEFAULT_MASTER_TAX_RATES
     return try {
         val arr = JSONArray(raw)
@@ -210,7 +230,7 @@ fun loadMasterTaxRates(context: Context, firmKey: String): List<MasterTaxRate> {
                 isStandard = obj.optBoolean("isStandard", false),
                 description = obj.optString("description", "")
             )
-        }
+        }.ifEmpty { DEFAULT_MASTER_TAX_RATES }
     } catch (_: Exception) {
         DEFAULT_MASTER_TAX_RATES
     }
@@ -242,6 +262,7 @@ fun SettingsGeneralTaxesScreen(
     activeCompany: CompanyProfile,
     companies: List<CompanyProfile>,
     firmSettings: FirmSettingsEntity = FirmSettingsEntity("local_0"),
+    godowns: List<com.example.data.GodownEntity> = emptyList(),
     onUpdateFirmSettings: ((FirmSettingsEntity) -> Unit)? = null,
     onBack: () -> Unit,
     onSwitchCompany: (Int) -> Unit,
@@ -262,6 +283,7 @@ fun SettingsGeneralTaxesScreen(
 
     val context = LocalContext.current
     var showEncryptExportDialog by remember { mutableStateOf(false) }
+    var useEncryptionPassphrase by remember { mutableStateOf(false) }
     var exportPassphrase by remember { mutableStateOf("") }
     var exportPassphraseConfirm by remember { mutableStateOf("") }
     var exportBackupSourceDrive by remember { mutableStateOf(false) }
@@ -320,6 +342,7 @@ fun SettingsGeneralTaxesScreen(
     // 2. Backup & History
     var autoBackupEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("autoBackupEnabled", true)) }
     var backupPath by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("backupPath", "Downloads/BUILDxGST_Backups/")) }
+    var backupTreeUri by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("backupTreeUri", "")) }
     var lastBackupLabel by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optString("lastBackupLabel", "Local Snapshot Ready")) }
     var auditTrailEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("auditTrailEnabled", true)) }
 
@@ -358,8 +381,38 @@ fun SettingsGeneralTaxesScreen(
             else saved.optBoolean("challanInSaleRegister", false)
         )
     }
-    var enableSaleOrder by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("enableSaleOrder", false)) }
+    var enableSaleOrder by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("enableSaleOrder", true)) }
     var enablePurchaseOrder by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("enablePurchaseOrder", true)) }
+
+    // 5. Godown Management & Stock Transfer
+    var godownManagementEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        mutableStateOf(saved.optBoolean("godownManagementEnabled", false))
+    }
+    var godownTransferEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        mutableStateOf(
+            saved.optBoolean("godownManagementEnabled", false) &&
+                saved.optBoolean("godownTransferEnabled", false)
+        )
+    }
+    val savedGodownDefaults = remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        saved.optJSONObject("godownDefaults")
+    }
+    var godownDefaultAllocationEnabled by remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        mutableStateOf(
+            savedGodownDefaults?.let {
+                if (it.has("godownDefaultAllocationEnabled")) it.optBoolean("godownDefaultAllocationEnabled", true) else true
+            } ?: true
+        )
+    }
+    var defaultPurchaseGodownId by remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        mutableStateOf(savedGodownDefaults?.optString("defaultPurchaseGodownId", "") ?: "")
+    }
+    var defaultSalesGodownId by remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        mutableStateOf(savedGodownDefaults?.optString("defaultSalesGodownId", "") ?: "")
+    }
+    var godownAllocationMode by remember(firmSettings.firmKey, firmSettings.updatedAt) {
+        mutableStateOf(savedGodownDefaults?.optString("allocationMode", "SMART")?.ifBlank { "SMART" } ?: "SMART")
+    }
 
     // Section 2: Taxes & GST Settings
     var targetFirmDropdownExpanded by remember { mutableStateOf(false) }
@@ -372,8 +425,11 @@ fun SettingsGeneralTaxesScreen(
     }
     var autoInterIntraState by remember(firmSettings.firmKey, firmSettings.updatedAt) {
         mutableStateOf(
-            if (saved.has("autoInterIntraState")) saved.optBoolean("autoInterIntraState", true)
-            else saved.optBoolean("itemWiseTaxRate", true)
+            when {
+                saved.has("autoInterIntraState") -> saved.optBoolean("autoInterIntraState", firmSettings.enablePosDetermination)
+                saved.has("itemWiseTaxRate") -> saved.optBoolean("itemWiseTaxRate", firmSettings.enablePosDetermination)
+                else -> firmSettings.enablePosDetermination
+            }
         )
     }
     var enableRcm by remember(firmSettings.firmKey, firmSettings.updatedAt) { mutableStateOf(saved.optBoolean("enableRcm", false)) }
@@ -383,7 +439,7 @@ fun SettingsGeneralTaxesScreen(
 
     // Master Tax Rates
     var masterTaxRates by remember(firmSettings.firmKey, firmSettings.updatedAt) {
-        mutableStateOf(loadMasterTaxRates(context, firmSettings.firmKey))
+        mutableStateOf(loadMasterTaxRates(context, firmSettings.firmKey, firmSettings))
     }
 
     // Dirty flag & Toast & Dialogs
@@ -402,11 +458,12 @@ fun SettingsGeneralTaxesScreen(
         }
     }
 
-    fun persistAll() {
+    fun persistAll(silent: Boolean = false) {
         val payload = JSONObject().apply {
             put("multiFirmEnabled", multiFirmEnabled)
             put("autoBackupEnabled", autoBackupEnabled)
             put("backupPath", backupPath)
+            put("backupTreeUri", backupTreeUri)
             put("lastBackupLabel", lastBackupLabel)
             put("auditTrailEnabled", auditTrailEnabled)
             put("decimalPlaces", decimalPlaces)
@@ -424,6 +481,17 @@ fun SettingsGeneralTaxesScreen(
             put("challanGoodsReturn", challanGoodsReturn)
             put("enableSaleOrder", enableSaleOrder)
             put("enablePurchaseOrder", enablePurchaseOrder)
+            put("godownManagementEnabled", godownManagementEnabled)
+            put("godownTransferEnabled", godownManagementEnabled && godownTransferEnabled)
+            put(
+                "godownDefaults",
+                JSONObject().apply {
+                    put("defaultPurchaseGodownId", defaultPurchaseGodownId)
+                    put("defaultSalesGodownId", defaultSalesGodownId)
+                    put("allocationMode", godownAllocationMode)
+                    put("godownDefaultAllocationEnabled", godownDefaultAllocationEnabled)
+                }
+            )
             put("targetGstFirm", activeCompany.name)
             put("enableGstBilling", enableGstBilling)
             put("showHsnColumn", hsnEnforcement)
@@ -435,6 +503,23 @@ fun SettingsGeneralTaxesScreen(
             put("compositionScheme", compositionScheme)
             put("defaultTaxSlab", defaultTaxSlab)
             put("masterTaxRates", masterTaxRates.map { it.id }.toString())
+            val fullRatesArr = JSONArray()
+            masterTaxRates.forEach { r ->
+                fullRatesArr.put(
+                    JSONObject().apply {
+                        put("id", r.id)
+                        put("rate", r.rate)
+                        put("name", r.name)
+                        put("cgst", r.cgst)
+                        put("sgst", r.sgst)
+                        put("igst", r.igst)
+                        put("isActive", r.isActive)
+                        put("isStandard", r.isStandard)
+                        put("description", r.description)
+                    }
+                )
+            }
+            put("masterTaxRatesFull", fullRatesArr)
         }
         SettingsPrefsStore.saveJson(context, PREF_KEY_GENERAL_TAXES, payload, firmSettings.firmKey)
         saveMasterTaxRates(context, firmSettings.firmKey, masterTaxRates)
@@ -442,6 +527,7 @@ fun SettingsGeneralTaxesScreen(
             firmSettings.copy(
                 enableGstBilling = enableGstBilling,
                 compositionScheme = compositionScheme,
+                enablePosDetermination = autoInterIntraState,
                 stopSaleOnNegativeStock = stopSaleNegativeStock,
                 partyGstinMandatory = partyGstinMandatory,
                 userManagementEnabled = userManagementEnabled,
@@ -454,8 +540,27 @@ fun SettingsGeneralTaxesScreen(
             )
         )
         hasUnsavedChanges = false
-        showSavedToast = true
-        onShowFeedback("Settings & GST configurations updated successfully!")
+        if (!silent) {
+            showSavedToast = true
+            onShowFeedback("Settings & GST configurations updated successfully!")
+        }
+    }
+
+    val backupFolderLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            }
+            backupTreeUri = uri.toString()
+            backupPath = formatBackupTreeDisplayPath(uri)
+            persistAll(silent = true)
+            onShowFeedback("Backup folder set to $backupPath")
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Slate50)) {
@@ -652,7 +757,13 @@ fun SettingsGeneralTaxesScreen(
                                             ) {
                                                 RadioButton(
                                                     selected = isActive,
-                                                    onClick = { if (!isActive) onSwitchCompany(idx) },
+                                                    onClick = {
+                                                        if (!isActive) {
+                                                            if (multiFirmEnabled) onSwitchCompany(idx)
+                                                            else onShowFeedback("Enable Multi-Firm Support to switch firms")
+                                                        }
+                                                    },
+                                                    enabled = multiFirmEnabled || isActive,
                                                     colors = RadioButtonDefaults.colors(selectedColor = Brand700, unselectedColor = Slate300),
                                                     modifier = Modifier.size(20.dp)
                                                 )
@@ -723,7 +834,10 @@ fun SettingsGeneralTaxesScreen(
                                                     shape = RoundedCornerShape(6.dp),
                                                     color = Slate100,
                                                     border = BorderStroke(1.dp, Slate200),
-                                                    modifier = Modifier.clickable { onSwitchCompany(idx) }
+                                                    modifier = Modifier.clickable {
+                                                        if (multiFirmEnabled) onSwitchCompany(idx)
+                                                        else onShowFeedback("Enable Multi-Firm Support to switch firms")
+                                                    }
                                                 ) {
                                                     Text(
                                                         text = "Switch",
@@ -796,7 +910,7 @@ fun SettingsGeneralTaxesScreen(
                                                         Spacer(Modifier.width(2.dp))
                                                         Text("Edit", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Slate600)
                                                     }
-                                                    if (onDeleteCompany != null && companies.size > 1) {
+                                                    if (onDeleteCompany != null && companies.size > 1 && idx > 0 && firm.id != 0) {
                                                         Text("|", fontSize = 10.sp, color = Slate300)
                                                         Row(
                                                             verticalAlignment = Alignment.CenterVertically,
@@ -825,7 +939,10 @@ fun SettingsGeneralTaxesScreen(
                                     border = BorderStroke(1.dp, Brand500),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clickable { onOpenAddFirmProfile() }
+                                        .clickable {
+                                            if (multiFirmEnabled) onOpenAddFirmProfile()
+                                            else onShowFeedback("Enable Multi-Firm Support to add a new firm")
+                                        }
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(vertical = 8.dp, horizontal = 8.dp),
@@ -843,7 +960,10 @@ fun SettingsGeneralTaxesScreen(
                                     border = BorderStroke(1.dp, Slate200),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clickable { onOpenAddFirmProfile() }
+                                        .clickable {
+                                            if (multiFirmEnabled) onOpenAddFirmProfile()
+                                            else onShowFeedback("Enable Multi-Firm Support to add another firm")
+                                        }
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(vertical = 8.dp, horizontal = 8.dp),
@@ -929,21 +1049,30 @@ fun SettingsGeneralTaxesScreen(
                                                 )
                                             }
                                             Surface(
-                                                shape = RoundedCornerShape(4.dp),
+                                                shape = RoundedCornerShape(6.dp),
                                                 color = Brand50,
                                                 border = BorderStroke(1.dp, Brand200),
-                                                modifier = Modifier.clickable {
-                                                    backupPath = "Downloads/BUILDxGST_Backups/"
-                                                    hasUnsavedChanges = true
-                                                    onShowFeedback("Backup directory set to Downloads/BUILDxGST_Backups/")
-                                                }
+                                                modifier = Modifier
+                                                    .testTag("choose_backup_folder_button")
+                                                    .clickable {
+                                                        val initialUri = backupTreeUri
+                                                            .takeIf { it.isNotBlank() }
+                                                            ?.let { runCatching { Uri.parse(it) }.getOrNull() }
+                                                        val launched = runCatching {
+                                                            backupFolderLauncher.launch(initialUri)
+                                                            true
+                                                        }.getOrDefault(false)
+                                                        if (!launched) {
+                                                            onShowFeedback("Unable to open folder picker on this device. Using Downloads/BUILDxGST_Backups/")
+                                                        }
+                                                    }
                                             ) {
                                                 Text(
                                                     text = "Choose",
-                                                    fontSize = 10.sp,
+                                                    fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = Brand700,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                                 )
                                             }
                                         }
@@ -959,42 +1088,44 @@ fun SettingsGeneralTaxesScreen(
                                 GtActionTile(
                                     icon = Icons.Rounded.Description,
                                     iconTint = Brand700,
-                                    title = "Encrypted Backup",
-                                    subtitle = "AES-256 .bxgbak",
+                                    title = "Local Backup",
+                                    subtitle = "JSON / AES-256",
                                     subtitleColor = Emerald600,
                                     onClick = {
-                                        if (onExportEncryptedBackup != null) {
+                                        if (onExportBackupJson != null || onExportEncryptedBackup != null) {
                                             exportBackupSourceDrive = false
+                                            useEncryptionPassphrase = false
                                             exportPassphrase = ""
                                             exportPassphraseConfirm = ""
                                             showEncryptExportDialog = true
-                                        } else if (onExportBackupJson != null) {
-                                            onExportBackupJson()
-                                            lastBackupLabel = "Just now • Backup"
                                         } else {
-                                            onShowFeedback("Encrypted backup exported to Downloads")
+                                            onShowFeedback("Backup exported to $backupPath")
                                         }
                                     },
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("local_backup_tile")
                                 )
                                 GtActionTile(
                                     icon = Icons.Rounded.Cloud,
                                     iconTint = Blue600,
                                     title = "Connect Drive",
-                                    subtitle = "Encrypted Export",
+                                    subtitle = "Backup & Upload",
                                     subtitleColor = Emerald600,
                                     onClick = {
-                                        if (onExportEncryptedBackup != null) {
+                                        if (onExportBackupJson != null || onExportEncryptedBackup != null) {
                                             exportBackupSourceDrive = true
+                                            useEncryptionPassphrase = false
                                             exportPassphrase = ""
                                             exportPassphraseConfirm = ""
                                             showEncryptExportDialog = true
                                         } else {
-                                            onExportBackupJson?.invoke()
-                                            onShowFeedback("Backup exported to Downloads — share/upload to Google Drive")
+                                            onShowFeedback("Backup exported to $backupPath — share/upload to Google Drive")
                                         }
                                     },
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("drive_backup_tile")
                                 )
                                 GtActionTile(
                                     icon = Icons.Rounded.Restore,
@@ -1393,45 +1524,190 @@ fun SettingsGeneralTaxesScreen(
                     }
                 }
 
-                // ==================== 5. STOCK TRANSFER BETWEEN GODOWNS ====================
+                // ==================== 5. GODOWN MANAGEMENT & STOCK TRANSFER ====================
                 item(key = "section_godowns") {
                     GtSectionCard {
                         GtCardHeader(
                             icon = Icons.Rounded.Warehouse,
-                            iconBg = Amber50,
-                            iconTint = Amber700,
-                            title = "STOCK TRANSFER BETWEEN GODOWNS",
-                            titleBadge = "Enterprise • COMING SOON",
-                            titleBadgeBg = Amber100,
-                            titleBadgeFg = Amber900,
-                            subtitle = "Multi-warehouse branch inventory transfers",
+                            iconBg = if (godownManagementEnabled) Emerald50 else Amber50,
+                            iconTint = if (godownManagementEnabled) Emerald700 else Amber700,
+                            title = "GODOWN MANAGEMENT & STOCK TRANSFER",
+                            titleBadge = if (godownManagementEnabled) "MULTI-GODOWN ON" else "SINGLE STOCK",
+                            titleBadgeBg = if (godownManagementEnabled) Emerald100 else Slate100,
+                            titleBadgeFg = if (godownManagementEnabled) Emerald800 else Slate600,
+                            subtitle = "Multi-warehouse stock tracking & inter-godown transfer",
                             trailing = {
-                                GtCompactSwitch(checked = false, enabled = false, onCheckedChange = {})
+                                GtCompactSwitch(
+                                    checked = godownManagementEnabled,
+                                    enabled = true,
+                                    onCheckedChange = { enabled ->
+                                        godownManagementEnabled = enabled
+                                        if (!enabled) godownTransferEnabled = false
+                                        hasUnsavedChanges = true
+                                    }
+                                )
                             }
                         )
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(Slate50.copy(alpha = 0.5f))
+                                .background(Slate50.copy(alpha = 0.6f))
                                 .padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
-                                Icon(Icons.Rounded.Info, null, tint = Slate400, modifier = Modifier.size(14.dp).padding(top = 1.dp))
-                                Text(
-                                    text = "Warehouse Architecture: Transfer stock between different godowns, sites, and retail branches without generating standard GST sales/purchase invoices. Includes dispatch note, in-transit batch validation, and receiving confirmation.",
-                                    fontSize = 10.sp,
-                                    color = Slate600,
-                                    lineHeight = 14.sp
-                                )
-                            }
-                            HorizontalDivider(color = Slate200.copy(alpha = 0.6f))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Godown management & Stock transfer", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Slate500)
-                                Text("v4.2 Roadmap", fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = Slate400)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Rounded.SwapHoriz, null, tint = Brand700, modifier = Modifier.size(16.dp))
+                                    Column {
+                                        Text("Stock Transfer Between Godowns", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Slate800)
+                                        Text(
+                                            if (godownManagementEnabled) "Transfer workflows with Dispatch & Receive"
+                                            else "Requires Godown Management ON first",
+                                            fontSize = 9.sp,
+                                            color = Slate500
+                                        )
+                                    }
+                                }
+                                GtCompactSwitch(
+                                    checked = godownManagementEnabled && godownTransferEnabled,
+                                    enabled = godownManagementEnabled,
+                                    onCheckedChange = {
+                                        godownTransferEnabled = godownManagementEnabled && it
+                                        hasUnsavedChanges = true
+                                    }
+                                )
+                            }
+
+                            if (godownManagementEnabled) {
+                                HorizontalDivider(color = Slate200.copy(alpha = 0.7f))
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (godownDefaultAllocationEnabled) Color(0xFFF0FDF4) else Color(0xFFFFFBEB),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (godownDefaultAllocationEnabled) Color(0xFF86EFAC) else Color(0xFFFDE68A)
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Text(
+                                                    "Godown Default & Allocation Settings",
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Slate800
+                                                )
+                                                Surface(
+                                                    shape = RoundedCornerShape(4.dp),
+                                                    color = if (godownDefaultAllocationEnabled) Color(0xFFDCFCE7) else Color(0xFFFEF3C7)
+                                                ) {
+                                                    Text(
+                                                        text = if (godownDefaultAllocationEnabled) "ON" else "OFF",
+                                                        fontSize = 9.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = if (godownDefaultAllocationEnabled) Color(0xFF166534) else Color(0xFF92400E),
+                                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                                    )
+                                                }
+                                            }
+                                            Text(
+                                                text = if (godownDefaultAllocationEnabled) {
+                                                    "Default Purchase/Sales Godown & Sales Allocation Mode active"
+                                                } else {
+                                                    "Disabled: Manual per-row Godown selection in Purchase & Sales (saved values preserved)"
+                                                },
+                                                fontSize = 9.sp,
+                                                color = Slate600,
+                                                lineHeight = 13.sp
+                                            )
+                                        }
+                                        GtCompactSwitch(
+                                            checked = godownDefaultAllocationEnabled,
+                                            enabled = true,
+                                            onCheckedChange = {
+                                                godownDefaultAllocationEnabled = it
+                                                hasUnsavedChanges = true
+                                            }
+                                        )
+                                    }
+                                }
+                                Text("GODOWN DEFAULTS & ALLOCATION MODE", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (godownDefaultAllocationEnabled) Slate500 else Slate400)
+                                val activeGodowns = godowns.filter { it.isActive && !it.isDeleted }
+                                if (activeGodowns.isNotEmpty()) {
+                                    Text("Default Purchase Godown", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = if (godownDefaultAllocationEnabled) Slate700 else Slate400)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                                        FilterChip(
+                                            enabled = godownDefaultAllocationEnabled,
+                                            selected = defaultPurchaseGodownId.isBlank(),
+                                            onClick = { defaultPurchaseGodownId = ""; hasUnsavedChanges = true },
+                                            label = { Text("Auto Primary", fontSize = 10.sp) }
+                                        )
+                                        activeGodowns.take(3).forEach { g ->
+                                            FilterChip(
+                                                enabled = godownDefaultAllocationEnabled,
+                                                selected = defaultPurchaseGodownId == g.id,
+                                                onClick = { defaultPurchaseGodownId = g.id; hasUnsavedChanges = true },
+                                                label = { Text(g.name, fontSize = 10.sp, maxLines = 1) }
+                                            )
+                                        }
+                                    }
+                                    Text("Default Sales Godown", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = if (godownDefaultAllocationEnabled) Slate700 else Slate400)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                                        FilterChip(
+                                            enabled = godownDefaultAllocationEnabled,
+                                            selected = defaultSalesGodownId.isBlank(),
+                                            onClick = { defaultSalesGodownId = ""; hasUnsavedChanges = true },
+                                            label = { Text("Smart Auto", fontSize = 10.sp) }
+                                        )
+                                        activeGodowns.take(3).forEach { g ->
+                                            FilterChip(
+                                                enabled = godownDefaultAllocationEnabled,
+                                                selected = defaultSalesGodownId == g.id,
+                                                onClick = { defaultSalesGodownId = g.id; hasUnsavedChanges = true },
+                                                label = { Text(g.name, fontSize = 10.sp, maxLines = 1) }
+                                            )
+                                        }
+                                    }
+                                }
+                                Text("Sales Allocation Mode", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = if (godownDefaultAllocationEnabled) Slate700 else Slate400)
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf("SMART" to "Smart", "MANUAL" to "Manual", "AUTO" to "Auto").forEach { (mode, lbl) ->
+                                        FilterChip(
+                                            enabled = godownDefaultAllocationEnabled,
+                                            selected = godownAllocationMode == mode,
+                                            onClick = { godownAllocationMode = mode; hasUnsavedChanges = true },
+                                            label = { Text(lbl, fontSize = 10.sp) }
+                                        )
+                                    }
+                                }
+                            } else {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+                                    Icon(Icons.Rounded.Info, null, tint = Slate400, modifier = Modifier.size(14.dp).padding(top = 1.dp))
+                                    Text(
+                                        text = "Single Central Stock mode is active. Historical godown balances & vouchers are safely preserved whenever Godown Management is OFF.",
+                                        fontSize = 10.sp,
+                                        color = Slate600,
+                                        lineHeight = 14.sp
+                                    )
+                                }
                             }
                         }
                     }
@@ -1902,6 +2178,7 @@ fun SettingsGeneralTaxesScreen(
                         multiFirmEnabled = true
                         autoBackupEnabled = true
                         backupPath = "Downloads/BUILDxGST_Backups/"
+                        backupTreeUri = ""
                         lastBackupLabel = "Reset to Defaults"
                         auditTrailEnabled = true
                         decimalPlaces = "2"
@@ -2008,85 +2285,183 @@ fun SettingsGeneralTaxesScreen(
         )
     }
 
-    // Dialog 4: Encrypted Backup Export Passphrase
+    // Dialog 4: Create Backup (1-tap JSON default, optional AES-256 password encryption)
     if (showEncryptExportDialog) {
         val passphraseTooShort = exportPassphrase.length < 6
         val passphraseMismatch = exportPassphrase != exportPassphraseConfirm
+        val canExport = !useEncryptionPassphrase || (!passphraseTooShort && !passphraseMismatch)
         AlertDialog(
             onDismissRequest = {
                 showEncryptExportDialog = false
+                useEncryptionPassphrase = false
                 exportPassphrase = ""
                 exportPassphraseConfirm = ""
             },
             containerColor = Color.White,
             title = {
                 Text(
-                    if (exportBackupSourceDrive) "Encrypted Cloud Backup" else "Create Encrypted Backup",
+                    if (exportBackupSourceDrive) "Cloud / Drive Backup" else "Create Backup",
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp
                 )
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Slate50,
+                        border = BorderStroke(1.dp, Slate200),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(Icons.Rounded.Folder, contentDescription = "Backup folder", tint = Amber500, modifier = Modifier.size(16.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("SAVING TO", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Slate500)
+                                Text(
+                                    text = backupPath,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                    color = Slate800,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+
                     Text(
-                        "Enter a passphrase (min 6 characters) to protect this backup with AES-256-GCM encryption (.bxgbak). Remember it — it is required to restore.",
+                        text = if (useEncryptionPassphrase) {
+                            "Protected with AES-256-GCM encryption (.bxgbak). Remember this passphrase — it is required to restore."
+                        } else if (exportBackupSourceDrive) {
+                            "Creates a ready-to-upload JSON backup in your chosen folder so you can upload or sync it to Google Drive."
+                        } else {
+                            "Creates a complete JSON backup (parties, items, vouchers & settings) immediately without a password."
+                        },
                         fontSize = 12.sp,
                         color = Slate600
                     )
-                    OutlinedTextField(
-                        value = exportPassphrase,
-                        onValueChange = { exportPassphrase = it },
-                        label = { Text("Backup Passphrase", fontSize = 12.sp) },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("encrypted_backup_passphrase_input")
-                    )
-                    OutlinedTextField(
-                        value = exportPassphraseConfirm,
-                        onValueChange = { exportPassphraseConfirm = it },
-                        label = { Text("Confirm Passphrase", fontSize = 12.sp) },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        isError = exportPassphraseConfirm.isNotEmpty() && passphraseMismatch,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("encrypted_backup_passphrase_confirm_input")
-                    )
-                    if (exportPassphraseConfirm.isNotEmpty() && passphraseMismatch) {
-                        Text("Passphrases do not match.", fontSize = 11.sp, color = Rose600)
+
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (useEncryptionPassphrase) Brand50 else Slate50,
+                        border = BorderStroke(1.dp, if (useEncryptionPassphrase) Brand200 else Slate200),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    useEncryptionPassphrase = !useEncryptionPassphrase
+                                    if (!useEncryptionPassphrase) {
+                                        exportPassphrase = ""
+                                        exportPassphraseConfirm = ""
+                                    }
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Password Protect (Optional)",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Slate900
+                                )
+                                Text(
+                                    text = "Encrypt with AES-256 (.bxgbak)",
+                                    fontSize = 10.sp,
+                                    color = Slate500
+                                )
+                            }
+                            Switch(
+                                checked = useEncryptionPassphrase,
+                                onCheckedChange = { checked ->
+                                    useEncryptionPassphrase = checked
+                                    if (!checked) {
+                                        exportPassphrase = ""
+                                        exportPassphraseConfirm = ""
+                                    }
+                                },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = Brand700
+                                ),
+                                modifier = Modifier.testTag("backup_encrypt_toggle")
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(visible = useEncryptionPassphrase) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = exportPassphrase,
+                                onValueChange = { exportPassphrase = it },
+                                label = { Text("Backup Passphrase (min 6 chars)", fontSize = 12.sp) },
+                                singleLine = true,
+                                visualTransformation = PasswordVisualTransformation(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("encrypted_backup_passphrase_input")
+                            )
+                            OutlinedTextField(
+                                value = exportPassphraseConfirm,
+                                onValueChange = { exportPassphraseConfirm = it },
+                                label = { Text("Confirm Passphrase", fontSize = 12.sp) },
+                                singleLine = true,
+                                visualTransformation = PasswordVisualTransformation(),
+                                isError = exportPassphraseConfirm.isNotEmpty() && passphraseMismatch,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("encrypted_backup_passphrase_confirm_input")
+                            )
+                            if (exportPassphraseConfirm.isNotEmpty() && passphraseMismatch) {
+                                Text("Passphrases do not match.", fontSize = 11.sp, color = Rose600)
+                            }
+                        }
                     }
                 }
             },
             confirmButton = {
                 Button(
-                    enabled = !passphraseTooShort && !passphraseMismatch,
+                    enabled = canExport,
                     onClick = {
+                        val encrypt = useEncryptionPassphrase
                         val phrase = exportPassphrase
                         showEncryptExportDialog = false
+                        useEncryptionPassphrase = false
                         exportPassphrase = ""
                         exportPassphraseConfirm = ""
-                        lastBackupLabel = if (exportBackupSourceDrive) {
-                            "Just now • Encrypted Cloud"
-                        } else {
-                            "Just now • AES-256 .bxgbak"
+                        lastBackupLabel = when {
+                            encrypt && exportBackupSourceDrive -> "Just now • Encrypted Cloud"
+                            encrypt -> "Just now • AES-256 .bxgbak"
+                            exportBackupSourceDrive -> "Just now • Drive JSON"
+                            else -> "Just now • Backup JSON"
                         }
-                        if (onExportEncryptedBackup != null) {
+                        persistAll(silent = true)
+                        if (encrypt && onExportEncryptedBackup != null) {
                             onExportEncryptedBackup(phrase)
-                        } else {
-                            onExportBackupJson?.invoke()
+                        } else if (onExportBackupJson != null) {
+                            onExportBackupJson()
+                        } else if (onExportEncryptedBackup != null) {
+                            onExportEncryptedBackup("")
                         }
-                        persistAll()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Brand700),
                     modifier = Modifier.testTag("confirm_encrypted_backup_export_button")
-                ) { Text("Encrypt & Export") }
+                ) {
+                    Text(if (useEncryptionPassphrase) "Encrypt & Backup" else "Backup Now")
+                }
             },
             dismissButton = {
                 TextButton(
                     onClick = {
                         showEncryptExportDialog = false
+                        useEncryptionPassphrase = false
                         exportPassphrase = ""
                         exportPassphraseConfirm = ""
                     }
@@ -2147,6 +2522,24 @@ fun SettingsGeneralTaxesScreen(
             }
         )
     }
+}
+
+private fun formatBackupTreeDisplayPath(treeUri: Uri): String {
+    return runCatching {
+        val docId = DocumentsContract.getTreeDocumentId(treeUri)
+        when {
+            docId.startsWith("primary:", ignoreCase = true) -> {
+                val rel = docId.substringAfter(":").trim('/')
+                if (rel.isEmpty()) "Internal Storage/" else "$rel/"
+            }
+            docId.contains(":") -> {
+                val vol = docId.substringBefore(":")
+                val rel = docId.substringAfter(":").trim('/')
+                if (rel.isEmpty()) "$vol/" else "$vol/$rel/"
+            }
+            else -> docId.trim('/').ifBlank { "Selected Folder" } + "/"
+        }
+    }.getOrElse { treeUri.lastPathSegment?.ifBlank { "Selected Folder" } ?: "Selected Folder" }
 }
 
 @Composable

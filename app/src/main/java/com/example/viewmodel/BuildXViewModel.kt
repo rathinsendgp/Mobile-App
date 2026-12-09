@@ -12,6 +12,12 @@ import com.example.data.EWayBillMeta
 import com.example.data.ExpenseEntity
 import com.example.data.FirmCacheEntity
 import com.example.data.FirmSettingsEntity
+import com.example.data.GodownAllocationSuggestionResult
+import com.example.data.GodownEntity
+import com.example.data.GodownReportFilterState
+import com.example.data.GodownReportOutput
+import com.example.data.GodownRepository
+import com.example.data.GodownUserEntity
 import com.example.data.IncomeEntity
 import com.example.data.JournalLineEntity
 import com.example.data.JournalVoucherEntity
@@ -19,21 +25,34 @@ import com.example.data.LoyaltyCustomerAccount
 import com.example.data.LoyaltyTransaction
 import com.example.data.ManualJournalEntity
 import com.example.data.OfflineOutboxEntity
+import com.example.data.OpeningStockImportResult
+import com.example.data.OpeningStockImportRow
 import com.example.data.PartyEntity
 import com.example.data.PartyGroupEntity
 import com.example.data.PartyType
+import com.example.data.ProductGodownStockEntity
+import com.example.data.ReconciliationLineInput
 import com.example.data.SalesDocMode
+import com.example.data.SmartStockLocatorResult
+import com.example.data.StockAdjustmentRecordEntity
 import com.example.data.StockItemEntity
 import com.example.data.StockMovementEntity
+import com.example.data.StockReconciliationEntity
+import com.example.data.StockReservationEntity
+import com.example.data.StockTransferEntity
+import com.example.data.StockTransferItemEntity
 import com.example.data.SyncConflictEntity
+import com.example.data.TransferReceiveLineRequest
 import com.example.data.VoucherAllocationEntity
 import com.example.data.VoucherEntity
 import com.example.data.VoucherLineItemEntity
 import com.example.data.VoucherType
+import com.example.data.LoyaltyTransactionEntity
 import com.example.domain.AndroidRbacGuard
 import com.example.domain.DateAndSeriesUtils
 import com.example.domain.PartyOutstandingEngine
 import com.example.domain.WindowsInvoiceMathEngine
+import com.example.domain.WindowsLoyaltyEngine
 import com.example.sync.LanSyncManager
 import com.example.sync.LanSyncUiState
 import com.example.ui.screens.settings.SettingsCategoryId
@@ -112,7 +131,11 @@ enum class AppScreen {
     REPORTS_HUB,
     TRANSACTION_REPORT,
     SETTINGS_HOME,
-    SETTINGS_DETAIL
+    SETTINGS_DETAIL,
+    GODOWN_MANAGE_STORE,
+    GODOWN_SMART_LOCATOR,
+    GODOWN_STOCK_TRANSFER,
+    GODOWN_REPORTS
 }
 
 enum class BulkItemUpdateField(val indexLabel: String, val displayLabel: String) {
@@ -334,6 +357,7 @@ data class BuildXUiState(
     val itemDiscounts: Map<Long, Double> = emptyMap(),
     val closedFinancialYears: List<ClosedFinancialYearRecord> = emptyList(),
     val activeTransactionReportId: String = "sales_report",
+    val activeGodownReportId: String = "godown_stock_summary",
     val activeSettingsCategoryId: String = "general_taxes",
     val isAddingNewCompany: Boolean = false,
     // Room v5 unified ledger, line-item, stock-movement, settings & RBAC state
@@ -349,10 +373,24 @@ data class BuildXUiState(
     val activeFirmSettings: FirmSettingsEntity = FirmSettingsEntity(firmKey = "local_0"),
     val activeFirmRole: String = "ADMIN",
     val activeFirmPermissionsJson: String = "",
-    val activeHostFirmId: String = ""
+    val activeHostFirmId: String = "",
+    val godownManagementEnabled: Boolean = false,
+    val godownTransferEnabled: Boolean = false,
+    val godownDefaultAllocationEnabled: Boolean = true,
+    val defaultPurchaseGodownId: String = "",
+    val defaultSalesGodownId: String = "",
+    val godownAllocationMode: String = "SMART",
+    val godowns: List<GodownEntity> = emptyList(),
+    val godownUsers: List<GodownUserEntity> = emptyList(),
+    val godownStock: List<ProductGodownStockEntity> = emptyList(),
+    val stockTransfers: List<StockTransferEntity> = emptyList(),
+    val stockTransferItems: List<StockTransferItemEntity> = emptyList(),
+    val stockReservations: List<StockReservationEntity> = emptyList(),
+    val godownAdjustments: List<StockAdjustmentRecordEntity> = emptyList(),
+    val stockReconciliations: List<StockReconciliationEntity> = emptyList()
 )
 
-private data class LocalUiControls(
+internal data class LocalUiControls(
     val currentScreen: AppScreen = AppScreen.DASHBOARD,
     val activeSalesDocMode: SalesDocMode = SalesDocMode.SALE,
     val selectedStockSection: StockSection = StockSection.ITEM_AND_STOCK,
@@ -404,6 +442,7 @@ private data class LocalUiControls(
     val itemDiscounts: Map<Long, Double> = emptyMap(),
     val closedFinancialYears: List<ClosedFinancialYearRecord> = emptyList(),
     val activeTransactionReportId: String = "sales_report",
+    val activeGodownReportId: String = "godown_stock_summary",
     val activeSettingsCategoryId: String = "general_taxes",
     val returnScreenFromSettingsDetail: AppScreen = AppScreen.SETTINGS_HOME,
     val isAddingNewCompany: Boolean = false,
@@ -411,7 +450,15 @@ private data class LocalUiControls(
     val returnScreenFromAccountantAccess: AppScreen = AppScreen.DASHBOARD
 )
 
-private data class LoyaltyAccountOverride(
+data class PendingWhatsAppShareEvent(
+    val eventId: Long = System.nanoTime(),
+    val voucher: VoucherEntity,
+    val lineItems: List<VoucherLineItemEntity>,
+    val party: PartyEntity?,
+    val docTitle: String
+)
+
+internal data class LoyaltyAccountOverride(
     val isActive: Boolean = true,
     val autoApplyCheckout: Boolean = true,
     val extraEarned: Int = 0,
@@ -449,7 +496,20 @@ private data class RepoDataSnapshot(
     val customerParties: List<PartyEntity> = emptyList(),
     val latestSaleByPartyId: Map<Long, VoucherEntity> = emptyMap(),
     val latestSaleByPartyNameLower: Map<String, VoucherEntity> = emptyMap(),
-    val baseLoyaltyAccounts: List<LoyaltyCustomerAccount> = emptyList()
+    val loyaltyTransactionsByPartyId: Map<Long, List<LoyaltyTransactionEntity>> = emptyMap(),
+    val baseLoyaltyAccounts: List<LoyaltyCustomerAccount> = emptyList(),
+    val godownBundle: GodownDataBundle = GodownDataBundle()
+)
+
+private data class GodownDataBundle(
+    val godowns: List<GodownEntity> = emptyList(),
+    val godownUsers: List<GodownUserEntity> = emptyList(),
+    val godownStock: List<ProductGodownStockEntity> = emptyList(),
+    val stockTransfers: List<StockTransferEntity> = emptyList(),
+    val stockTransferItems: List<StockTransferItemEntity> = emptyList(),
+    val stockReservations: List<StockReservationEntity> = emptyList(),
+    val godownAdjustments: List<StockAdjustmentRecordEntity> = emptyList(),
+    val stockReconciliations: List<StockReconciliationEntity> = emptyList()
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -464,6 +524,10 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         syncManager = lanSyncManager,
         database = database
     )
+
+    private val godownRepository: GodownRepository by lazy {
+        repository.godown ?: GodownRepository(database.buildXDao(), database.godownDao(), database)
+    }
 
     val syncedEwayBills: StateFlow<List<com.example.data.EWayBillEntity>> =
         repository.ewayBills.stateIn(
@@ -493,7 +557,88 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         application.getSharedPreferences("buildx_business_profiles", android.content.Context.MODE_PRIVATE)
     }
 
+    private fun getScopedProfilePrefString(baseKey: String, firmKey: String = activeFirmKeyFlow.value): String? {
+        val clean = firmKey.trim().ifEmpty { "local_0" }
+        val scopedKey = "${baseKey}_$clean"
+        if (profilePrefs.contains(scopedKey)) {
+            return profilePrefs.getString(scopedKey, null)
+        }
+        return if (clean == "local_0") {
+            profilePrefs.getString(baseKey, null)
+        } else {
+            null
+        }
+    }
+
+    private fun putScopedProfilePrefString(baseKey: String, value: String, firmKey: String = activeFirmKeyFlow.value) {
+        val clean = firmKey.trim().ifEmpty { "local_0" }
+        val editor = profilePrefs.edit().putString("${baseKey}_$clean", value)
+        if (clean == "local_0") {
+            editor.putString(baseKey, value)
+        }
+        editor.apply()
+    }
+
+    private fun purgeScopedProfilePrefs(firmKey: String) {
+        val clean = firmKey.trim()
+        if (clean.isEmpty() || clean == "local_0") return
+        val suffix = "_$clean"
+        val editor = profilePrefs.edit()
+        profilePrefs.all.keys
+            .filter { it.endsWith(suffix) }
+            .forEach { editor.remove(it) }
+        editor.apply()
+    }
+
+    @Volatile
+    private var maxSeenRoomCompanyId: Int = 0
+
+    private fun allocateNextLocalCompanyId(currentCompanies: List<CompanyProfile>): Int {
+        val persistedSeq = profilePrefs.getInt("next_company_id_seq", 0)
+        val currentMax = currentCompanies.maxOfOrNull { it.id } ?: 0
+        val nextId = maxOf(persistedSeq, currentMax, maxSeenRoomCompanyId) + 1
+        maxSeenRoomCompanyId = maxOf(maxSeenRoomCompanyId, nextId)
+        profilePrefs.edit().putInt("next_company_id_seq", nextId).apply()
+        return nextId
+    }
+
+    private fun reloadFirmScopedControls(firmKey: String = activeFirmKeyFlow.value) {
+        val loadedStaff = loadPersistedStaffMembers(firmKey)
+        val loadedInactiveParties = loadPersistedInactivePartyDates(firmKey)
+        val loadedBarcodes = loadPersistedItemBarcodes(firmKey)
+        val loadedAccountants = loadPersistedAccountants(firmKey)
+        val loadedCategories = loadPersistedItemCategories(firmKey)
+        val loadedLowStock = loadPersistedItemLowStockAlerts(firmKey)
+        val loadedDiscounts = loadPersistedItemDiscounts(firmKey)
+        val loadedStockAdjustments = loadPersistedStockAdjustments(firmKey)
+        val loadedSerialImei = loadPersistedSerialImeiRecords(firmKey)
+        val loadedInactiveItems = loadPersistedInactiveItemIds(firmKey)
+        val loadedLoyalty = loadPersistedLoyaltyState(firmKey)
+        val loadedClosedFy = loadPersistedClosedFinancialYears(firmKey)
+        controls.update {
+            it.copy(
+                staffMembers = loadedStaff,
+                inactivePartyDates = loadedInactiveParties,
+                itemBarcodes = loadedBarcodes,
+                accountants = loadedAccountants,
+                itemCategories = loadedCategories,
+                itemLowStockAlerts = loadedLowStock,
+                itemDiscounts = loadedDiscounts,
+                closedFinancialYears = loadedClosedFy,
+                stockAdjustments = loadedStockAdjustments,
+                serialImeiRecords = loadedSerialImei,
+                inactiveItemIds = loadedInactiveItems,
+                loyaltyEngineEnabled = loadedLoyalty.enabled,
+                loyaltyAccrualPercent = loadedLoyalty.accrualPercent,
+                loyaltyPointValueInr = loadedLoyalty.pointValueInr,
+                loyaltyOverrides = loadedLoyalty.overrides
+            )
+        }
+    }
+
     private val controls = MutableStateFlow(LocalUiControls())
+
+    internal fun snapshotControlsForTest(): LocalUiControls = controls.value
 
     /** Separate lightweight flow so showing/clearing snackbars never recomposes screens or invalidates report caches. */
     val snackbarMessage: StateFlow<String?> = controls
@@ -504,6 +649,15 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = null
         )
+
+    private val _pendingWhatsAppShare = MutableStateFlow<PendingWhatsAppShareEvent?>(null)
+    val pendingWhatsAppShare: StateFlow<PendingWhatsAppShareEvent?> = _pendingWhatsAppShare
+
+    fun consumePendingWhatsAppShare(eventId: Long) {
+        _pendingWhatsAppShare.update { current ->
+            if (current?.eventId == eventId) null else current
+        }
+    }
 
     private val v5LedgerFlow = combine(
         repository.voucherLineItems,
@@ -543,19 +697,57 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         V9AccountingBundle(contras, mjs, exps, incs, banks)
     }
 
+    private val godownBundleFlow = activeFirmKeyFlow.flatMapLatest { key ->
+        combine(
+            combine(
+                godownRepository.observeGodowns(key),
+                godownRepository.observeGodownUsers(key),
+                godownRepository.observeGodownStock(key),
+                godownRepository.observeTransfers(key)
+            ) { godowns, gUsers, gStock, transfers ->
+                arrayOf<Any>(godowns, gUsers, gStock, transfers)
+            },
+            combine(
+                godownRepository.observeTransferItems(key),
+                godownRepository.observeReservations(key),
+                godownRepository.observeAdjustments(key),
+                godownRepository.observeReconciliations(key)
+            ) { tItems, res, adj, rec ->
+                arrayOf<Any>(tItems, res, adj, rec)
+            }
+        ) { core, ops ->
+            @Suppress("UNCHECKED_CAST")
+            GodownDataBundle(
+                godowns = core[0] as List<GodownEntity>,
+                godownUsers = core[1] as List<GodownUserEntity>,
+                godownStock = core[2] as List<ProductGodownStockEntity>,
+                stockTransfers = core[3] as List<StockTransferEntity>,
+                stockTransferItems = ops[0] as List<StockTransferItemEntity>,
+                stockReservations = ops[1] as List<StockReservationEntity>,
+                godownAdjustments = ops[2] as List<StockAdjustmentRecordEntity>,
+                stockReconciliations = ops[3] as List<StockReconciliationEntity>
+            )
+        }
+    }
+
     private data class FirmMetaBundle(
         val firmCache: FirmCacheEntity?,
         val partyGroups: List<PartyGroupEntity>,
         val v9: V9AccountingBundle,
-        val allocations: List<VoucherAllocationEntity>
+        val allocations: List<VoucherAllocationEntity>,
+        val loyaltyTransactions: List<LoyaltyTransactionEntity>,
+        val godownBundle: GodownDataBundle
     )
 
     private val firmMetaFlow = combine(
         activeFirmCacheFlow,
         repository.partyGroups,
-        v9AccountingFlow,
-        repository.voucherAllocations
-    ) { firmCache, groups, v9, allocations -> FirmMetaBundle(firmCache, groups, v9, allocations) }
+        combine(v9AccountingFlow, godownBundleFlow) { v9, gb -> v9 to gb },
+        repository.voucherAllocations,
+        repository.loyaltyTransactions
+    ) { firmCache, groups, v9AndGodown, allocations, loyaltyTxs ->
+        FirmMetaBundle(firmCache, groups, v9AndGodown.first, allocations, loyaltyTxs, v9AndGodown.second)
+    }
 
     private val repoSnapshot: StateFlow<RepoDataSnapshot> = combine(
         repository.parties,
@@ -616,13 +808,20 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             stockItemById[item.id] = item
         }
 
-        val baseLoyalty = customerParties.mapIndexed { idx, party ->
+        val loyaltyTxByPartyId = meta.loyaltyTransactions
+            .filter { !it.isDeleted && it.partyId > 0L }
+            .groupBy { it.partyId }
+        val eligibleLoyaltyParties = customerParties.filter {
+            !WindowsLoyaltyEngine.isWalkInParty(it.id, it.name)
+        }
+        val baseLoyalty = eligibleLoyaltyParties.mapIndexed { idx, party ->
             val latestSale = latestSaleByPartyId[party.id]
                 ?: latestSaleByPartyNameLower[party.name.lowercase(Locale.ROOT)]
             buildLoyaltyAccountForParty(
                 party = party,
                 index = idx,
                 latestSale = latestSale,
+                roomTxs = loyaltyTxByPartyId[party.id].orEmpty(),
                 override = null
             )
         }
@@ -657,7 +856,9 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             customerParties = customerParties,
             latestSaleByPartyId = latestSaleByPartyId,
             latestSaleByPartyNameLower = latestSaleByPartyNameLower,
-            baseLoyaltyAccounts = baseLoyalty
+            loyaltyTransactionsByPartyId = loyaltyTxByPartyId,
+            baseLoyaltyAccounts = baseLoyalty,
+            godownBundle = meta.godownBundle
         )
     }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
@@ -743,10 +944,15 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         ) {
             cachedLoyaltyAccounts
         } else {
-            val rebuilt = snap.customerParties.mapIndexed { idx, party ->
+            val baseByPartyId = snap.baseLoyaltyAccounts.associateBy { it.partyId }
+            val eligibleLoyaltyParties = snap.customerParties.filter {
+                !WindowsLoyaltyEngine.isWalkInParty(it.id, it.name)
+            }
+            val rebuilt = eligibleLoyaltyParties.mapIndexed { idx, party ->
                 val override = ctrl.loyaltyOverrides[party.id]
-                if (override == null) {
-                    snap.baseLoyaltyAccounts[idx]
+                val existing = baseByPartyId[party.id]
+                if (override == null && existing != null) {
+                    existing
                 } else {
                     val latestSale = snap.latestSaleByPartyId[party.id]
                         ?: snap.latestSaleByPartyNameLower[party.name.lowercase(Locale.ROOT)]
@@ -754,6 +960,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                         party = party,
                         index = idx,
                         latestSale = latestSale,
+                        roomTxs = snap.loyaltyTransactionsByPartyId[party.id].orEmpty(),
                         override = override
                     )
                 }
@@ -826,6 +1033,22 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             email = syncedEmail.ifBlank { baseActiveCompany.email },
             bankAccounts = if (syncedBankProfiles.isNotEmpty()) syncedBankProfiles else baseActiveCompany.bankAccounts
         )
+
+        val parsedExtraSettings = runCatching {
+            if (snap.activeFirmSettings.extraSettingsJson.startsWith("{")) {
+                org.json.JSONObject(snap.activeFirmSettings.extraSettingsJson)
+            } else org.json.JSONObject()
+        }.getOrDefault(org.json.JSONObject())
+        val parsedTaxSettings = parsedExtraSettings.optJSONObject("taxSettings") ?: parsedExtraSettings
+        val gmEnabled = parsedTaxSettings.optBoolean("godownManagementEnabled", false)
+        val gtEnabled = gmEnabled && parsedTaxSettings.optBoolean("godownTransferEnabled", false)
+        val gmDefaultsObj = parsedTaxSettings.optJSONObject("godownDefaults")
+        val gmDefaultAllocEnabled = gmDefaultsObj?.let {
+            if (it.has("godownDefaultAllocationEnabled")) it.optBoolean("godownDefaultAllocationEnabled", true) else true
+        } ?: true
+        val defPurchGodownId = gmDefaultsObj?.optString("defaultPurchaseGodownId", "").orEmpty()
+        val defSalesGodownId = gmDefaultsObj?.optString("defaultSalesGodownId", "").orEmpty()
+        val gmAllocMode = gmDefaultsObj?.optString("allocationMode", "SMART").orEmpty().ifBlank { "SMART" }
 
         BuildXUiState(
             currentScreen = ctrl.currentScreen,
@@ -903,7 +1126,22 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             activeFirmSettings = snap.activeFirmSettings,
             activeFirmRole = snap.activeFirmCache?.role ?: "ADMIN",
             activeFirmPermissionsJson = snap.activeFirmCache?.permissionsJson ?: "",
-            activeHostFirmId = snap.activeFirmCache?.firmId ?: ""
+            activeHostFirmId = snap.activeFirmCache?.firmId ?: "",
+            godownManagementEnabled = gmEnabled,
+            godownTransferEnabled = gtEnabled,
+            godownDefaultAllocationEnabled = gmDefaultAllocEnabled,
+            defaultPurchaseGodownId = defPurchGodownId,
+            defaultSalesGodownId = defSalesGodownId,
+            godownAllocationMode = gmAllocMode,
+            godowns = snap.godownBundle.godowns,
+            godownUsers = snap.godownBundle.godownUsers,
+            godownStock = snap.godownBundle.godownStock,
+            stockTransfers = snap.godownBundle.stockTransfers,
+            stockTransferItems = snap.godownBundle.stockTransferItems,
+            stockReservations = snap.godownBundle.stockReservations,
+            godownAdjustments = snap.godownBundle.godownAdjustments,
+            stockReconciliations = snap.godownBundle.stockReconciliations,
+            activeGodownReportId = ctrl.activeGodownReportId
         )
     }.stateIn(
         scope = viewModelScope,
@@ -912,61 +1150,61 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     )
 
     init {
+        val needsOneTimeWipe = com.example.data.CleanResetCoordinator.shouldRunOneTimeCleanWipe(application)
+        if (needsOneTimeWipe) {
+            runCatching {
+                profilePrefs.edit().clear().commit()
+                java.io.File(application.cacheDir, "shared_pdfs").deleteRecursively()
+            }
+            com.example.data.CleanResetCoordinator.markOneTimeCleanWipeDone(application)
+        }
+
+        val initialCompanies = loadPersistedCompanies()
+        val savedCompanyId = profilePrefs.getInt("active_company_id", -1)
+        val idxById = if (savedCompanyId >= 0) initialCompanies.indexOfFirst { it.id == savedCompanyId } else -1
+        val savedCompanyIdx = if (idxById >= 0) {
+            idxById
+        } else {
+            profilePrefs.getInt("active_company_index", 0)
+                .coerceIn(0, (initialCompanies.size - 1).coerceAtLeast(0))
+        }
+        val activeFirmId = initialCompanies.getOrNull(savedCompanyIdx)?.id ?: 0
+        repository.setActiveCompanyId(activeFirmId)
+        refreshActiveFirmKey()
+        val initialFirmKey = activeFirmKeyFlow.value
+        val initialLoyalty = loadPersistedLoyaltyState(initialFirmKey)
+
+        controls.update {
+            it.copy(
+                companies = initialCompanies,
+                companyIndex = savedCompanyIdx,
+                staffMembers = loadPersistedStaffMembers(initialFirmKey),
+                inactivePartyDates = loadPersistedInactivePartyDates(initialFirmKey),
+                itemBarcodes = loadPersistedItemBarcodes(initialFirmKey),
+                accountants = loadPersistedAccountants(initialFirmKey),
+                itemCategories = loadPersistedItemCategories(initialFirmKey),
+                itemLowStockAlerts = loadPersistedItemLowStockAlerts(initialFirmKey),
+                itemDiscounts = loadPersistedItemDiscounts(initialFirmKey),
+                closedFinancialYears = loadPersistedClosedFinancialYears(initialFirmKey),
+                stockAdjustments = loadPersistedStockAdjustments(initialFirmKey),
+                serialImeiRecords = loadPersistedSerialImeiRecords(initialFirmKey),
+                inactiveItemIds = loadPersistedInactiveItemIds(initialFirmKey),
+                loyaltyEngineEnabled = initialLoyalty.enabled,
+                loyaltyAccrualPercent = initialLoyalty.accrualPercent,
+                loyaltyPointValueInr = initialLoyalty.pointValueInr,
+                loyaltyOverrides = initialLoyalty.overrides
+            )
+        }
+
         viewModelScope.launch(Dispatchers.IO) {
-            if (com.example.data.CleanResetCoordinator.shouldRunOneTimeCleanWipe(application)) {
+            if (needsOneTimeWipe) {
                 runCatching {
                     lanSyncManager.resetLocalBusinessData(clearPairing = true)
-                    profilePrefs.edit().clear().commit()
-                    java.io.File(application.cacheDir, "shared_pdfs").deleteRecursively()
                 }
-                com.example.data.CleanResetCoordinator.markOneTimeCleanWipeDone(application)
             }
-
-            val loadedCompanies = loadPersistedCompanies()
-            val loadedStaff = loadPersistedStaffMembers()
-            val loadedInactiveParties = loadPersistedInactivePartyDates()
-            val loadedBarcodes = loadPersistedItemBarcodes()
-            val loadedAccountants = loadPersistedAccountants()
-            val loadedCategories = loadPersistedItemCategories()
-            val loadedLowStock = loadPersistedItemLowStockAlerts()
-            val loadedDiscounts = loadPersistedItemDiscounts()
-            val loadedStockAdjustments = loadPersistedStockAdjustments()
-            val loadedSerialImei = loadPersistedSerialImeiRecords()
-            val loadedInactiveItems = loadPersistedInactiveItemIds()
-            val loadedLoyalty = loadPersistedLoyaltyState()
-
-            repository.setActiveCompanyId(0)
             repository.ensureSeeded()
-
-            val savedCompanyIdx = profilePrefs.getInt("active_company_index", 0)
-                .coerceIn(0, (loadedCompanies.size - 1).coerceAtLeast(0))
-            val activeFirmId = loadedCompanies.getOrNull(savedCompanyIdx)?.id ?: 0
-            repository.setActiveCompanyId(activeFirmId)
-            repository.reconcileCompanyPartyBalances(activeFirmId)
-            refreshActiveFirmKey()
-            val loadedClosedFy = loadPersistedClosedFinancialYears()
-
-            controls.update {
-                it.copy(
-                    companies = loadedCompanies,
-                    companyIndex = savedCompanyIdx,
-                    staffMembers = loadedStaff,
-                    inactivePartyDates = loadedInactiveParties,
-                    itemBarcodes = loadedBarcodes,
-                    accountants = loadedAccountants,
-                    itemCategories = loadedCategories,
-                    itemLowStockAlerts = loadedLowStock,
-                    itemDiscounts = loadedDiscounts,
-                    closedFinancialYears = loadedClosedFy,
-                    stockAdjustments = loadedStockAdjustments,
-                    serialImeiRecords = loadedSerialImei,
-                    inactiveItemIds = loadedInactiveItems,
-                    loyaltyEngineEnabled = loadedLoyalty.enabled,
-                    loyaltyAccrualPercent = loadedLoyalty.accrualPercent,
-                    loyaltyPointValueInr = loadedLoyalty.pointValueInr,
-                    loyaltyOverrides = loadedLoyalty.overrides
-                )
-            }
+            maxSeenRoomCompanyId = runCatching { repository.getMaxUsedCompanyId() }.getOrDefault(0)
+            repository.reconcileCompanyPartyBalances(repository.currentCompanyId())
 
             // Start LAN connectivity monitor, health probe, outbox recovery & realtime WebSocket
             lanSyncManager.start()
@@ -977,6 +1215,16 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             repository.staffMembers.collect { roomStaff ->
                 if (roomStaff.isNotEmpty()) {
                     val mapped = roomStaff.map { s ->
+                        val grantedIds = runCatching {
+                            val obj = org.json.JSONObject(s.permissionsJson)
+                            buildList {
+                                val keys = obj.keys()
+                                while (keys.hasNext()) {
+                                    val k = keys.next()
+                                    if (obj.optBoolean(k, false)) add(k)
+                                }
+                            }
+                        }.getOrDefault(emptyList())
                         StaffMember(
                             id = s.id,
                             name = s.name,
@@ -989,10 +1237,14 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                             authSummary = if (!s.serverId.isNullOrBlank()) "Host Synced" else "Local",
                             statusBadge = if (s.status.equals("SUSPENDED", true)) "Locked" else "Active",
                             isSuspended = s.status.equals("SUSPENDED", true),
-                            isVerified = !s.serverId.isNullOrBlank()
+                            isVerified = !s.serverId.isNullOrBlank(),
+                            grantedPermissionIds = grantedIds
                         )
                     }
                     controls.update { it.copy(staffMembers = mapped) }
+                } else {
+                    val fallback = loadPersistedStaffMembers(activeFirmKeyFlow.value)
+                    controls.update { it.copy(staffMembers = fallback) }
                 }
             }
         }
@@ -1025,6 +1277,9 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                         )
                     }
                     controls.update { it.copy(serialImeiRecords = mapped) }
+                } else {
+                    val fallback = loadPersistedSerialImeiRecords(activeFirmKeyFlow.value)
+                    controls.update { it.copy(serialImeiRecords = fallback) }
                 }
             }
         }
@@ -1221,11 +1476,9 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 AndroidRbacGuard.hasPermission(firm, true, "purchases.create")
         }
         val mappedKey = when (permissionKey) {
-            "parties.create", "parties.edit", "parties.delete" -> "parties.manage"
-            "inventory.create", "inventory.edit", "inventory.update", "inventory.delete" -> "items.manage"
-            "sales.edit" -> "sales.create"
-            "purchases.edit", "purchases.delete" -> "purchases.create"
-            "payments.edit", "payments.delete" -> "payments.create"
+            "inventory.create" -> "items.create"
+            "inventory.edit", "inventory.update", "inventory.adjust" -> "items.edit"
+            "inventory.delete" -> "items.delete"
             "staff.manage" -> "users.manage"
             else -> permissionKey
         }
@@ -1273,6 +1526,15 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun openBusinessProfile(isNewFirm: Boolean = false) {
+        if (isNewFirm) {
+            if (!checkPermission("settings.manage")) return
+            if (lanSyncManager.tokenStore.isPairedAndAuthenticated()) {
+                controls.update {
+                    it.copy(snackbarMessage = "Paired with Windows Host: create new firms on Windows PC, then sync to switch firms.")
+                }
+                return
+            }
+        }
         controls.update { current ->
             val returnTarget = if (current.currentScreen == AppScreen.BUSINESS_PROFILE) {
                 current.returnScreenFromBusinessProfile
@@ -1310,6 +1572,330 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             )
         }
     }
+
+    fun openGodownReport(reportId: String = "godown_stock_summary") {
+        if (!checkPermission("reports.view") && !checkPermission("inv_godown_report")) return
+        controls.update {
+            it.copy(
+                activeGodownReportId = reportId,
+                currentScreen = AppScreen.GODOWN_REPORTS,
+                showQuickCreate = false,
+                showEditPartySheet = false
+            )
+        }
+    }
+
+    private fun currentActorLabel(): String {
+        val role = uiState.value.activeFirmRole.ifBlank { "ADMIN" }
+        val firmName = uiState.value.activeCompany.name.ifBlank { "Owner" }
+        return "$role ($firmName)"
+    }
+
+    fun ensureDefaultGodownAndSeed() {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val firmId = activeFirmKeyFlow.value
+                val companyId = repository.currentCompanyId()
+                godownRepository.ensureFirmStockSeeded(firmId, companyId)
+            }
+        }
+    }
+
+    fun saveGodownMaster(godown: GodownEntity, onDone: (Result<GodownEntity>) -> Unit = {}) {
+        if (!checkPermission("inv_godown_manage")) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val res = runCatching {
+                godownRepository.saveGodown(activeFirmKeyFlow.value, repository.currentCompanyId(), godown)
+            }
+            res.onSuccess {
+                showMessage("Godown '${it.name}' saved.")
+            }.onFailure { err ->
+                showMessage(err.message ?: "Failed to save godown.")
+            }
+            onDone(res)
+        }
+    }
+
+    fun toggleGodownActive(godownId: String, active: Boolean) {
+        if (!checkPermission("inv_godown_manage")) return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                godownRepository.toggleGodownActive(activeFirmKeyFlow.value, godownId, active)
+            }.onSuccess {
+                showMessage(if (active) "Godown activated." else "Godown deactivated.")
+            }.onFailure { err ->
+                showMessage(err.message ?: "Unable to update godown status.")
+            }
+        }
+    }
+
+    fun deleteGodownSafely(godownId: String) {
+        if (!checkPermission("inv_godown_manage")) return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                godownRepository.deleteGodown(activeFirmKeyFlow.value, godownId)
+            }.onSuccess {
+                showMessage("Godown deleted.")
+            }.onFailure { err ->
+                showMessage(err.message ?: "Cannot delete godown.")
+            }
+        }
+    }
+
+    fun saveGodownUserAccess(access: GodownUserEntity) {
+        if (!checkPermission("inv_godown_manage")) return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                godownRepository.saveGodownUserAccess(activeFirmKeyFlow.value, access)
+            }.onSuccess {
+                showMessage("Godown user permissions saved.")
+            }.onFailure { err ->
+                showMessage(err.message ?: "Failed to save user permissions.")
+            }
+        }
+    }
+
+    fun createGodownReservation(item: StockItemEntity, godownId: String, qty: Double, refNo: String, remarks: String) {
+        if (!checkPermission("inv_godown_manage")) return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                godownRepository.createReservation(
+                    firmId = activeFirmKeyFlow.value,
+                    companyId = repository.currentCompanyId(),
+                    item = item,
+                    godownId = godownId,
+                    qty = qty,
+                    referenceNumber = refNo,
+                    remarks = remarks,
+                    createdBy = currentActorLabel()
+                )
+            }.onSuccess {
+                showMessage("Stock reserved (${it.qty} ${item.unit}).")
+            }.onFailure { err ->
+                showMessage(err.message ?: "Reservation failed.")
+            }
+        }
+    }
+
+    fun updateGodownReservationStatus(reservationId: String, action: String) {
+        if (!checkPermission("inv_godown_manage")) return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                godownRepository.updateReservationStatus(activeFirmKeyFlow.value, reservationId, action)
+            }.onSuccess {
+                showMessage("Reservation updated (${it.status}).")
+            }.onFailure { err ->
+                showMessage(err.message ?: "Failed to update reservation.")
+            }
+        }
+    }
+
+    fun recordGodownAdjustmentAction(
+        item: StockItemEntity,
+        godownId: String,
+        adjustmentType: String,
+        quantity: Double,
+        unitCost: Double,
+        reason: String,
+        remarks: String,
+        batchNumber: String = ""
+    ) {
+        if (!checkPermission("inv_godown_manage")) return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                godownRepository.recordGodownAdjustment(
+                    firmId = activeFirmKeyFlow.value,
+                    companyId = repository.currentCompanyId(),
+                    item = item,
+                    godownId = godownId,
+                    adjustmentType = adjustmentType,
+                    quantity = quantity,
+                    unitCost = unitCost,
+                    reason = reason,
+                    remarks = remarks,
+                    batchNumber = batchNumber,
+                    createdBy = currentActorLabel()
+                )
+            }.onSuccess {
+                showMessage("Godown stock adjustment posted ($adjustmentType).")
+            }.onFailure { err ->
+                showMessage(err.message ?: "Stock adjustment failed.")
+            }
+        }
+    }
+
+    fun importOpeningGodownStockRows(
+        rows: List<OpeningStockImportRow>,
+        onComplete: (OpeningStockImportResult) -> Unit = { _ -> }
+    ) {
+        if (!checkPermission("inv_godown_manage")) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val firmId = activeFirmKeyFlow.value
+            val companyId = repository.currentCompanyId()
+            runCatching {
+                godownRepository.importOpeningStockBatch(
+                    firmId = firmId,
+                    companyId = companyId,
+                    rows = rows,
+                    createdBy = currentActorLabel()
+                )
+            }.onSuccess { result ->
+                val summaryMsg = buildString {
+                    append("Opening import: ${result.importedCount} imported")
+                    if (result.skippedCount > 0) append(", ${result.skippedCount} skipped")
+                    if (result.failedCount > 0) append(", ${result.failedCount} failed")
+                    append(".")
+                }
+                showMessage(summaryMsg)
+                onComplete(result)
+            }.onFailure { err ->
+                val failRes = OpeningStockImportResult(
+                    importedCount = 0,
+                    skippedCount = 0,
+                    failedCount = rows.size,
+                    errors = listOf(err.message ?: "Opening stock import failed.")
+                )
+                showMessage(failRes.errors.first())
+                onComplete(failRes)
+            }
+        }
+    }
+
+    fun postPhysicalReconciliation(godownId: String, lines: List<ReconciliationLineInput>, remarks: String) {
+        if (!checkPermission("inv_godown_reconcile")) return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                godownRepository.postPhysicalReconciliation(
+                    firmId = activeFirmKeyFlow.value,
+                    companyId = repository.currentCompanyId(),
+                    godownId = godownId,
+                    lines = lines,
+                    remarks = remarks,
+                    createdBy = currentActorLabel()
+                )
+            }.onSuccess {
+                showMessage("Reconciliation ${it.reconciliationNumber} posted.")
+            }.onFailure { err ->
+                showMessage(err.message ?: "Reconciliation failed.")
+            }
+        }
+    }
+
+    fun saveStockTransferDraft(
+        fromGodownId: String,
+        toGodownId: String,
+        lines: List<StockTransferItemEntity>,
+        transferDate: String,
+        remarks: String,
+        submitForApproval: Boolean,
+        transferId: String = "",
+        approveImmediately: Boolean = false,
+        onDone: (Result<StockTransferEntity>) -> Unit = {}
+    ) {
+        if (!checkPermission("inv_godown_transfer")) return
+        if (approveImmediately && !checkPermission("inv_godown_transfer_approve")) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val firmId = activeFirmKeyFlow.value
+            val actor = currentActorLabel()
+            val res = runCatching {
+                val savedDraft = godownRepository.saveTransferDraft(
+                    firmId = firmId,
+                    companyId = repository.currentCompanyId(),
+                    fromGodownId = fromGodownId,
+                    toGodownId = toGodownId,
+                    lines = lines,
+                    transferDate = transferDate,
+                    remarks = remarks,
+                    createdBy = actor,
+                    submitForApproval = if (approveImmediately) false else submitForApproval,
+                    transferId = transferId
+                )
+                if (approveImmediately) {
+                    godownRepository.approveTransfer(firmId, savedDraft.id, actor)
+                } else {
+                    savedDraft
+                }
+            }
+            res.onSuccess {
+                showMessage("Transfer ${it.transferNumber} (${it.status}) saved.")
+            }.onFailure { err ->
+                showMessage(err.message ?: "Transfer save failed.")
+            }
+            onDone(res)
+        }
+    }
+
+    fun refreshGodownTransfers() {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                godownRepository.ensureDefaultGodown(activeFirmKeyFlow.value, repository.currentCompanyId())
+            }.onSuccess {
+                showMessage("Stock transfers refreshed.")
+            }
+        }
+    }
+
+    fun executeStockTransferAction(
+        transferId: String,
+        action: String,
+        reason: String = "",
+        receiveLines: List<TransferReceiveLineRequest> = emptyList(),
+        markInTransit: Boolean = false
+    ) {
+        val neededPerm = if (action.uppercase() in listOf("APPROVE", "REJECT")) "inv_godown_transfer_approve" else "inv_godown_transfer"
+        if (!checkPermission(neededPerm)) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val firmId = activeFirmKeyFlow.value
+            val actor = currentActorLabel()
+            runCatching {
+                when (action.uppercase()) {
+                    "APPROVE" -> godownRepository.approveTransfer(firmId, transferId, actor)
+                    "REJECT" -> godownRepository.rejectTransfer(firmId, transferId, reason, actor)
+                    "DISPATCH" -> godownRepository.dispatchTransfer(firmId, transferId, actor, markInTransit)
+                    "IN_TRANSIT" -> godownRepository.markTransferInTransit(firmId, transferId, actor)
+                    "RECEIVE" -> godownRepository.receiveTransfer(firmId, transferId, receiveLines, actor)
+                    "COMPLETE" -> godownRepository.completeTransfer(firmId, transferId, actor)
+                    "CANCEL" -> godownRepository.cancelTransfer(firmId, transferId, actor, reason)
+                    else -> throw IllegalArgumentException("Unknown action $action")
+                }
+            }.onSuccess {
+                showMessage("Transfer ${it.transferNumber} updated to ${it.status}.")
+            }.onFailure { err ->
+                showMessage(err.message ?: "Transfer action failed.")
+            }
+        }
+    }
+
+    suspend fun searchSmartStockLocatorSuspend(
+        query: String,
+        category: String = "ALL"
+    ): List<SmartStockLocatorResult> {
+        return godownRepository.searchSmartStockLocator(
+            activeFirmKeyFlow.value,
+            repository.currentCompanyId(),
+            query,
+            category,
+            uiState.value.itemCategories
+        )
+    }
+
+    suspend fun generateGodownReportSuspend(reportId: String, filter: GodownReportFilterState): GodownReportOutput {
+        return godownRepository.generateGodownReport(activeFirmKeyFlow.value, repository.currentCompanyId(), reportId, filter)
+    }
+
+    suspend fun suggestGodownAllocationsSuspend(
+        item: StockItemEntity,
+        qty: Double,
+        preferredGodownId: String = "",
+        mode: String = uiState.value.godownAllocationMode
+    ) = godownRepository.suggestGodownAllocations(
+        firmId = activeFirmKeyFlow.value,
+        companyId = repository.currentCompanyId(),
+        item = item,
+        requestedQty = qty,
+        preferredGodownId = preferredGodownId,
+        mode = mode
+    )
 
     fun openSettingsHome() {
         controls.update {
@@ -1367,8 +1953,12 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             val targetCompany = current.companies[safeIdx]
             targetCompanyId = targetCompany.id
             targetName = targetCompany.name
-            profilePrefs.edit().putInt("active_company_index", safeIdx).apply()
+            profilePrefs.edit()
+                .putInt("active_company_index", safeIdx)
+                .putInt("active_company_id", targetCompany.id)
+                .apply()
             repository.setActiveCompanyId(targetCompany.id)
+            repository.setLocalCompanyTaxIdentity(targetCompany.gstin, targetCompany.state)
             current.copy(
                 companyIndex = safeIdx,
                 selectedPartyDetailId = null,
@@ -1379,8 +1969,26 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 selectedStockItemId = null,
                 editingStockItemId = null,
                 selectedLoyaltyPartyId = null,
+                editingStaffId = null,
+                editingAccountantId = null,
+                isAddingNewCompany = false,
+                partySearchQuery = "",
+                partyFilter = PartyFilter.ALL,
+                selectedPartyGroup = com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL,
+                dashboardSearchQuery = "",
+                dashboardSearchActive = false,
+                showQuickCreate = false,
+                showAddPartySheet = false,
+                showEditPartySheet = false,
+                activeVoucherCreateType = null,
+                showAddStockSheet = false,
                 snackbarMessage = "Switched to $targetName"
             )
+        }
+        val immediateLocalKey = "local_$targetCompanyId"
+        if (!lanSyncManager.tokenStore.isPairedAndAuthenticated()) {
+            activeFirmKeyFlow.value = immediateLocalKey
+            reloadFirmScopedControls(immediateLocalKey)
         }
         viewModelScope.launch(Dispatchers.IO) {
             if (lanSyncManager.tokenStore.isPairedAndAuthenticated()) {
@@ -1392,8 +2000,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 }
             }
             refreshActiveFirmKey()
-            val firmClosedFy = loadPersistedClosedFinancialYears()
-            controls.update { it.copy(closedFinancialYears = firmClosedFy) }
+            reloadFirmScopedControls(activeFirmKeyFlow.value)
         }
     }
 
@@ -1403,24 +2010,47 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             showMessage("Paired with Windows Host: manage firms from Windows PC.")
             return
         }
+        var deletedCompanyId: Int? = null
+        var deletedFirmKey: String? = null
         controls.update { current ->
             if (current.companies.size <= 1) {
                 return@update current.copy(snackbarMessage = "Cannot delete the only active firm.")
             }
             if (index !in current.companies.indices) return@update current
             val target = current.companies[index]
+            if (index == 0 || target.id == 0) {
+                return@update current.copy(snackbarMessage = "Primary default firm cannot be deleted.")
+            }
             if (index == current.companyIndex) {
                 return@update current.copy(snackbarMessage = "Switch to another firm before deleting ${target.name}.")
             }
             val nextList = current.companies.filterIndexed { idx, _ -> idx != index }
             val nextIdx = current.companyIndex.let { if (index < it) it - 1 else it }.coerceIn(0, nextList.lastIndex)
+            val activeCompId = nextList.getOrNull(nextIdx)?.id ?: 0
             persistCompanies(nextList)
-            profilePrefs.edit().putInt("active_company_index", nextIdx).apply()
+            profilePrefs.edit()
+                .putInt("active_company_index", nextIdx)
+                .putInt("active_company_id", activeCompId)
+                .apply()
+            deletedCompanyId = target.id
+            deletedFirmKey = "local_${target.id}"
             current.copy(
                 companies = nextList,
                 companyIndex = nextIdx,
                 snackbarMessage = "Removed firm ${target.name}"
             )
+        }
+        val purgeCompanyId = deletedCompanyId
+        val purgeFirmKey = deletedFirmKey
+        if (purgeCompanyId != null && purgeFirmKey != null) {
+            purgeScopedProfilePrefs(purgeFirmKey)
+            com.example.ui.screens.settings.SettingsPrefsStore.clearFirmScope(getApplication(), purgeFirmKey)
+            com.example.util.BillScanAliasStore.clearAliases(getApplication(), purgeFirmKey)
+            viewModelScope.launch(Dispatchers.IO) {
+                runCatching {
+                    repository.deleteAllDataForCompany(purgeCompanyId, purgeFirmKey)
+                }
+            }
         }
     }
 
@@ -1447,9 +2077,10 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                     firmName = state.activeCompany.name,
                     passphrase = passChars
                 )
-                res.onSuccess { (fileName, count) ->
+                res.onSuccess { (savedLocation, count) ->
                     val encLabel = if (passChars != null) "Encrypted backup" else "Backup"
-                    showMessage("$encLabel saved to Downloads/$fileName ($count records)")
+                    val locationLabel = if (savedLocation.contains("/")) savedLocation else "Downloads/$savedLocation"
+                    showMessage("$encLabel saved to $locationLabel ($count records)")
                 }.onFailure { err ->
                     showMessage("Backup failed: ${err.message ?: "error"}")
                 }
@@ -1555,20 +2186,25 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             }
             return
         }
+        var createdCompany: CompanyProfile? = null
         controls.update { current ->
-            val nextId = (current.companies.maxOfOrNull { it.id } ?: 0) + 1
+            val nextId = allocateNextLocalCompanyId(current.companies)
             val created = CompanyProfile(
                 id = nextId,
                 name = name.trim(),
-                email = current.companies.firstOrNull()?.email ?: "",
+                email = "",
                 planBadge = "LOCAL",
-                phone = phone.ifBlank { current.companies.firstOrNull()?.phone ?: "" },
+                phone = phone.trim(),
                 gstin = gstin.trim(),
-                state = current.companies.firstOrNull()?.state ?: ""
+                state = current.companies.firstOrNull()?.state ?: "West Bengal (19)"
             )
+            createdCompany = created
             val nextList = current.companies + created
             persistCompanies(nextList)
-            profilePrefs.edit().putInt("active_company_index", nextList.lastIndex).apply()
+            profilePrefs.edit()
+                .putInt("active_company_index", nextList.lastIndex)
+                .putInt("active_company_id", created.id)
+                .apply()
             repository.setActiveCompanyId(created.id)
             refreshActiveFirmKey()
             current.copy(
@@ -1582,8 +2218,41 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 selectedStockItemId = null,
                 editingStockItemId = null,
                 selectedLoyaltyPartyId = null,
+                editingStaffId = null,
+                editingAccountantId = null,
+                isAddingNewCompany = false,
+                partySearchQuery = "",
+                partyFilter = PartyFilter.ALL,
+                selectedPartyGroup = com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL,
+                dashboardSearchQuery = "",
+                dashboardSearchActive = false,
+                showQuickCreate = false,
+                showAddPartySheet = false,
+                showEditPartySheet = false,
+                activeVoucherCreateType = null,
+                showAddStockSheet = false,
                 snackbarMessage = "Firm '${created.name}' added & activated"
             )
+        }
+        reloadFirmScopedControls(activeFirmKeyFlow.value)
+        createdCompany?.let { created ->
+            viewModelScope.launch(Dispatchers.IO) {
+                runCatching {
+                    repository.saveFirmProfile(
+                        name = created.name,
+                        gstin = created.gstin,
+                        phone = created.phone,
+                        email = created.email,
+                        address = created.fullAddress,
+                        state = created.state,
+                        pan = created.pan,
+                        city = created.city,
+                        pincode = created.pincode,
+                        businessType = created.businessType,
+                        businessCategory = created.businessCategory
+                    )
+                }
+            }
         }
     }
 
@@ -2168,16 +2837,25 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
     fun saveCompanyProfile(updated: CompanyProfile, navigateBackAfter: Boolean = true) {
         if (!checkPermission("settings.manage")) return
         val wasAddingNew = controls.value.isAddingNewCompany
+        if (wasAddingNew && lanSyncManager.tokenStore.isPairedAndAuthenticated()) {
+            controls.update {
+                it.copy(snackbarMessage = "Paired with Windows Host: create new firms on Windows PC, then sync to switch firms.")
+            }
+            return
+        }
         controls.update { current ->
             if (current.isAddingNewCompany) {
-                val nextId = (current.companies.maxOfOrNull { it.id } ?: 0) + 1
+                val nextId = allocateNextLocalCompanyId(current.companies)
                 val created = updated.copy(
                     id = nextId,
                     planBadge = updated.planBadge.ifBlank { "PRO" }
                 )
                 val nextList = current.companies + created
                 persistCompanies(nextList)
-                profilePrefs.edit().putInt("active_company_index", nextList.lastIndex).apply()
+                profilePrefs.edit()
+                    .putInt("active_company_index", nextList.lastIndex)
+                    .putInt("active_company_id", created.id)
+                    .apply()
                 repository.setActiveCompanyId(created.id)
                 current.copy(
                     companies = nextList,
@@ -2190,7 +2868,19 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                     selectedStockItemId = null,
                     editingStockItemId = null,
                     selectedLoyaltyPartyId = null,
+                    editingStaffId = null,
+                    editingAccountantId = null,
                     isAddingNewCompany = false,
+                    partySearchQuery = "",
+                    partyFilter = PartyFilter.ALL,
+                    selectedPartyGroup = com.example.util.ItemDisplaySanitizer.ALL_PARTY_GROUPS_LABEL,
+                    dashboardSearchQuery = "",
+                    dashboardSearchActive = false,
+                    showQuickCreate = false,
+                    showAddPartySheet = false,
+                    showEditPartySheet = false,
+                    activeVoucherCreateType = null,
+                    showAddStockSheet = false,
                     currentScreen = if (navigateBackAfter) current.returnScreenFromBusinessProfile else current.currentScreen,
                     snackbarMessage = "${created.name} added & activated"
                 )
@@ -2207,25 +2897,26 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
         refreshActiveFirmKey()
-        if (!wasAddingNew) {
-            viewModelScope.launch(Dispatchers.IO) {
-                runCatching {
-                    repository.saveFirmProfile(
-                        name = updated.name,
-                        gstin = updated.gstin,
-                        phone = updated.phone,
-                        email = updated.email,
-                        address = updated.fullAddress,
-                        state = updated.state,
-                        pan = updated.pan,
-                        city = updated.city,
-                        pincode = updated.pincode,
-                        businessType = updated.businessType,
-                        businessCategory = updated.businessCategory
-                    )
-                }.onFailure { err ->
-                    controls.update { it.copy(snackbarMessage = err.message ?: "Failed to sync company profile") }
-                }
+        if (wasAddingNew) {
+            reloadFirmScopedControls(activeFirmKeyFlow.value)
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                repository.saveFirmProfile(
+                    name = updated.name,
+                    gstin = updated.gstin,
+                    phone = updated.phone,
+                    email = updated.email,
+                    address = updated.fullAddress,
+                    state = updated.state,
+                    pan = updated.pan,
+                    city = updated.city,
+                    pincode = updated.pincode,
+                    businessType = updated.businessType,
+                    businessCategory = updated.businessCategory
+                )
+            }.onFailure { err ->
+                controls.update { it.copy(snackbarMessage = err.message ?: "Failed to sync company profile") }
             }
         }
     }
@@ -2350,13 +3041,21 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch(Dispatchers.IO) {
             runCatching {
                 val existingRoom = database.buildXDao().getStaffById(member.id)
+                val permsJson = if (member.grantedPermissionIds.isNotEmpty()) {
+                    org.json.JSONObject().apply {
+                        member.grantedPermissionIds.forEach { permKey -> put(permKey, true) }
+                    }.toString()
+                } else {
+                    existingRoom?.permissionsJson ?: ""
+                }
                 repository.saveStaffMember(
                     existing = existingRoom,
                     name = member.name,
                     phone = member.phone,
                     email = member.emailOrOrg,
                     role = member.role,
-                    status = if (member.isSuspended) "SUSPENDED" else "ACTIVE"
+                    status = if (member.isSuspended) "SUSPENDED" else "ACTIVE",
+                    permissionsJson = permsJson
                 )
             }.onFailure { err ->
                 showMessage(err.message ?: "Unable to save staff member")
@@ -2396,13 +3095,21 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         val nextSuspended = !member.isSuspended
         viewModelScope.launch(Dispatchers.IO) {
             val existingRoom = database.buildXDao().getStaffById(member.id)
+            val permsJson = if (member.grantedPermissionIds.isNotEmpty()) {
+                org.json.JSONObject().apply {
+                    member.grantedPermissionIds.forEach { permKey -> put(permKey, true) }
+                }.toString()
+            } else {
+                existingRoom?.permissionsJson ?: ""
+            }
             repository.saveStaffMember(
                 existing = existingRoom,
                 name = member.name,
                 phone = member.phone,
                 email = member.emailOrOrg,
                 role = member.role,
-                status = if (nextSuspended) "SUSPENDED" else "ACTIVE"
+                status = if (nextSuspended) "SUSPENDED" else "ACTIVE",
+                permissionsJson = permsJson
             )
         }
         val updated = member.copy(
@@ -2471,8 +3178,8 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private fun loadPersistedInactivePartyDates(): Map<Long, String> {
-        val raw = profilePrefs.getString("inactive_party_dates_json", null) ?: return emptyMap()
+    private fun loadPersistedInactivePartyDates(firmKey: String = activeFirmKeyFlow.value): Map<Long, String> {
+        val raw = getScopedProfilePrefString("inactive_party_dates_json", firmKey) ?: return emptyMap()
         return runCatching {
             val obj = org.json.JSONObject(raw)
             val result = linkedMapOf<Long, String>()
@@ -2486,13 +3193,13 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         }.getOrElse { emptyMap() }
     }
 
-    private fun persistInactivePartyDates(map: Map<Long, String>) {
+    private fun persistInactivePartyDates(map: Map<Long, String>, firmKey: String = activeFirmKeyFlow.value) {
         runCatching {
             val obj = org.json.JSONObject()
             map.forEach { (id, dateStr) ->
                 obj.put(id.toString(), dateStr)
             }
-            profilePrefs.edit().putString("inactive_party_dates_json", obj.toString()).apply()
+            putScopedProfilePrefString("inactive_party_dates_json", obj.toString(), firmKey)
         }
     }
 
@@ -2561,8 +3268,8 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private fun loadPersistedItemBarcodes(): Map<Long, String> {
-        val raw = profilePrefs.getString("item_barcodes_json", null) ?: return emptyMap()
+    private fun loadPersistedItemBarcodes(firmKey: String = activeFirmKeyFlow.value): Map<Long, String> {
+        val raw = getScopedProfilePrefString("item_barcodes_json", firmKey) ?: return emptyMap()
         return runCatching {
             val obj = org.json.JSONObject(raw)
             val result = linkedMapOf<Long, String>()
@@ -2577,13 +3284,13 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         }.getOrElse { emptyMap() }
     }
 
-    private fun persistItemBarcodes(map: Map<Long, String>) {
+    private fun persistItemBarcodes(map: Map<Long, String>, firmKey: String = activeFirmKeyFlow.value) {
         runCatching {
             val obj = org.json.JSONObject()
             map.forEach { (id, code) ->
                 obj.put(id.toString(), code)
             }
-            profilePrefs.edit().putString("item_barcodes_json", obj.toString()).apply()
+            putScopedProfilePrefString("item_barcodes_json", obj.toString(), firmKey)
         }
     }
 
@@ -2735,8 +3442,8 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private fun loadPersistedAccountants(): List<AccountantAccessRecord> {
-        val raw = profilePrefs.getString("accountant_access_json", null) ?: return emptyList()
+    private fun loadPersistedAccountants(firmKey: String = activeFirmKeyFlow.value): List<AccountantAccessRecord> {
+        val raw = getScopedProfilePrefString("accountant_access_json", firmKey) ?: return emptyList()
         return runCatching {
             val arr = org.json.JSONArray(raw)
             val result = mutableListOf<AccountantAccessRecord>()
@@ -2780,7 +3487,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         }.getOrElse { emptyList() }
     }
 
-    private fun persistAccountants(list: List<AccountantAccessRecord>) {
+    private fun persistAccountants(list: List<AccountantAccessRecord>, firmKey: String = activeFirmKeyFlow.value) {
         runCatching {
             val arr = org.json.JSONArray()
             list.forEach { rec ->
@@ -2804,7 +3511,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 obj.put("createdAtLabel", rec.createdAtLabel)
                 arr.put(obj)
             }
-            profilePrefs.edit().putString("accountant_access_json", arr.toString()).apply()
+            putScopedProfilePrefString("accountant_access_json", arr.toString(), firmKey)
         }
     }
 
@@ -2919,8 +3626,8 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private fun loadPersistedItemCategories(): Map<Long, String> {
-        val raw = profilePrefs.getString("item_categories_json", null) ?: return emptyMap()
+    private fun loadPersistedItemCategories(firmKey: String = activeFirmKeyFlow.value): Map<Long, String> {
+        val raw = getScopedProfilePrefString("item_categories_json", firmKey) ?: return emptyMap()
         return runCatching {
             val obj = org.json.JSONObject(raw)
             val result = linkedMapOf<Long, String>()
@@ -2935,16 +3642,16 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         }.getOrElse { emptyMap() }
     }
 
-    private fun persistItemCategories(map: Map<Long, String>) {
+    private fun persistItemCategories(map: Map<Long, String>, firmKey: String = activeFirmKeyFlow.value) {
         runCatching {
             val obj = org.json.JSONObject()
             map.forEach { (id, cat) -> obj.put(id.toString(), cat) }
-            profilePrefs.edit().putString("item_categories_json", obj.toString()).apply()
+            putScopedProfilePrefString("item_categories_json", obj.toString(), firmKey)
         }
     }
 
-    private fun loadPersistedItemLowStockAlerts(): Map<Long, Int> {
-        val raw = profilePrefs.getString("item_low_stock_alerts_json", null) ?: return emptyMap()
+    private fun loadPersistedItemLowStockAlerts(firmKey: String = activeFirmKeyFlow.value): Map<Long, Int> {
+        val raw = getScopedProfilePrefString("item_low_stock_alerts_json", firmKey) ?: return emptyMap()
         return runCatching {
             val obj = org.json.JSONObject(raw)
             val result = linkedMapOf<Long, Int>()
@@ -2958,16 +3665,16 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         }.getOrElse { emptyMap() }
     }
 
-    private fun persistItemLowStockAlerts(map: Map<Long, Int>) {
+    private fun persistItemLowStockAlerts(map: Map<Long, Int>, firmKey: String = activeFirmKeyFlow.value) {
         runCatching {
             val obj = org.json.JSONObject()
             map.forEach { (id, threshold) -> obj.put(id.toString(), threshold) }
-            profilePrefs.edit().putString("item_low_stock_alerts_json", obj.toString()).apply()
+            putScopedProfilePrefString("item_low_stock_alerts_json", obj.toString(), firmKey)
         }
     }
 
-    private fun loadPersistedItemDiscounts(): Map<Long, Double> {
-        val raw = profilePrefs.getString("item_discounts_json", null) ?: return emptyMap()
+    private fun loadPersistedItemDiscounts(firmKey: String = activeFirmKeyFlow.value): Map<Long, Double> {
+        val raw = getScopedProfilePrefString("item_discounts_json", firmKey) ?: return emptyMap()
         return runCatching {
             val obj = org.json.JSONObject(raw)
             val result = linkedMapOf<Long, Double>()
@@ -2981,11 +3688,11 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         }.getOrElse { emptyMap() }
     }
 
-    private fun persistItemDiscounts(map: Map<Long, Double>) {
+    private fun persistItemDiscounts(map: Map<Long, Double>, firmKey: String = activeFirmKeyFlow.value) {
         runCatching {
             val obj = org.json.JSONObject()
             map.forEach { (id, pct) -> obj.put(id.toString(), pct) }
-            profilePrefs.edit().putString("item_discounts_json", obj.toString()).apply()
+            putScopedProfilePrefString("item_discounts_json", obj.toString(), firmKey)
         }
     }
 
@@ -3058,10 +3765,10 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private fun closedFyPrefsKey(): String = "closed_financial_years_json_${activeFirmKeyFlow.value}"
+    private fun closedFyPrefsKey(firmKey: String = activeFirmKeyFlow.value): String = "closed_financial_years_json_$firmKey"
 
-    private fun loadPersistedClosedFinancialYears(): List<ClosedFinancialYearRecord> {
-        val raw = profilePrefs.getString(closedFyPrefsKey(), null) ?: return emptyList()
+    private fun loadPersistedClosedFinancialYears(firmKey: String = activeFirmKeyFlow.value): List<ClosedFinancialYearRecord> {
+        val raw = profilePrefs.getString(closedFyPrefsKey(firmKey), null) ?: return emptyList()
         return runCatching {
             val arr = org.json.JSONArray(raw)
             buildList {
@@ -3087,7 +3794,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         }.getOrElse { emptyList() }
     }
 
-    private fun persistClosedFinancialYears(records: List<ClosedFinancialYearRecord>) {
+    private fun persistClosedFinancialYears(records: List<ClosedFinancialYearRecord>, firmKey: String = activeFirmKeyFlow.value) {
         runCatching {
             val arr = org.json.JSONArray()
             records.forEach { rec ->
@@ -3107,13 +3814,13 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 )
             }
-            profilePrefs.edit().putString(closedFyPrefsKey(), arr.toString()).apply()
+            profilePrefs.edit().putString(closedFyPrefsKey(firmKey), arr.toString()).apply()
         }
     }
 
-    private fun loadPersistedStaffMembers(): List<StaffMember> {
-        val defaults = defaultStaffMembers()
-        val rawJson = profilePrefs.getString("staff_members_json", null) ?: return defaults
+    private fun loadPersistedStaffMembers(firmKey: String = activeFirmKeyFlow.value): List<StaffMember> {
+        val defaults = if (firmKey == "local_0") defaultStaffMembers() else emptyList()
+        val rawJson = getScopedProfilePrefString("staff_members_json", firmKey) ?: return defaults
         return runCatching {
             val arr = org.json.JSONArray(rawJson)
             val loaded = mutableListOf<StaffMember>()
@@ -3162,7 +3869,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         }.getOrElse { defaults }
     }
 
-    private fun persistStaffMembers(staff: List<StaffMember>) {
+    private fun persistStaffMembers(staff: List<StaffMember>, firmKey: String = activeFirmKeyFlow.value) {
         runCatching {
             val arr = org.json.JSONArray()
             staff.forEach { s ->
@@ -3190,7 +3897,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 )
             }
-            profilePrefs.edit().putString("staff_members_json", arr.toString()).apply()
+            putScopedProfilePrefString("staff_members_json", arr.toString(), firmKey)
         }
     }
 
@@ -3234,6 +3941,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                         planBadge = obj.optString("planBadge", "PRO"),
                         phone = obj.optString("phone", ""),
                         gstin = obj.optString("gstin", ""),
+                        pan = obj.optString("pan", ""),
                         businessType = obj.optString("businessType", "Distributor"),
                         businessCategory = obj.optString("businessCategory", "General Store"),
                         fullAddress = obj.optString("fullAddress", ""),
@@ -3261,6 +3969,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                     put("planBadge", company.planBadge)
                     put("phone", company.phone)
                     put("gstin", company.gstin)
+                    put("pan", company.pan)
                     put("businessType", company.businessType)
                     put("businessCategory", company.businessCategory)
                     put("fullAddress", company.fullAddress)
@@ -3292,7 +4001,12 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 arr.put(obj)
             }
-            profilePrefs.edit().putString("companies_json", arr.toString()).apply()
+            val maxId = companies.maxOfOrNull { it.id } ?: 0
+            val existingSeq = profilePrefs.getInt("next_company_id_seq", 0)
+            profilePrefs.edit()
+                .putString("companies_json", arr.toString())
+                .putInt("next_company_id_seq", maxOf(existingSeq, maxId))
+                .apply()
         }
     }
 
@@ -3303,9 +4017,10 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         val overrides: Map<Long, LoyaltyAccountOverride> = emptyMap()
     )
 
-    private fun loadPersistedStockAdjustments(): List<StockAdjustmentRecord> {
-        val raw = profilePrefs.getString("stock_adjustments_json", null)
-            ?: return defaultStockAdjustments()
+    private fun loadPersistedStockAdjustments(firmKey: String = activeFirmKeyFlow.value): List<StockAdjustmentRecord> {
+        val defaults = if (firmKey == "local_0") defaultStockAdjustments() else emptyList()
+        val raw = getScopedProfilePrefString("stock_adjustments_json", firmKey)
+            ?: return defaults
         return runCatching {
             val arr = org.json.JSONArray(raw)
             val list = ArrayList<StockAdjustmentRecord>(arr.length())
@@ -3333,10 +4048,10 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 )
             }
             list
-        }.getOrElse { defaultStockAdjustments() }
+        }.getOrElse { defaults }
     }
 
-    private fun persistStockAdjustments(records: List<StockAdjustmentRecord>) {
+    private fun persistStockAdjustments(records: List<StockAdjustmentRecord>, firmKey: String = activeFirmKeyFlow.value) {
         runCatching {
             val arr = org.json.JSONArray()
             records.forEach { rec ->
@@ -3361,13 +4076,14 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 )
             }
-            profilePrefs.edit().putString("stock_adjustments_json", arr.toString()).apply()
+            putScopedProfilePrefString("stock_adjustments_json", arr.toString(), firmKey)
         }
     }
 
-    private fun loadPersistedSerialImeiRecords(): List<SerialImeiRecord> {
-        val raw = profilePrefs.getString("serial_imei_records_json", null)
-            ?: return defaultSerialImeiRecords()
+    private fun loadPersistedSerialImeiRecords(firmKey: String = activeFirmKeyFlow.value): List<SerialImeiRecord> {
+        val defaults = if (firmKey == "local_0") defaultSerialImeiRecords() else emptyList()
+        val raw = getScopedProfilePrefString("serial_imei_records_json", firmKey)
+            ?: return defaults
         return runCatching {
             val arr = org.json.JSONArray(raw)
             val list = ArrayList<SerialImeiRecord>(arr.length())
@@ -3396,10 +4112,10 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 )
             }
             list
-        }.getOrElse { defaultSerialImeiRecords() }
+        }.getOrElse { defaults }
     }
 
-    private fun persistSerialImeiRecords(records: List<SerialImeiRecord>) {
+    private fun persistSerialImeiRecords(records: List<SerialImeiRecord>, firmKey: String = activeFirmKeyFlow.value) {
         runCatching {
             val arr = org.json.JSONArray()
             records.forEach { rec ->
@@ -3425,12 +4141,12 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 )
             }
-            profilePrefs.edit().putString("serial_imei_records_json", arr.toString()).apply()
+            putScopedProfilePrefString("serial_imei_records_json", arr.toString(), firmKey)
         }
     }
 
-    private fun loadPersistedInactiveItemIds(): Set<Long> {
-        val raw = profilePrefs.getString("inactive_item_ids_json", null) ?: return emptySet()
+    private fun loadPersistedInactiveItemIds(firmKey: String = activeFirmKeyFlow.value): Set<Long> {
+        val raw = getScopedProfilePrefString("inactive_item_ids_json", firmKey) ?: return emptySet()
         return runCatching {
             val arr = org.json.JSONArray(raw)
             val set = linkedSetOf<Long>()
@@ -3441,16 +4157,16 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         }.getOrElse { emptySet() }
     }
 
-    private fun persistInactiveItemIds(ids: Set<Long>) {
+    private fun persistInactiveItemIds(ids: Set<Long>, firmKey: String = activeFirmKeyFlow.value) {
         runCatching {
             val arr = org.json.JSONArray()
             ids.forEach { arr.put(it) }
-            profilePrefs.edit().putString("inactive_item_ids_json", arr.toString()).apply()
+            putScopedProfilePrefString("inactive_item_ids_json", arr.toString(), firmKey)
         }
     }
 
-    private fun loadPersistedLoyaltyState(): PersistedLoyaltyState {
-        val raw = profilePrefs.getString("loyalty_state_json", null) ?: return PersistedLoyaltyState()
+    private fun loadPersistedLoyaltyState(firmKey: String = activeFirmKeyFlow.value): PersistedLoyaltyState {
+        val raw = getScopedProfilePrefString("loyalty_state_json", firmKey) ?: return PersistedLoyaltyState()
         return runCatching {
             val root = org.json.JSONObject(raw)
             val enabled = root.optBoolean("enabled", true)
@@ -3507,7 +4223,8 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         enabled: Boolean,
         accrualPercent: Double,
         pointValueInr: Double,
-        overrides: Map<Long, LoyaltyAccountOverride>
+        overrides: Map<Long, LoyaltyAccountOverride>,
+        firmKey: String = activeFirmKeyFlow.value
     ) {
         runCatching {
             val ovObj = org.json.JSONObject()
@@ -3546,7 +4263,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 put("pointValueInr", pointValueInr)
                 put("overrides", ovObj)
             }
-            profilePrefs.edit().putString("loyalty_state_json", root.toString()).apply()
+            putScopedProfilePrefString("loyalty_state_json", root.toString(), firmKey)
         }
     }
 
@@ -3822,7 +4539,8 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         additionalCharges: Double = 0.0,
         loyaltyDiscount: Double = 0.0,
         placeOfSupply: String = "",
-        isRcm: Boolean = false
+        isRcm: Boolean = false,
+        loyaltyPointsRedeemed: Int = 0
     ) {
         if (totalAmount <= 0.0 && lineItems.isEmpty()) return
         val perm = if (existingVoucher != null) "sales.edit" else "sales.create"
@@ -3839,14 +4557,26 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 return
             }
             val effectiveAmt = if (totalAmount > 0.0) totalAmount else lineItems.sumOf { it.qty * it.rate }
-            if (settings.cashCeilingEnforced && paymentType.equals("CASH", ignoreCase = true) && effectiveAmt >= settings.cashCeilingLimit) {
+            if (settings.cashCeilingEnforced && paymentType.equals("CASH", ignoreCase = true) && effectiveAmt > settings.cashCeilingLimit) {
                 showMessage("Cash receipt exceeds Section 269ST ceiling (₹${String.format(Locale.US, "%,.0f", settings.cashCeilingLimit)}). Use Bank/UPI.")
                 return
+            }
+            val partyPrefs = loadMergedSettingsPref("party_settings", "partySettings")
+            if (partyPrefs.optBoolean("creditFreezeEnabled", false) && party != null && party.creditLimit > 0.0) {
+                val newBillDue = (effectiveAmt - receivedAmount).coerceAtLeast(0.0)
+                if (newBillDue > 0.009) {
+                    val currentReceivable = if (party.type == PartyType.RECEIVABLE) party.balance else -party.balance
+                    val projectedDue = currentReceivable + newBillDue
+                    if (projectedDue > party.creditLimit + 0.009) {
+                        showMessage("Credit limit breached for ${party.name} (Limit: ${formatInr(party.creditLimit)}, Projected: ${formatInr(projectedDue)}). Blocked by Credit Freeze.")
+                        return
+                    }
+                }
             }
         }
         viewModelScope.launch {
             try {
-                repository.saveSaleInvoice(
+                val savedId = repository.saveSaleInvoice(
                     existingVoucher = existingVoucher,
                     party = party,
                     invoiceNumber = invoiceNumber,
@@ -3864,16 +4594,18 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                     additionalCharges = additionalCharges,
                     loyaltyDiscount = loyaltyDiscount,
                     placeOfSupply = placeOfSupply,
-                    isRcm = isRcm
+                    isRcm = isRcm,
+                    loyaltyPointsRedeemed = loyaltyPointsRedeemed
                 )
+                val resolvedNo = invoiceNumber.trim().ifBlank { "DOC-$savedId" }
                 controls.update { current ->
                     current.copy(
                         currentScreen = if (stayOnScreen) current.currentScreen else current.returnScreenFromCreateSale,
                         editingSaleVoucherId = null,
                         snackbarMessage = if (stayOnScreen) {
-                            "Voucher $invoiceNumber (${formatInr(totalAmount)}) saved! Ready for next entry"
+                            "Voucher $resolvedNo (${formatInr(totalAmount)}) saved! Ready for next entry"
                         } else {
-                            "Invoice $invoiceNumber (${formatInr(totalAmount)}) saved"
+                            "Invoice $resolvedNo (${formatInr(totalAmount)}) saved"
                         }
                     )
                 }
@@ -3897,6 +4629,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 controls.update { it.copy(snackbarMessage = blocked) }
                 return@launch
             }
+            val displayNo = DateAndSeriesUtils.resolveDisplayDocNo(voucher)
             controls.update { current ->
                 val leaveDetail = current.currentScreen == AppScreen.SALE_INVOICE_DETAIL &&
                     current.selectedSaleInvoiceDetailId == voucher.id
@@ -3904,7 +4637,7 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                     currentScreen = if (leaveDetail) current.returnScreenFromInvoiceDetail else current.currentScreen,
                     selectedSaleInvoiceDetailId = if (current.selectedSaleInvoiceDetailId == voucher.id) null else current.selectedSaleInvoiceDetailId,
                     editingSaleVoucherId = if (current.editingSaleVoucherId == voucher.id) null else current.editingSaleVoucherId,
-                    snackbarMessage = "Invoice ${voucher.voucherNumber} cancelled/deleted"
+                    snackbarMessage = "Invoice $displayNo cancelled/deleted"
                 )
             }
         }
@@ -4005,7 +4738,10 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         isRcm: Boolean = false,
         linkedDocNo: String = "",
         supplierInvoiceNo: String = "",
-        supplierInvoiceDate: String = ""
+        supplierInvoiceDate: String = "",
+        autoShareWhatsApp: Boolean = !stayOnScreen,
+        loyaltyPointsRedeemed: Int = 0,
+        isBlockedItc: Boolean = false
     ) {
         if (totalAmount <= 0.0 && lineItems.isEmpty()) return
         val perm = when {
@@ -4025,14 +4761,44 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                 return
             }
             val effectiveAmt = if (totalAmount > 0.0) totalAmount else lineItems.sumOf { it.qty * it.rate }
-            if (!mode.isLedgerNeutral && settings.cashCeilingEnforced && paymentType.equals("CASH", ignoreCase = true) && effectiveAmt >= settings.cashCeilingLimit) {
+            if (!mode.isLedgerNeutral && settings.cashCeilingEnforced && paymentType.equals("CASH", ignoreCase = true) && effectiveAmt > settings.cashCeilingLimit) {
                 showMessage("Cash transaction exceeds Section 269ST ceiling (₹${String.format(Locale.US, "%,.0f", settings.cashCeilingLimit)}). Use Bank/UPI.")
                 return
             }
+            val partyPrefs = loadMergedSettingsPref("party_settings", "partySettings")
+            if (!mode.isLedgerNeutral && !mode.isPurchase && !mode.isCreditNote &&
+                partyPrefs.optBoolean("creditFreezeEnabled", false) && party != null && party.creditLimit > 0.0
+            ) {
+                val newBillDue = (effectiveAmt - receivedAmount).coerceAtLeast(0.0)
+                if (newBillDue > 0.009) {
+                    val currentReceivable = if (party.type == PartyType.RECEIVABLE) party.balance else -party.balance
+                    val projectedDue = currentReceivable + newBillDue
+                    if (projectedDue > party.creditLimit + 0.009) {
+                        showMessage("Credit limit breached for ${party.name} (Limit: ${formatInr(party.creditLimit)}, Projected: ${formatInr(projectedDue)}). Blocked by Credit Freeze.")
+                        return
+                    }
+                }
+            }
         }
+        val msgPrefs = loadMergedSettingsPref("transaction_messages_settings", "txnMessages")
+        val autoSendOnSave = msgPrefs.optBoolean("autoSendOnSave", true)
+        val triggerKey = when (mode.voucherType) {
+            VoucherType.SALE -> "trg_sale_invoice"
+            VoucherType.PURCHASE -> "trg_purchase_bill"
+            VoucherType.CREDIT_NOTE -> "trg_sale_return"
+            VoucherType.DEBIT_NOTE -> "trg_purchase_return"
+            VoucherType.SALE_ORDER -> "trg_sale_order"
+            VoucherType.PURCHASE_ORDER -> "trg_purchase_order"
+            VoucherType.ESTIMATE -> "trg_estimate_quote"
+            VoucherType.PROFORMA_INVOICE -> "trg_proforma"
+            VoucherType.DELIVERY_CHALLAN -> "trg_delivery_challan"
+            else -> "trg_sale_invoice"
+        }
+        val triggerEnabled = msgPrefs.optBoolean(triggerKey, true)
+        val effectiveAutoShare = autoShareWhatsApp && autoSendOnSave && triggerEnabled
         viewModelScope.launch {
             try {
-                repository.saveSalesDoc(
+                val savedId = repository.saveSalesDoc(
                     mode = mode,
                     existingVoucher = existingVoucher,
                     party = party,
@@ -4054,17 +4820,40 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                     isRcm = isRcm,
                     linkedDocNo = linkedDocNo,
                     supplierInvoiceNo = supplierInvoiceNo,
-                    supplierInvoiceDate = supplierInvoiceDate
+                    supplierInvoiceDate = supplierInvoiceDate,
+                    loyaltyPointsRedeemed = loyaltyPointsRedeemed,
+                    isBlockedItc = isBlockedItc
                 )
+                val targetVoucherId = savedId.takeIf { it > 0L } ?: existingVoucher?.id
+                val savedPair = if (effectiveAutoShare) {
+                    repository.findLatestSavedVoucherWithLines(
+                        voucherType = mode.voucherType,
+                        preferredDocNumber = docNumber,
+                        existingVoucherId = targetVoucherId,
+                        partyId = party?.id
+                    )
+                } else {
+                    null
+                }
+                val displayDocNo = savedPair?.first?.let { DateAndSeriesUtils.resolveDisplayDocNo(it) }
+                    ?: docNumber.trim().ifBlank { "DOC-$savedId" }
                 controls.update { current ->
                     current.copy(
                         currentScreen = if (stayOnScreen) current.currentScreen else current.returnScreenFromCreateSale,
                         editingSaleVoucherId = null,
                         snackbarMessage = if (stayOnScreen) {
-                            "${mode.docSingular} $docNumber (${formatInr(totalAmount)}) saved! Ready for next entry"
+                            "${mode.docSingular} $displayDocNo (${formatInr(totalAmount)}) saved! Ready for next entry"
                         } else {
-                            "${mode.docSingular} $docNumber (${formatInr(totalAmount)}) saved"
+                            "${mode.docSingular} $displayDocNo (${formatInr(totalAmount)}) saved"
                         }
+                    )
+                }
+                if (savedPair != null) {
+                    _pendingWhatsAppShare.value = PendingWhatsAppShareEvent(
+                        voucher = savedPair.first,
+                        lineItems = savedPair.second,
+                        party = party,
+                        docTitle = mode.docSingular.uppercase(Locale.US)
                     )
                 }
             } catch (ce: kotlinx.coroutines.CancellationException) {
@@ -4165,17 +4954,31 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         if (!checkPermission(perm)) return
         viewModelScope.launch {
             try {
-                repository.recordVoucher(party, partyNameFallback, voucherType, amount, gstPercent, note)
+                val savedId = repository.recordVoucher(party, partyNameFallback, voucherType, amount, gstPercent, note)
                 val label = when (voucherType) {
                     VoucherType.SALE -> "Sale Invoice"
                     VoucherType.PURCHASE -> "Purchase Bill"
-                    VoucherType.PAY_IN -> "Payment-In"
-                    else -> "Payment-Out"
+                    VoucherType.PAY_IN -> "Payment Receipt"
+                    else -> "Payment Voucher"
                 }
+                val savedPair = repository.findLatestSavedVoucherWithLines(
+                    voucherType = voucherType,
+                    preferredDocNumber = "",
+                    existingVoucherId = savedId.takeIf { it > 0L },
+                    partyId = party?.id
+                )
                 controls.update {
                     it.copy(
                         activeVoucherCreateType = null,
                         snackbarMessage = "$label (${formatInr(amount)}) saved"
+                    )
+                }
+                if (savedPair != null) {
+                    _pendingWhatsAppShare.value = PendingWhatsAppShareEvent(
+                        voucher = savedPair.first,
+                        lineItems = savedPair.second,
+                        party = party,
+                        docTitle = label.uppercase(Locale.US)
                     )
                 }
             } catch (ce: kotlinx.coroutines.CancellationException) {
@@ -4197,13 +5000,14 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         linkedInvoice: VoucherEntity?,
         remarks: String,
         bankAccountId: String = "",
-        referenceNumber: String = ""
+        referenceNumber: String = "",
+        autoShareWhatsApp: Boolean = true
     ) {
         if (receivedAmount + discountAmount <= 0.009) return
         if (!checkPermission("payments.create")) return
         viewModelScope.launch {
             try {
-                repository.recordPaymentIn(
+                val savedId = repository.recordPaymentIn(
                     existingVoucher = existingVoucher,
                     party = party,
                     partyNameFallback = party?.name ?: "CASH CUSTOMER",
@@ -4217,15 +5021,35 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                     bankAccountId = bankAccountId,
                     referenceNumber = referenceNumber
                 )
+                val savedPair = if (autoShareWhatsApp) {
+                    repository.findLatestSavedVoucherWithLines(
+                        voucherType = VoucherType.PAY_IN,
+                        preferredDocNumber = voucherNumber,
+                        existingVoucherId = savedId.takeIf { it > 0L } ?: existingVoucher?.id,
+                        partyId = party?.id
+                    )
+                } else {
+                    null
+                }
+                val displayPayNo = savedPair?.first?.let { DateAndSeriesUtils.resolveDisplayDocNo(it) }
+                    ?: voucherNumber.trim().ifBlank { "PAY-$savedId" }
                 controls.update { current ->
                     current.copy(
                         currentScreen = current.returnScreenFromPaymentIn,
                         editingPaymentVoucherId = null,
                         snackbarMessage = if (existingVoucher != null) {
-                            "Payment-In $voucherNumber (${formatInr(receivedAmount)}) updated"
+                            "Payment-In $displayPayNo (${formatInr(receivedAmount)}) updated"
                         } else {
-                            "Receipt $voucherNumber (${formatInr(receivedAmount)}) saved"
+                            "Receipt $displayPayNo (${formatInr(receivedAmount)}) saved"
                         }
+                    )
+                }
+                if (savedPair != null) {
+                    _pendingWhatsAppShare.value = PendingWhatsAppShareEvent(
+                        voucher = savedPair.first,
+                        lineItems = savedPair.second,
+                        party = party,
+                        docTitle = "PAYMENT RECEIPT"
                     )
                 }
             } catch (ce: kotlinx.coroutines.CancellationException) {
@@ -4416,13 +5240,14 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         placeOfSupply: String = "",
         isRcm: Boolean = false,
         supplierInvoiceNo: String = "",
-        supplierInvoiceDate: String = ""
+        supplierInvoiceDate: String = "",
+        isBlockedItc: Boolean = false
     ) {
         if (totalAmount <= 0.0 && lineItems.isEmpty()) return
         if (!checkPermission("purchases.create")) return
         viewModelScope.launch {
             try {
-                repository.savePurchaseVoucher(
+                val savedId = repository.savePurchaseVoucher(
                     party = party,
                     billNumber = billNumber,
                     dateLabel = dateLabel,
@@ -4440,15 +5265,17 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                     placeOfSupply = placeOfSupply,
                     isRcm = isRcm,
                     supplierInvoiceNo = supplierInvoiceNo,
-                    supplierInvoiceDate = supplierInvoiceDate
+                    supplierInvoiceDate = supplierInvoiceDate,
+                    isBlockedItc = isBlockedItc
                 )
+                val resolvedBillNo = billNumber.trim().ifBlank { "BILL-$savedId" }
                 controls.update { current ->
                     current.copy(
                         currentScreen = if (stayOnScreen) current.currentScreen else current.returnScreenFromCreateSale,
                         snackbarMessage = if (stayOnScreen) {
-                            "Purchase $billNumber (${formatInr(totalAmount)}) saved! Ready for next entry"
+                            "Purchase $resolvedBillNo (${formatInr(totalAmount)}) saved! Ready for next entry"
                         } else {
-                            "Purchase $billNumber (${formatInr(totalAmount)}) saved"
+                            "Purchase $resolvedBillNo (${formatInr(totalAmount)}) saved"
                         }
                     )
                 }
@@ -4471,13 +5298,14 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         linkedBill: VoucherEntity?,
         remarks: String,
         bankAccountId: String = "",
-        referenceNumber: String = ""
+        referenceNumber: String = "",
+        autoShareWhatsApp: Boolean = true
     ) {
         if (paidAmount + discountAmount <= 0.009) return
         if (!checkPermission("payments.create")) return
         viewModelScope.launch {
             try {
-                repository.recordPaymentOut(
+                val savedId = repository.recordPaymentOut(
                     existingVoucher = existingVoucher,
                     party = party,
                     partyNameFallback = party?.name ?: "CASH SUPPLIER",
@@ -4491,15 +5319,35 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
                     bankAccountId = bankAccountId,
                     referenceNumber = referenceNumber
                 )
+                val savedPair = if (autoShareWhatsApp) {
+                    repository.findLatestSavedVoucherWithLines(
+                        voucherType = VoucherType.PAY_OUT,
+                        preferredDocNumber = voucherNumber,
+                        existingVoucherId = savedId.takeIf { it > 0L } ?: existingVoucher?.id,
+                        partyId = party?.id
+                    )
+                } else {
+                    null
+                }
+                val displayPayNo = savedPair?.first?.let { DateAndSeriesUtils.resolveDisplayDocNo(it) }
+                    ?: voucherNumber.trim().ifBlank { "PAYOUT-$savedId" }
                 controls.update { current ->
                     current.copy(
                         currentScreen = current.returnScreenFromPaymentIn,
                         editingPaymentVoucherId = null,
                         snackbarMessage = if (existingVoucher != null) {
-                            "Payment-Out $voucherNumber (${formatInr(paidAmount)}) updated"
+                            "Payment-Out $displayPayNo (${formatInr(paidAmount)}) updated"
                         } else {
-                            "Payment-Out $voucherNumber (${formatInr(paidAmount)}) saved"
+                            "Payment-Out $displayPayNo (${formatInr(paidAmount)}) saved"
                         }
+                    )
+                }
+                if (savedPair != null) {
+                    _pendingWhatsAppShare.value = PendingWhatsAppShareEvent(
+                        voucher = savedPair.first,
+                        lineItems = savedPair.second,
+                        party = party,
+                        docTitle = "PAYMENT VOUCHER"
                     )
                 }
             } catch (ce: kotlinx.coroutines.CancellationException) {
@@ -4863,13 +5711,14 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         valuationRate: Double = com.example.util.ItemDisplaySanitizer.resolveItemValuationRate(item),
         batchNumber: String = "",
         remarks: String = "",
-        navigateBackAfter: Boolean = false
+        navigateBackAfter: Boolean = false,
+        godownId: String = ""
     ) {
         if (deltaQty == 0) return
         if (!checkPermission("inventory.edit")) return
         viewModelScope.launch {
             try {
-                val resultingQty = repository.adjustStockQuantity(item, deltaQty)
+                val resultingQty = repository.adjustStockQuantity(item, deltaQty, godownId = godownId)
                 val today = SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH).format(Date())
                 val nowTime = SimpleDateFormat("hh:mm a", Locale.ENGLISH).format(Date())
                 val fullReason = reason.trim().ifBlank { if (deltaQty > 0) "Physical Count Reconciliation" else "Manual Stock-Out" }
@@ -5166,53 +6015,26 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             showMessage("Cannot redeem more than available balance (${account.availablePoints} pts)")
             return
         }
-        val nowStamp = SimpleDateFormat("yyyy-MM-dd • hh:mm a", Locale.US).format(Date())
         val delta = if (isRedeem) -points else points
         val nextBal = (account.availablePoints + delta).coerceAtLeast(0)
         viewModelScope.launch(Dispatchers.IO) {
             val partyEntity = uiState.value.parties.firstOrNull { it.id == partyId }
-            if (partyEntity != null) {
+            if (partyEntity != null && !WindowsLoyaltyEngine.isWalkInParty(partyEntity.id, partyEntity.name)) {
+                val ptVal = WindowsLoyaltyEngine.parseConfig(uiState.value.activeFirmSettings).pointValueRupees
                 repository.recordLoyaltyTransaction(
                     party = partyEntity,
                     type = if (isRedeem) "REDEEM" else "EARN",
                     points = points.toDouble(),
-                    monetaryValue = points * controls.value.loyaltyPointValueInr,
+                    monetaryValue = WindowsInvoiceMathEngine.roundMoney(points * ptVal),
                     newBalance = nextBal.toDouble(),
-                    notes = reason.trim()
+                    notes = reason.trim().ifBlank {
+                        if (isRedeem) "Manual loyalty redemption" else "Manual loyalty credit"
+                    }
                 )
             }
         }
-        val tx = LoyaltyTransaction(
-            id = System.currentTimeMillis(),
-            partyId = account.partyId,
-            partyName = account.partyName,
-            type = if (isRedeem) "REDEMPTION" else "MANUAL_CREDIT",
-            title = if (isRedeem) "Points Redemption" else "Manual Credit",
-            pointsDelta = delta,
-            balanceAfter = nextBal,
-            referenceNote = reason.trim().ifBlank {
-                if (isRedeem) "Invoice checkout discount" else "Goodwill / Manual adjustment"
-            },
-            dateLabel = nowStamp,
-            statusLabel = if (isRedeem) "Redeemed" else "Approved"
-        )
         controls.update { current ->
-            val prev = current.loyaltyOverrides[partyId] ?: LoyaltyAccountOverride()
-            val updated = if (isRedeem) {
-                prev.copy(
-                    extraRedeemed = prev.extraRedeemed + points,
-                    extraTransactions = listOf(tx) + prev.extraTransactions
-                )
-            } else {
-                prev.copy(
-                    extraEarned = prev.extraEarned + points,
-                    extraTransactions = listOf(tx) + prev.extraTransactions
-                )
-            }
-            val nextOverrides = current.loyaltyOverrides + (partyId to updated)
-            persistLoyaltyState(current.loyaltyEngineEnabled, current.loyaltyAccrualPercent, current.loyaltyPointValueInr, nextOverrides)
             current.copy(
-                loyaltyOverrides = nextOverrides,
                 snackbarMessage = if (isRedeem) {
                     "Redeemed $points pts from ${account.partyName}"
                 } else {
@@ -5258,39 +6080,58 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
         party: PartyEntity,
         index: Int,
         latestSale: VoucherEntity?,
+        roomTxs: List<LoyaltyTransactionEntity>,
         override: LoyaltyAccountOverride?
     ): LoyaltyCustomerAccount {
-        // Zero demo/seeded loyalty points: strictly derive from real earned/redeemed overrides
-        val baseEarned = 0
-        val baseRedeemed = 0
-        val baseTransactions = emptyList<LoyaltyTransaction>()
-
-        val totalEarned = baseEarned + (override?.extraEarned ?: 0)
-        val totalRedeemed = baseRedeemed + (override?.extraRedeemed ?: 0)
-        val available = (totalEarned - totalRedeemed).coerceAtLeast(0)
-        val tierLabel = when {
-            available >= 5 -> "Platinum"
-            available >= 1 -> "Gold"
-            else -> "Silver"
-        }
+        val ledgerSummary = WindowsLoyaltyEngine.summarizePartyLedger(roomTxs)
+        val mappedTxs = roomTxs
+            .filter { !it.isDeleted }
+            .sortedByDescending { it.id }
+            .map { tx ->
+                val normType = tx.type.trim().uppercase(Locale.US)
+                val isOutflow = normType in setOf("REDEEM", "REDEEMED", "REDEMPTION", "ADJUST_DEDUCT", "REVERSE_EARN")
+                val pts = abs(tx.points.toInt())
+                LoyaltyTransaction(
+                    id = tx.id,
+                    partyId = party.id,
+                    partyName = party.name,
+                    type = normType,
+                    title = when (normType) {
+                        "EARN", "EARNED" -> if (tx.invoiceNo.isNotBlank()) "Earned on ${tx.invoiceNo}" else "Points Earned"
+                        "REDEEM", "REDEEMED", "REDEMPTION" -> if (tx.invoiceNo.isNotBlank()) "Redeemed on ${tx.invoiceNo}" else "Points Redeemed"
+                        "REVERSE_EARN" -> if (tx.invoiceNo.isNotBlank()) "CN Reversal (${tx.invoiceNo})" else "Credit Note Reversal"
+                        "REVERSE_REDEEM" -> "Redemption Reversal"
+                        else -> "Loyalty Adjustment"
+                    },
+                    pointsDelta = if (isOutflow) -pts else pts,
+                    balanceAfter = tx.balanceAfter.toInt().coerceAtLeast(0),
+                    referenceNote = tx.notes.ifBlank { tx.invoiceNo.ifBlank { "Loyalty ledger entry" } },
+                    dateLabel = tx.isoDate.ifBlank { DateAndSeriesUtils.todayIsoDate() },
+                    statusLabel = when (normType) {
+                        "REVERSE_EARN", "REVERSE_REDEEM" -> "Reversed"
+                        "REDEEM", "REDEEMED", "REDEMPTION" -> "Redeemed"
+                        else -> "Posted"
+                    }
+                )
+            }
 
         return LoyaltyCustomerAccount(
             partyId = party.id,
             partyName = party.name,
             area = party.area,
             partyGroup = party.partyGroup,
-            phone = party.phone.ifBlank { "9830022119" },
+            phone = party.phone,
             gstin = party.gstin,
             accountCode = "#LP-${(9830 + party.id)}",
-            tier = tierLabel,
+            tier = ledgerSummary.tier,
             isActive = override?.isActive ?: true,
             autoApplyCheckout = override?.autoApplyCheckout ?: true,
-            earnedPoints = totalEarned,
-            redeemedPoints = totalRedeemed,
+            earnedPoints = ledgerSummary.earnedPoints,
+            redeemedPoints = ledgerSummary.redeemedPoints,
             expiringSoonPoints = 0,
-            lastBillDate = latestSale?.dateLabel ?: "2026-11-28",
-            lastBillRef = latestSale?.voucherNumber ?: "Inv #INV-26-27-104",
-            transactions = (override?.extraTransactions ?: emptyList()) + baseTransactions
+            lastBillDate = latestSale?.dateLabel ?: "No bills yet",
+            lastBillRef = latestSale?.voucherNumber ?: "—",
+            transactions = mappedTxs
         )
     }
 }

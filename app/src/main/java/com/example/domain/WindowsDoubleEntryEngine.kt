@@ -31,6 +31,11 @@ object WindowsDoubleEntryEngine {
     fun cashOrBankAccount(paymentMode: String): String =
         if (isCashMode(paymentMode)) "Cash Account" else "Bank Account"
 
+    private fun isBlockedItcVoucher(v: VoucherEntity): Boolean {
+        val n = v.note.lowercase(java.util.Locale.US)
+        return n.contains("17(5)") || n.contains("blocked") || n.contains("ineligible") || n.contains("personal")
+    }
+
     fun buildJournalForVoucher(
         voucher: VoucherEntity,
         companyId: Int,
@@ -129,21 +134,29 @@ object WindowsDoubleEntryEngine {
                 val addCharges = r(voucher.additionalCharges)
                 val postTaxDisc = if (voucher.discountType.equals("POST_TAX", ignoreCase = true)) r(voucher.extraDiscAmt) else 0.0
                 val fallbackGst = if (cgst + sgst + igst <= 0.004 && total > taxable + addCharges + cess) r(total - taxable - addCharges - cess) else 0.0
-                val totalRcmTax = if (voucher.isRcm) r(cgst + sgst + igst + cess + fallbackGst) else 0.0
+                val totalTax = r(cgst + sgst + igst + cess + fallbackGst)
+                val totalRcmTax = if (voucher.isRcm) totalTax else 0.0
+                val isBlockedItc = isBlockedItcVoucher(voucher)
 
-                addLine("Purchase Account", "EXPENSE", debit = taxable)
-                if (addCharges > 0.0) addLine("Freight & Additional Charges", "EXPENSE", debit = addCharges)
-                if (cgst > 0.0) addLine("Input CGST Account", "ASSET", debit = cgst)
-                if (sgst > 0.0) addLine("Input SGST Account", "ASSET", debit = sgst)
-                if (igst > 0.0) addLine("Input IGST Account", "ASSET", debit = igst)
-                if (cess > 0.0) addLine("Input Cess Account", "ASSET", debit = cess)
-                if (fallbackGst > 0.0) {
-                    if (voucher.isInterState) {
-                        addLine("Input IGST Account", "ASSET", debit = fallbackGst)
-                    } else {
-                        val half = r(fallbackGst / 2.0)
-                        addLine("Input CGST Account", "ASSET", debit = half)
-                        addLine("Input SGST Account", "ASSET", debit = r(fallbackGst - half))
+                if (isBlockedItc) {
+                    // Sec 17(5) & AS-2: Blocked/ineligible GST is capitalized into purchase cost instead of Input GST Asset
+                    addLine("Purchase Account", "EXPENSE", debit = r(taxable + totalTax))
+                    if (addCharges > 0.0) addLine("Freight & Additional Charges", "EXPENSE", debit = addCharges)
+                } else {
+                    addLine("Purchase Account", "EXPENSE", debit = taxable)
+                    if (addCharges > 0.0) addLine("Freight & Additional Charges", "EXPENSE", debit = addCharges)
+                    if (cgst > 0.0) addLine("Input CGST Account", "ASSET", debit = cgst)
+                    if (sgst > 0.0) addLine("Input SGST Account", "ASSET", debit = sgst)
+                    if (igst > 0.0) addLine("Input IGST Account", "ASSET", debit = igst)
+                    if (cess > 0.0) addLine("Input Cess Account", "ASSET", debit = cess)
+                    if (fallbackGst > 0.0) {
+                        if (voucher.isInterState) {
+                            addLine("Input IGST Account", "ASSET", debit = fallbackGst)
+                        } else {
+                            val half = r(fallbackGst / 2.0)
+                            addLine("Input CGST Account", "ASSET", debit = half)
+                            addLine("Input SGST Account", "ASSET", debit = r(fallbackGst - half))
+                        }
                     }
                 }
 

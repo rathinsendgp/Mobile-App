@@ -120,7 +120,19 @@ fun AdjustStockLedgerScreen(
         reason: String,
         batchNumber: String,
         remarks: String
-    ) -> Unit
+    ) -> Unit,
+    godownManagementEnabled: Boolean = false,
+    godowns: List<com.example.data.GodownEntity> = emptyList(),
+    defaultGodownId: String = "",
+    onConfirmAdjustmentWithGodown: ((
+        item: StockItemEntity,
+        deltaQty: Int,
+        valuationRate: Double,
+        reason: String,
+        batchNumber: String,
+        remarks: String,
+        godownId: String
+    ) -> Unit)? = null
 ) {
     BackHandler(onBack = onClose)
 
@@ -153,6 +165,15 @@ fun AdjustStockLedgerScreen(
     var reasonMenuOpen by remember { mutableStateOf(false) }
     var prefixMenuOpen by remember { mutableStateOf(false) }
     var showSearchDropdown by remember { mutableStateOf(false) }
+    val activeGodowns = remember(godowns) { godowns.filter { it.isActive && !it.isDeleted } }
+    var selectedGodownId by remember(defaultGodownId, activeGodowns) {
+        val initId = defaultGodownId.takeIf { id -> activeGodowns.any { it.id == id } }
+            ?: activeGodowns.firstOrNull { it.isDefault }?.id
+            ?: activeGodowns.firstOrNull()?.id
+            ?: ""
+        mutableStateOf(initId)
+    }
+    var godownMenuOpen by remember { mutableStateOf(false) }
 
     val matchingItems = remember(allItems, searchQuery, selectedCategory) {
         val q = searchQuery.trim().lowercase(Locale.getDefault())
@@ -514,6 +535,45 @@ fun AdjustStockLedgerScreen(
                         },
                         testTag = "adjust_rate_input"
                     )
+                }
+            }
+
+            // Godown Selector (strictly visible only when Godown Management is ON)
+            if (godownManagementEnabled && activeGodowns.isNotEmpty()) {
+                val activeGodown = activeGodowns.firstOrNull { it.id == selectedGodownId } ?: activeGodowns.first()
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LedgerFieldLabel("Target Godown / Warehouse")
+                    Box {
+                        LedgerSelectBox(
+                            text = "${activeGodown.name} (${activeGodown.code})",
+                            onClick = { godownMenuOpen = true },
+                            testTag = "adjust_godown_dropdown"
+                        )
+                        DropdownMenu(
+                            expanded = godownMenuOpen,
+                            onDismissRequest = { godownMenuOpen = false },
+                            containerColor = Color.White
+                        ) {
+                            activeGodowns.forEach { g ->
+                                val isSelectedG = g.id == activeGodown.id
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = "${g.name} (${g.code})",
+                                            fontSize = 14.sp,
+                                            fontWeight = if (isSelectedG) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isSelectedG) Secondary else OnSurface
+                                        )
+                                    },
+                                    modifier = Modifier.background(if (isSelectedG) BlueSoftBg else Color.White),
+                                    onClick = {
+                                        selectedGodownId = g.id
+                                        godownMenuOpen = false
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -928,7 +988,11 @@ fun AdjustStockLedgerScreen(
                             if (mfgDate.isNotBlank()) add("Mfg: ${mfgDate.trim()}")
                             if (expiryDate.isNotBlank()) add("Exp: ${expiryDate.trim()}")
                         }.joinToString(" • ")
-                        onConfirmAdjustment(target, delta, rate, selectedReason, batchNumber.trim(), combinedRemarks)
+                        if (onConfirmAdjustmentWithGodown != null) {
+                            onConfirmAdjustmentWithGodown(target, delta, rate, selectedReason, batchNumber.trim(), combinedRemarks, selectedGodownId)
+                        } else {
+                            onConfirmAdjustment(target, delta, rate, selectedReason, batchNumber.trim(), combinedRemarks)
+                        }
                     }
                 },
                 shape = RoundedCornerShape(12.dp),

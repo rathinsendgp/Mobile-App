@@ -13,6 +13,7 @@ import com.example.data.SalesDocMode
 import com.example.data.StockItemEntity
 import com.example.data.VoucherEntity
 import com.example.data.VoucherLineItemEntity
+import com.example.domain.DateAndSeriesUtils
 import com.example.viewmodel.CompanyProfile
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
@@ -195,6 +196,7 @@ object BulkPdfZipExporter {
                         baos.toByteArray()
                     }
 
+                    val displayDocNo = DateAndSeriesUtils.resolveDisplayDocNo(voucher)
                     require(
                         pdfBytes.size > 100 &&
                             pdfBytes[0] == '%'.code.toByte() &&
@@ -202,11 +204,11 @@ object BulkPdfZipExporter {
                             pdfBytes[2] == 'D'.code.toByte() &&
                             pdfBytes[3] == 'F'.code.toByte()
                     ) {
-                        "Invalid PDF generated for ${voucher.voucherNumber} (${pdfBytes.size} bytes)"
+                        "Invalid PDF generated for $displayDocNo (${pdfBytes.size} bytes)"
                     }
 
                     val entryName = buildUniquePdfEntryName(
-                        voucherNumber = voucher.voucherNumber,
+                        voucherNumber = displayDocNo,
                         fallbackPrefix = fallbackPrefix,
                         index = idx,
                         usedLowerNames = usedLowerNames
@@ -217,7 +219,7 @@ object BulkPdfZipExporter {
                     zos.flush()
 
                     entryNames.add(entryName)
-                    onProgress(idx + 1, total, voucher.voucherNumber)
+                    onProgress(idx + 1, total, displayDocNo)
                 }
             }
 

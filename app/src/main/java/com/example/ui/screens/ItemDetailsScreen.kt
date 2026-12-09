@@ -1086,17 +1086,13 @@ private fun buildItemMovements(
     val unit = item.unit.ifBlank { "PCS" }
     val defaultRate = formatInr(ItemDisplaySanitizer.resolveItemValuationRate(item))
 
-    val voucherByServerId = vouchers.mapNotNull { v ->
-        v.serverId?.trim()?.takeIf { it.isNotEmpty() }?.let { it to v }
-    }.toMap()
-    val voucherById = vouchers.associateBy { it.id }
-    val voucherByNumber = vouchers.mapNotNull { v ->
-        v.voucherNumber.trim().takeIf { it.isNotEmpty() }?.let { it to v }
-    }.toMap()
+    val activeMovements = ItemDisplaySanitizer.filterActiveStockMovements(
+        stockMovements = stockMovements,
+        vouchers = vouchers
+    )
 
-    val ledgerEntries = stockMovements.map { mv ->
+    val ledgerEntries = activeMovements.map { mv ->
         val src = mv.sourceDocumentType.uppercase(Locale.getDefault())
-        val isCancelled = src.contains("CANCEL") || src.contains("REVERSAL") || mv.remarks.contains("Reversed", ignoreCase = true)
         val isIn = mv.movementType.equals("IN", ignoreCase = true) ||
             mv.movementType.contains("IN", ignoreCase = true)
         val catType = when {
@@ -1105,7 +1101,6 @@ private fun buildItemMovements(
             else -> "ADJUSTMENT"
         }
         val catLabel = when {
-            isCancelled -> "Cancelled"
             src.contains("CREDIT_NOTE") || src.contains("SALE_RETURN") -> "Sale Return"
             src.contains("DEBIT_NOTE") || src.contains("PURCHASE_RETURN") -> "Purchase Return"
             catType == "SALE" -> "Sale"
@@ -1114,22 +1109,21 @@ private fun buildItemMovements(
         }
 
         val rawDocRef = mv.sourceDocNumber.trim()
-        val matchedVoucher = voucherByServerId[rawDocRef]
-            ?: voucherByNumber[rawDocRef]
-            ?: mv.sourceDocumentId.takeIf { it > 0L }?.let { voucherById[it] }
+        val matchedVoucher = ItemDisplaySanitizer.findMatchingVoucherForMovement(mv, vouchers)
+        val matchedDocNo = matchedVoucher?.let { com.example.domain.DateAndSeriesUtils.resolveDisplayDocNo(it) }
 
         val cleanRefNumber = ItemDisplaySanitizer.formatMovementRefNumber(
             rawRef = rawDocRef,
-            matchedVoucherNo = matchedVoucher?.voucherNumber,
+            matchedVoucherNo = matchedDocNo,
             sourceDocType = mv.sourceDocumentType,
-            fallbackId = mv.id
+            fallbackId = mv.id,
+            remarks = mv.remarks
         )
 
         val formattedDocType = ItemDisplaySanitizer.formatMovementDocTypeLabel(mv.sourceDocumentType)
         val formattedRemarks = ItemDisplaySanitizer.formatMovementDocTypeLabel(mv.remarks)
         val partyName = matchedVoucher?.partyName?.trim().orEmpty()
         val subtitleText = when {
-            partyName.isNotEmpty() && isCancelled -> "$partyName • $formattedDocType"
             partyName.isNotEmpty() -> partyName
             mv.remarks.isNotBlank() -> formattedRemarks
             else -> formattedDocType
@@ -1143,7 +1137,7 @@ private fun buildItemMovements(
             refNumber = cleanRefNumber,
             type = catType,
             typeLabel = catLabel,
-            isCancelled = isCancelled,
+            isCancelled = false,
             partyOrReason = subtitleText,
             dateAndRate = "${mv.isoDate.ifBlank { "Recent" }} • $rateText/unit",
             deltaText = if (isIn) "+$qtyStr $unit" else "-$qtyStr $unit",

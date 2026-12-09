@@ -530,7 +530,14 @@ data class VoucherEntity(
     val isRcm: Boolean = false,
     val isBillOfSupply: Boolean = false,
     // Room v10 parity field
-    val referenceNumber: String = ""
+    val referenceNumber: String = "",
+    // Room v12 parity fields (Loyalty & Creator attribution)
+    val loyaltyPointsEarned: Int = 0,
+    val loyaltyPointsRedeemed: Int = 0,
+    val createdByUserId: String = "",
+    val createdByName: String = "",
+    // Room v15 Multi-Godown parity field
+    val godownId: String = ""
 )
 
 @Immutable
@@ -623,7 +630,13 @@ data class VoucherLineItemEntity(
     val isTaxInclusive: Boolean = false,
     val batchNo: String = "",
     val expDate: String = "",
-    val serialNumbersJson: String = "[]"
+    val serialNumbersJson: String = "[]",
+    // Room v15 Multi-Godown parity fields
+    val godownId: String = "",
+    val godownName: String = "",
+    val allocationsJson: String = "[]",
+    val orderedQty: Double = 0.0,
+    val receivedQty: Double = 0.0
 )
 
 @Immutable
@@ -669,7 +682,13 @@ data class StockMovementEntity(
     val serverId: String? = null,
     val syncStatus: String = SyncEntityStatus.LOCAL_ONLY,
     val isoDate: String = "",
-    val isDeleted: Boolean = false
+    val isDeleted: Boolean = false,
+    // Room v15 Multi-Godown parity fields
+    val godownId: String = "",
+    val toGodownId: String = "",
+    val transactionType: String = "",
+    val userId: String = "",
+    val godownBalanceAfter: Double = 0.0
 )
 
 @Immutable
@@ -1058,6 +1077,19 @@ data class SyncCursorEntity(
 )
 
 @Immutable
+@Entity(
+    tableName = "sync_origin_cursors",
+    primaryKeys = ["firmId", "targetOrigin"]
+)
+data class SyncOriginCursorEntity(
+    val firmId: String,
+    val targetOrigin: String = "LAN", // "LAN" or "CLOUD"
+    val lastConfirmedCursor: Long = 0L,
+    val lastSyncedAt: Long = 0L,
+    val lastBootstrapAt: Long = 0L
+)
+
+@Immutable
 @Entity(tableName = "sync_conflicts")
 data class SyncConflictEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -1176,5 +1208,64 @@ data class LoyaltyCustomerAccount(
 ) {
     val availablePoints: Int get() = (earnedPoints - redeemedPoints).coerceAtLeast(0)
 }
+
+@Immutable
+@Entity(
+    tableName = "settings_entries",
+    indices = [
+        Index(value = ["settingId", "scope", "scopeKey"], unique = true, name = "index_settings_entries_unique"),
+        Index(value = ["firmId", "scope", "category"], name = "index_settings_entries_firm_scope")
+    ]
+)
+data class SettingEntryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val settingId: String,
+    val settingKey: String,
+    val category: String,
+    val scope: String, // GLOBAL | FIRM | FINANCIAL_YEAR | USER | DEVICE
+    val scopeKey: String, // e.g. "global", "<firmKey>", "<firmKey>:<fy>", "<firmKey>:<userId>", "<deviceUuid>"
+    val firmId: String = "",
+    val financialYear: String = "",
+    val userId: String = "",
+    val deviceId: String = "",
+    val valueJson: String,
+    val dataType: String = "string",
+    val version: Int = 1,
+    val schemaVersion: Int = 1,
+    val syncPolicy: String = "SYNC_BIDIRECTIONAL",
+    val syncStatus: String = SyncEntityStatus.LOCAL_ONLY,
+    val updatedByUserId: String = "",
+    val updatedByDeviceId: String = "",
+    val changeId: String = "",
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+@Immutable
+@Entity(
+    tableName = "settings_audit_history",
+    indices = [
+        Index(value = ["firmId", "settingId", "createdAt"], name = "index_settings_audit_firm")
+    ]
+)
+data class SettingAuditHistoryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val serverHistoryId: String? = null,
+    val settingId: String,
+    val scope: String,
+    val scopeKey: String,
+    val firmId: String = "",
+    val previousValueJson: String? = null,
+    val newValueJson: String,
+    val previousVersion: Int? = null,
+    val newVersion: Int = 1,
+    val resolutionStatus: String = "APPLIED",
+    val conflictPolicy: String = "REJECT_ON_STALE_REVISION",
+    val changedByUserId: String = "",
+    val changedByDeviceId: String = "",
+    val changeId: String = "",
+    val reason: String = "",
+    val createdAt: Long = System.currentTimeMillis()
+)
+
 
 

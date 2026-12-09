@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FolderOpen
@@ -49,8 +50,11 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Tag
+import androidx.compose.material.icons.rounded.Warehouse
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -89,6 +93,9 @@ import com.example.data.VoucherEntity
 import com.example.data.VoucherLineItemEntity
 import com.example.domain.DateAndSeriesUtils
 import com.example.domain.WindowsInvoiceMathEngine
+import com.example.domain.WindowsLoyaltyEngine
+import com.example.data.LoyaltyCustomerAccount
+import com.example.ui.components.BillScannerController
 import com.example.ui.components.BuildXTopBar
 import com.example.ui.components.PartyPickerBottomSheet
 import com.example.ui.components.QuickStockPickerBottomSheet
@@ -106,6 +113,7 @@ import com.example.ui.theme.Surface as PageSurface
 import com.example.ui.theme.SurfaceContainer
 import com.example.ui.theme.SurfaceContainerHigh
 import com.example.viewmodel.formatInr
+import com.example.util.BillScanAliasStore
 import com.example.util.DecimalPlacesUtils
 import java.util.Calendar
 import java.util.Locale
@@ -125,16 +133,46 @@ fun CreateSaleScreen(
     allParties: List<PartyEntity>,
     partyGroups: List<PartyGroupEntity> = emptyList(),
     stockItems: List<StockItemEntity>,
+    allVouchers: List<VoucherEntity> = emptyList(),
     existingLineItems: List<VoucherLineItemEntity> = emptyList(),
     firmSettings: FirmSettingsEntity = FirmSettingsEntity(firmKey = "local_0"),
     companyState: String = "",
     companyGstin: String = "",
     isEstimate: Boolean = false,
     docMode: SalesDocMode = if (isEstimate) SalesDocMode.ESTIMATE else SalesDocMode.SALE,
+    loyaltyAccounts: List<LoyaltyCustomerAccount> = emptyList(),
     onBack: () -> Unit,
     onAddNewParty: () -> Unit,
     onEditParty: (PartyEntity) -> Unit,
     onShowFeedback: (String) -> Unit = {},
+    onCreateQuickStockItem: ((name: String, hsnCode: String, unit: String, rate: Double, gstRate: Int) -> Unit)? = null,
+    godownManagementEnabled: Boolean = false,
+    godownDefaultAllocationEnabled: Boolean = true,
+    godowns: List<com.example.data.GodownEntity> = emptyList(),
+    godownStock: List<com.example.data.ProductGodownStockEntity> = emptyList(),
+    defaultPurchaseGodownId: String = "",
+    defaultSalesGodownId: String = "",
+    godownAllocationMode: String = "SMART",
+    onSuggestAllocations: (suspend (StockItemEntity, Double, String) -> com.example.data.GodownAllocationSuggestionResult)? = null,
+    onSaveInvoiceWithParityMeta: ((
+        existingVoucher: VoucherEntity?,
+        party: PartyEntity?,
+        invoiceNumber: String,
+        dateLabel: String,
+        timeLabel: String,
+        totalAmount: Double,
+        receivedAmount: Double,
+        gstPercent: Int,
+        paymentType: String,
+        notes: String,
+        lineItems: List<WindowsInvoiceMathEngine.LineInput>,
+        extraDiscPct: Double,
+        extraDiscAmt: Double,
+        loyaltyDiscount: Double,
+        loyaltyPointsRedeemed: Int,
+        isRcm: Boolean,
+        isBlockedItc: Boolean
+    ) -> Unit)? = null,
     onSaveInvoiceWithLines: ((
         existingVoucher: VoucherEntity?,
         party: PartyEntity?,
@@ -180,7 +218,8 @@ fun CreateSaleScreen(
 
     var invoiceNumber by remember(existingVoucher?.id, docMode) {
         mutableStateOf(
-            existingVoucher?.voucherNumber ?: docMode.fallbackEditNumber
+            existingVoucher?.let { DateAndSeriesUtils.resolveDisplayDocNo(it) }
+                ?: DateAndSeriesUtils.nextLocalSequentialNumber(docMode.voucherType, firmSettings, allVouchers)
         )
     }
     var invoiceDate by remember(existingVoucher?.id) {
@@ -217,6 +256,29 @@ fun CreateSaleScreen(
         }
         mutableStateListOf<SaleLineItem>().apply { addAll(initialList) }
     }
+    val activeGodowns = remember(godowns) { godowns.filter { it.isActive && !it.isDeleted } }
+    var selectedHeaderGodownId by remember(existingVoucher?.id, godownDefaultAllocationEnabled, defaultPurchaseGodownId, defaultSalesGodownId, activeGodowns) {
+        val lineGid = lineItems.firstOrNull { it.godownId.isNotBlank() }?.godownId
+        val initId = if (!godownDefaultAllocationEnabled) {
+            // Master Switch OFF: ignore Default Purchase/Sales Godown preferences; start on primary/first active Godown for NEW items only
+            lineGid?.takeIf { id -> activeGodowns.any { it.id == id } }
+                ?: activeGodowns.firstOrNull { it.isDefault }?.id
+                ?: activeGodowns.firstOrNull()?.id
+                ?: ""
+        } else {
+            val prefId = if (docMode.isPurchase) defaultPurchaseGodownId else defaultSalesGodownId
+            lineGid?.takeIf { id -> activeGodowns.any { it.id == id } }
+                ?: prefId.takeIf { id -> activeGodowns.any { it.id == id } }
+                ?: activeGodowns.firstOrNull { if (docMode.isPurchase) it.isDefaultPurchase else it.isDefaultSales }?.id
+                ?: activeGodowns.firstOrNull { it.isDefault }?.id
+                ?: activeGodowns.firstOrNull()?.id
+                ?: ""
+        }
+        mutableStateOf(initId)
+    }
+    var headerGodownMenuExpanded by remember { mutableStateOf(false) }
+    var pendingNegativeStockProceedAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var pendingNegativeStockIssues by remember { mutableStateOf<List<GodownStockCheckIssue>>(emptyList()) }
 
     var overallDiscountPercentText by remember(existingVoucher?.id) {
         mutableStateOf(existingVoucher?.extraDiscPct?.takeIf { it > 0.0 }?.toString() ?: "")
@@ -224,6 +286,30 @@ fun CreateSaleScreen(
     var overallDiscountAmountText by remember(existingVoucher?.id) {
         mutableStateOf(existingVoucher?.extraDiscAmt?.takeIf { it > 0.0 }?.toString() ?: "")
     }
+    var redeemPointsText by remember(existingVoucher?.id, selectedParty?.id, docMode) {
+        mutableStateOf(existingVoucher?.loyaltyPointsRedeemed?.takeIf { it > 0 }?.toString() ?: "")
+    }
+    var isRcmChecked by remember(existingVoucher?.id, docMode) {
+        mutableStateOf(existingVoucher?.isRcm ?: false)
+    }
+    var isBlockedItcChecked by remember(existingVoucher?.id, docMode) {
+        val n = existingVoucher?.note.orEmpty().lowercase(Locale.US)
+        mutableStateOf(n.contains("17(5)") || n.contains("blocked") || n.contains("ineligible"))
+    }
+
+    val loyaltyConfig = remember(firmSettings.firmKey, firmSettings.updatedAt, firmSettings.extraSettingsJson) {
+        WindowsLoyaltyEngine.parseConfig(firmSettings)
+    }
+    val partyLoyaltyAccount = remember(selectedParty?.id, loyaltyAccounts) {
+        selectedParty?.let { p -> loyaltyAccounts.firstOrNull { it.partyId == p.id } }
+    }
+    val isLoyaltyEligible = !docMode.isPurchase &&
+        !docMode.isCreditNote &&
+        !docMode.isLedgerNeutral &&
+        loyaltyConfig.enabled &&
+        selectedParty != null &&
+        !WindowsLoyaltyEngine.isWalkInParty(selectedParty?.id, selectedParty?.name) &&
+        (partyLoyaltyAccount?.isActive != false)
 
     val isInterState = WindowsInvoiceMathEngine.determineIsInterState(
         supplierState = companyState,
@@ -234,17 +320,44 @@ fun CreateSaleScreen(
     )
     val extraDiscPctVal = overallDiscountPercentText.toDoubleOrNull() ?: 0.0
     val extraDiscAmtVal = overallDiscountAmountText.toDoubleOrNull() ?: 0.0
-    val computedInvoice = WindowsInvoiceMathEngine.calculateInvoiceTotals(
-        lines = lineItems.map { it.toWindowsLineInput(stockItems) },
+    val mappedLineInputs = lineItems.map { it.toWindowsLineInput(stockItems) }
+    val preLoyaltyInvoice = WindowsInvoiceMathEngine.calculateInvoiceTotals(
+        lines = mappedLineInputs,
         config = WindowsInvoiceMathEngine.InvoiceMathConfig(
             isTaxActive = firmSettings.enableGstBilling,
             isComposition = firmSettings.compositionScheme,
+            isRcm = docMode.isPurchase && isRcmChecked,
             isPurchase = docMode.isPurchase,
             isInterState = isInterState,
             taxInclusiveDefault = if (docMode.isPurchase) false else firmSettings.taxInclusiveDefault,
             extraDiscPct = extraDiscPctVal,
             extraDiscAmt = extraDiscAmtVal,
             discountType = existingVoucher?.discountType?.ifBlank { "PRE_TAX" } ?: "PRE_TAX",
+            roundOffEnabled = false
+        )
+    )
+    val availForCheckout = (partyLoyaltyAccount?.availablePoints ?: 0) + (existingVoucher?.loyaltyPointsRedeemed ?: 0)
+    val loyaltyCheckout = WindowsLoyaltyEngine.calculateLoyaltyCheckout(
+        grossBillTotal = preLoyaltyInvoice.payableToParty,
+        taxableSubtotal = preLoyaltyInvoice.taxableValue,
+        availablePoints = availForCheckout,
+        requestedRedeemPoints = redeemPointsText.toIntOrNull() ?: 0,
+        isCustomerEligible = isLoyaltyEligible,
+        config = loyaltyConfig
+    )
+    val computedInvoice = WindowsInvoiceMathEngine.calculateInvoiceTotals(
+        lines = mappedLineInputs,
+        config = WindowsInvoiceMathEngine.InvoiceMathConfig(
+            isTaxActive = firmSettings.enableGstBilling,
+            isComposition = firmSettings.compositionScheme,
+            isRcm = docMode.isPurchase && isRcmChecked,
+            isPurchase = docMode.isPurchase,
+            isInterState = isInterState,
+            taxInclusiveDefault = if (docMode.isPurchase) false else firmSettings.taxInclusiveDefault,
+            extraDiscPct = extraDiscPctVal,
+            extraDiscAmt = extraDiscAmtVal,
+            discountType = existingVoucher?.discountType?.ifBlank { "PRE_TAX" } ?: "PRE_TAX",
+            loyaltyDiscount = loyaltyCheckout.loyaltyDiscount,
             roundOffEnabled = firmSettings.roundOffEnabled,
             roundOffMethod = firmSettings.roundOffMethod,
             roundOffStep = firmSettings.roundOffStep
@@ -290,6 +403,7 @@ fun CreateSaleScreen(
     var itemCategoryMenuExpanded by remember { mutableStateOf(false) }
     var paymentTypeExpanded by remember { mutableStateOf(false) }
     var showAddItemPage by remember { mutableStateOf(false) }
+    var showBillScanner by remember { mutableStateOf(false) }
     var editingLineItem by remember { mutableStateOf<SaleLineItem?>(null) }
     var showStockPicker by remember { mutableStateOf(false) }
     var showPartyPicker by remember { mutableStateOf(false) }
@@ -303,6 +417,7 @@ fun CreateSaleScreen(
             invoiceNumber = invoiceNumber,
             editingItem = editingLineItem,
             stockItems = stockItems,
+            firmSettings = firmSettings,
             isPurchase = docMode.isPurchase,
             initialCategory = selectedItemCategory,
             onCategoryChange = { updatedCat -> selectedItemCategory = updatedCat },
@@ -311,17 +426,25 @@ fun CreateSaleScreen(
                 editingLineItem = null
             },
             onAddItemToInvoice = { savedItem ->
+                val splitRows = com.example.util.GodownSplitUtils.splitSaleLineItemByAllocations(savedItem)
                 val idx = lineItems.indexOfFirst { it.id == savedItem.id }
                 if (idx >= 0) {
-                    lineItems[idx] = savedItem
-                    onShowFeedback("Item Updated: ${savedItem.name} (${formatInr(savedItem.lineTotal)})")
+                    lineItems.removeAt(idx)
+                    lineItems.addAll(idx, splitRows)
                 } else {
-                    lineItems.add(savedItem)
-                    onShowFeedback("Item Added: ${savedItem.name} (${formatInr(savedItem.lineTotal)})")
+                    lineItems.addAll(splitRows)
                 }
                 showAddItemPage = false
                 editingLineItem = null
-            }
+            },
+            godownManagementEnabled = godownManagementEnabled,
+            godowns = activeGodowns,
+            godownStock = godownStock,
+            defaultGodownId = selectedHeaderGodownId,
+            godownAllocationMode = godownAllocationMode,
+            requireExplicitGodown = false,
+            allowAutoAllocation = godownDefaultAllocationEnabled,
+            onSuggestAllocations = onSuggestAllocations
         )
         return
     }
@@ -375,102 +498,52 @@ fun CreateSaleScreen(
                     .widthIn(max = 520.dp)
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // CARD 1: Invoice Details
+                // CARD 1: Compact Invoice Meta (Doc No / Date / Time + Party Group)
                 SaleFormCard {
-                    // Invoice No.
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(
-                                    text = docMode.numberFieldLabel,
-                                    fontSize = 12.sp,
-                                    color = SlateMuted,
-                                )
-                                Text(
-                                    text = "*",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Error
-                                )
-                            }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(FieldTint)
+                            .border(1.dp, SlateBorder, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 9.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1.15f)) {
                             Text(
-                                text = "editable",
-                                fontSize = 12.sp,
-                                color = Slate400
+                                text = docMode.numberFieldLabel.uppercase(Locale.US),
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = SlateMuted
+                            )
+                            BasicTextField(
+                                value = invoiceNumber,
+                                onValueChange = { invoiceNumber = it },
+                                singleLine = true,
+                                cursorBrush = SolidColor(Secondary),
+                                textStyle = TextStyle(
+                                    fontFamily = InterFontFamily,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Primary
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 1.dp)
+                                    .testTag("sale_invoice_number_input")
                             )
                         }
 
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = FieldTint,
-                            border = BorderStroke(1.dp, SlateBorder),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Tag,
-                                        contentDescription = null,
-                                        tint = Secondary,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    BasicTextField(
-                                        value = invoiceNumber,
-                                        onValueChange = { invoiceNumber = it },
-                                        singleLine = true,
-                                        cursorBrush = SolidColor(Secondary),
-                                        textStyle = TextStyle(
-                                            fontFamily = InterFontFamily,
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Primary
-                                        ),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag("sale_invoice_number_input")
-                                    )
-                                }
-                                Icon(
-                                    imageVector = Icons.Rounded.Edit,
-                                    contentDescription = "Editable",
-                                    tint = Slate400,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    // Date & Time 2-Column Grid
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
                         // Invoice Date
                         Box(modifier = Modifier.weight(1f)) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = FieldTint,
-                                border = BorderStroke(1.dp, SlateBorder),
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(6.dp))
                                     .clickable {
                                         val cal = Calendar.getInstance()
                                         val iso = DateAndSeriesUtils.toIsoDate(invoiceDate)
@@ -492,38 +565,21 @@ fun CreateSaleScreen(
                                         ).show()
                                     }
                             ) {
-                                Column(modifier = Modifier.padding(10.dp)) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.CalendarMonth,
-                                            contentDescription = null,
-                                            tint = Secondary,
-                                            modifier = Modifier.size(13.dp)
-                                        )
-                                        Text(
-                                            text = docMode.dateFieldLabel,
-                                            fontSize = 12.sp,
-                                            color = SlateMuted
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(invoiceDate, fontSize = 14.sp, color = Color(0xFF1E293B))
-                                        Icon(
-                                            imageVector = Icons.Rounded.ExpandMore,
-                                            contentDescription = null,
-                                            tint = Slate400,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
+                                Text(
+                                    text = docMode.dateFieldLabel.uppercase(Locale.US),
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = SlateMuted
+                                )
+                                Text(
+                                    text = invoiceDate,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF1E293B),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 1.dp)
+                                )
                             }
                             DropdownMenu(
                                 expanded = dateMenuExpanded,
@@ -542,44 +598,29 @@ fun CreateSaleScreen(
                         }
 
                         // Time
-                        Box(modifier = Modifier.weight(1f)) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = FieldTint,
-                                border = BorderStroke(1.dp, SlateBorder),
+                        Box(modifier = Modifier.weight(0.85f)) {
+                            Column(
+                                horizontalAlignment = Alignment.End,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(6.dp))
                                     .clickable { timeMenuExpanded = true }
                             ) {
-                                Column(modifier = Modifier.padding(10.dp)) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Schedule,
-                                            contentDescription = null,
-                                            tint = Secondary,
-                                            modifier = Modifier.size(13.dp)
-                                        )
-                                        Text("Time", fontSize = 12.sp, color = SlateMuted)
-                                    }
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(invoiceTime, fontSize = 14.sp, color = Color(0xFF1E293B))
-                                        Icon(
-                                            imageVector = Icons.Rounded.ExpandMore,
-                                            contentDescription = null,
-                                            tint = Slate400,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
+                                Text(
+                                    text = "TIME",
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = SlateMuted
+                                )
+                                Text(
+                                    text = invoiceTime,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF1E293B),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 1.dp)
+                                )
                             }
                             DropdownMenu(
                                 expanded = timeMenuExpanded,
@@ -598,7 +639,71 @@ fun CreateSaleScreen(
                         }
                     }
 
-                    HorizontalDivider(color = SlateDivider)
+                    // Godown Selector Strip (visible whenever Godown Management is ON; when Defaults OFF, sets Godown for NEW items only)
+                    if (godownManagementEnabled && activeGodowns.isNotEmpty()) {
+                        val activeHdrG = activeGodowns.firstOrNull { it.id == selectedHeaderGodownId } ?: activeGodowns.first()
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (godownDefaultAllocationEnabled) SurfaceContainer else Color(0xFFEEF2FF),
+                                border = BorderStroke(1.dp, if (godownDefaultAllocationEnabled) SlateBorder else Color(0xFFA5B4FC)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { headerGodownMenuExpanded = true }
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Warehouse,
+                                            contentDescription = null,
+                                            tint = Primary,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Text(
+                                            text = if (godownDefaultAllocationEnabled) {
+                                                "Godown: ${activeHdrG.name} (${activeHdrG.code})"
+                                            } else {
+                                                "New Item Godown: ${activeHdrG.name} (${activeHdrG.code})"
+                                            },
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.Rounded.ExpandMore,
+                                        contentDescription = null,
+                                        tint = SlateMuted,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                            DropdownMenu(
+                                expanded = headerGodownMenuExpanded,
+                                onDismissRequest = { headerGodownMenuExpanded = false }
+                            ) {
+                                activeGodowns.forEach { g ->
+                                    DropdownMenuItem(
+                                        text = { Text("${g.name} (${g.code})") },
+                                        onClick = {
+                                            selectedHeaderGodownId = g.id
+                                            headerGodownMenuExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
 
                     // Party Group Row
                     Row(
@@ -959,10 +1064,17 @@ fun CreateSaleScreen(
                             modifier = Modifier.padding(vertical = 8.dp)
                         )
                     } else {
+                        val isSaleStockCheck = !docMode.isPurchase && !docMode.isCreditNote && !docMode.isLedgerNeutral
                         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             lineItems.forEach { item ->
                                 SaleLineItemCard(
                                     item = item,
+                                    godownManagementEnabled = godownManagementEnabled,
+                                    isSaleStockCheck = isSaleStockCheck,
+                                    stockItems = stockItems,
+                                    godowns = activeGodowns,
+                                    godownStock = godownStock,
+                                    fallbackGodownId = if (godownDefaultAllocationEnabled) selectedHeaderGodownId else "",
                                     onEdit = {
                                         editingLineItem = item
                                         showAddItemPage = true
@@ -973,7 +1085,7 @@ fun CreateSaleScreen(
                         }
                     }
 
-                    // + Add Item & Scan Code 2-Column Buttons
+                    // + Add Item, Scan Bill & Scan Code Action Buttons
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1004,8 +1116,34 @@ fun CreateSaleScreen(
                                     tint = Secondary,
                                     modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("+ Add Item", fontSize = 12.sp, color = Secondary, fontWeight = FontWeight.Medium)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("+ Add Item", fontSize = 11.sp, color = Secondary, fontWeight = FontWeight.Medium, maxLines = 1)
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color(0xFFECFDF5),
+                            border = BorderStroke(1.dp, Color(0xFFA7F3D0)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { showBillScanner = true }
+                                .testTag("create_sale_scan_bill_btn")
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DocumentScanner,
+                                    contentDescription = "Scan Bill",
+                                    tint = Color(0xFF047857),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Scan Bill", fontSize = 11.sp, color = Color(0xFF047857), fontWeight = FontWeight.Bold, maxLines = 1)
                             }
                         }
 
@@ -1014,7 +1152,7 @@ fun CreateSaleScreen(
                             color = FieldTint,
                             border = BorderStroke(1.dp, SlateBorder),
                             modifier = Modifier
-                                .weight(1f)
+                                .weight(0.95f)
                                 .height(42.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .clickable { showStockPicker = true }
@@ -1030,8 +1168,8 @@ fun CreateSaleScreen(
                                     tint = Secondary,
                                     modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Scan Code", fontSize = 12.sp, color = Secondary, fontWeight = FontWeight.Medium)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Quick Pick", fontSize = 11.sp, color = Secondary, fontWeight = FontWeight.Medium, maxLines = 1)
                             }
                         }
                     }
@@ -1105,6 +1243,165 @@ fun CreateSaleScreen(
                                     }
                                 }
                             )
+                        }
+                    }
+
+                    // Loyalty Points Checkout Redemption & Earn (Sale invoices, named parties only)
+                    if (!docMode.isPurchase && !docMode.isCreditNote && !docMode.isLedgerNeutral && loyaltyConfig.enabled) {
+                        if (isLoyaltyEligible) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color(0xFFF5F3FF),
+                                border = BorderStroke(1.dp, Color(0xFFDDD6FE)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("create_sale_loyalty_card")
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Loyalty (${partyLoyaltyAccount?.tier ?: "Silver"} • ${loyaltyCheckout.availablePoints} pts)",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF5B21B6)
+                                        )
+                                        if (loyaltyCheckout.pointsEarned > 0) {
+                                            Text(
+                                                text = "+${loyaltyCheckout.pointsEarned} pts earn",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFF047857)
+                                            )
+                                        }
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            CompactNumberBox(
+                                                prefix = "Pts",
+                                                value = redeemPointsText,
+                                                widthDp = 96,
+                                                onValueChange = { raw ->
+                                                    val digits = raw.filter { it.isDigit() }
+                                                    val parsed = digits.toIntOrNull() ?: 0
+                                                    redeemPointsText = if (digits.isEmpty()) "" else parsed.coerceAtMost(loyaltyCheckout.maxRedeemablePoints).toString()
+                                                }
+                                            )
+                                            if (loyaltyCheckout.maxRedeemablePoints > 0) {
+                                                Surface(
+                                                    shape = CircleShape,
+                                                    color = Color(0xFFEDE9FE),
+                                                    modifier = Modifier
+                                                        .clip(CircleShape)
+                                                        .clickable {
+                                                            redeemPointsText = loyaltyCheckout.maxRedeemablePoints.toString()
+                                                        }
+                                                ) {
+                                                    Text(
+                                                        text = "Max ${loyaltyCheckout.maxRedeemablePoints}",
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Color(0xFF5B21B6),
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Text(
+                                            text = if (loyaltyCheckout.loyaltyDiscount > 0.0) "- ${formatInr(loyaltyCheckout.loyaltyDiscount)}" else "Post-tax",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (loyaltyCheckout.loyaltyDiscount > 0.0) Color(0xFF047857) else SlateMuted
+                                        )
+                                    }
+                                }
+                            }
+                        } else if (selectedParty == null || WindowsLoyaltyEngine.isWalkInParty(selectedParty?.id, selectedParty?.name)) {
+                            Text(
+                                text = "Select a saved customer to earn or redeem loyalty points (Walk-in ineligible).",
+                                fontSize = 11.sp,
+                                color = SlateMuted
+                            )
+                        }
+                    }
+
+                    // Purchase Tax Compliance Toggles (RCM & Sec 17(5) Blocked ITC)
+                    if (docMode.isPurchase && !docMode.isCreditNote && !docMode.isLedgerNeutral) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = SurfaceContainer,
+                            border = BorderStroke(1.dp, SlateBorder),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { isRcmChecked = !isRcmChecked }
+                                        .testTag("create_purchase_rcm_toggle"),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Checkbox(
+                                        checked = isRcmChecked,
+                                        onCheckedChange = { isRcmChecked = it },
+                                        colors = CheckboxDefaults.colors(checkedColor = Primary),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = "Reverse Charge Mechanism (RCM Applicable)",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { isBlockedItcChecked = !isBlockedItcChecked }
+                                        .testTag("create_purchase_blocked_itc_toggle"),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Checkbox(
+                                        checked = isBlockedItcChecked,
+                                        onCheckedChange = { isBlockedItcChecked = it },
+                                        colors = CheckboxDefaults.colors(checkedColor = Primary),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = "Sec 17(5) Blocked ITC (Capitalize GST to Cost)",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                                if (isRcmChecked && computedInvoice.rcmTaxLiability > 0.0) {
+                                    Text(
+                                        text = "RCM Tax Liability (Cash Payment): ${formatInr(computedInvoice.rcmTaxLiability)} • Payable to Supplier: ${formatInr(totalPayable)}",
+                                        fontSize = 11.sp,
+                                        color = Primary,
+                                        fontWeight = FontWeight.Medium,
+                                        modifier = Modifier.padding(top = 2.dp)
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -1324,41 +1621,103 @@ fun CreateSaleScreen(
                 }
 
                 // Bottom Primary Save Button + POS Lock Footer
+                fun executeCreateSaleSave() {
+                    val receivedVal = receivedAmountText.toDoubleOrNull() ?: 0.0
+                    val avgGst = computedInvoice.dominantGstRate
+                    val headerGodownName = activeGodowns.firstOrNull { it.id == selectedHeaderGodownId }?.name ?: ""
+                    val mappedLines = lineItems.map { li ->
+                        val input = li.toWindowsLineInput(stockItems)
+                        if (godownManagementEnabled && godownDefaultAllocationEnabled && input.godownId.isBlank() && selectedHeaderGodownId.isNotBlank()) {
+                            input.copy(godownId = selectedHeaderGodownId, godownName = headerGodownName)
+                        } else {
+                            input
+                        }
+                    }
+                    if (onSaveInvoiceWithParityMeta != null) {
+                        onSaveInvoiceWithParityMeta(
+                            existingVoucher,
+                            selectedParty,
+                            invoiceNumber,
+                            invoiceDate,
+                            invoiceTime,
+                            totalPayable,
+                            receivedVal,
+                            avgGst,
+                            paymentType,
+                            notes,
+                            mappedLines,
+                            extraDiscPctVal,
+                            extraDiscAmtVal,
+                            loyaltyCheckout.loyaltyDiscount,
+                            loyaltyCheckout.redeemedPoints,
+                            docMode.isPurchase && isRcmChecked,
+                            docMode.isPurchase && isBlockedItcChecked
+                        )
+                    } else if (onSaveInvoiceWithLines != null) {
+                        onSaveInvoiceWithLines(
+                            existingVoucher,
+                            selectedParty,
+                            invoiceNumber,
+                            invoiceDate,
+                            invoiceTime,
+                            totalPayable,
+                            receivedVal,
+                            avgGst,
+                            paymentType,
+                            notes,
+                            mappedLines,
+                            extraDiscPctVal,
+                            extraDiscAmtVal
+                        )
+                    } else {
+                        onSaveInvoice(
+                            existingVoucher,
+                            selectedParty,
+                            invoiceNumber,
+                            invoiceDate,
+                            invoiceTime,
+                            totalPayable,
+                            receivedVal,
+                            avgGst,
+                            paymentType,
+                            notes
+                        )
+                    }
+                }
                 Button(
                     onClick = {
-                        val receivedVal = receivedAmountText.toDoubleOrNull() ?: 0.0
-                        val avgGst = computedInvoice.dominantGstRate
-                        val mappedLines = lineItems.map { it.toWindowsLineInput(stockItems) }
-                        if (onSaveInvoiceWithLines != null) {
-                            onSaveInvoiceWithLines(
-                                existingVoucher,
-                                selectedParty,
-                                invoiceNumber,
-                                invoiceDate,
-                                invoiceTime,
-                                totalPayable,
-                                receivedVal,
-                                avgGst,
-                                paymentType,
-                                notes,
-                                mappedLines,
-                                extraDiscPctVal,
-                                extraDiscAmtVal
-                            )
-                        } else {
-                            onSaveInvoice(
-                                existingVoucher,
-                                selectedParty,
-                                invoiceNumber,
-                                invoiceDate,
-                                invoiceTime,
-                                totalPayable,
-                                receivedVal,
-                                avgGst,
-                                paymentType,
-                                notes
-                            )
+                        if (godownManagementEnabled && !godownDefaultAllocationEnabled && activeGodowns.isNotEmpty()) {
+                            val missing = lineItems.firstOrNull { li ->
+                                val hasAlloc = li.allocationsJson.isNotBlank() && li.allocationsJson.trim().startsWith("[") && li.allocationsJson.trim() != "[]"
+                                li.godownId.isBlank() && !hasAlloc
+                            }
+                            if (missing != null) {
+                                onShowFeedback("Please select a Godown for ${missing.name}")
+                                return@Button
+                            }
                         }
+                        val isSaleConsuming = !docMode.isPurchase && !docMode.isCreditNote && !docMode.isLedgerNeutral
+                        if (isSaleConsuming && godownManagementEnabled) {
+                            val issues = evaluateGodownSaleStockIssues(
+                                lineItems = lineItems,
+                                stockItems = stockItems,
+                                godowns = activeGodowns,
+                                godownStock = godownStock,
+                                fallbackGodownId = if (godownDefaultAllocationEnabled) selectedHeaderGodownId else ""
+                            )
+                            if (issues.isNotEmpty()) {
+                                if (firmSettings.stopSaleOnNegativeStock) {
+                                    val first = issues.first()
+                                    onShowFeedback("Blocked: ${first.itemName} in ${first.godownName} has Avail ${first.availLabel}, Req ${first.reqLabel} (Stop Sale on Negative Stock ON)")
+                                    return@Button
+                                } else {
+                                    pendingNegativeStockIssues = issues
+                                    pendingNegativeStockProceedAction = { executeCreateSaleSave() }
+                                    return@Button
+                                }
+                            }
+                        }
+                        executeCreateSaleSave()
                     },
                     enabled = totalPayable > 0.0,
                     colors = ButtonDefaults.buttonColors(containerColor = Primary),
@@ -1408,6 +1767,21 @@ fun CreateSaleScreen(
                 Spacer(modifier = Modifier.height(28.dp))
             }
         }
+        if (pendingNegativeStockProceedAction != null && pendingNegativeStockIssues.isNotEmpty()) {
+            GodownNegativeStockWarningDialog(
+                issues = pendingNegativeStockIssues,
+                onProceed = {
+                    val act = pendingNegativeStockProceedAction
+                    pendingNegativeStockProceedAction = null
+                    pendingNegativeStockIssues = emptyList()
+                    act?.invoke()
+                },
+                onDismiss = {
+                    pendingNegativeStockProceedAction = null
+                    pendingNegativeStockIssues = emptyList()
+                }
+            )
+        }
     }
 
     if (showStockPicker) {
@@ -1452,19 +1826,59 @@ fun CreateSaleScreen(
             }
         )
     }
+
+    BillScannerController(
+        showSourcePicker = showBillScanner,
+        onDismissSourcePicker = { showBillScanner = false },
+        stockItems = stockItems,
+        isPurchase = docMode.isPurchase,
+        isInterState = isInterState,
+        firmKey = firmSettings.firmKey,
+        supplierKey = BillScanAliasStore.normalizeSupplierKey(selectedParty?.id, selectedParty?.name),
+        supplierName = selectedParty?.name.orEmpty(),
+        existingVouchers = allVouchers,
+        excludeVoucherId = existingVoucher?.id,
+        onCreateNewProduct = onCreateQuickStockItem,
+        onConfirmItems = { scannedLines ->
+            lineItems.addAll(scannedLines)
+            val isUnpaidMode = paymentType.contains("Credit", ignoreCase = true) ||
+                paymentType.contains("Debit A/c", ignoreCase = true)
+            if (!isUnpaidMode) {
+                val updatedTotals = WindowsInvoiceMathEngine.calculateInvoiceTotals(
+                    lines = lineItems.map { it.toWindowsLineInput(stockItems) },
+                    config = WindowsInvoiceMathEngine.InvoiceMathConfig(
+                        isTaxActive = firmSettings.enableGstBilling,
+                        isComposition = firmSettings.compositionScheme,
+                        isPurchase = docMode.isPurchase,
+                        isInterState = isInterState,
+                        taxInclusiveDefault = if (docMode.isPurchase) false else firmSettings.taxInclusiveDefault,
+                        extraDiscPct = extraDiscPctVal,
+                        extraDiscAmt = extraDiscAmtVal,
+                        discountType = existingVoucher?.discountType?.ifBlank { "PRE_TAX" } ?: "PRE_TAX",
+                        roundOffEnabled = firmSettings.roundOffEnabled,
+                        roundOffMethod = firmSettings.roundOffMethod,
+                        roundOffStep = firmSettings.roundOffStep
+                    )
+                )
+                receivedAmountText = DecimalPlacesUtils.formatAmountRaw(updatedTotals.payableToParty, dp)
+            }
+            onShowFeedback("Imported ${scannedLines.size} item(s) from scanned bill")
+        },
+        onShowFeedback = onShowFeedback
+    )
 }
 
 @Composable
 private fun SaleFormCard(content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(12.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(Color.White)
             .border(1.dp, SlateBorder, shape)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         content()
     }
@@ -1500,6 +1914,12 @@ private fun SmallSquareIconButton(
 @Composable
 private fun SaleLineItemCard(
     item: SaleLineItem,
+    godownManagementEnabled: Boolean = false,
+    isSaleStockCheck: Boolean = false,
+    stockItems: List<StockItemEntity> = emptyList(),
+    godowns: List<com.example.data.GodownEntity> = emptyList(),
+    godownStock: List<com.example.data.ProductGodownStockEntity> = emptyList(),
+    fallbackGodownId: String = "",
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -1528,12 +1948,27 @@ private fun SaleLineItemCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "HSN: ${item.hsnCode} • Batch: ${item.batch}",
+                    text = listOfNotNull(
+                        "HSN: ${item.hsnCode}",
+                        "Batch: ${item.batch}",
+                        item.godownName.takeIf { it.isNotBlank() }?.let { "Godown: $it" }
+                    ).joinToString(" • "),
                     fontSize = 10.sp,
                     color = SlateMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (godownManagementEnabled) {
+                    SaleRowGodownStatusChip(
+                        item = item,
+                        isSaleStockCheck = isSaleStockCheck,
+                        stockItems = stockItems,
+                        godowns = godowns,
+                        godownStock = godownStock,
+                        fallbackGodownId = fallbackGodownId,
+                        onClickEdit = onEdit
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
@@ -1659,7 +2094,12 @@ private fun buildEditableLineItemsForVoucher(
                 gstPercent = row.gstRate.roundToInt(),
                 stockItemId = row.itemId,
                 fractionalQty = row.qty,
-                isTaxInclusive = row.isTaxInclusive
+                isTaxInclusive = row.isTaxInclusive,
+                godownId = row.godownId,
+                godownName = row.godownName,
+                allocationsJson = row.allocationsJson,
+                orderedQty = row.orderedQty,
+                receivedQty = row.receivedQty
             )
         }
     }

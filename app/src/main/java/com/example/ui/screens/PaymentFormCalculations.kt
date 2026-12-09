@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
+import com.example.data.PartyEntity
+import com.example.data.PartyType
 import com.example.data.VoucherEntity
+import com.example.domain.DateAndSeriesUtils
+import com.example.domain.PartyOutstandingEngine
 import com.example.domain.WindowsInvoiceMathEngine
 import java.util.Locale
 
@@ -10,6 +14,31 @@ data class PaymentSettlementSummary(
     val discountAmount: Double,
     val totalSettled: Double,
     val remainingBalance: Double
+)
+
+enum class BillAllocationStage {
+    CLEARED,
+    PARTIAL,
+    UNTOUCHED
+}
+
+data class BillFifoPreviewRow(
+    val billNumber: String,
+    val billDateLabel: String,
+    val billVoucherId: Long,
+    val originalDue: Double,
+    val allocatedAmount: Double,
+    val postRemainingDue: Double,
+    val stage: BillAllocationStage
+)
+
+data class PaymentFifoPreview(
+    val totalOpenBillsDue: Double,
+    val totalAllocated: Double,
+    val unallocatedAdvance: Double,
+    val clearedBillsCount: Int,
+    val partialBillsCount: Int,
+    val rows: List<BillFifoPreviewRow>
 )
 
 /**
@@ -117,6 +146,109 @@ object PaymentFormCalculations {
 
     /** Clear: resets both editable amount and discount fields to 0.00. */
     fun applyClear(): Pair<String, String> = "0.00" to "0.00"
+
+    /**
+     * Resolves total eligible due for FIFO multi-bill settlement:
+     * sums all open pending bills (even if party balance hasn't reconciled yet) and
+     * preserves any larger party ledger due (such as opening balance).
+     */
+    fun resolveEligibleDue(
+        party: PartyEntity?,
+        pendingInvoices: List<VoucherEntity>,
+        isPaymentOut: Boolean
+    ): Double {
+        val openBillsSum = WindowsInvoiceMathEngine.roundMoney(
+            pendingInvoices.sumOf { PartyOutstandingEngine.effectiveBillRemaining(it) }
+        )
+        val expectedType = if (isPaymentOut) PartyType.PAYABLE else PartyType.RECEIVABLE
+        val partyLedgerDue = if (party != null && party.type == expectedType) {
+            WindowsInvoiceMathEngine.roundMoney(party.balance.coerceAtLeast(0.0))
+        } else {
+            0.0
+        }
+        return WindowsInvoiceMathEngine.roundMoney(maxOf(openBillsSum, partyLedgerDue))
+    }
+
+    /**
+     * Simulates exact FIFO bill-by-bill clearing matching `BuildXRepository.applyPaymentAllocation`:
+     * If `pinnedBill` is selected, clears it first and spills any remaining amount into the
+     * remaining open bills in chronological oldest-first (`Bill 1 -> Bill 2 -> ...`) order.
+     */
+    fun computeFifoAllocationPreview(
+        pendingBills: List<VoucherEntity>,
+        pinnedBill: VoucherEntity?,
+        totalSettled: Double
+    ): PaymentFifoPreview {
+        val sortedFifo = PartyOutstandingEngine.sortPendingBillsFifo(
+            pendingBills.filter {
+                !PartyOutstandingEngine.isCancelledOrDeleted(it) &&
+                    PartyOutstandingEngine.effectiveBillRemaining(it) > 0.009
+            }
+        )
+        val orderedCandidates = buildList {
+            if (pinnedBill != null &&
+                !PartyOutstandingEngine.isCancelledOrDeleted(pinnedBill) &&
+                PartyOutstandingEngine.effectiveBillRemaining(pinnedBill) > 0.009
+            ) {
+                add(pinnedBill)
+                addAll(sortedFifo.filter { it.id != pinnedBill.id })
+            } else {
+                addAll(sortedFifo)
+            }
+        }
+
+        val totalOpenBillsDue = WindowsInvoiceMathEngine.roundMoney(
+            orderedCandidates.sumOf { PartyOutstandingEngine.effectiveBillRemaining(it) }
+        )
+        var remainingBudget = WindowsInvoiceMathEngine.roundMoney(totalSettled.coerceAtLeast(0.0))
+        var totalAllocated = 0.0
+        var clearedCount = 0
+        var partialCount = 0
+        val rows = ArrayList<BillFifoPreviewRow>(orderedCandidates.size)
+
+        for (bill in orderedCandidates) {
+            val billDue = PartyOutstandingEngine.effectiveBillRemaining(bill)
+            val allocated = if (remainingBudget > 0.009) {
+                WindowsInvoiceMathEngine.roundMoney(minOf(remainingBudget, billDue))
+            } else {
+                0.0
+            }
+            val postRemaining = WindowsInvoiceMathEngine.roundMoney((billDue - allocated).coerceAtLeast(0.0))
+            val stage = when {
+                allocated > 0.009 && postRemaining <= 0.009 -> {
+                    clearedCount++
+                    BillAllocationStage.CLEARED
+                }
+                allocated > 0.009 -> {
+                    partialCount++
+                    BillAllocationStage.PARTIAL
+                }
+                else -> BillAllocationStage.UNTOUCHED
+            }
+            rows.add(
+                BillFifoPreviewRow(
+                    billNumber = DateAndSeriesUtils.resolveDisplayDocNo(bill),
+                    billDateLabel = bill.dateLabel.ifBlank { bill.isoDate },
+                    billVoucherId = bill.id,
+                    originalDue = billDue,
+                    allocatedAmount = allocated,
+                    postRemainingDue = postRemaining,
+                    stage = stage
+                )
+            )
+            totalAllocated = WindowsInvoiceMathEngine.roundMoney(totalAllocated + allocated)
+            remainingBudget = WindowsInvoiceMathEngine.roundMoney((remainingBudget - allocated).coerceAtLeast(0.0))
+        }
+
+        return PaymentFifoPreview(
+            totalOpenBillsDue = totalOpenBillsDue,
+            totalAllocated = totalAllocated,
+            unallocatedAdvance = remainingBudget,
+            clearedBillsCount = clearedCount,
+            partialBillsCount = partialCount,
+            rows = rows
+        )
+    }
 
     fun computeSettlementSummary(
         eligibleDue: Double,

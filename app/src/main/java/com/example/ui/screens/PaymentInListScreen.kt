@@ -38,7 +38,6 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Percent
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PictureAsPdf
@@ -999,7 +998,6 @@ private fun PaymentInRecordCard(
     onViewPartyLedger: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
     val cardContext = androidx.compose.ui.platform.LocalContext.current
     val resolvedCompanyName = companyProfile?.name?.takeIf { it.isNotBlank() } ?: "BUILDxGST"
     val resolvedCompanyGstin = companyProfile?.gstin.orEmpty()
@@ -1052,7 +1050,7 @@ private fun PaymentInRecordCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        text = voucher.voucherNumber,
+                        text = com.example.domain.DateAndSeriesUtils.resolveDisplayDocNo(voucher),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = PiListBlue
@@ -1093,142 +1091,6 @@ private fun PaymentInRecordCard(
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isUnused) PiListAmberDark else PiListEmeraldDark
-                            )
-                        }
-                    }
-
-                    Box {
-                        Surface(
-                            onClick = { menuExpanded = true },
-                            shape = RoundedCornerShape(7.dp),
-                            color = SurfaceContainerLow,
-                            border = BorderStroke(1.dp, SlateBorder),
-                            modifier = Modifier.size(28.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.MoreVert,
-                                    contentDescription = "Receipt Actions",
-                                    tint = SlateMuted,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                        DropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false }
-                        ) {
-                            DropdownMenuItem(
-                                leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(17.dp)) },
-                                text = { Text("Record / Edit Payment") },
-                                onClick = {
-                                    menuExpanded = false
-                                    onEditClick()
-                                }
-                            )
-                            DropdownMenuItem(
-                                leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null, modifier = Modifier.size(17.dp)) },
-                                text = { Text("View Party Ledger") },
-                                onClick = {
-                                    menuExpanded = false
-                                    onViewPartyLedger()
-                                }
-                            )
-                            DropdownMenuItem(
-                                leadingIcon = { Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(17.dp)) },
-                                text = { Text(if (isPaymentOut) "Download Voucher PDF" else "Download Receipt PDF") },
-                                onClick = {
-                                    menuExpanded = false
-                                    com.example.util.InvoicePdfPrinter.savePdfToDownloads(
-                                        context = cardContext,
-                                        companyName = resolvedCompanyName,
-                                        companyGstin = resolvedCompanyGstin,
-                                        docTitle = if (isPaymentOut) "PAYMENT VOUCHER" else "PAYMENT RECEIPT",
-                                        voucher = voucher,
-                                        lineItems = emptyList(),
-                                        primaryBank = primaryBank,
-                                        meta = paymentPdfMeta,
-                                        printSettings = null,
-                                        firmSettings = firmSettings
-                                    ).onSuccess { path ->
-                                        onShowFeedback("Saved PDF: $path")
-                                    }.onFailure { err ->
-                                        onShowFeedback("PDF download failed: ${err.message ?: "error"}")
-                                    }
-                                }
-                            )
-                            DropdownMenuItem(
-                                leadingIcon = { Icon(Icons.Rounded.Print, contentDescription = null, modifier = Modifier.size(17.dp)) },
-                                text = { Text(if (isPaymentOut) "Print Payment Voucher" else "Print Receipt") },
-                                onClick = {
-                                    menuExpanded = false
-                                    com.example.util.InvoicePdfPrinter.printVoucher(
-                                        context = cardContext,
-                                        companyName = resolvedCompanyName,
-                                        companyGstin = resolvedCompanyGstin,
-                                        docTitle = if (isPaymentOut) "PAYMENT VOUCHER" else "PAYMENT RECEIPT",
-                                        voucher = voucher,
-                                        lineItems = emptyList(),
-                                        primaryBank = primaryBank,
-                                        meta = paymentPdfMeta,
-                                        printSettings = null,
-                                        firmSettings = firmSettings
-                                    ).onFailure { err ->
-                                        onShowFeedback("Print failed: ${err.message ?: "error"}")
-                                    }
-                                }
-                            )
-                            DropdownMenuItem(
-                                leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(17.dp)) },
-                                text = { Text(if (isPaymentOut) "Share Voucher PDF" else "Share Receipt PDF") },
-                                onClick = {
-                                    menuExpanded = false
-                                    com.example.util.InvoicePdfPrinter.shareVoucherPdf(
-                                        context = cardContext,
-                                        companyName = resolvedCompanyName,
-                                        companyGstin = resolvedCompanyGstin,
-                                        docTitle = if (isPaymentOut) "PAYMENT VOUCHER" else "PAYMENT RECEIPT",
-                                        voucher = voucher,
-                                        lineItems = emptyList(),
-                                        primaryBank = primaryBank,
-                                        meta = paymentPdfMeta,
-                                        printSettings = null,
-                                        firmSettings = firmSettings
-                                    ).onFailure { err ->
-                                        onShowFeedback("Share failed: ${err.message ?: "error"}")
-                                    }
-                                }
-                            )
-                            DropdownMenuItem(
-                                leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null, tint = PiListEmerald, modifier = Modifier.size(17.dp)) },
-                                text = { Text("WhatsApp PDF") },
-                                onClick = {
-                                    menuExpanded = false
-                                    val phone = party?.whatsappPhone?.takeIf { it.isNotBlank() } ?: party?.phone.orEmpty()
-                                    com.example.util.InvoicePdfPrinter.shareVoucherOnWhatsApp(
-                                        context = cardContext,
-                                        companyName = resolvedCompanyName,
-                                        companyGstin = resolvedCompanyGstin,
-                                        docTitle = if (isPaymentOut) "PAYMENT VOUCHER" else "PAYMENT RECEIPT",
-                                        voucher = voucher,
-                                        lineItems = emptyList(),
-                                        recipientPhone = phone,
-                                        primaryBank = primaryBank,
-                                        meta = paymentPdfMeta,
-                                        printSettings = null,
-                                        firmSettings = firmSettings
-                                    ).onFailure { err ->
-                                        onShowFeedback("WhatsApp share failed: ${err.message ?: "error"}")
-                                    }
-                                }
-                            )
-                            DropdownMenuItem(
-                                leadingIcon = { Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = Error, modifier = Modifier.size(17.dp)) },
-                                text = { Text(if (isPaymentOut) "Delete Voucher" else "Delete Receipt", color = Error) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onDeleteClick()
-                                }
                             )
                         }
                     }
@@ -1417,6 +1279,15 @@ private fun PaymentInRecordCard(
                                 .testTag(if (isPaymentOut) "payment_out_share_${voucher.id}" else "payment_in_share_${voucher.id}")
                         )
                         Icon(
+                            imageVector = Icons.Rounded.Person,
+                            contentDescription = "View Party Ledger",
+                            tint = SlateMuted,
+                            modifier = Modifier
+                                .size(17.dp)
+                                .clickable(onClick = onViewPartyLedger)
+                                .testTag(if (isPaymentOut) "payment_out_ledger_${voucher.id}" else "payment_in_ledger_${voucher.id}")
+                        )
+                        Icon(
                             imageVector = Icons.Rounded.DeleteOutline,
                             contentDescription = "Delete",
                             tint = Error,
@@ -1433,7 +1304,7 @@ private fun PaymentInRecordCard(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
                             .clickable {
-                                val phone = party?.whatsappPhone?.takeIf { it.isNotBlank() } ?: party?.phone.orEmpty()
+                                val phone = com.example.util.WhatsAppShareHelper.resolvePartyPhone(party)
                                 com.example.util.InvoicePdfPrinter.shareVoucherOnWhatsApp(
                                     context = cardContext,
                                     companyName = resolvedCompanyName,

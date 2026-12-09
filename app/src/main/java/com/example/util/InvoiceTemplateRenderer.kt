@@ -343,7 +343,7 @@ internal object InvoiceTemplateRenderer {
                     }
                     drawClippedText(
                         c,
-                        "${plan.displayTitle}  •  ${plan.voucher.voucherNumber}  •  ${plan.companyName}",
+                        "${plan.displayTitle}  •  ${plan.displayDocNumber}  •  ${plan.companyName}",
                         left + 8f, y + contH - 7f * scale, width * 0.72f, pCont
                     )
                     drawClippedText(
@@ -898,7 +898,7 @@ internal object InvoiceTemplateRenderer {
         val dateText = plan.voucher.isoDate.ifBlank { plan.voucher.dateLabel }
         val cleanTime = plan.voucher.timeLabel.replace('\u00A0', ' ').trim()
         val timeSuffix = cleanTime.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
-        drawClippedText(c, "${plan.spec.docNumberLabel.uppercase(Locale.US)} ${plan.voucher.voucherNumber}", left + 10f, r1Y, colW - 4f, pSmallBold)
+        drawClippedText(c, "${plan.spec.docNumberLabel.uppercase(Locale.US)} ${plan.displayDocNumber}", left + 10f, r1Y, colW - 4f, pSmallBold)
         drawClippedText(c, "DATE: $dateText$timeSuffix", left + 10f + colW, r1Y, colW - 4f, pSmallBold)
         val dueLbl = if (plan.voucher.dueDate.isNotBlank()) "DUE: ${plan.voucher.dueDate}" else "STATUS: ${plan.voucher.status}"
         drawClippedText(c, dueLbl, left + 10f + colW * 2f, r1Y, colW - 4f, if (plan.voucher.dueDate.isNotBlank()) pCrimsonBold else pSmallBold)
@@ -995,7 +995,7 @@ internal object InvoiceTemplateRenderer {
             append(dateText)
             if (cleanTime.isNotBlank()) append(" $cleanTime")
         }
-        drawClippedText(c, "${plan.spec.docNumberLabel.uppercase(Locale.US)} ${plan.voucher.voucherNumber}", left + 11f, r1Y, colW - 4f, pSmallBold)
+        drawClippedText(c, "${plan.spec.docNumberLabel.uppercase(Locale.US)} ${plan.displayDocNumber}", left + 11f, r1Y, colW - 4f, pSmallBold)
         drawClippedText(c, "Date: $dt", left + 11f + colW, r1Y, colW - 4f, pSmall)
         drawClippedText(c, if (plan.voucher.dueDate.isNotBlank()) "Due Date: ${plan.voucher.dueDate}" else "Status: ${plan.voucher.status}", left + 11f + colW * 2f, r1Y, colW - 4f, pSmall)
         drawClippedText(c, "Mode: ${plan.voucher.paymentMode.ifBlank { "CREDIT" }.uppercase(Locale.US)}", left + 11f + colW * 3f, r1Y, colW, pSmallBold)
@@ -1040,7 +1040,7 @@ internal object InvoiceTemplateRenderer {
 
         // Row 0: INVOICE | DATE (ISO format matching Windows)
         val dateText = plan.voucher.isoDate.ifBlank { plan.voucher.dateLabel }
-        drawClippedText(c, "${plan.spec.docNumberLabel.uppercase(Locale.US)} ${plan.voucher.voucherNumber}", gridLeft + 4f, rowBaseline(0), leftW, pSmallBold)
+        drawClippedText(c, "${plan.spec.docNumberLabel.uppercase(Locale.US)} ${plan.displayDocNumber}", gridLeft + 4f, rowBaseline(0), leftW, pSmallBold)
         drawClippedText(c, "DATE: $dateText", midX + 4f, rowBaseline(0), rightW, pSmallBold)
 
         // Row 1: TIME | DUE (red)
@@ -1060,7 +1060,7 @@ internal object InvoiceTemplateRenderer {
 
         // Row 3: Ref / Supplier Inv / Party Bal | Rev. Charge: NO
         val cell4Left = when {
-            plan.spec.isPurchase && plan.meta.supplierInvoiceNo.isNotBlank() && plan.meta.supplierInvoiceNo != plan.voucher.voucherNumber ->
+            plan.spec.isPurchase && plan.meta.supplierInvoiceNo.isNotBlank() && plan.meta.supplierInvoiceNo != plan.displayDocNumber ->
                 "SUP.INV: ${plan.meta.supplierInvoiceNo}"
             plan.voucher.referenceNumber.isNotBlank() -> "REF: ${plan.voucher.referenceNumber}"
             plan.settings.showPrevClosingBal && plan.meta.partyPrevBalance != null ->
@@ -1746,7 +1746,7 @@ internal object InvoiceTemplateRenderer {
         c.drawLine(margin, y, contentRight, y, pDash)
         y += 10f
 
-        c.drawText("${plan.spec.docNumberLabel} ${plan.voucher.voucherNumber}", margin, y, pLeftBold)
+        c.drawText("${plan.spec.docNumberLabel} ${plan.displayDocNumber}", margin, y, pLeftBold)
         c.drawText(plan.voucher.dateLabel, contentRight, y, pRight)
         y += 10f
         c.drawText("${if (plan.spec.isPurchase) "Vendor" else "Party"}: ${plan.partyName.take(if (is58) 20 else 28)}", margin, y, pLeft)

@@ -104,14 +104,15 @@ private fun computeLowStockSummary(
 
     val lowRows = activeItems.mapNotNull { item ->
         val qty = if (item.stockQuantity.isFinite()) item.stockQuantity else item.quantity.toDouble()
-        val minReorder = (if (item.minStockAlert > 0.0) item.minStockAlert else (uiState.itemLowStockAlerts[item.id]?.toDouble() ?: 10.0)).coerceAtLeast(1.0)
-        if (qty > minReorder + 0.0001) return@mapNotNull null
+        val minReorder = if (item.minStockAlert > 0.0) item.minStockAlert else (uiState.itemLowStockAlerts[item.id]?.toDouble() ?: 0.0)
+        val isLow = qty <= 0.0001 || (minReorder > 0.0 && qty <= minReorder + 0.0001)
+        if (!isLow) return@mapNotNull null
 
         val category = item.category.takeIf { it.isNotBlank() }
             ?: uiState.itemCategories[item.id]?.takeIf { it.isNotBlank() }
             ?: "General"
         val unit = item.unit.ifBlank { "PCS" }.uppercase(Locale.US)
-        val purchaseRate = item.purchasePrice.takeIf { it > 0.0 && it.isFinite() } ?: item.salePrice.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
+        val purchaseRate = item.purchasePrice.takeIf { it > 0.0 && it.isFinite() } ?: 0.0
         val saleRate = item.salePrice.takeIf { it.isFinite() } ?: 0.0
         LowStockProductRow(
             id = item.id,

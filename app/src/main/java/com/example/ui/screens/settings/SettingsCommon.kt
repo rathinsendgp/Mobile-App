@@ -116,8 +116,9 @@ object SettingsPrefsStore {
 
     fun loadJson(context: Context, key: String, firmScope: String = ""): JSONObject {
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-        val raw = prefs.getString(scopedKey(key, firmScope), null)
-            ?: if (firmScope.isNotBlank()) prefs.getString(key, null) else null
+        val cleanScope = firmScope.trim()
+        val raw = prefs.getString(scopedKey(key, cleanScope), null)
+            ?: if (cleanScope.isEmpty() || cleanScope == "local_0") prefs.getString(key, null) else null
         return try {
             if (raw.isNullOrBlank()) JSONObject() else JSONObject(raw)
         } catch (_: Exception) {
@@ -130,6 +131,18 @@ object SettingsPrefsStore {
             .edit()
             .putString(scopedKey(key, firmScope), payload.toString())
             .apply()
+    }
+
+    fun clearFirmScope(context: Context, firmScope: String) {
+        val clean = firmScope.trim()
+        if (clean.isEmpty()) return
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val suffix = "__$clean"
+        val editor = prefs.edit()
+        prefs.all.keys.filter { it.endsWith(suffix) }.forEach { k ->
+            editor.remove(k)
+        }
+        editor.apply()
     }
 
     fun loadMergedJson(

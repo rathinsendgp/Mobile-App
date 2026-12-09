@@ -99,7 +99,8 @@ class HostLanApiClient {
     private val cachedBaseClients = ConcurrentHashMap<String, OkHttpClient>()
 
     private fun getBaseClient(certFingerprint: String): OkHttpClient {
-        val normalizedKey = certFingerprint.replace(":", "").trim().uppercase()
+        val rawClean = certFingerprint.replace(":", "").trim().uppercase()
+        val normalizedKey = if (rawClean == "SYSTEM_CA") "" else rawClean
         return cachedBaseClients.getOrPut(normalizedKey) {
             val dispatcher = okhttp3.Dispatcher().apply {
                 maxRequests = 64
@@ -170,6 +171,21 @@ class HostLanApiClient {
         }
     }
 
+    private fun isPublicCloudHttpsUrl(rawUrl: String): Boolean {
+        return try {
+            val uri = java.net.URI(rawUrl.trim())
+            if (!uri.scheme.equals("https", ignoreCase = true)) return false
+            val host = uri.host?.lowercase().orEmpty()
+            if (host.isBlank() || host == "localhost" || host.endsWith(".local")) return false
+            val isPrivateIp = host.startsWith("192.168.") || host.startsWith("10.") ||
+                Regex("^172\\.(1[6-9]|2\\d|3[01])\\.").containsMatchIn(host) ||
+                Regex("^\\d+\\.\\d+\\.\\d+\\.\\d+$").matches(host)
+            !isPrivateIp
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun isValidSha256Pin(rawFingerprint: String): Boolean {
         val clean = rawFingerprint.replace(":", "").trim()
         return clean.length == 64 && clean.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }
@@ -197,7 +213,8 @@ class HostLanApiClient {
                     errorMessage = "Cleartext HTTP is blocked for non-loopback hosts. Use HTTPS with SHA-256 pinning."
                 )
             }
-            if (!loopback && !isValidSha256Pin(certFingerprint)) {
+            val allowSystemCaCloud = certFingerprint.equals("SYSTEM_CA", ignoreCase = true) && isPublicCloudHttpsUrl(fullUrl)
+            if (!loopback && !allowSystemCaCloud && !isValidSha256Pin(certFingerprint)) {
                 return@withContext ApiCallResult(
                     ok = false,
                     statusCode = 0,
@@ -345,10 +362,19 @@ class HostLanApiClient {
         hostUrl: String,
         certFingerprint: String,
         refreshToken: String,
-        deviceId: String
+        deviceId: String,
+        firmId: String? = null
     ): ApiCallResult {
         val body = JSONObject().apply { put("refreshToken", refreshToken) }
-        return executeJson(hostUrl, "/api/v1/auth/refresh", "POST", certFingerprint, deviceId = deviceId, body = body)
+        return executeJson(
+            hostUrl,
+            "/api/v1/auth/refresh",
+            "POST",
+            certFingerprint,
+            firmId = firmId,
+            deviceId = deviceId,
+            body = body
+        )
     }
 
     suspend fun logout(
@@ -356,7 +382,8 @@ class HostLanApiClient {
         certFingerprint: String,
         accessToken: String,
         refreshToken: String,
-        deviceId: String
+        deviceId: String,
+        firmId: String? = null
     ): ApiCallResult {
         val body = JSONObject().apply { put("refreshToken", refreshToken) }
         return executeJson(
@@ -365,6 +392,7 @@ class HostLanApiClient {
             "POST",
             certFingerprint,
             accessToken = accessToken,
+            firmId = firmId,
             deviceId = deviceId,
             body = body,
             timeoutSec = 5L

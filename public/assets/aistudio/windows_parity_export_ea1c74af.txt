@@ -1,0 +1,1033 @@
+================================================================================
+BUILDxGST WINDOWS DESKTOP EXE — COMPLETE 1:1 PARITY SPECIFICATION & CODE EXPORT
+================================================================================
+Source Codebase Root : E:\Windows+Mobile\Windows EXE
+Generated            : 2026-12-07
+Target               : 100% Android Mobile Companion App Parity
+Coverage             : All 9 Parity Domains (Math/GST, Transactions/FIFO, P&L/
+                       Ledger/Reports, Inventory/Valuation, Statutory GST, Bank
+                       & Cash, Loyalty Points, RBAC/Guards, Settings & LAN Sync)
+
+--------------------------------------------------------------------------------
+TABLE OF CONTENTS
+--------------------------------------------------------------------------------
+SECTION 1 : INVOICE, GST & ROUNDING ENGINE
+  1.1  Rounding Primitive & Line-Item Math Order
+  1.2  Tax-Inclusive vs Tax-Exclusive & Mixed Items
+  1.3  Extra / Overall Invoice Discount (% Base, PRE_TAX vs POST_TAX, Hamilton)
+  1.4  Additional Charges / Freight & Loyalty Deduction Ordering
+  1.5  Multi-Slab GST Reconciliation, CGST === SGST Odd-Paisa Rule & Cess
+  1.6  Composition Scheme, Reverse Charge (RCM) & Purchase Costing (AS 2)
+  1.7  Place of Supply / Inter-State Detection & Round-Off Rules
+  1.8  Pricing Engine (Retail vs Wholesale vs Party Custom Rate vs Override)
+  1.9  Document Conversions & Credit/Debit Note Return Formulas
+  1.10 UI vs Domain Engine Divergences to Avoid Copying Blindly
+
+SECTION 2 : ALL TRANSACTION TYPES, FIFO ALLOCATION & PARTY OUTSTANDING
+  2.1  Party Outstanding Balance Formulas (Customer & Supplier)
+  2.2  Four-Stage Knock-Off & Authoritative SQLite FIFO Settlement
+  2.3  Document & Payment Status Normalization (PAID/PARTIAL/UNPAID/OVERDUE/VOID)
+  2.4  Party Ledger Posting Engine & Reconciliation Rules
+
+SECTION 3 : SALES, PURCHASE, DAY BOOK, PROFIT/LOSS, TRIAL BALANCE & BALANCE SHEET
+  3.1  Global Period & Date Bounds Semantics
+  3.2  Sales Report & Purchase Report (8 Canonical Columns, KPIs, Return Netting)
+  3.3  Day Book Report (Status Exclusions, Dr/Cr Signs, Inflow/Outflow, Export)
+  3.4  Profit & Loss Statement (Opening/Closing Stock, COGS, Direct Expenses, Profit)
+  3.5  Bill-Wise Profit Report
+  3.6  Double-Entry Journal Posting Engine (All Voucher Types + Auto Round-Off)
+  3.7  Trial Balance, Cash Flow & Balance Sheet Mappings
+
+SECTION 4 : ITEM, STOCK VALUATION & INVENTORY REPORTS
+  4.1  Stock Valuation Engine (FIFO Only + 3-Tier Return Netting + COGS + Unit Conv)
+  4.2  Stock Summary & Low Stock Threshold Rules
+  4.3  Stock Detail / Movement Ledger
+  4.4  Item-Wise P&L, Item Report by Party & Item-Wise Discount Reports
+  4.5  Batch/Expiry Management & Serial/IMEI Deductions
+
+SECTION 5 : GST STATUTORY REPORTS (GSTR-1, GSTR-2B, GSTR-3B, GSTR-9, GST RATE, AUDIT)
+SECTION 6 : BANK STATEMENT & CASH-IN-HAND CALCULATIONS
+SECTION 7 : LOYALTY POINTS ENGINE (SETTINGS, MATH, REVERSALS, DB SCHEMA, SYNC)
+SECTION 8 : USER PERMISSIONS (RBAC), STAFF, USER FILTERING & ACCOUNTING GUARDS
+SECTION 9 : ALL FIRM SETTINGS, DOCUMENT SERIES & LAN SYNC PAYLOAD CONTRACT
+
+
+================================================================================
+SECTION 1 : INVOICE, GST & ROUNDING ENGINE
+================================================================================
+
+--------------------------------------------------------------------------------
+1.1 Rounding Primitive & Line-Item Math Order
+--------------------------------------------------------------------------------
+Primary Files:
+- `E:\Windows+Mobile\Windows EXE\src\domain\math\gstCalculationEngine.ts` (lines 77-646)
+- `E:\Windows+Mobile\Windows EXE\src\domain\math\invoiceMathEngine.ts` (lines 1-520)
+
+Rounding Primitive (`gstCalculationEngine.ts:78-80`):
+```ts
+export const roundMoney = (value: number): number => {
+  return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+};
+```
+
+Line-Item Discount Precedence (`calculateLineDiscount`, `invoiceMathEngine.ts:113-125`):
+- Percentage (`discPct`) strictly overrides flat amount (`discAmt`):
+```ts
+export function calculateLineDiscount(grossAmount: number, discPct: number = 0, discAmt: number = 0): number {
+  const safeGross = Math.max(0, Number(grossAmount) || 0);
+  const safePct = Math.max(0, Number(discPct) || 0);
+  const safeAmt = Math.max(0, Number(discAmt) || 0);
+
+  if (safePct > 0) {
+    return (safeGross * safePct) / 100;
+  }
+  if (safeAmt > 0) {
+    return safeAmt;
+  }
+  return 0;
+}
+```
+Note: `calculateLineDiscount` does NOT cap `discAmt` against `safeGross`, whereas `calculateLineItem` clamps `netTaxableOrGross = Math.max(0, grossBeforeDisc - disc)`.
+
+Single Line-Item Execution Order (`calculateLineItem`, `invoiceMathEngine.ts:130-173`):
+1. Sanitize `q = Math.max(0, parseFloat(String(item.qty)) || 0)`, `freeQ = Math.max(0, parseFloat(String(item.freeQty)) || 0)`, `cnt = Math.max(0, parseFloat(String(item.count)) || 0)`, `r = Math.max(0, parseFloat(String(item.rate)) || 0)`.
+2. `freeQty` and `count` do NOT contribute to monetary gross (`qty * rate`), MRP (`qty * mrp`), or discounts; `freeQty` is summed separately into `totalFreeQty` (and optionally counted in FIFO profit estimation cost).
+3. Tax-inclusive flag resolution:
+   `isInc = typeof item.isTaxInclusive === 'boolean' ? item.isTaxInclusive : (config.taxInclusiveSetting !== false)`
+4. `effectiveGstRate = config.isTaxActive ? Math.max(0, Number(item.gstRate) || 0) : 0`
+5. `grossBeforeDisc = q * r` (`originalEligibleAmount = grossBeforeDisc`)
+6. `disc = calculateLineDiscount(grossBeforeDisc, Number(item.discPct) || 0, Number(item.discAmt) || 0)`
+7. `netTaxableOrGross = Math.max(0, grossBeforeDisc - disc)`
+8. Tax-Inclusive vs Exclusive branch:
+   - If `config.isTaxActive && !isInc`:
+     `{ tax } = calculateGstFromExclusiveRate(netTaxableOrGross, effectiveGstRate)`
+     `lineGrossTotal = netTaxableOrGross + tax`
+   - Else (Inclusive or Tax Disabled):
+     `lineGrossTotal = netTaxableOrGross`
+
+--------------------------------------------------------------------------------
+1.2 Tax-Inclusive vs Tax-Exclusive & Mixed Items in Same Invoice
+--------------------------------------------------------------------------------
+Formulas (`gstCalculationEngine.ts:86-142`):
+```ts
+export function calculateGstFromInclusiveRate(inclusiveAmount: number, gstRate: number): { taxable: number; tax: number } {
+  const safeAmount = Math.max(0, Number(inclusiveAmount) || 0);
+  const safeRate = Math.max(0, Number(gstRate) || 0);
+  if (safeRate === 0 || safeAmount === 0) {
+    return { taxable: safeAmount, tax: 0 };
+  }
+  const taxable = safeAmount / (1 + safeRate / 100);
+  const tax = safeAmount - taxable;
+  return { taxable, tax };
+}
+
+export function calculateGstFromExclusiveRate(exclusiveAmount: number, gstRate: number): { taxable: number; tax: number; total: number } {
+  const safeAmount = Math.max(0, Number(exclusiveAmount) || 0);
+  const safeRate = Math.max(0, Number(gstRate) || 0);
+  const tax = (safeAmount * safeRate) / 100;
+  const total = safeAmount + tax;
+  return { taxable: safeAmount, tax, total };
+}
+```
+Mixed Inclusive + Exclusive Lines (`reconcileInvoiceTaxes`, `gstCalculationEngine.ts:211-308`):
+- Per-line preliminary values (`interLines`):
+  - Inclusive line: `gross = roundMoney(netBase)`, `unroundedTaxable = rate > 0 ? gross / (1 + rate / 100) : gross`, `taxable = roundMoney(unroundedTaxable)`.
+  - Exclusive line: `taxable = roundMoney(netBase)`, `unroundedTaxable = taxable`, `gross = roundMoney(taxable * (1 + rate / 100))`.
+- Invoice-level `hasInclusive = interLines.some((l) => l.isTaxInclusive)`:
+  - When `hasInclusive === true` (even if only 1 line is inclusive in a mixed invoice!), target invoice tax uses the inclusive anchor: `rawTax = roundMoney(totalGross - totalTaxable)`.
+  - When ALL lines are exclusive (`hasInclusive === false`), target tax sums rounded slab-level tax `roundMoney((slab.taxable * rate) / 100)` (inter-state) or `2 * sum(roundMoney((slab.taxable * (rate / 2)) / 100))` (intra-state).
+
+--------------------------------------------------------------------------------
+1.3 Extra / Overall Invoice Discount (`PRE_TAX` vs `POST_TAX` & Hamilton Allocation)
+--------------------------------------------------------------------------------
+Code (`calculateInvoiceTotals`, `invoiceMathEngine.ts:266-314, 175-187`):
+```ts
+const discountWeights = lineResults.map((line) => line.isTaxInclusive ? line.lineGrossTotal : line.netTaxableOrGross);
+const eligiblePostProductDiscountSubtotal = discountWeights.reduce((sum, weight) => sum + weight, 0);
+const paiseCap = roundMoney(eligiblePostProductDiscountSubtotal);
+if (input.isDiscountActive) {
+  const discAmt = typeof input.extraDiscAmt === 'number' ? input.extraDiscAmt : 0;
+  const discPct = typeof input.extraDiscPct === 'number' ? input.extraDiscPct : 0;
+
+  const percentageAmount = discPct > 0 ? roundMoney((originalEligibleSubtotal * discPct) / 100) : 0;
+  if (discAmt > 0) {
+    extraDiscount = Math.min(paiseCap, roundMoney(discAmt));
+  } else if (discPct > 0) {
+    extraDiscount = Math.min(paiseCap, percentageAmount);
+  }
+}
+
+const isPostTax = input.discountType === 'POST_TAX';
+const allocations = allocateDiscount(extraDiscount, discountWeights);
+
+const linesForReconciliation = lineResults.map((line, index) => {
+  const allocated = isPostTax ? 0 : (allocations[index] || 0);
+  const finalBase = isPostTax ? discountWeights[index] : Math.max(0, discountWeights[index] - allocated);
+  ...
+```
+CRITICAL RULES FOR PARITY:
+1. Percentage Base (`extraDiscPct`): Computed on `originalEligibleSubtotal` = `Sum(qty * rate)` BEFORE product/line discounts (not post-line-discount subtotal!), while capped by `paiseCap` = post-line-discount eligible subtotal (`Sum(discountWeights)`).
+2. Precedence: `extraDiscAmt > 0` overrides `extraDiscPct`.
+3. `allocateDiscount(total, weights)` (`invoiceMathEngine.ts:175-187`): Strict integer-paise **Hamilton / Largest-Remainder** method (`cents = Math.round(total * 100)` -> `floor(raw)` -> distribute `+1` paise ordered by descending fractional remainder, tie-break smallest `index`).
+4. `PRE_TAX` (default): `allocations[index]` is subtracted from `discountWeights[index]` BEFORE `reconcileInvoiceTaxes(...)`, proportionally reducing both taxable value and GST.
+5. `POST_TAX` (`input.discountType === 'POST_TAX'`): `finalBase = discountWeights[index]` (so full taxable & GST/ITC are preserved), and `extraDiscount` is subtracted AFTER GST in `unroundedTotal`:
+   `unroundedTotal = Math.max(0, roundMoney(grossBillTotal - (isPostTax ? extraDiscount : 0) - loyaltyDiscount))`.
+   (Note: `lineResults[i].extraDiscountAllocated` still stores `allocations[i] || 0` for reporting/inspection even in `POST_TAX` mode.)
+
+--------------------------------------------------------------------------------
+1.4 Additional Charges / Freight & Loyalty Deduction Ordering
+--------------------------------------------------------------------------------
+Code (`invoiceMathEngine.ts:337-368`, `SaleItemEntryPage.tsx:1133-1136, 2116`):
+- `addCharge = Math.max(0, Number(input.additionalChargeAmount) || 0)` (persisted from `additionalChargeAmount ?? freightCharge`, label `additionalChargeLabel`).
+- Additional charges / freight are **NON-TAXABLE (post-tax)**:
+  `grossBillTotal = roundMoney(finalLinesTotal + addCharge)` where `finalLinesTotal = sum(line.finalLineGrossTotal)`.
+- Order of Invoice Footer Math:
+  1. `finalLinesTotal` (sum of tax-reconciled line gross totals)
+  2. `+ additionalChargeAmount` (non-taxable) -> `grossBillTotal`
+  3. `- (isPostTax ? extraDiscount : 0)`
+  4. `- loyaltyDiscountAmount` (clamped by `minBillThreshold`, `maxRedemptionCap`, and `grossBillTotal`)
+  5. `-> unroundedTotal` (`>= 0`)
+  6. `-> calculateRoundOff(unroundedTotal)` -> `grandTotal`, `roundOffAmount`
+
+--------------------------------------------------------------------------------
+1.5 Multi-Slab GST Reconciliation, Odd-Paisa Rule & Cess
+--------------------------------------------------------------------------------
+Exact Logic (`reconcileInvoiceTaxes`, `gstCalculationEngine.ts:246-616`):
+1. Group `interLines` by `gstRate` into `slabMap`.
+2. **Intra-State Odd-Paisa Invariant (`gstCalculationEngine.ts:274-307`)**:
+   Under statutory GST law, CGST must strictly equal SGST (`CGST === SGST`).
+   If `hasInclusive` and `!isInterState` and `rawCents = Math.round(rawTax * 100)` is odd:
+   ```ts
+   const halfPaise = Math.round((rawCents - 1) / 2) / 100;
+   targetCgst = halfPaise;
+   targetSgst = halfPaise;
+   targetTotalTax = roundMoney(halfPaise * 2);
+   // Assign 1-paise discrepancy to taxable value on slab with highest fractional unroundedTaxable:
+   const diffTaxable = roundMoney((totalGross - targetTotalTax) - totalTaxable);
+   ```
+   (WARNING: Compare with `splitTaxHeads` in `gstStatutoryHelpers.ts:223-228` used in GSTR reports, which puts odd 1-paise into `sgst = round2(t - half)`.)
+3. **Slab-Level Reconciliation (`gstCalculationEngine.ts:352-414`)**:
+   - Inter-state: assigns `diff = roundMoney(targetIgst - sumTentativeIgst)` to the slab with largest `taxable`.
+   - Intra-state: ranks `gstRate > 0` slabs by fractional remainder of `(slab.taxable * (rate / 2)) / 100` (Hamilton) and nudges `cgst` and `sgst` equally by `±0.01`.
+4. **HSN Summary & Cess (`gstCalculationEngine.ts:417-503`)**:
+   - Skips empty placeholder lines (`taxable === 0 && gross === 0 && (hsn === '-' || !hsn)`).
+   - Groups by `` `${l.hsn}|${l.gstRate}` ``.
+   - Line Cess: `lineCess = roundMoney((l.taxable * l.cessRate) / 100)`.
+   - Slab tax is proportionally allocated across HSN rows sharing that rate (`hsnRowsForRate[0]` absorbs any rounding delta and `diffTaxable`).
+   - `hsnRow.totalTax = roundMoney(cgst + sgst + igst + cess)` (includes `cess`), whereas `multiSlabBreakdown.totalTax` excludes `totalCess` (`totalCess` is returned separately).
+5. **Line Tax Back-Allocation (`gstCalculationEngine.ts:506-597`)**:
+   - Single-line slab receives exact slab totals; multi-line slab splits by `l.taxable / slab.taxable` with rounding delta added to `allocatedLines[0]`.
+
+--------------------------------------------------------------------------------
+1.6 Composition Scheme, Reverse Charge (RCM) & Purchase Costing (AS 2)
+--------------------------------------------------------------------------------
+**A. Statutory Tax Calculator (`computeTransactionTaxes`, `taxGstSettingsService.ts:789-898`):**
+- **Composition Outward Sale (`!isPurchase && settings.enableCompositionScheme`) OR `!settings.enableGstOnInvoices`**:
+  - Forces `cgst = 0, sgst = 0, igst = 0, cess = 0, totalGst = 0, itcAmount = 0, rcmApplied = false`.
+  - Sets `isBillOfSupply = settings.enableCompositionScheme`.
+  - `taxableValue = payableToParty = grandTotal = qty * unitRate`.
+- **Tax-Inclusive with Cess (`isTaxInclusive === true`)**:
+  - `totalTaxPct = effectiveGstRate + (isCessEnabled ? cessRate : 0)`
+  - `taxableValue = lineTotal / (1 + totalTaxPct / 100)`
+  - `gstAmount = (taxableValue * effectiveGstRate) / 100`
+  - `calculatedCess = (taxableValue * effectiveCessRate) / 100 + (isCessEnabled ? cessAmount : 0)`
+- **Purchase Reverse Charge (`isPurchase && settings.enableRcm && isRcm`)**:
+  - `rcmApplied = true`
+  - `rcmTaxLiability = totalGst` (buyer pays govt directly)
+  - `payableToParty = taxableValue` (supplier is paid ONLY taxable value!)
+  - In `taxGstSettingsService.ts:877`: `itcAmount = isPurchaseUnderComposition ? 0 : totalGst`.
+  - In `sqliteInvoiceRepository.ts:2528-2534` (`savePurchaseBill`): sets `rcmLiability = bill.rcmTaxLiability || totalGst` and `itcAmount = bill.isRcm ? 0 : ...` (stored as `0` claimable normal ITC on bill row because RCM ITC is accounted via RCM liability schedule!).
+  - Unregistered non-RCM vendor (`isUnregisteredVendor === true`): `itcAmount = 0`.
+  - Composition buyer (`isPurchaseUnderComposition === true`): `itcAmount = 0`.
+
+**B. AS 2 Purchase Cost & Blocked Credit (`resolvePurchaseItemCost`, `gstCostingEngine.ts:64-168`):**
+- Recoverable ITC (`itcEligibility` in `'ELIGIBLE'` default or `'PARTIAL'`) is EXCLUDED from inventory cost.
+- Non-recoverable GST (`isCompositionSupplier || itcEligibility === 'INELIGIBLE' || itcEligibility === 'BLOCKED_CREDIT' || isItcEligible === false`) is CAPITALIZED into inventory cost (Sec 17(5)):
+  - `totalCost = roundMoney(taxable + nonRecoverableGst)`
+  - `unitCost = qty > 0 ? roundMoney((totalCost / qty) * 1000) / 1000 : totalCost` (3 decimals).
+
+--------------------------------------------------------------------------------
+1.7 Place of Supply / Inter-State Detection & Round-Off Rules
+--------------------------------------------------------------------------------
+**A. Place of Supply / Inter-State Detection Order:**
+1. **`determineSupplyTaxType` (`taxGstSettingsService.ts:707-748`, used by entry forms)**:
+   - If `!posDeterminationEnabled` (`enablePosDetermination === false`), forces `{ isInterState: false, taxLabel: 'CGST + SGST (Intra-State)' }`.
+   - Extracts 2-digit state code via `/[\(\[](\d{2})[\)\]]/` then `/\b(\d{2})\b/`, else 2-digit-only string, else first token.
+   - `isIntra = suppCode === posCode || cleanSupp === cleanPos || (cleanSupp.includes('west bengal') && cleanPos.includes('west bengal'))`.
+   - `isInterState = !isIntra`.
+   - Default fallback state if omitted: `'West Bengal (19)'`.
+2. **`resolveSupplyType` (`gstStatutoryHelpers.ts:46-83`, used by GSTR statutory reports)**:
+   - Firm state code priority (`resolveFirmStateCode`): 2-digit prefix of `firmGstin` (`/^[0-9]{2}[A-Z]/i`) is authoritative; falls back to `parseStateCode(firmState)`.
+   - Supply type (`resolveSupplyType(placeOfSupply, firmStateCode)`): returns `'INTRA'` if `!firmCode || !posCode || posCode === firmCode`, else `'INTER'`.
+
+**B. Exact Round-Off Rules (`calculateRoundOff`, `invoiceMathEngine.ts:192-228`):**
+```ts
+const method = config.method || 'Nearest'; // 'Nearest' | 'Ceiling' | 'Floor'
+const step = Math.max(0.01, Number(config.step) || 1); // configured step: 1 | 5 | 10
+if (method === 'Ceiling') {
+  grandTotal = Math.ceil(safeTotal / step) * step;
+} else if (method === 'Floor') {
+  grandTotal = Math.floor(safeTotal / step) * step;
+} else {
+  // Nearest (JavaScript Math.round = Half-Up / +infinity tie-break for non-negative totals, NOT Banker's Half-Even)
+  grandTotal = Math.round(safeTotal / step) * step;
+}
+const roundOffAmount = parseFloat((grandTotal - safeTotal).toFixed(2));
+```
+When `!config.enabled` (`roundOffTotal === false`): `grandTotal = parseFloat(safeTotal.toFixed(2))`, `roundOffAmount = 0`.
+
+--------------------------------------------------------------------------------
+1.8 Pricing Engine (`src/services/invoicePricingEngine.ts`)
+--------------------------------------------------------------------------------
+- `sanitizePriceType(raw)`: Only `'Retail Price'` and `'Wholesale Price'` are valid; anything else (including legacy `'Special Trade Rate'`) coerces to `'Retail Price'`.
+- Protected lines (`isRateProtectedFromRecalculation`): `isManualRateOverride === true || rateSource === 'IMPORTED' || rateSource === 'MANUAL_EDIT'`. Skipped during price-type switch or party change.
+- **Retail Price (`resolveInvoiceItemRate`)**: Party-Wise Custom Item Rate (`partyCustomRateService`, skipped for Cash Customer) -> Item Master `salePrice` -> `0`. Does NOT depend on qty.
+- **Wholesale Price**: Strictly uses Item Master `wholesalePrice` (`> 0`), NEVER Party Custom Rate and NEVER falls back to Retail `salePrice`; missing/zero sets `rate: 0` and emits warning.
+- Line discount recalculation on price-type switch / party change recalculates `discountAmount` using `discountPercent` only (`calculateLineDiscount(qty * newRate, discPct, 0)`).
+
+--------------------------------------------------------------------------------
+1.9 Document Conversions & Credit/Debit Note Return Formulas
+--------------------------------------------------------------------------------
+1. **Sales Pre-Billing -> Sales Invoice** (`EstimatesQuotationPage.tsx:271-362`, `ProformaInvoicePage.tsx:166-253`, `DeliveryChallanPage.tsx:171-264`, `SaleOrderPage.tsx:175-267`):
+   - Cross-firm check (`Estimate`/`Challan`), copies `taxableValue`, `cgst`, `sgst`, `igst`, `totalGst`, `grandTotal`, `items` (synthesizes 1 line @ 18% if empty).
+   - Creates `CREDIT` Sales Invoice (`paidAmount: 0`, `pendingAmount: grandTotal`, `status: 'PENDING'`), allocates `consumeNextDocNumber(firmId, 'SALES_INVOICE')`, and marks source `status: 'CONVERTED'` (SaleOrder -> `orderStatus: 'FULFILLED'`, `linkedInvoiceNo`).
+2. **Purchase Order -> Purchase Bill** (`purchaseOrderConversionService.ts:56-443`):
+   - Guards: cross-firm check, `detectClosedPeriod`, double-billing guard (`order.status === 'BILLED'` or matching `purchaseOrderId`/`purchaseOrderNo`), duplicate `billNo`.
+   - Recomputes lines via `calculateLineItem(..., { isTaxActive: taxRate > 0, taxInclusiveSetting: true })` (prefers explicit `it.taxableAmount`/`it.totalAmount` if provided), splits tax via `order.isInterState`. Saves `UNPAID` Purchase Bill (`sourceType: 'PURCHASE_ORDER'`), marks PO `status: 'BILLED'`.
+3. **Purchase Return Quick Service** (`purchaseReturnService.ts:54-214`) & UI Quick Modal (`PurchaseReturnDebitNotePage.tsx:754-818`):
+   - `taxable = round2(qty * rate)`, `gstValue = round2((taxable * gstRate) / 100)`.
+   - QUIRK: Line 76 hardcodes `'19'` (West Bengal): `isInterState = Boolean(party.stateCode) && party.stateCode !== '19'`.
+   - `cgst = round2(gstValue / 2); sgst = round2(gstValue - cgst);` or `igst = gstValue`; `total = round2(taxable + gstValue)`.
+   - Multi-line Credit Note & Debit Note full entry (`SaleItemEntryPage.tsx`) uses `calculateInvoiceTotals`.
+
+--------------------------------------------------------------------------------
+1.10 UI vs Domain Engine Divergences in Windows EXE
+--------------------------------------------------------------------------------
+1. `SaleItemEntryPage.tsx` (`computeInvoiceTotals`, lines 1291-1566) passes `isTaxActive = headerSettings.transactionWiseTax !== false && taxSettings.enableGstOnInvoices !== false`, does NOT force `isTaxActive = false` when `taxSettings.enableCompositionScheme === true`, and does NOT pass `cessRate` in `mappedDomainItems` (lines 1342-1354). By contrast, `SaleInvoicesPage.tsx` Quick Modal (`934-1004`) enforces Composition Bill-of-Supply zero tax AND computes `cessRate`. Android should honor Composition Bill-of-Supply & Cess consistently via `taxGstSettingsService.ts` / `invoiceMathEngine.ts`.
+2. `gstCalculationEngine.ts` maintains strict `CGST === SGST` (shifting odd 1-paise to taxable), whereas `gstStatutoryHelpers.ts` (`splitTaxHeads`) puts the odd paise into `SGST`.
+
+
+================================================================================
+SECTION 2 : ALL TRANSACTION TYPES, FIFO ALLOCATION & PARTY OUTSTANDING
+================================================================================
+Primary Files:
+- `E:\Windows+Mobile\Windows EXE\src\domain\accounting\outstandingEngine.ts`
+- `E:\Windows+Mobile\Windows EXE\src\services\paymentAllocationService.ts`
+- `E:\Windows+Mobile\Windows EXE\src\services\returnAllocationService.ts`
+- `E:\Windows+Mobile\Windows EXE\src\services\partyLedgerPostingEngine.ts`
+- `E:\Windows+Mobile\Windows EXE\src\services\partyLedgerReconciliation.ts`
+- `E:\Windows+Mobile\Windows EXE\src\services\dashboardService.ts` (lines 703-770)
+- `E:\Windows+Mobile\Windows EXE\electron\database\sqliteInvoiceRepository.ts` (lines 2816-3482, 3680-4065)
+
+--------------------------------------------------------------------------------
+2.1 Party Outstanding Balance Formulas (`outstandingEngine.ts`)
+--------------------------------------------------------------------------------
+Exclusions: `status === 'CANCELLED' || status === 'DELETED'`. (Also `DRAFT` & `is_deleted === 1` excluded in SQLite/reports).
+
+Customer Outstanding (`reconcileSalesInvoices`, `outstandingEngine.ts:132-324`):
+- Groups by `normalizeKey(partyName || party || customerName)` (or `partyId` in SQLite).
+- Formula per Customer (`300-315`):
+```ts
+const closingBalance = custTotalBilled - custTotalPaid - custTotalCredited;
+const netReceivable = Math.max(0, closingBalance);
+const advanceCredit = Math.max(0, -closingBalance);
+const balanceType = closingBalance > 0 ? 'TO_RECEIVE' : (closingBalance < 0 ? 'TO_PAY' : 'SETTLED');
+```
+  (Note: Total Billed starts with Customer's Opening Balance if `TO_RECEIVE`, or subtracts Opening Balance if `TO_PAY` in party balance / statement engines; in `partyDataService.ts` / SQLite `parties.current_balance`, Cash Discounts on Payment-In REDUCE customer receivable using `grossAmount = cashPaid + discountAmount`.)
+
+Supplier Outstanding (`reconcilePurchaseBills`, `outstandingEngine.ts:331-529`):
+```ts
+const closingBalance = suppTotalBilled - suppTotalPaid - suppTotalDebited;
+const netPayable = Math.max(0, closingBalance);
+const supplierDebitBalance = Math.max(0, -closingBalance);
+const balanceType = closingBalance > 0 ? 'TO_PAY' : (closingBalance < 0 ? 'TO_RECEIVE' : 'SETTLED');
+```
+  - Payment-Out settlement discounts REDUCE supplier payable by `grossAmount = cashPaid + discountAmount`.
+
+Signed Party Balance Convention (`partyLedgerPostingEngine.ts:99-134`):
+Net-debit signed convention (`> 0 => TO_RECEIVE (Dr)`, `< 0 => TO_PAY (Cr)`, `= 0 => SETTLED`):
+```ts
+const CANONICAL_SIGN: Record<PartyLedgerDocumentType, 1 | -1 | 0> = {
+  SALES_INVOICE: 1,      // customer receivable increases (+Dr)
+  PURCHASE_BILL: -1,     // supplier payable increases (-Cr)
+  CREDIT_NOTE: -1,       // receivable decreases (-Cr)
+  SALE_RETURN: -1,
+  DEBIT_NOTE: 1,         // payable decreases (+Dr)
+  PURCHASE_RETURN: 1,
+  PAYMENT_IN: -1,        // receivable decreases (-Cr)
+  PAYMENT_OUT: 1,        // payable decreases (+Dr)
+  OPENING_BALANCE: 0,    // +amount if TO_RECEIVE/Dr, -amount if TO_PAY/Cr
+  PARTY_ADJUSTMENT: 0
+};
+```
+Advance / Unused Balance: Any Payment-In/Payment-Out/CN/DN remainder after settling all open bills becomes `unallocatedAmount` (`payment_transactions.unallocated_amount` / `credit_notes.unallocated_amount` / `debit_notes.unallocated_amount`). Invoice/Bill `balance_due` NEVER goes negative (`Math.max(0, ...)`).
+
+--------------------------------------------------------------------------------
+2.2 Four-Stage Knock-Off & Authoritative FIFO Settlement Order
+--------------------------------------------------------------------------------
+**Stage Ordering in `outstandingEngine.ts` (Chronological `date ASC`):**
+Double-count guard (`193-201, 394-402`): before allocating, subtracts `linkedPayTotal` (sum of separate vouchers referencing that `invoiceNo`/`billNo`) from `inv.paidAmount` unless `linkedPaymentsApplied === true`.
+Knock-off cascade:
+1. Direct Credit Notes (`originalRefNo || originalInvoiceNo || originalBillNo`) / Debit Notes (`originalRefNo || originalBillNo`) applied to the matched invoice/bill.
+2. Direct Payments In (`linkedInvoiceNo || refNo`) / Payments Out (`linkedInvoiceNo || linkedBillNo || refNo`) applied to the matched doc.
+3. Unallocated Credit Notes / Debit Notes applied **FIFO** across remaining open docs (`pending > 0`).
+4. Unallocated Payments In / Payments Out applied **FIFO** across remaining open docs.
+
+**Authoritative SQLite & Preview FIFO (`paymentAllocationService.ts`, `returnAllocationService.ts`, `sqliteInvoiceRepository.ts:3020-3482`):**
+- Candidate filter: `firm_id = ? AND party_id = ? AND is_deleted = 0 AND status NOT IN ('CANCELLED', 'VOID') AND balance_due > 0.001` (or `isPriority`).
+- Allocation order:
+  1. Manual / Priority linked invoice (`priorityInvoiceNo`/`priorityInvoiceId` or `priorityBillNo`/`priorityBillId` / `original_invoice_id`) settled FIRST up to `min(remaining, balance_due)`.
+  2. Remaining open documents sorted strictly by: `ORDER BY date ASC, invoice_number ASC, id ASC` (or `bill_number ASC`).
+  3. Allocated sum added to `paid_amount` (or `return_adjusted`), `balance_due = max(0, balance_due - alloc)`.
+  4. Persisted to `payment_allocations` / `return_allocations`; leftover becomes `unallocated_amount` and updates `parties.current_balance` (`PAYMENT_IN` / `CREDIT_NOTE` adjusts by `-amount`, `PAYMENT_OUT` / `DEBIT_NOTE` adjusts by `+amount`).
+  5. Edits/deletes reverse prior allocations cleanly before re-allocating.
+
+--------------------------------------------------------------------------------
+2.3 Document & Payment Status Normalization
+--------------------------------------------------------------------------------
+- **Payment Status (`reportsDataService.ts:136-143`, `paymentAllocationService.ts`, `sqliteInvoiceRepository.ts:844-849`)**:
+  - Excluded / Void: `status === 'VOID' || status === 'CANCELLED' || docStatus === 'CANCELLED'` -> `'CANCELLED'`
+  - Settled: `effectiveBalance <= 0.001` (or `pendingAmount <= 0`) -> `'PAID'`
+  - Partial: `paidAmount > 0.001` (or `alloc > 0.001` / `returnAmount > 0.001`) -> `'PARTIAL'`
+  - Unpaid: `paidAmount <= 0.001 && effectiveBalance > 0.001` -> `'UNPAID'` (stored as `'PENDING'` in `sales_invoices.payment_status`, `'UNPAID'` in `purchase_bills` and report normalization).
+- **Document Status (`sales_invoices.status` / `docStatus`)**: `'POSTED'` | `'DRAFT'` | `'CANCELLED'`.
+- **OVERDUE Rule (`dashboardService.ts:715-724, 760-769`)**:
+  Evaluated dynamically against today's ISO date (`today = new Date().toISOString().split('T')[0]`):
+  ```ts
+  if (!t || t?.status === 'PAID') return sum;
+  const due = t.dueAmount !== null && t.dueAmount !== undefined ? t.dueAmount : (t.amount || 0);
+  if (due <= 0) return sum;
+  const dueDate = t.dueDate || t.due_date;
+  if (dueDate && dueDate < today) return sum + due;
+  ```
+  (Note: Party Reminder overdue window separately uses `partySettings.overdueDays = 21`.)
+
+--------------------------------------------------------------------------------
+2.4 Party Ledger Reconciliation (`partyLedgerReconciliation.ts`)
+--------------------------------------------------------------------------------
+- Synthetic spot-settlement rows (`RCPT-${refNo}`, `PAY-${billNo}`) created during invoice/bill save are automatically suppressed whenever an authoritative Payment-In / Payment-Out voucher exists covering that document (`isPaymentCoveringInvoice`, `isPaymentCoveringBill`).
+- Prunes `PRUNABLE_ROW_TYPES` (`TAX INVOICE`, `PURCHASE BILL`, `CREDIT NOTE`, `DEBIT NOTE`, `PAYMENT IN`, `PAYMENT OUT`) if present in Recycle Bin or absent from SQLite, while always preserving `OPENING BALANCE`, `SALE ORDER`, `DELIVERY CHALLAN`.
+
+
+================================================================================
+SECTION 3 : SALES, PURCHASE, DAY BOOK, P&L, TRIAL BALANCE & BALANCE SHEET
+================================================================================
+
+--------------------------------------------------------------------------------
+3.1 Global Date Bounds (`ReportsPage.tsx:21581-21627`, `SaleInvoicesPage.tsx:180-223`)
+--------------------------------------------------------------------------------
+Inclusive `YYYY-MM-DD` local-calendar bounds (`d < start || d > end` excludes):
+- `Today` / `Yesterday`
+- `This Month` (`YYYY-MM-01` .. month end) / `Previous Month` (`Last Month`)
+- `This Quarter` (Calendar quarters: Jan-Mar, Apr-Jun, Jul-Sep, Oct-Dec)
+- `This FY 2026-27` / `This FY` / `This Financial Year`: `fyStartYear = month >= 3 ? year : year - 1` -> `${fyStartYear}-04-01` to `${fyStartYear + 1}-03-31`
+- `This Year` / `Previous Year`: Jan 1 to Dec 31
+- `Custom`: `customStartDate` to `customEndDate`
+
+--------------------------------------------------------------------------------
+3.2 Sales Report & Purchase Report
+--------------------------------------------------------------------------------
+Files: `salesReportExportService.ts`, `purchaseReportExportService.ts`, `transactionWiseReportService.ts`, `reportReturnNotesService.ts`, `ReportsPage.tsx`.
+- **Exclusions**: `VOID`, `CANCELLED`, `DELETED`, `is_deleted === 1`.
+- **8 Canonical Columns**:
+  - Sales: `Date` | `Invoice No.` | `Customer Name` | `Transaction` (`'Invoice'`|`'Credit Note'`) | `Invoice Amount (₹)` | `Credit Note (₹)` | `Paid Amount (₹)` | `Balance (₹)`
+  - Purchase: `Date` | `Bill No.` | `Supplier Name` | `Transaction` (`'Purchase Bill'`|`'Debit Note'`) | `Bill Amount (₹)` | `Debit Note (₹)` | `Paid Amount (₹)` | `Balance (₹)`
+- **Per-Party Running Balance (`sortAndComputePartyRunningBalances`, `transactionWiseReportService.ts:302-313`)**:
+  ```ts
+  if (row.transaction === 'Invoice' || row.transaction === 'Purchase Bill') {
+    next = round2(prev + row.docAmount - row.paidAmount);
+  } else if (row.transaction === 'Credit Note' || row.transaction === 'Debit Note') {
+    next = round2(prev - row.returnAmount); // positive magnitude subtracted
+  }
+  ```
+  Same-date ordering assigns `sortTs = minRequiredTs + 0.5` so CN/DN appears AFTER the invoice/bill it adjusts.
+  `grandTotalBalance = sum(final runningBalance per distinct partySeq ONCE)` (not sum of every row!).
+- **KPI Formulas (`reportReturnNotesService.ts:629-926`)**:
+  - Sales: `netSales = round2(max(0, grossSales - salesReturn))`, `netTaxable = round2(max(0, grossTaxable - returnTaxable))`, `netGst = round2(max(0, grossGst - returnGst))`, `paid = sum(postedPaymentIn.amount)` (fallback `sum(inv.paidAmount)`), `outstanding = round2(max(0, netSales - paid))`.
+  - Purchase: `grossItc = 0` if `itcEligibility` in `['INELIGIBLE','BLOCKED']` else `itcAmount ?? gstAmount ?? (cgst+sgst+igst)`; `rcmLiability = sum(bill.rcmTaxLiability)`; `netPurchase = round2(max(0, grossPurchase - purchaseReturn))`; `netItc = round2(max(0, grossItc - returnItc))`; `outstanding = round2(max(0, netPurchase - paid))`.
+  *(Windows UI Bug Note: `ReportsPage.tsx:22110` accidentally passes `selectedParty` instead of `selectedPurchaseParty` to `purchaseMetrics` — Android must use the purchase party filter.)*
+
+--------------------------------------------------------------------------------
+3.3 Day Book Report (`dayBookReportService.ts`)
+--------------------------------------------------------------------------------
+- Exclusions (`isPostedFinancialDoc`): `isDeleted === 1 | true`, `status`/`docStatus` in `['VOID', 'CANCELLED', 'DRAFT', 'DELETED']`, `amount <= 0`, foreign `firmId`.
+- Columns (6): `Date` | `Type` | `Ref No.` | `Party Name` | `Debit (₹)` | `Credit (₹)`
+- Debit/Credit & Cash Flow Mapping (`344-598`):
+  - `Sale` -> Dr `totalAmount`, Cr `0`, Inflow `isCashOrBank ? amount : paidAmt`
+  - `Purchase` -> Dr `0`, Cr `totalAmount`, Outflow `isCashOrBank ? amount : paidAmt`
+  - `Payment-In` -> Dr `0`, Cr `receivedAmount`, Inflow `amount`
+  - `Payment-Out` -> Dr `paidAmount`, Cr `0`, Outflow `amount`
+  - `Credit Note` -> Dr `0`, Cr `totalAmount`, Inflow/Outflow `0`
+  - `Debit Note` -> Dr `totalAmount`, Cr `0`, Inflow/Outflow `0`
+  - `Expense` -> Dr `amount`, Cr `0`, Outflow `amount`
+- Sort order: `date ASC` -> `createdAtMs ASC` -> `typeOrder` (`Sale:1, Purchase:2, Payment-In:3, Payment-Out:4, Credit Note:5, Debit Note:6, Expense:7`) -> natural `refNo`.
+- Metrics: `netAmount = roundMoney(totalDebit - totalCredit)`, `netType = |net| < 0.005 ? 'Balanced' : net > 0 ? 'Dr' : 'Cr'`.
+
+--------------------------------------------------------------------------------
+3.4 Profit & Loss Statement (`profitLossCalculationService.ts:542-758`)
+--------------------------------------------------------------------------------
+1. `isDocActive`: excludes `is_deleted`, `VOID`, `CANCELLED`, `DELETED`.
+2. **Net Sales (Tax-Exclusive)**:
+   `netSales = roundMoney(salesTotal - creditNoteSalesReturn + saleFa)`
+   (Note: `ReportsPage.tsx:22453` passes `filteredSaleRecords`, `activeSaleReturns`, does NOT set `saleFa`/`purchaseFa`, and passes `dayBookRecords` without setting `options.filterByDate: true`. Additional charges (`additionalChargeAmount`) are NOT inside `taxableAmount`, so they are not included in `salesTotal` unless `saleFa` is passed.)
+3. **Net Purchases (AS 2 Cost — Net of Recoverable ITC)**:
+   Calls `resolvePurchaseItemCost` on each purchase bill & debit note (adds blocked/ineligible GST to cost, excludes recoverable ITC):
+   `netPurchases = roundMoney(purchaseTotal - debitNotePurchaseReturn + purchaseFa)`
+4. **Stock Valuation & COGS (`430-537, 685-707`)**:
+   - `openingStock = sum(max(0, item.openingStock) * resolvePurchaseItemCost(item.purchasePrice))`
+   - `closingStock`: Always **FIFO** (`calculateStockValuationAmount(..., 'FIFO')`). For each item, reconciles `PURCHASE` layers from `purchaseBills`, nets `PURCHASE_RETURN`/`DEBIT_NOTE` from `debitNotes`, re-values `SALE_RETURN` txs at `effectiveItemCost` (weighted-average of purchase bill rates for that item if any exist, else item `purchaseRate` net of recoverable ITC, else `0` — NEVER retail sale price). Note: when no purchase batches exist, FIFO uses `fallbackPrice = effectiveItemCost`.
+   - `cogs = roundMoney(openingStock + netPurchases - closingStock)`
+5. **Direct Expenses & Payment-In Settlement Discounts (`645-677`)**:
+   - `directExpenses`: sums `Expense`/`Direct Expense` entries from `dayBookRecords` + `Payment-Out` entries matching `'expense' | 'freight' | 'direct' | 'wages' | 'carriage'`.
+   - `paymentInDiscount`: sums `p.discount ?? p.cashDiscount ?? p.settlementDiscount` across `paymentIns` (Discount Allowed!).
+   - `totalDirectExpenses = roundMoney(directExpenses + paymentInDiscount)`
+   *(Note: In `computeProfitLossReport`, Discount Received on Payment-Out and generic Other Income (`incomes` table) are NOT separately credited unless passed via `saleFa`; negative `netProfit` is preserved and never clamped to zero.)*
+6. **Gross Profit, Net Profit & Margin % (`710-718`)**:
+   - `grossProfit = roundMoney(netSales - cogs)`
+   - `netProfit = roundMoney(grossProfit - totalDirectExpenses)`
+   - `totalProfit = netProfit > 0 ? netProfit : 0`
+   - `totalLoss = netProfit < 0 ? roundMoney(Math.abs(netProfit)) : 0`
+   - `profitRatio = netSales > 0 ? roundMoney((netProfit / netSales) * 100) : 0`
+
+--------------------------------------------------------------------------------
+3.5 Bill-Wise Profit (`billWiseProfitExportService.ts:156-405`)
+--------------------------------------------------------------------------------
+- Excludes `VOID`, `CANCELLED`, `DELETED`, `is_deleted === 1`.
+- `saleValue = Number(rec.taxableAmount) || 0` (optionally subtracts `returnTaxableAmount` when `options.deductReturns === true`; `ReportsPage.tsx:22668` omits `deductReturns`).
+- `totalCogs`: sums `calculateFifoCogs(txLayers, effectiveQty, netUnitCost)` across lines (never falls back to selling price; if no inward layers & cost <= 0 sets `isCostUnavailable = true`).
+- `profit = roundMoney(saleValue - cost)` (preserves negative loss), `margin = saleValue > 0 ? roundMoney((profit / saleValue) * 100) : 0`.
+- Summary `avgMargin = totalSales > 0 ? roundMoney((totalProfit / totalSales) * 100) : 0`.
+
+--------------------------------------------------------------------------------
+3.6 Double-Entry Journal Posting Engine (`doubleEntryPostingService.ts`)
+--------------------------------------------------------------------------------
+Storage: `buildx_journal_vouchers_${firmId}`. Controlled by `accountingSettings.enableDoubleEntryPosting`. Enforces `ClosedPeriodError` (lock date & closed FY) and `MAX_ROUND_OFF_TOLERANCE = 10.00` (absorbs <= ₹10 imbalance into `autoRoundOffLedger` = `'Round Off Account (Indirect Expense)'`, else throws `VoucherImbalanceError`).
+
+Exact Dr/Cr Rules:
+1. **`SALES` (`163-301`)**:
+   - `paidAmount`: defaults to `grandTotal` if `0` and `paymentMode` is `CASH` or `['BANK','UPI','CHEQUE','CARD']`, capped at `grandTotal`; `pendingAmount = grandTotal - paidAmount`.
+   - **Dr** `Cash Account` or `getBankLedgerName(firmId, bankAccountId)` (`ASSET`) = `paidAmount` (if `> 0`)
+   - **Dr** `Sundry Debtors - ${partyName}` (`ASSET`) = `paidAmount > 0 ? pendingAmount : grandTotal` (if `pendingAmount > 0 || paidAmount === 0`)
+   - **Dr** `Loyalty Points Redemption Discount` (`EXPENSE`) = `loyaltyDiscount` (if `> 0`)
+   - **Cr** `Sales Account` (`INCOME`) = `taxableAmount`
+   - **Cr** `Output CGST Account` (`LIABILITY`) = `cgst` (if `> 0`)
+   - **Cr** `Output SGST Account` (`LIABILITY`) = `sgst` (if `> 0`)
+   - **Cr** `Output IGST Account` (`LIABILITY`) = `igst` (if `> 0`)
+2. **`PURCHASE` (`306-430`)**:
+   - **Dr** `Purchase Account` (`EXPENSE`) = `taxableAmount`
+   - **Dr** `Input CGST Account` / `Input SGST Account` / `Input IGST Account` (`ASSET`) = `cgst / sgst / igst`
+   - **Cr** `Cash Account` or `bankLedgerName` (`ASSET`) = `paidAmount` (if `> 0`)
+   - **Cr** `Sundry Creditors - ${supplierName}` (`LIABILITY`) = `paidAmount > 0 ? pendingAmount : grandTotal`
+3. **`PAYMENT_IN` (`461-487`)**: `amount = grossAmount - discountAmount`
+   - **Dr** `Cash Account` or `bankLedgerName` (`ASSET`) = `amount` (net cash/bank)
+   - **Dr** `Discount Allowed Account` (`EXPENSE`) = `discountAmount` (if `> 0`)
+   - **Cr** `Sundry Debtors - ${partyName}` (`ASSET`) = `grossAmount`
+4. **`PAYMENT_OUT` (`488-515`)**: `amount = grossAmount - discountAmount`
+   - **Dr** `Sundry Creditors - ${partyName}` (`LIABILITY`) = `grossAmount`
+   - **Cr** `Cash Account` or `bankLedgerName` (`ASSET`) = `amount` (net cash/bank)
+   - **Cr** `Discount Received Account` (`INCOME`) = `discountAmount` (if `> 0`)
+5. **`SALE_RETURN` (`564-588`)**:
+   - **Dr** `Sales Return Account` (`EXPENSE`) = `taxableAmount`
+   - **Dr** `Output GST Adjustment Account` (`LIABILITY`) = `gstAmount` (if `> 0`)
+   - **Cr** `Sundry Debtors - ${partyName}` (`ASSET`) = `totalAmount`
+6. **`PURCHASE_RETURN` (`589-614`)**:
+   - **Dr** `Sundry Creditors - ${partyName}` (`LIABILITY`) = `totalAmount`
+   - **Cr** `Purchase Return Account` (`INCOME`) = `taxableAmount`
+   - **Cr** `Input GST Adjustment Account` (`ASSET`) = `gstAmount` (if `> 0`)
+7. **`JOURNAL` & `CONTRA` (`734-782`)**: Accepts balanced custom `entries[]` within `₹10.00` tolerance. (`contra_vouchers`, `manual_journal_vouchers`, `expenses`, `incomes` also have dedicated SQLite tables in `sqliteSchema.ts:879-960`).
+
+--------------------------------------------------------------------------------
+3.7 Trial Balance, Cash Flow & Balance Sheet Mappings
+--------------------------------------------------------------------------------
+- **Trial Balance (`trialBalanceExportService.ts:315-485`)**:
+  - `Sales Account` (`netTaxableSales`), `Purchase Account` (`netTaxablePurchases`), `Input GST (Eligible ITC)` (`grossPurchasesGst - returnPurchasesGst`), `Output GST (Duties & Taxes)` (`grossSalesGst - returnSalesGst`), `Sundry Debtors (Receivables)`, `Customer Advances (Unallocated Receipts)` (`unallocatedAmount` on Payment-Ins), `Sundry Creditors (Payables)`, `Supplier Advances (Unallocated Payments)` (`unallocatedAmount` on Payment-Outs), `Cash in Hand` (`netCash`), `Bank Accounts` (`netBank`), `Direct & Indirect Expenses` (`validExpenses`), `Capital / Owner's Equity` (`openingCapital > 0.001` ONLY — NEVER an artificial plug!), `Round-Off Difference` (only if `0.0001 < |Dr - Cr| <= 0.05`).
+- **Cash Flow (`cashFlowExportService.ts:92-387`)**:
+  - Indexes `paymentIns`/`paymentOuts` allocations first, computes spot settlement `max(0, paidAmount - voucherAllocated)` on Sale/Purchase to avoid double-counting, adds `expenses` as `OUT` (note `ReportsPage.tsx:22724` forgets to pass `expenses`), rolls prior `< startDate` inflows/outflows into `cashFlowOpeningBalance`, and checks `closingBalance = openingBalance + totalInflow - totalOutflow`.
+- **Balance Sheet (`balanceSheetExportService.ts:305-450`)**:
+  - **Assets**: `Cash in Hand` (`max(0, netCash)`) + `Bank Accounts` (`max(0, netBank)`) + `Sundry Debtors` + `Closing Stock` (from `profitLossData.closingStock`) + `Input GST` (excludes `INELIGIBLE` & `isRcm === true`, minus DN GST) + `Supplier Advances`.
+  - **Liabilities & Equity**: `Capital / Equity` (`openingCapital + retainedProfit`, where `retainedProfit = profitLossData.netProfit ?? (netSales - netPurchases - totalExpenses)`) + `Sundry Creditors` + `Output GST` (`grossOutputGst - returnOutputGst`) + `Customer Advances` + `Bank Overdraft` (`abs(netBank < 0) + abs(netCash < 0)`).
+  - `workingCapital = currentAssets - currentLiabilities`; `isBalanced = Math.abs(totalAssets - totalLiabilities) < 0.01`.
+
+
+================================================================================
+SECTION 4 : ITEM, STOCK VALUATION & INVENTORY REPORTS
+================================================================================
+
+--------------------------------------------------------------------------------
+4.1 Stock Valuation Engine (`src/domain/math/stockValuationEngine.ts`)
+--------------------------------------------------------------------------------
+- **Method**: **ONLY `'FIFO'`** (`StockValuationMethod = 'FIFO'`). **NO Weighted Average inventory valuation exists in `stockValuationEngine.ts`.** (Weighted average of purchase bill rates is only used inside `profitLossCalculationService.ts:430-437` to derive `effectiveItemCost` as the `fallbackPurchasePrice` passed to FIFO when inward layer cost is missing.)
+- **Timestamp Ordering (`51-71, 136`)**:
+  1. `tx.date` with `'T'` or `':'` -> `new Date(tx.date).getTime()`
+  2. `tx.id` matching `/(\d{10,13})/` -> intra-day numeric epoch
+  3. `new Date(tx.date).getTime()` -> fallback `0`, tie-broken by `originalIndex`.
+- **Negative / Zero Stock Guard (`97-105`)**: `if (!isPurchasePriceTrackingEnabled) return 0; if (stockVal <= 0) return 0;` (never produces negative valuation).
+- **Purchase Return / Debit Note 3-Tier Netting (`139-187`)**:
+  For `PURCHASE_RETURN` / `DEBIT_NOTE` (`qty < 0`), allocates `Math.abs(qty)` off `inwardTxs` in order:
+  1. Matching `batchNo` (newest-to-oldest).
+  2. Matching `refNo || linkedDoc` against `refNo || billNo || voucherNo` (newest-to-oldest).
+  3. Any remainder reduces earliest inward batch (`i = 0` FIFO).
+- **Sales Return / Credit Note Re-entry**:
+  Stored with positive `qty > 0` so it enters `inwardTxs`! (In `profitLossCalculationService.ts:497-505`, `SALE_RETURN` rates are overridden with `effectiveItemCost` so closing stock isn't inflated to retail selling price.)
+- **Closing Stock Valuation Formula (`195-211`)**:
+  Walks `inwardTxs` **BACKWARDS from newest to oldest** (`i = inwardTxs.length - 1` down to `0`), accumulating `alloc * rate` up to `currentStock` (since earliest batches were consumed by FIFO sales), valuing any deficit against `fallbackPrice`, then `Math.round(Math.max(0, valuation) * 100) / 100`.
+- **FIFO COGS (`calculateFifoCogs`, `219-277`)**:
+  Walks `inwardTxs` **FORWARD from oldest to newest** (`i = 0..length-1`), consuming `soldQty`; deficit valued at `fallbackPurchasePrice`.
+- **Unit Conversions (`UNIT_CONVERSIONS`, `341-470`)**: Base factors across `weight` (`KG=1, GM=0.001, MG=0.000001, QTL=100, TON=1000`), `volume` (`LTR=1, ML=0.001`), `length` (`MTR=1, CM=0.01, MM=0.001, KM=1000, INCH=0.0254, FT=0.3048`), `count` (`PCS=1, DOZEN=12, GROSS=144, PAIR=2, packaging aliases=1`).
+
+--------------------------------------------------------------------------------
+4.2 Stock Summary & Low Stock Threshold Rules
+--------------------------------------------------------------------------------
+- **Stock Summary (`ReportsPage.tsx:26808-26971`, `stockSummaryExportService.ts`)**:
+  - `currentStock = item.currentStock !== undefined ? Number(item.currentStock) : (openingStock + stockIn - stockOut)` (snapshot across all `firmItems`).
+  - `stockValue = calculateStockValuationAmount(item.transactions, currentStock, purchaseRate > 0 ? purchaseRate : sellingRate, trackingSettings.purchasePriceFieldEnabled)`.
+  - **Status / Low Stock Threshold (`evaluateStockStatus` in `stockValuationEngine.ts:282-300` & `ReportsPage.tsx:26873-26878`)**:
+    - `currentStock <= 0` -> `'Out of Stock'` (`'OUT_OF_STOCK'`)
+    - `minStock > 0 && currentStock <= minStock` -> `'Low Stock'` (`'LOW_STOCK'`)
+    - Else -> `'In Stock'` (`'IN_STOCK'`)
+  - In `lowStockExportService.ts`: filters `currentStock <= minStock` (or `<= threshold`), sums `stockValue` as `atRiskValuation`, and splits critical vs warning counts.
+
+--------------------------------------------------------------------------------
+4.3 Stock Detail / Movement Ledger (`stockDetailExportService.ts`, `ReportsPage.tsx:28879-29305`)
+--------------------------------------------------------------------------------
+- Combines non-cancelled Purchase Bills (Inward), Sales Invoices (Outward at **FIFO COGS** `rate = cogs / qty`), Credit Notes (Inward), Debit Notes (Outward), `item.transactions` (deduped by `voucherNo`), and `item.openingStock`.
+- Same-date sort rank: `OPENING (1) -> Purchase (2) -> Stock In Adj (3) -> Credit Note (4) -> Tax Invoice (5) -> Debit Note (6) -> Stock Out Adj (7)`.
+- Date-range handling: movements `< dateRangeBounds.start` accumulate `priorNetQty`. Single-item view emits `'Opening Balance (Brought Forward)'` row at `startDate`; All-Items view carries per-item `closingBalance` forward without synthetic row.
+
+--------------------------------------------------------------------------------
+4.4 Item-Wise P&L, Item Report by Party & Item-Wise Discount Reports
+--------------------------------------------------------------------------------
+- **Item-Wise P&L (`itemWiseProfitLossExportService.ts:624-988`)**:
+  - Allocates `PRE_TAX` extra bill discount weighted by gross/net line subtotal, de-inclusivizes GST (`/(1 + taxRate/100)`), adds FIFO COGS (`calculateFifoCogs`).
+  - Credit Notes: deduct `soldQty`, add `netTaxable` to `salesReturn`, do NOT subtract COGS (returned stock re-enters FIFO).
+  - `netSales = roundMoney(max(0, totalSales - discountAmount - salesReturn))`; `grossProfit = max(0, netSales - cogs)`; `grossLoss = cogs > netSales ? cogs - netSales : 0`; `profitMargin = netSales > 0 ? (grossProfit / netSales) * 100 : 0`.
+- **Item Report by Party (`itemReportByPartyExportService.ts:929-1243`)**:
+  - Keys: `${partyId || partyName}___${itemId || canonicalName}___SALE` and `___PURCHASE`. Uses identical discount + de-inclusive math; CN reduces `___SALE`, DN reduces `___PURCHASE`.
+- **Item-Wise Discount (`itemWiseDiscountExportService.ts:130-350`)**:
+  - Resolves item-level discount (`discountAmount ?? discAmt ?? gross * pct / 100`) SEPARATELY from invoice-level Extra Bill Discount (`extraDiscAmt` or `(originalEligibleSubtotal * extraDiscPct) / 100` capped at `postItemDiscountSubtotal`, distributed via Hamilton `allocateDiscount`). `discountAmount = itemDiscountAmount + extraDiscountAmount`.
+
+--------------------------------------------------------------------------------
+4.5 Batch/Expiry Management & Serial/IMEI Deductions
+--------------------------------------------------------------------------------
+- **Batch/Expiry (`batchExpiryService.ts:13-116`, `ReportsPage.tsx:30646-30855`)**:
+  - Calendar day diff uses UTC midnight (`Math.round((expUtc - refUtc) / 86400000)`):
+    - `days === null` -> `'NO_EXPIRY'`
+    - `days < 0` -> `'EXPIRED'`
+    - `0 <= days <= expiryAlertDaysThreshold` (default `30`) -> `'EXPIRING_SOON'`
+    - `days > threshold` -> `'VALID'`
+  - Notification badge (`calculateAllFirmsExpiringBatchesCount`) deduplicates `${firmId}_${item.id}_${batchNo.toUpperCase()}` and counts `0 <= diffDays <= thresholdDays` (when `expAlertsEnabled`).
+- **Serial / IMEI Deductions (`serialImeiService.ts:1-418`, SQLite `serial_imei_records`)**:
+  - Statuses: `'IN_STOCK' | 'SOLD_OUT' | 'UNDER_REPAIR' | 'DAMAGED' | 'RETURNED_DEFECTIVE'`.
+  - Purchase Inward inserts `'IN_STOCK'` with `warranty_expiry_date = docDate + warranty_period_months`.
+  - Sale Outward (`markSaleSerials`) sets `status = 'SOLD_OUT'`, `sale_invoice_id`, `sale_invoice_number`, `customer_name`.
+  - Sale Return (`returnSaleSerials`) sets `status = condition === 'DAMAGED' ? 'DAMAGED' : 'IN_STOCK'`.
+
+================================================================================
+SECTION 5 : GST STATUTORY REPORTS (GSTR-1, GSTR-2B, GSTR-3B, GSTR-9, GST RATE)
+================================================================================
+Primary Files:
+- `E:\Windows+Mobile\Windows EXE\src\services\gstStatutoryHelpers.ts` (lines 1-1956)
+- `E:\Windows+Mobile\Windows EXE\src\services\gstr1ExportService.ts` (lines 625-1266)
+- `E:\Windows+Mobile\Windows EXE\src\services\gstr2bImportService.ts` (lines 64-249)
+- `E:\Windows+Mobile\Windows EXE\src\services\gstReportsExportService.ts` (lines 200-934, 1788-1970)
+- `E:\Windows+Mobile\Windows EXE\src\modules\reports\ReportsPage.tsx` (lines 10013-11650, 25190-26789)
+
+--------------------------------------------------------------------------------
+5.1 GSTR-1 Bucketing Rules & JSON Export
+--------------------------------------------------------------------------------
+1. **Exclusions**: `status === 'VOID' || status === 'CANCELLED' || docStatus === 'CANCELLED'` (retained in Table 13 `cancelledCount`).
+2. **Registered Recipient Check (`isRegisteredRecipientGstin`, `gstStatutoryHelpers.ts:86-105`)**:
+   ```ts
+   const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z][ZC][0-9A-Z]$/;
+   ```
+   Rejects blank, `'-'`, `'NA'`, `'N/A'`, `'URP*'`, `'URD*'`, length !== 15, or regex mismatch.
+3. **B2C Large (`B2CL`) vs B2C Small (`B2CS`) Threshold (`gstStatutoryHelpers.ts:107-162`)**:
+   Notification No. 12/2024-Central Tax:
+   - Invoice date `<= 2024-07-31` (or `fy < 2024`): threshold = `250000` (Rs 2,50,000)
+   - Invoice date `>= 2024-08-01` (or unknown): threshold = `100000` (Rs 1,00,000)
+   ```ts
+   export function classifyB2c(invoiceValue: number, supplyType: SupplyType, invoiceDate?: string, taxPeriod?: string, fy?: string): 'B2CL' | 'B2CS' {
+     if (supplyType !== 'INTER') return 'B2CS'; // Intra-state unregistered is ALWAYS B2CS
+     const threshold = getB2cLargeThreshold(invoiceDate, taxPeriod, fy);
+     return invoiceValue > threshold ? 'B2CL' : 'B2CS';
+   }
+   ```
+4. **Table Bucketing**:
+   - **Table 4A (B2B)**: `!cancelled && isRegistered`. JSON groups by `ctin`, emits `{ inum, idt (DD-MM-YYYY), val, pos, rchrg: 'Y'|'N', inv_typ: 'R', itms: [{ num: 1, itm_det: { rt, txval, iamt, camt, samt, csamt } }] }`.
+   - **Table 5A/5B (B2CL)**: `!cancelled && !isRegistered && category === 'B2CL'`. Inter-state only (IGST only; CGST/SGST forced `0`); JSON groups by `pos`, table summary groups by `${pos}__${rate}`.
+   - **Table 7 (B2CS)**: `!cancelled && !isRegistered && category === 'B2CS'`. Grouped by `(sply_ty, pos, rt)` (`${supplyType}__${pos}__${rate}`).
+   - **Table 8 (Nil/Exempt/Non-GST)**: In `ReportsPage.tsx:10014-10033`, `8_NIL` renders a static empty-state card (`No additional outward adjustments`); `0%` taxable sales still appear under `0%` slabs in B2CS/B2B/HSN.
+   - **Table 9B (CDNR / CDNUR)**: `loadedSaleReturns` (CN) and `loadedPurchaseReturns` (DN) excluding `VOID`/`CANCELLED`. Registered -> `cdnr` grouped by `ctin`; unregistered -> `cdnur` (`typ = isInterState && |val| > b2clThreshold ? 'B2CL' : 'B2CS'`). (Note `ReportsPage.tsx:10018-10019` UI tabs show count card, while `exportGstr1Json` emits `cdnr`/`cdnur`.)
+   - **Table 12 (HSN/SAC Summary, `computeGstr1Table12Hsn`)**: Grouped by `${hsn || 'UNCLASSIFIED'}__${rate}__${uqc}`. Reconciles B2B vs Table 4A and B2C vs Table 5+7 within `<= 0.10`. For `fp >= 042025` (April 2025+), **Phase-3 HSN Split** emits `hsn.b2b_data` and `hsn.b2c_data` alongside `hsn.data` (`gstr1ExportService.ts:652-660, 1178-1183`).
+   - **Table 13 (Documents Issued)**: Groups by series regex `/^(.*?)(\d+)$/`, computes `totalIssued`, `cancelledCount`, `netIssued = max(0, totalIssued - cancelledCount)`.
+   - Validated against GSTN GSTR-1 Offline Schema v3.1.4 (`validateGstr1Payload`: `inum <= 16` chars `/^[a-zA-Z0-9\/-]+$/`, `txval + taxes == val` within `1.0`).
+
+--------------------------------------------------------------------------------
+5.2 GSTR-2B Matching Engine & Books ITC
+--------------------------------------------------------------------------------
+- **JSON Match (`gstr2bImportService.ts:64-249`)**:
+  - Key: `` `${gstin.trim().toUpperCase()}|${docNo.trim().toUpperCase()}` ``
+  - Tolerance: `VALUE_TOLERANCE = 1.00`, `TAX_TOLERANCE = 1.00`.
+  - Outcomes: `DUPLICATE` -> `NOT_CLAIMABLE`; `MISSING_IN_BOOKS` -> `REVIEW_REQUIRED` (or `NOT_CLAIMABLE` if `!itcAvailable`); `EXACT_MATCH` (within Rs 1.00 on both taxable & tax) -> `CLAIMABLE`; `PARTIAL_MATCH` -> `REVIEW_REQUIRED`; `MISSING_IN_2B` -> `REVIEW_REQUIRED`.
+  - Currently `ReportsPage.tsx:25541` sets `twoBImportAvailable: false` (books-only view); Books view splits `itcAmount / 2` CGST/SGST with `igst = 0` (`25484-25531`), excluding `isRcm` from `eligibleItc`.
+- **Canonical ITC Summary (`computeOfflineBooksItcSummary`, `gstStatutoryHelpers.ts:1596-1697`)**:
+  - Blocked / Sec 17(5) (`itcEligibility === 'INELIGIBLE' || isItcEligible === false`), invalid GSTIN, or duplicate `(gstin || supplierName)|billNo` -> excluded from `availableItc`.
+  - Debit Notes subtract `reversedItc` per head (`netAvailableItc = max(0, availableItc - reversedItc)`).
+
+--------------------------------------------------------------------------------
+5.3 GSTR-3B Tables (3.1, 3.2, 4, 6.1) & Section 49 ITC Set-Off Order
+--------------------------------------------------------------------------------
+- **Table 3.1**:
+  - `3.1(a)` Outward taxable supplies: `taxableOutward`, `igstOutward`, `cgstOutward`, `sgstOutward`, `outwardCess` (Note UI bug at `ReportsPage.tsx:10828` renders `₹0.00` for IGST cell, whereas footer/exports use `igstOutward`).
+  - `3.1(b)` & `3.1(c)`: hardcoded `0`.
+  - `3.1(d)` Inward RCM (`calculateRcmPurchaseMetrics`, `gstReportsExportService.ts:388-505`): only `p.isRcm === true && enableRcm`: priority `rcmTaxLiability` -> line items `taxRate` -> `taxable * taxRate / 100` -> flagged for review (never assumes 18%).
+- **Table 3.2** (Inter-state to Unregistered/Composition/UIN): Currently static empty placeholder in `ReportsPage.tsx:10916-10928`.
+- **Table 4**: `(A) All other ITC` = `enableCompositionScheme ? 0 : gstr2Metrics.eligibleItc + (enableRcm ? rcmTaxLiability : 0)`; `(B) Reversed Rule 42/43 = ₹0.00`; `(C) Net ITC = A - B`.
+- **Table 6.1 & Statutory Section 49A / 49B Set-Off Cascade (`utiliseItc`, `gstStatutoryHelpers.ts:256-390`)**:
+  RCM liability MUST be paid in cash (`s.49(4)` proviso — excluded from ITC offset):
+  1. **IGST Credit**: pays `IGST` liability -> `CGST` liability -> `SGST` liability.
+  2. **CGST Credit**: pays `CGST` liability -> `IGST` liability (NEVER `SGST`! Note UI text typo at `ReportsPage.tsx:10987`, while code at `gstStatutoryHelpers.ts` is strictly `['cgst', 'igst']`).
+  3. **SGST Credit**: pays `SGST` liability -> `IGST` liability (NEVER `CGST`!).
+  4. **Cash Payable**: remaining `igst + cgst + sgst` output + `rcmCashPayableHeads`.
+
+--------------------------------------------------------------------------------
+5.4 GSTR-9, GST Rate Report & GST Exceptions Audit
+--------------------------------------------------------------------------------
+- **GSTR-9 (`gstReportsExportService.ts:753-934`, `gstStatutoryHelpers.ts:1814-1872`)**:
+  `ReportsPage.tsx` marks open FY (`<= 2027-03-31` for 2026-27) as `PROVISIONAL YTD PREVIEW`. `gstr9Metrics` aggregates `gstr1Metrics`, `gstr2Metrics.eligibleItc`, and `gstr3bMetrics` heads. (Note UI hardcodes Table `4B`/`4I`/`4J` = `0`, Table `8D` = `0`, while `computeOfflineGstr9Summary` marks `table8TwoBStatus: 'NOT_TESTABLE_WITHOUT_2B_PORTAL_DATA'`.)
+- **GST Rate Report (`ReportsPage.tsx:26456-26595`)**:
+  Line-level aggregation by `Number(it.taxRate || 0)` across non-cancelled Sales / Purchases (or merged `ALL`), using `lineTaxableValue(it)` and `lineTaxAmount(it)`, split into `igst` (Inter) or `cgst = round2(tax/2); sgst = round2(tax - tax/2)` (Intra).
+- **GST Exceptions Audit (`runFullGstExceptionsAudit`, `gstStatutoryHelpers.ts:993-1556`)**:
+  14 rules (`GST-01`..`GST-14`): missing/invalid supplier GSTIN on ITC claims (`GST-01`/`02`), invalid recipient GSTIN (`GST-03`), missing/invalid/legacy default HSN (`GST-04`: `998314`/`33049930`/`33049910`), non-standard tax rate (`GST-05`), duplicate invoice/CN/DN (`GST-06`), duplicate supplier bill no (`GST-07`), invalid POS state `01..38` (`GST-08`), zero taxable on positive invoice (`GST-09`), invalid Firm GSTIN (`GST-10`), intra/inter tax head mismatch or `|cgst-sgst|>0.05` (`GST-11`), negative tax or line math mismatch `>0.50` (`GST-12`), zero/negative CN/DN (`GST-13`), Composition ITC or missing RCM ITC (`GST-14`).
+
+
+================================================================================
+SECTION 6 : BANK STATEMENT & CASH-IN-HAND CALCULATIONS
+================================================================================
+Primary File: `E:\Windows+Mobile\Windows EXE\src\services\accountEngine\centralAccountEngine.ts` (lines 128-762)
+Report Service: `E:\Windows+Mobile\Windows EXE\src\services\bankStatementReportService.ts`
+
+--------------------------------------------------------------------------------
+6.1 Opening Balance Sources (Cash & Bank Accounts)
+--------------------------------------------------------------------------------
+- **Cash in Hand (`CASH_ACCOUNT_ID = 'account-cash'`, `accountName = 'Cash in Hand'`)**:
+  Reads `localStorage.getItem('buildx_cash_account_settings_' + firmId)` (JSON: `{ openingBalance: number, asOfDate: string }`), defaulting to `{ openingBalance: 0, asOfDate: '2026-04-01' }` (lines `128-145`).
+- **Bank Accounts (`accountType = 'BANK'`)**:
+  Loaded from `bankRepo.getByFirmId(firmId)` (SQLite table `bank_accounts` synced to `buildx_bank_accounts_${firmId}`): reads `openingBalance` (default `0`), `asOfDate` (default `'2026-04-01'`), `isPrimary`, `isActive !== false`.
+- **Dynamic Period Opening Balance Roll-Forward (`585-593`)**:
+  ```ts
+  const asOfDate = targetAccount.asOfDate || '0000-01-01';
+  let openingBalance = roundToTwo(targetAccount.openingBalance || 0);
+  for (const t of accountTx) {
+    if (t.rawDate >= asOfDate && t.rawDate < fromDate) {
+      openingBalance = roundToTwo(openingBalance + t.moneyIn - t.moneyOut);
+    }
+  }
+  ```
+
+--------------------------------------------------------------------------------
+6.2 Account Resolution & Transaction Matching Rules
+--------------------------------------------------------------------------------
+Exact `resolveAccount(bankAccountId, mode)` Priority (`centralAccountEngine.ts:221-232`):
+```ts
+const resolveAccount = (bankAccountId?: string, mode?: string): AccountMasterRecord => {
+  if (bankAccountId && accountMap.has(bankAccountId)) {
+    return accountMap.get(bankAccountId)!; // 1. Explicit bankAccountId FK wins unconditionally
+  }
+  const isCash = !bankAccountId && (!mode || String(mode).toUpperCase().includes('CASH'));
+  if (isCash) return accountMap.get(CASH_ACCOUNT_ID) || this.getCashAccount(firmId); // 2. Cash fallback
+
+  // 3. Default to primary bank or first available bank
+  const primaryBank = accounts.find(a => a.accountType === 'BANK' && a.isPrimary) ||
+    accounts.find(a => a.accountType === 'BANK');
+  return primaryBank || accountMap.get(CASH_ACCOUNT_ID) || this.getCashAccount(firmId);
+};
+```
+Transaction Sources Consumed (`235-549`):
+1. **Payment-In (`PAYMENT_IN`)**: Net cash received `net = receivedAmount ?? (gross - discountAmount)` (`> 0`). Cash if `(paymentType === 'Cash in Hand' || mode.toUpperCase().includes('CASH')) && !bankAccountId`. Records `allocations` into `linkedDocAllocations`.
+2. **Payment-Out (`PAYMENT_OUT`)**: Net cash paid `net = paidAmount ?? (gross - discountAmount)` (`> 0`). Same Cash vs Bank rule. Records `allocations` into `linkedDocAllocations`.
+3. **Direct Sales (`SALE`)**: Skips `CREDIT` / `PAY_LATER`. Prevents double-count with Payment-In vouchers:
+   `spotInflow = roundToTwo(Math.max(0, totalPaid - voucherAllocated))`. Routing: `pMode.includes('BANK') || pMode.includes('UPI')` -> `'BANK'`, else `'CASH'`.
+4. **Direct Purchases (`PURCHASE`)**: Same `spotOutflow = roundToTwo(Math.max(0, totalPaid - voucherAllocated))` and `BANK`/`UPI` vs `CASH` routing.
+5. **Journal & Contra Vouchers (`JOURNAL` / `CONTRA`)**: Reads `doubleEntryPostingService.getJournalVouchers(firmId)`, skips `status === 'VOID'` and any `jv` whose `sourceDocumentId`/`sourceDocumentNo` matches `knownDocIds` (already counted via payments/sales/purchases). Filters entries where `e.bankAccountId || ledgerName.toLowerCase().includes('cash') || ledgerName.toLowerCase().includes('bank')`. Marked `isTransfer = true` when both Dr & Cr touch cash/bank or `voucherType === 'CONTRA'`.
+6. **Note on Standalone `expenses`, `incomes`, and Credit/Debit Note Cash Refunds**:
+   - `centralAccountEngine.ts` does **NOT** directly read the standalone `expenses` table, `incomes` table, `credit_notes`, or `debit_notes` unless posted as a Payment-Out/Payment-In or Journal Voucher! (`cashFlowExportService.ts` DOES read `expenses`, whereas `centralAccountEngine.ts` reads Receipts, Payments, Direct Sales, Direct Purchases, and Journal/Contra vouchers.)
+
+--------------------------------------------------------------------------------
+6.3 Sorting, Internal Transfers & Reconciliation Formula
+--------------------------------------------------------------------------------
+- Period filter: `t.rawDate >= fromDate && t.rawDate <= toDate`
+- Running balance sort order (`598`): `periodTx.sort((a, b) => a.rawDate.localeCompare(b.rawDate) || a.id.localeCompare(b.id))` (oldest first before display sort `NEWEST`/`OLDEST`).
+- Single account (`getAccountStatement`, `561-654`): internal transfers (`isTransfer === true`) ARE included in that account's `moneyIn`, `moneyOut`, and `runningBalance`.
+- Consolidated (`getConsolidatedStatement`, `661-759`): sums all accounts' `openingBalance` and `closingBalance`, but **excludes** `t.isTransfer || t.sourceModule === 'CONTRA'` from `consolidatedInflow` and `consolidatedOutflow` so internal transfers cancel out.
+- Strict invariant (`611-612`): `closingBalance = roundToTwo(openingBalance + totalMoneyIn - totalMoneyOut)`.
+
+
+================================================================================
+SECTION 7 : LOYALTY POINTS ENGINE (FULL SPEC)
+================================================================================
+Files:
+- Settings: `E:\Windows+Mobile\Windows EXE\src\services\partySettingsService.ts` (lines 36-41, 103-108)
+- Math Helpers: `E:\Windows+Mobile\Windows EXE\src\domain\math\invoiceMathEngine.ts` (lines 338-361, 409-444)
+- Engine Service: `E:\Windows+Mobile\Windows EXE\src\services\loyaltyService.ts` (lines 1-1287)
+- UI Call Site: `E:\Windows+Mobile\Windows EXE\src\modules\sales\SaleItemEntryPage.tsx` (lines 1376-1430, 2149-2160, 2759-2769)
+- SQLite Repo & Schema: `electron\database\sqliteSchema.ts` (lines 87-107, 175-182, 224-228) & `electron\database\sqliteInvoiceRepository.ts` (lines 790-811, 5970-6372)
+- LAN Sync Bridge: `server\database\hostSqliteBridge.ts` (lines 1596-1602, 3830-3953)
+
+--------------------------------------------------------------------------------
+7.1 Storage Keys, Settings & Defaults (`partySettingsService.ts`)
+--------------------------------------------------------------------------------
+Keys under `buildx_party_settings_${resolvedFirmId}_<key>` & SQLite `app_settings`:
+- `enableLoyalty`: `true` (also mirrored to `buildx_loyalty_points_enabled_${firmId}`)
+- `earningRateAmount`: `100` (Rs spent per 1 earned point; `Math.max(1, Number(...))`)
+- `pointValueRupees`: `1.0` (Rs discount per 1 redeemed point; `Math.max(0.01, Number(...))`)
+- `minBillThreshold`: `0` (`Math.max(0, Number(...))` — minimum `grossBillTotal` to earn OR redeem)
+- `maxRedemptionCap`: `100` (clamped `0..100` in UI/settings = max % of `grossBillTotal` payable via points)
+- `calcBasis`: `'Taxable Subtotal'` (`'Taxable Subtotal' | 'Grand Total'`)
+Per-customer cache: `buildx_loyalty_customers_${cleanId}`, transactions cache: `buildx_loyalty_tx_${cleanId}`.
+
+--------------------------------------------------------------------------------
+7.2 Customer Eligibility, Tiers, Walk-In & Payment Mode Rules
+--------------------------------------------------------------------------------
+- **Walk-in Customer Guard (`loyaltyService.ts:684-689`)**: Cash/walk-in customers (`partyId.toLowerCase() === 'cash'` or normalized `partyName` equal to `'cash customer'` or `'cash customer (counter)'`) are ALWAYS ineligible (`customerActive = false`, earn = `0`, redeem = `0`).
+- **Named Party on CASH vs CREDIT Payment Mode**: Named non-walk-in parties with `loyalty_active === 1` DO earn and redeem points regardless of whether the invoice `paymentMode` is `CASH`, `BANK`, or `CREDIT`.
+- **Deactivated Customer Guard**: `party.loyalty_active === 0` (`status === 'Deactive'`) disables both earning and redeeming, while preserving historical `available` points.
+- **Tier Thresholds (`computeTier`, `loyaltyService.ts:104-108`)**:
+  Evaluated on `available` points balance:
+  - `available >= 1000` -> `'Platinum'`
+  - `available >= 500` -> `'Gold'`
+  - `< 500` -> `'Silver'`
+- **Expiry Rules**: **No automatic expiry job or deduction code exists** (`'EXPIRED'` exists only in the TS type union and SQLite `CHECK`; UI displays a static `"365 Days / Rolling Year"` info card).
+
+--------------------------------------------------------------------------------
+7.3 Earn & Redeem Mathematical Formulas
+--------------------------------------------------------------------------------
+1. **Redemption (`calculateMaxRedeemablePoints` + `calculateInvoiceLoyaltyPreview`)**:
+   - Edit mode adds back the original invoice's redeemed points first:
+     `availablePoints = baseAvailable + priorInvoiceRedeemedPoints` (`SaleItemEntryPage.tsx:1378-1389`).
+   - Threshold gate: if `grossBillTotal < minBillThreshold`, `maxRedeemablePoints = 0` (`grossBillTotal` is `finalLinesTotal + additionalChargeAmount` — AFTER GST & Freight!).
+   - Max rupees allowed: `maxRupeesAllowed = roundMoney((grossBillTotal * capPct) / 100)`
+   - *(Note Quirk in `invoiceMathEngine.ts:353-355`: if caller passes `maxRedemptionCap > 100`, engine treats it as point count rather than percentage; UI & `loyaltyService` clamp to `0..100`%.)*
+   - Max points by bill cap: `maxPtsByBillCap = Math.floor((maxRupeesAllowed + 1e-9) / pointValueRupees)`
+   - `maxRedeemablePoints = Math.max(0, Math.min(availablePoints, maxPtsByBillCap))`
+   - `effectiveRedeemPoints = Math.min(Math.max(0, Math.floor(requestedRedeemPoints)), maxRedeemablePoints)`
+   - `loyaltyDiscountAmount = Math.min(grossBillTotal, maxRedeemableValue, roundMoney(effectiveRedeemPoints * pointValueRupees))`
+   - **Pre-Tax vs Post-Tax Deduction**: Loyalty discount is ALWAYS **POST-TAX** (never reduces Taxable Value or Output GST!). Subtracted after GST + Freight, before Round-Off:
+     `netPayableBeforeRoundOff = Math.max(0, roundMoney(grossBillTotal - loyaltyDiscountAmount))`
+   - **Double-Entry Ledger Impact (`doubleEntryPostingService.ts:228-236`)**:
+     Posts **Dr** `'Loyalty Points Redemption Discount'` (`EXPENSE`) = `loyaltyDiscountAmount` so `Dr Cash/Debtors + Dr Loyalty Discount == Cr Sales + Cr Output GST`.
+2. **Earning (`calculateLoyaltyPointsEarned`)**:
+   ```ts
+   const eligibleBillAmountForEarning =
+     calcBasis === 'Taxable Subtotal' ? taxableSubtotal : netPayableBeforeRoundOff;
+   const pointsEarned =
+     grossBillTotal >= minBillThreshold && earningRateAmount > 0 && eligibleBillAmountForEarning >= minBillThreshold
+       ? Math.max(0, Math.floor(eligibleBillAmountForEarning / earningRateAmount))
+       : 0;
+   ```
+   Always rounds DOWN via `Math.floor` (whole integer points). Note `Grand Total` basis uses `netPayableBeforeRoundOff` (gross minus loyalty discount, before round-off).
+
+--------------------------------------------------------------------------------
+7.4 Save, Edit, Delete, Cancel & Credit Note Reversal Rules
+--------------------------------------------------------------------------------
+- **On Invoice Save (`sqliteInvoiceRepository.ts:790-807, 5970-6105`)**: Validated atomically in SQLite transaction (`enableLoyalty !== false`, `party.loyalty_active !== 0`, `availPts >= redeemPts`), deducts `REDEEM` first, credits `EARN` second, updates `parties.loyalty_points_earned/redeemed/available`.
+- **On Invoice Edit / Delete / Cancel (`reverseInvoiceLoyaltyInTransaction`, `6106-6259`)**:
+  Marks original `loyalty_transactions` `is_deleted = 1`, inserts `REVERSE_EARN` / `REVERSE_REDEEM` (or `'REVERSED'` on legacy CHECK), and updates `parties` balances before re-applying edited points.
+- **On Credit Note / Sale Return (`applySaleReturnLoyaltyReversalInTransaction`, `6261-6371`)**:
+  SQLite performs **proportional reversal** against `origInv` (`gross_amount || total_amount` & `loyalty_points_earned`):
+  ```ts
+  const invBase = Math.max(1, Number(origInv.gross_amount || origInv.total_amount || 1));
+  const ratio = Math.min(1, Math.max(0, returnGrandTotal / invBase));
+  ptsToReverse = Math.floor(invEarned * ratio);
+  const actualReversed = Math.min(currentAvailable, ptsToReverse);
+  ```
+  Inserts `id = 'ltx-cn-rev-' + returnId`, `type = 'REVERSE_EARN'`, negative `points: -actualReversed`, and decrements `parties.loyalty_points_earned` and `loyalty_points_available` (clamped `>= 0`). (Warning: UI `SaleItemEntryPage.tsx:2759-2769` also calls `loyaltyService.reverseInvoiceLoyalty` on localStorage cache which reverses the full invoice — SQLite's proportional calculation is the authoritative backend rule.)
+
+--------------------------------------------------------------------------------
+7.5 SQLite Schema & LAN Sync Loyalty Payload
+--------------------------------------------------------------------------------
+Tables (`sqliteSchema.ts`):
+- `parties`: `loyalty_active INTEGER DEFAULT 1`, `loyalty_points_earned REAL DEFAULT 0`, `loyalty_points_redeemed REAL DEFAULT 0`, `loyalty_points_available REAL DEFAULT 0`
+- `sales_invoices`: `gross_amount REAL DEFAULT 0`, `loyalty_points_earned REAL DEFAULT 0`, `loyalty_points_redeemed REAL DEFAULT 0`, `loyalty_discount_amount REAL DEFAULT 0`
+- `loyalty_transactions`: `id, firm_id, party_id, party_name, invoice_id, invoice_no, reference_number, type CHECK('EARN','EARNED','REDEEM','REDEEMED','ADJUST_ADD','ADJUST_DEDUCT','REVERSED','REVERSE_EARN','REVERSE_REDEEM','EXPIRED'), points, monetary_value, previous_balance, new_balance, bill_amount, date, transaction_date, notes, is_deleted, created_at`
+LAN Sync (`hostSqliteBridge.ts:1596-1602, 3830-3953`):
+- No `/api/v1/loyalty` route exists; syncs via `/api/v1/sync/bootstrap` (`loyaltyTransactions` array + `parties` + `salesInvoices`) and `POST /api/v1/sync/push` (`entityType: 'LOYALTY_TRANSACTION'`).
+- IMPORTANT WINDOWS EDGE CASE: `processHostSyncPush` for `LOYALTY_TRANSACTION` writes only to `loyalty_transactions` and does NOT recalculate `parties.loyalty_points_*` counters (whereas syncing via `SALES_INVOICE` invokes `repo.saveSalesInvoice` which atomically updates both `loyalty_transactions` and `parties`!).
+
+
+================================================================================
+SECTION 8 : USER PERMISSIONS (RBAC), STAFF, USER FILTERING & ACCOUNTING GUARDS
+================================================================================
+Files: `src/modules/users/userTypes.ts`, `src/services/auth/userPermissionService.ts`, `src/services/auth/userManagementService.ts`, `src/services/auth/userSettingsService.ts`, `server/middleware/authMiddleware.ts`, `server/database/hostSqliteBridge.ts`, `server/services/userManagementSettingService.ts`, `src/services/accountingTransactionGuard.ts`.
+
+--------------------------------------------------------------------------------
+8.1 Roles & Role Mapping
+--------------------------------------------------------------------------------
+- **Frontend `UserRole` (`userTypes.ts:181-292, 316`)**:
+  `'admin' | 'manager' | 'accountant' | 'billing' | 'sales' | 'purchase' | 'custom'`
+  - `admin` (`ALL ACCESS`): All 90+ permissions
+  - `manager` (`SUPERVISOR`): All except `'Purge Data / Reset Demo'`, `'Modify GSTIN & Tax Reg'`, `'Unlock Closed Fiscal Year'`, `'Deactivate / Suspend Staff'`
+  - `accountant` (`AUDITOR / CA`): 13 view permissions (Sales, DayBook, Purchase, GSTR-1, GSTR-3B, P&L, Balance Sheet, Cash Flow, Trends, Parties, Ledger, Items)
+  - `billing` (`POS COUNTER`): 14 permissions (Invoice create/view/print, DC, Estimate, Items view, Customer view/add, Loyalty manage, Ledger view, WhatsApp reminders, DayBook)
+  - `sales` (`FIELD SALES`): 12 permissions (SO/Estimate create/view/edit, Items view, Customer view/add/edit, Ledger, WhatsApp)
+  - `purchase` (`WAREHOUSE`): 16 permissions (Purchase Bill/Expense/PO, Items add/edit, Stock Adjustment/Movement/Transfer, Supplier view/add/edit)
+  - `custom`: `[]`
+- **Backend SQLite `firm_users.role` (`sqliteSchema.ts:529`) & Mapping (`userManagementService.ts:1086-1101`)**:
+  Allowed SQLite values: `('SUPER_ADMIN', 'ADMIN', 'MANAGER', 'BILLER', 'ACCOUNTANT', 'VIEWER')`:
+  `'admin' -> 'SUPER_ADMIN'`; `'manager' | 'purchase' -> 'MANAGER'`; `'billing' | 'sales' -> 'BILLER'`; `'accountant' -> 'ACCOUNTANT'`; else `'VIEWER'`.
+
+--------------------------------------------------------------------------------
+8.2 Complete Granular Permission Keys
+--------------------------------------------------------------------------------
+**A. Frontend `PERMISSION_GROUPS` (`src/modules/users/userTypes.ts:16-179` — 90+ IDs)**:
+- **sales**: `sales_inv_create`, `sales_inv_edit`, `sales_inv_delete`, `sales_inv_view`, `sales_inv_print`, `sales_dc_create`, `sales_dc_edit`, `sales_dc_delete`, `sales_dc_view`, `sales_so_create`, `sales_so_edit`, `sales_so_cancel`, `sales_so_view`, `sales_est_create`, `sales_est_edit`, `sales_est_delete`, `sales_est_view`, `sales_price_override`, `sales_below_margin`
+- **purchase**: `pur_bill_record`, `pur_bill_edit`, `pur_bill_delete`, `pur_bill_view`, `pur_exp_record`, `pur_exp_edit`, `pur_exp_delete`, `pur_exp_view`, `pur_po_create`, `pur_po_edit`, `pur_po_cancel`, `pur_po_view`
+- **inventory**: `inv_item_view`, `inv_item_add`, `inv_item_edit`, `inv_item_delete`, `inv_adj_entry`, `inv_cost_view`, `inv_cost_edit`, `inv_barcode_edit`, `inv_lowstock_alert`, `inv_movement_view`, `inv_godown_transfer`, `inv_bulk_import`, `inv_reset_counts`
+- **parties**: `party_cust_view`, `party_cust_add`, `party_cust_edit`, `party_cust_delete`, `party_supp_view`, `party_supp_add`, `party_supp_edit`, `party_supp_delete`, `party_credit_limit`, `party_loyalty_manage`, `party_ledger_view`, `party_reminder_send`
+- **reports**: `rep_gstr1_view`, `rep_gstr1_export`, `rep_gstr3b_view`, `rep_gstr2b_view`, `rep_pnl_view`, `rep_bal_sheet`, `rep_cashflow`, `rep_daybook`, `rep_audit_export`, `rep_sales_trends`, `rep_eway_sync`, `rep_einv_sync`, `rep_ca_pack`
+- **settings**: `set_profile_view`, `set_profile_edit`, `set_gstin_change`, `set_prefix_edit`, `set_bank_manage`, `set_printer_setup`, `set_gateway_config`, `set_invoice_tmpl`, `set_sync_toggle`, `set_backup_sched`, `set_backup_manual`, `set_factory_reset`, `set_license_view`
+- **approvals**: `appr_discount_over`, `appr_credit_over`, `appr_pur_over_50k`, `appr_stock_writeoff`, `appr_backdated_tx`, `appr_inv_cancel`, `appr_unlock_fiscal`, `appr_override_block`
+- **audit**: `aud_log_view`, `aud_log_export`, `aud_user_create`, `aud_user_roles`, `aud_user_deactivate`, `aud_force_logout`
+*(Plus `PERM_MAP` aliases in `userPermissionService.ts:19-108`: `sale_inv_create`, `set_firm_manage`, `set_prefix_manage`, `set_printer_cfg`, `set_tax_cfg`, `set_gen_manage`, `set_backup_create`, `set_backup_restore`, `aud_fy_lock`, `set_data_purge`.)*
+
+**B. Backend API & Sync Permission Keys (`DEFAULT_ROLE_PERMISSIONS`, `hostSqliteBridge.ts:141-303`)**:
+- `all`, `sync.manage`, `users.view`, `users.manage`, `settings.manage`, `accounting.manage`, `sales.create`, `sales.view`, `sales.delete`, `purchases.create`, `purchases.view`, `parties.manage`, `parties.create`, `parties.view`, `items.manage`, `items.create`, `items.view`, `inventory.manage`, `payments.create`, `payments.view`, `reports.view`, `device.view`, `device.manage`.
+- `SUPER_ADMIN` / `ADMIN` or `permissions['all'] === true` bypasses key checks.
+- On sync mutations (`canRoleMutateSyncEntity`): `VIEWER` rejected on ALL writes; `BILLER` blocked on `DELETE`/`CANCEL` of `SALES_INVOICE`/`CREDIT_NOTE`/`E_WAY_BILL`/`LOYALTY_TRANSACTION` unless `sales.delete === true`.
+
+--------------------------------------------------------------------------------
+8.3 Behavior of `userManagementEnabled` & `userFilterEnabled`
+--------------------------------------------------------------------------------
+1. **Defaults & Invariants (`userSettingsService.ts`, `userManagementSettingService.ts`)**:
+   - Strictly defaults BOTH toggles to `false` (OFF) on fresh install / new firms (`app_settings` keys `user_management_enabled:${firmId}`, `user_filter_enabled:${firmId}`).
+   - **Hard Invariant**: `userFilterEnabled` CANNOT be `true` while `userManagementEnabled === false`.
+   - When `userManagementEnabled === false`: `requireUserManagementEnabled` returns `403 USER_MANAGEMENT_DISABLED` on `/api/v1/users/*` CRUD (except `GET /api/v1/users/me`), and `hasPermission()` returns `true` (single-owner mode).
+2. **How `userFilterEnabled` Actually Works (`SaleInvoicesPage.tsx:242-315`, `ReportsPage.tsx:21845-22443`, `dayBookReportService.ts:633-641`)**:
+   - It enables the **"Filter by User" toolbar dropdown** (`All Users` vs specific staff name) in Sale Invoices, Purchase Bills, Payment-In, Payment-Out, Day Book, Reports, and P&L — it does **NOT** automatically hide other users' records by logged-in `activeUserId` when set to `'All Users'`.
+   - When a specific user is selected (`isFilterEnabled && selectedUser !== 'All Users'`), UI filters using bidirectional case-insensitive substring match against `doc.createdByName || doc.user || doc.operator || 'Admin'`!
+   - **Creator Field Nuance**: In SQLite (`sqliteSchema.ts`), `created_by TEXT` exists on `sales_invoices`, `purchase_bills`, `credit_notes`, `debit_notes`, `payment_transactions`, `expenses`, `incomes`. However, `sqliteInvoiceRepository.ts:935` writes literal `'Admin'` in its `INSERT INTO sales_invoices` unless explicitly overridden, while LAN push (`hostSqliteBridge.ts:2640`) runs `COALESCE(created_by, userId)` — Android should populate both `createdByUserId` and `createdByName` / `created_by` explicitly in sync payloads!
+
+--------------------------------------------------------------------------------
+8.4 Accounting & Integrity Guards
+--------------------------------------------------------------------------------
+1. **FY Date Lock & Closed FY (`accountingTransactionGuard.ts:62-97`)**:
+   - `enableFyLock && fyLockDate`: hard blocks create, edit, AND delete when `txDate <= fyLockDate`.
+   - SQLite `financial_years.status = 'CLOSED'` (`start_date <= txDate <= end_date`): hard blocks create, edit, and delete.
+2. **Section 40A(3) / 269ST Cash Ceiling (`accountingTransactionGuard.ts:102-132`)**:
+   - Triggers when `enableCashCeilingAlert && cashCeilingLimit > 0 && isCashPaymentMode(mode)` and `amount > cashCeilingLimit` (default `200000`). Note: UI prompts a warning `confirm()` override (`do you want to proceed?`), whereas FY Lock is an unbypassable hard block!
+3. **Negative Stock Action (`SaleItemEntryPage.tsx:1889-1919`, `hostSqliteBridge.ts`)**:
+   - `stopSaleOnNegativeStock`: In Windows UI, when `true` (`ON`) -> hard `alert()` block (`Insufficient Stock`); when `false` (`OFF`) -> `confirm()` warning allowing user proceed. Estimates, Proformas, and Sale Orders bypass stock checks. In LAN Sync push (`SALES_INVOICE`), if `stopSaleOnNegativeStock` is enabled and `current_stock < qty`, Host returns `status: 'CONFLICT'`, `errorCode: 'CONFLICT_INSUFFICIENT_STOCK'`.
+4. **Posted / Cancelled / Synced Invoice Immutability (`sqliteInvoiceRepository.ts:882-893`, `hostSqliteBridge.ts`)**:
+   - SQLite `saveSalesInvoice` blocks editing `status === 'CANCELLED'` unconditionally, and blocks editing `status === 'POSTED'` unless `allowPostedEdit: true` is passed by the authorized edit workflow.
+   - LAN Sync `POST /api/v1/sync/push` strictly blocks `UPDATE` on `SALES_INVOICE` where `status === 'POSTED'` with `status: 'CONFLICT'`, `errorCode: 'FINANCIAL_IMMUTABLE'`.
+5. **Duplicate Doc Number Check (`sqliteInvoiceRepository.ts:895-922`, `docNumberAllocator.ts:363-421`)**:
+   - **MAX EXISTING rule**: `Next = Max Existing Non-Deleted Sequence + 1` (restarts at `001` only when zero non-deleted records exist; `CANCELLED` rows with `is_deleted = 0` stay retained for GSTR-1 Table 13). Rejects duplicate numbers across active records in the same firm.
+   - **Inactive Party/Item Check**: Blocks creating new sales/purchases for `is_active === 0` parties (`sqliteInvoiceRepository.ts:760`) or inactive items (`SaleItemEntryPage.tsx:1881`).
+
+
+================================================================================
+SECTION 9 : ALL FIRM SETTINGS & LAN SYNC PAYLOAD CONTRACT
+================================================================================
+
+--------------------------------------------------------------------------------
+9.1 Complete Firm Settings Keys & Default Values
+--------------------------------------------------------------------------------
+1. **General Settings (`settings/generalSettingsPersistenceService.ts` — SQLite `general_settings:${firmId}` / LS `buildx_general_settings_${firmId}`)**:
+   `decimalPlaces: 2` (`0|2|3|4`), `partyGstinFieldEnabled: true`, `stopSaleOnNegativeStock: false`, `blockNewItemsFromTxn: false`, `blockNewPartiesFromTxn: false`, `userManagementEnabled: false`, `userFilterEnabled: false`, `autoBackupEnabled: true`, `backupFrequency: 'DAILY'`, `localBackupLocation: 'D:\\BUILDXGST BACKUP\\'`, `lastPcBackupTime: null`, `estimateQuotation: true`, `proformaInvoice: true`, `deliveryChallan: true`, `saleOrder: true`, `purchaseOrder: true`, `multiFirmEnabled: true`, `godownTransferEnabled: false`, `screenScale: 100`.
+2. **Accounting Settings (`settingsService.ts` — SQLite `accounting_settings:${firmId}`)**:
+   `enableFyLock: false`, `fyLockDate: '2026-03-31'`, `enableDoubleEntryPosting: true`, `autoRoundOffLedger: 'Round Off Account (Indirect Expense)'`, `cashCeilingLimit: 200000`, `enableCashCeilingAlert: true`, `erpExportFormat: 'Tally_XML'`, `stockValuationMethod: 'FIFO'`, `autoDepreciationRate: 15`.
+3. **Tax / GST Settings (`taxGstSettingsService.ts` — SQLite `app_settings` / LS `buildx_tax_gst_${firmId}_${key}`)**:
+   `enableGstOnInvoices: true`, `enableHsnEnforcement: true`, `enablePosDetermination: true`, `enableRcm: false`, `enableAdditionalCess: false`, `enableCompositionScheme: false`, `compositionTaxRate: 1.0`, `compositionBusinessType: 'Trader'`, `defaultCessRate: 0`, `enableMasterTaxRates: true`, `enableTcsSection52: false`, `enableTdsSection51: false`, `businessState: 'West Bengal (19)'`, `master_tax_rates` (13 standard slabs: `0, 0.1, 0.25, 1, 1.5, 3, 5, 6, 7.5, 12, 18, 28, 40`), `custom_slabs`.
+4. **Transaction Header & Item Settings (`headerSettingsService.ts`, `transactionItemSettingsService.ts`, bundled in SQLite via `transactionSettingsPersistenceService.ts` as `buildx_transaction_settings_${firmId}`)**:
+   - Header (`headerSettings`): `invoiceSequence: true` (forced true), `addTimeOnTransactions: true`, `printTimeOnInvoices: true`, `cashSaleByDefault: false`, `billingNameOfParties: true`, `customerPoDetails: false`, `billingOperationalModeEnabled: true`, `billingMode: 'Full'`, `transactionWiseTax: true`, `transactionWiseDiscount: true`, `roundOffTotal: true`, `roundOffMethod: 'Nearest'`, `roundOffTo: 1`, `ewayBillNo: false`, `quickEntry: false`, `doNotShowInvoicePreview: false`, `repeatInvoices: true`, `enablePasscodeForEdit: false`, `discountDuringPayments: true`, `linkPaymentsToInvoices: true`, `dueDatesAndPaymentTerms: true`, `paymentTermsDays: 30`, `showProfitOnSale: true`, `termsAndConditions: true`, `defaultTermsText`, `transportationDetails: true`, plus 11 `show*InEntry` and 11 `show*OnPrint` boolean flags (all default `true`).
+   - Transaction Items (`itemSettings`): `taxInclusiveExclusiveRate: true`, `displayPurchasePrice: true`, `showLast5SalePrice: true`, `showLast5PurchasePrice: true`, `freeItemQuantity: false`, `countEnabled: false`, `countLabel: 'Count'`.
+5. **Document Series (`docNumberService.ts` — `buildx_doc_prefix_map_${firmKey}`, default `digits: 4, startingNumber: 1, nextNumber: 1`)**:
+   - `saleInvoice`: `'INV-'` | `creditNote`: `'CN-'` | `saleOrder`: `'SO-'` | `purchaseOrder`: `'PO-'` | `estimateQuotation`: `'EST-'` | `proformaInvoice`: `'PI-'` | `deliveryChallan`: `'DC-'` | `paymentIn`: `'REC-'` | `paymentOut`: `'PMT-'` | `purchaseBill`: `'PB-'` | `debitNote`: `'DN-'`.
+6. **Party & Loyalty Settings (`partySettingsService.ts` — SQLite `app_settings` / `party_settings:${firmId}`)**:
+   `enablePartyGrouping: true`, `enableConsigneeShippingAddr: true`, `autoIncludeShippingInInvoice: true`, `enableCreditStatusFreeze: true`, `enablePaymentReminders: true`, `autoOpenReminderModal: false`, `overdueDays: 21`, `reminderMessage`, `enableCustomPartyFields: true`, `enableLoyalty: true`, `earningRateAmount: 100`, `pointValueRupees: 1.0`, `minBillThreshold: 0`, `maxRedemptionCap: 100`, `calcBasis: 'Taxable Subtotal'`, `custom_schema_fields` (4 default fields).
+7. **Item Core & Tracking Settings (`itemCoreSettingsService.ts`, `itemTrackingSettingsService.ts`)**:
+   - Core: `barcodeScan: true`, `stockMaintenance: true` (locked true), `showLowStockDialog: true`, `enableDefaultUnit: true`, `defaultUnit: 'PCS'`, `partyWiseItemRate: true`, `descriptionEnabled: true`, `itemWiseTax: true`, `itemWiseDiscount: true`, `updateSalePriceFromTx: false`, `enableQtyDecimals: true`, `qtyDecimalPlaces: 2`, `itemCategoryEnabled: true`.
+   - Tracking: `mrpEnabled: true`, `purchasePriceFieldEnabled: true`, `enableSerialTracking: true`, `batchNoEnabled: false`, `expDateEnabled: false` (`'mm/yy'`), `expAlertsEnabled: true`, `expAlertDaysThreshold: 30`, `mfgDateEnabled: false`, `modelNoEnabled: false`, `dimensionColorEnabled: false`, `customField1Enabled: true` (`'Brand / Manufacturer'`), `customField2Enabled: true` (`'Shelf / Bin Location'`), `customField3Enabled: false`.
+8. **Print Settings (`printSettingsService.ts` — SQLite `print_settings:${firmId}` / LS `buildx_print_settings_${firmId}`)**:
+   `masterOption: 'A4_PORTRAIT'`, `pageSize: 'A4'`, `orientation: 'portrait'`, `companyNameSize: 'Medium (13pt)'`, `invoiceTextSize: 'Standard (9.5pt)'`, `topMarginSpacing: '0'`, `printerType: 'laser'`, `thermalWidth: '80mm'`, `templateId: 'modern'`, `printLegalName: true`, `includeGstin: true`, `includeContactEmail: true`, `printCopyStamp: false`, `copyStampMode: 'NONE'`, `stretchItemTable: false`, `showProductImage: false`, `showQuantitySummation: true`, `displayDecimals: true`, `minLineRows: '0'`, `displayTaxSummary: true`, `printAmountInWords: true`, `includeYouSavedBanner: true`, `showTotalMrpDiscount: true`, `showBankQr: true`, `printTerms: true`, `printDispatchVerification: true`, `authSignatoryName: 'Authorized Signatory'`, `signatureImage: null`, `docTitle: 'TAX INVOICE'`, `docTitles: DEFAULT_DOC_TITLES`.
+9. **Transaction Messaging & Service Reminders (`settingsService.ts` / `hostSqliteBridge.ts`)**:
+   `transactionChannel: 'sms'`, `dispatchToClient: true`, `dispatchManagementCopy: true`, `voucherStateChangeAlerts: true`, `networkAutoShare: true`, `ownerPhone: '8436643721'`, `isOwnerPhoneVerified: true`, `includeVoucherSummary: true`, `includePublicInvoiceLink: true`, `includeDirectUpiQr: false`, `includePartyLedgerBalance: true`, `eventTriggers` (12 voucher booleans), `messageGreeting`; `serviceReminderSettings` (`enableServiceReminders: true`, `enableAmcReminders: true`, `enableWarrantyExpiry: true`, `reminderDaysInAdvance: 7`, `enableSmsAlerts: true`, `enableWhatsAppAlerts: true`, `defaultAmcPeriodMonths: 12`, `defaultWarrantyPeriodMonths: 12`, `reminderTemplate`).
+10. **Cash Account Opening (`buildx_cash_account_settings_${firmId}`) & Bank Accounts (`bank_accounts` table)**:
+   Cash `{ openingBalance: 0, asOfDate: '2026-04-01' }`; Bank `{ id, firmId, accountName, bankName, accountNumber, ifscCode, upiId, openingBalance, asOfDate, isPrimary, isActive }`.
+
+--------------------------------------------------------------------------------
+9.2 LAN Sync API Endpoints & JSON Schema Contract
+--------------------------------------------------------------------------------
+Base Path: `/api/v1` | WebSocket: `/ws/realtime` (JWT auth frame, 25s heartbeat, `event: 'SYNC_AVAILABLE'`).
+Required Headers: `Authorization: Bearer <accessToken>`, `X-Firm-ID: <firmId>`, optional `X-Device-ID`, `X-Client-Platform: ANDROID`, `X-App-Version`, `X-Request-ID`.
+Envelope: `{ success: true, timestamp, requestId, data, meta }` / Error: `{ success: false, timestamp, requestId, error: { code, message, field?, details? } }`.
+
+Core Endpoints (`server/api/v1/*`):
+- `GET /health` -> `{ status: 'ONLINE', version: '1.0.0-rc90', storageMode: 'HOST_SQLITE' | 'POSTGRESQL', lanEnabled, tlsEnabled, certFingerprint }`
+- **Auth & Pairing**: `POST /auth/pair`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me`
+- **Sync**: `GET /sync/bootstrap`, `POST /sync/push`, `GET /sync/pull?cursor=0&limit=100&entity_types=...`, `GET /sync/cursor`, `GET /sync/status`
+- **Firms & Settings**: `GET /firms`, `GET /firms/:id`, `GET /firms/:id/settings`, `PUT /firms/:id/settings`, `GET /firms/:id/users`, `POST /firms/:id/users`
+- **Domain REST Routes** (also available): `/users/*`, `/parties/*` (`/groups`), `/items/*` (`/categories`, `/units`), `/inventory/*` (`/stock-summary`, `/stock-movements`, `/serial-imei`, `/adjustments`), `/sales/*` (`/invoices`, `/quotations`, `/proforma-invoices`, `/orders`, `/delivery-challans`, `/credit-notes`), `/purchases/*` (`/bills`, `/orders`, `/debit-notes`), `/payments/*` (`/payment-in`, `/payment-out`, `/transactions`), `/reports/*` (`/gstr1`, `/gstr3b`, `/profit-loss`, `/daybook`, `/stock-summary`), `/financial-years/*`, `/devices/*`, `/audit/events`.
+
+**1. `POST /api/v1/auth/pair`** (consumes single-use QR `buildxgst://pair?v=1&url=...&fp=...&token=...&firmId=...`):
+- Request: `{ pairingToken, identifier, password, deviceId, deviceName, platform: 'ANDROID', appVersion }`
+- Response `data`: `{ accessToken, refreshToken, expiresIn: 900, pairedFirmId, device, user, firms: [{ id, name, gstin, phone, state, role, permissions }] }`.
+
+**2. `GET /api/v1/sync/bootstrap` Response `data` (`hostSqliteBridge.ts:1474-1680`)**:
+```json
+{
+  "firm": { "id", "name", "gstin", "businessType", "businessCategory", "city", "pincode" },
+  "firmSettings": {
+    "firmId": "...",
+    "enableGstBilling": true, "compositionScheme": false, "enablePosDetermination": true,
+    "roundOffMethod": "Nearest", "roundOffStep": 1,
+    "stockValuationMethod": "FIFO", "stopSaleOnNegativeStock": false, "stopSaleOnNegStock": false,
+    "partyGstinMandatory": true, "partyGstinFieldEnabled": true,
+    "userManagementEnabled": false, "userFilterEnabled": false,
+    "cashCeilingEnforced": true, "cashCeilingLimit": 200000,
+    "fyLocked": false, "fyLockDate": "2026-03-31",
+    "salePrefix": "INV-", "purchasePrefix": "PB-", "paymentInPrefix": "REC-",
+    "paymentOutPrefix": "PMT-", "creditNotePrefix": "CN-", "debitNotePrefix": "DN-",
+    "estimatePrefix": "EST-", "proformaPrefix": "PI-", "saleOrderPrefix": "SO-",
+    "deliveryChallanPrefix": "DC-", "purchaseOrderPrefix": "PO-",
+    "docConfigs": { "<docType>": { "prefix", "startingNumber", "nextNumber", "digits" } },
+    "printSettings": {}, "taxSettings": {}, "partySettings": {}, "itemSettings": {},
+    "txnMessages": {}, "serviceReminders": {}, "itemGroups": [], "closedFinancialYears": []
+  },
+  "partyGroups": [], "parties": [], "items": [], "salesInvoices": [], "purchaseBills": [],
+  "payments": [], "creditNotes": [], "debitNotes": [], "stockMovements": ["LIMIT 500"],
+  "preBillingDocs": [], "ewayBills": [], "staffUsers": [], "serialImeiRecords": [],
+  "loyaltyTransactions": [], "contraVouchers": [], "manualJournalVouchers": [],
+  "expenses": [], "incomes": [], "bankAccounts": [], "financialYears": [],
+  "currentCursor": 123, "serverTimestamp": "ISO-8601"
+}
+```
+
+**3. `POST /api/v1/sync/push`**:
+- Supported `entityType` values: `SALES_INVOICE`, `PURCHASE_BILL`, `PAYMENT_IN`, `PAYMENT_OUT`, `CREDIT_NOTE`, `DEBIT_NOTE`, `PARTY`, `PARTY_GROUP`, `ITEM`, `STOCK_ADJUSTMENT`, `FIRM_SETTINGS`, `PRE_BILLING_DOC` (+ aliases `ESTIMATE`/`PROFORMA_INVOICE`/`SALE_ORDER`/`DELIVERY_CHALLAN`/`PURCHASE_ORDER`), `E_WAY_BILL`, `STAFF_USER`, `SERIAL_IMEI`, `LOYALTY_TRANSACTION`, `CONTRA`, `MANUAL_JOURNAL`, `EXPENSE`, `INCOME`, `FIRM_PROFILE`, `BANK_ACCOUNT`, `FINANCIAL_YEAR_CLOSE`.
+- Request op: `{ operationId, idempotencyKey, entityType, operationType: 'CREATE'|'UPDATE'|'DELETE'|'CANCEL', entityId?, localTempRef?, baseVersion?, version?, payload, clientTimestamp }`
+- Response `data`: `{ total, syncedCount, duplicateCount, conflictCount, failedCount, latestServerCursor, results: [{ operationId, idempotencyKey, entityType, entityId, localTempRef, officialDocNo, status: 'SYNCED'|'DUPLICATE'|'CONFLICT'|'REJECTED'|'VALIDATION_ERROR'|'SERVER_ERROR', serverVersion, serverSequence, serverUpdatedAt, errorCode?, message?, data?, serverRecord? }] }`.
+- Re-sequences `OFF-` / `TEMP-` / empty doc numbers on Host using `getNextAvailableDocNumber` (`MAX EXISTING + 1`).
+
+**4. `GET /api/v1/sync/pull`**:
+- Returns `data: [{ cursor_seq, id, firm_id, entity_type, entity_id, action, version, is_deleted, payload, device_id, created_at }]` and `meta: { cursor, nextCursor, hasMore, currentServerCursor, count }` strictly ordered by `cursor_seq ASC`.
+
+--------------------------------------------------------------------------------
+9.3 Critical Windows EXE Parity & Sync Edge Notes for Android
+--------------------------------------------------------------------------------
+1. **Cash Account Opening Balance (`buildx_cash_account_settings_${firmId}`)**:
+   Currently stored in Windows `localStorage`, NOT included in `hostGetFirmSettingsSnapshot` or `/sync/bootstrap`'s `bankAccounts` array! Only `BANK` accounts are synced in `bankAccounts`.
+2. **Pre-Tax vs Post-Tax Bill Discount & Freight Ordering**:
+   Windows computes `extraDiscPct` against `Sum(qty * rate)` BEFORE product discounts, allocates via Hamilton integer paise (`PRE_TAX` before tax, `POST_TAX` after tax), and keeps `additionalChargeAmount` non-taxable. Loyalty discount is always POST-TAX.
+3. **`LOYALTY_TRANSACTION` Direct Push vs `SALES_INVOICE` Push**:
+   Syncing a Sales Invoice with `loyaltyPointsRedeemed`, `loyaltyDiscountAmount`, `loyaltyPointsEarned`, and `loyaltySettings` atomically updates both `loyalty_transactions` AND `parties.loyalty_points_*`. Pushing standalone `LOYALTY_TRANSACTION` only writes to `loyalty_transactions`.
+4. **Creator (`created_by`) Preservation**:
+   Windows UI filters by `createdByName || user || operator || 'Admin'`, while SQLite `saveSalesInvoice` hardcodes `'Admin'` on local saves and LAN push only fills `COALESCE(created_by, userId)`. Send explicit `createdByUserId` & `createdByName` on sync payloads.
+5. **Weighted Average Stock Valuation Does NOT Exist in Windows Valuation Engine**:
+   Only `'FIFO'` is implemented (`stockValuationEngine.ts`). Never use Weighted Average for inventory closing stock or Bill/Item P&L COGS.
+6. **GSTR-1/2B/3B/9 Windows UI Quirks**:
+   Do NOT copy Windows UI bugs in `ReportsPage.tsx` (e.g., GSTR-3B Table 3.1(a) hardcoded `₹0.00` IGST cell or CGST text typo `→ CGST, then SGST`; `purchaseMetrics` passing `selectedParty`; Cash Flow missing `expenses`) — match the domain engines (`gstCalculationEngine.ts`, `invoiceMathEngine.ts`, `gstStatutoryHelpers.ts`, `gstCostingEngine.ts`, `stockValuationEngine.ts`, `outstandingEngine.ts`, `centralAccountEngine.ts`, `profitLossCalculationService.ts`, `loyaltyService.ts`).
+
+================================================================================
+END OF WINDOWS EXE PARITY EXPORT
+================================================================================

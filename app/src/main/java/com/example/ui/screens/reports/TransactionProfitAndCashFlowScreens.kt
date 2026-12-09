@@ -57,18 +57,10 @@ internal data class PnlMetrics(
     val valuationMethodUsed: String = "FIFO"
 )
 
-private fun rememberValuationMethod(settings: com.example.data.FirmSettingsEntity, fallback: String): String {
-    if (fallback.isNotBlank() && !fallback.equals("FIFO (Standard)", ignoreCase = true)) {
-        return fallback
-    }
-    if (settings.extraSettingsJson.startsWith("{")) {
-        try {
-            val m = org.json.JSONObject(settings.extraSettingsJson).optString("stockValuationMethod", "")
-            if (m.isNotBlank()) return m
-        } catch (_: Exception) {}
-    }
-    return fallback.ifBlank { "FIFO" }
-}
+private fun rememberValuationMethod(
+    @Suppress("UNUSED_PARAMETER") settings: com.example.data.FirmSettingsEntity,
+    @Suppress("UNUSED_PARAMETER") fallback: String
+): String = "FIFO"
 
 internal fun computePnlMetrics(uiState: BuildXUiState, filter: ReportFilterState): PnlMetrics {
     val scopedVouchers = uiState.vouchers.filter {
@@ -116,7 +108,7 @@ internal fun computePnlMetrics(uiState: BuildXUiState, filter: ReportFilterState
         activeStockItems
             .filter { it.trackInventory && !it.isService }
             .sumOf { item ->
-                val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
+                val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else 0.0
                 item.openingStock.coerceAtLeast(0.0) * unitCost
             }
     )
@@ -132,7 +124,7 @@ internal fun computePnlMetrics(uiState: BuildXUiState, filter: ReportFilterState
             activeStockItems
                 .filter { it.trackInventory && !it.isService }
                 .sumOf { item ->
-                    val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else item.salePrice
+                    val unitCost = if (item.purchasePrice > 0.0) item.purchasePrice else 0.0
                     item.stockQuantity.coerceAtLeast(0.0) * unitCost
                 }
         }
@@ -636,18 +628,11 @@ internal fun computeBillWiseProfitRows(
     val stockById = activeStockItems.associateBy { it.id }
     val stockByName = activeStockItems.associateBy { it.name.trim().lowercase(Locale.US) }
     val linesByVoucher = uiState.voucherLineItems.groupBy { it.voucherId }
-    val effectiveMethod = rememberValuationMethod(uiState.activeFirmSettings, filter.valuationMethod)
-    val valuedCostById = if (uiState.stockMovements.isNotEmpty()) {
-        com.example.domain.WindowsStockValuationEngine.evaluateClosingStock(
-            items = activeStockItems,
-            movements = uiState.stockMovements,
-            method = effectiveMethod
-        ).items.associate { it.itemId to it.unitCost }
-    } else emptyMap()
+    val movementsByItem = uiState.stockMovements.filter { !it.isDeleted }.groupBy { it.itemId }
 
     return uiState.vouchers
         .filter {
-            (it.voucherType == VoucherType.SALE || it.voucherType == VoucherType.CREDIT_NOTE) &&
+            it.voucherType == VoucherType.SALE &&
                 isValidReportVoucher(it) &&
                 matchesPeriod(it.isoDate.ifBlank { it.dateLabel }, filter)
         }
@@ -664,10 +649,12 @@ internal fun computeBillWiseProfitRows(
             val billLines = linesByVoucher[v.id].orEmpty()
             val rawCogs = billLines.sumOf { line ->
                 val item = stockById[line.itemId] ?: stockByName[line.itemName.trim().lowercase(Locale.US)]
-                val unitCost = (item?.id?.let { valuedCostById[it] }?.takeIf { it > 0.0 })
-                    ?: item?.purchasePrice?.takeIf { it > 0.0 }
-                    ?: 0.0
-                line.qty * unitCost
+                com.example.domain.WindowsStockValuationEngine.calculateFifoCogs(
+                    item = item,
+                    soldQty = line.qty,
+                    movementsForItem = item?.let { movementsByItem[it.id].orEmpty() }.orEmpty(),
+                    voucherIdToExclude = v.id
+                )
             }
             val invoiceVal = roundReportMoney(sign * v.amount)
             val taxable = roundReportMoney(sign * rawTaxable)
@@ -974,11 +961,35 @@ internal fun computeCashFlowSummary(
     uiState: BuildXUiState,
     filter: ReportFilterState
 ): CashFlowSummary {
-    val baseOpeningBalance = if (uiState.bankAccounts.isNotEmpty()) {
+    val bankOpeningBalance = if (uiState.bankAccounts.isNotEmpty()) {
         uiState.bankAccounts.filter { !it.isDeleted && it.isActive }.sumOf { it.openingBalance }
     } else {
         uiState.activeCompany.bankAccounts.sumOf { it.openingBalance }
     }
+    var cashOpeningBalance = 0.0
+    var cashAsOfIso = ""
+    if (uiState.activeFirmSettings.extraSettingsJson.trim().startsWith("{")) {
+        try {
+            val extra = org.json.JSONObject(uiState.activeFirmSettings.extraSettingsJson)
+            val cashObj = extra.optJSONObject("cashAccountSettings")
+            val acctObj = extra.optJSONObject("accountingSettings")
+            cashOpeningBalance = when {
+                cashObj != null -> cashObj.optDouble("openingBalance", 0.0)
+                acctObj != null -> acctObj.optDouble("cashOpeningBalance", 0.0)
+                else -> 0.0
+            }.let { if (it.isFinite()) it else 0.0 }
+            val rawCashDate = when {
+                cashObj != null -> cashObj.optString("asOfDate", "")
+                acctObj != null -> acctObj.optString("cashOpeningAsOfDate", "")
+                else -> ""
+            }.trim()
+            if (rawCashDate.isNotBlank()) {
+                cashAsOfIso = com.example.domain.DateAndSeriesUtils.toIsoDate(rawCashDate)
+            }
+        } catch (_: Exception) {
+        }
+    }
+    val baseOpeningBalance = roundReportMoney(bankOpeningBalance + cashOpeningBalance)
     val activeParties = uiState.parties.filter { !it.isDeleted }
     val q = filter.searchQuery.trim().lowercase(Locale.getDefault())
 
@@ -1073,7 +1084,8 @@ internal fun computeCashFlowSummary(
 
     val scopedAllDates = (voucherEvents + dedicatedExpenseEvents + dedicatedIncomeEvents + contraEvents)
         .filter { e ->
-            (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup) || e.partyGroup.equals(filter.partyGroup, true)) &&
+            (!(!e.isBank && cashAsOfIso.isNotBlank() && e.sortIso.isNotBlank() && e.sortIso < cashAsOfIso)) &&
+                (com.example.util.ItemDisplaySanitizer.isAllPartyGroups(filter.partyGroup) || e.partyGroup.equals(filter.partyGroup, true)) &&
                 (filter.partyName == "All Parties" || e.partyName.equals(filter.partyName, true)) &&
                 (filter.paymentMode == "All Modes" || e.mode.equals(filter.paymentMode, true))
         }
