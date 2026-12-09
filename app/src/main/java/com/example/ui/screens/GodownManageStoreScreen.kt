@@ -43,6 +43,9 @@ fun GodownManageStoreScreen(
     var editingGodown by remember { mutableStateOf<GodownEntity?>(null) }
 
     val activeCount = remember(uiState.godowns) { uiState.godowns.count { it.isActive } }
+    val canManageGodowns = remember(uiState.activeHostFirmId, uiState.activeCompany.id) {
+        viewModel.hasPermission("godowns.manage")
+    }
 
     Scaffold(
         containerColor = GdBg,
@@ -73,16 +76,18 @@ fun GodownManageStoreScreen(
             }
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = {
-                    editingGodown = null
-                    showAddEditDialog = true
-                },
-                containerColor = GdNavy,
-                contentColor = Color.White,
-                icon = { Icon(Icons.Rounded.Add, "Add Godown") },
-                text = { Text("Add Godown", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
-            )
+            if (canManageGodowns) {
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        editingGodown = null
+                        showAddEditDialog = true
+                    },
+                    containerColor = GdNavy,
+                    contentColor = Color.White,
+                    icon = { Icon(Icons.Rounded.Add, "Add Godown") },
+                    text = { Text("Add Godown", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                )
+            }
         }
     ) { padding ->
         if (uiState.godowns.isEmpty()) {
@@ -163,36 +168,38 @@ fun GodownManageStoreScreen(
                                 Text("Phone: ${g.mobile.ifBlank { "—" }}", fontSize = 11.sp, color = Color(0xFF475569), modifier = Modifier.weight(1f))
                             }
 
-                            HorizontalDivider(color = GdBorder, modifier = Modifier.padding(top = 2.dp))
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                OutlinedButton(
-                                    onClick = {
-                                        editingGodown = g
-                                        showAddEditDialog = true
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                            if (canManageGodowns) {
+                                HorizontalDivider(color = GdBorder, modifier = Modifier.padding(top = 2.dp))
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Edit, null, modifier = Modifier.size(15.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Edit", fontSize = 12.sp)
-                                }
-                                if (!g.isDefault) {
                                     OutlinedButton(
-                                        onClick = { viewModel.toggleGodownActive(g.id, !g.isActive) },
+                                        onClick = {
+                                            editingGodown = g
+                                            showAddEditDialog = true
+                                        },
                                         modifier = Modifier.weight(1f),
-                                        border = BorderStroke(1.dp, if (g.isActive) Color(0xFFF59E0B) else Color(0xFF10B981)),
-                                        colors = ButtonDefaults.outlinedButtonColors(
-                                            contentColor = if (g.isActive) Color(0xFFB45309) else Color(0xFF047857)
-                                        ),
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                                     ) {
-                                        Icon(Icons.Rounded.PowerSettingsNew, null, modifier = Modifier.size(15.dp))
+                                        Icon(Icons.Rounded.Edit, null, modifier = Modifier.size(15.dp))
                                         Spacer(Modifier.width(4.dp))
-                                        Text(if (g.isActive) "Deactivate" else "Activate", fontSize = 12.sp)
+                                        Text("Edit", fontSize = 12.sp)
+                                    }
+                                    if (!g.isDefault) {
+                                        OutlinedButton(
+                                            onClick = { viewModel.toggleGodownActive(g.id, !g.isActive) },
+                                            modifier = Modifier.weight(1f),
+                                            border = BorderStroke(1.dp, if (g.isActive) Color(0xFFF59E0B) else Color(0xFF10B981)),
+                                            colors = ButtonDefaults.outlinedButtonColors(
+                                                contentColor = if (g.isActive) Color(0xFFB45309) else Color(0xFF047857)
+                                            ),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                                        ) {
+                                            Icon(Icons.Rounded.PowerSettingsNew, null, modifier = Modifier.size(15.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text(if (g.isActive) "Deactivate" else "Activate", fontSize = 12.sp)
+                                        }
                                     }
                                 }
                             }

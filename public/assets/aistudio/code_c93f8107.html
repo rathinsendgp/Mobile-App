@@ -1,0 +1,514 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BUILDxGST - Godown-wise Sales Report</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  content: [
+    "./screens/**/*.{html,js}",
+    "./components/**/*.{html,js}",
+    "./*.html",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        primary: '#0f172a',
+        'primary-hover': '#111a30',
+        'on-primary': '#ffffff',
+        secondary: '#64748b',
+        neutral: '#0f172a',
+        accent: '#94a3b8',
+        surface: '#ffffff',
+        'on-surface': '#0f172a',
+        'on-surface-variant': '#475569',
+        'surface-dim': '#f8fafc',
+        'surface-container': '#f1f5f9',
+        background: '#ffffff',
+        'text-primary': '#0f172a',
+        'text-secondary': '#475569',
+        'text-muted': '#94a3b8',
+        border: '#e2e8f0',
+        outline: '#e2e8f0',
+        'border-subtle': '#f1f5f9',
+        error: '#ef4444',
+        success: '#10b981',
+      },
+      fontFamily: {
+        sans: ['"-apple-system"', 'sans-serif'],
+        display: ['"Inter"', 'sans-serif'],
+        headline: ['"Inter"', 'sans-serif'],
+        title: ['"Inter"', 'sans-serif'],
+        body: ['"-apple-system"', 'sans-serif'],
+        label: ['"-apple-system"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '1.2', fontWeight: '700' }],
+        'display-lg-mobile': ['36px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '1.25', fontWeight: '600' }],
+        'headline-sm': ['24px', { lineHeight: '1.3', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '1.3', fontWeight: '600' }],
+        'body-md': ['16px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '1.5', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '1.5', fontWeight: '500' }],
+      },
+      borderRadius: {
+        sm: '2px',
+        DEFAULT: '4px',
+        md: '6px',
+        lg: '8px',
+        xl: '12px',
+        full: '9999px',
+      },
+      spacing: {
+        xs: '4px',
+        sm: '8px',
+        md: '16px',
+        lg: '24px',
+        xl: '32px',
+      },
+      transitionDuration: {
+        fast: '150ms',
+        standard: '250ms',
+      },
+      transitionTimingFunction: {
+        fast: 'ease-out',
+        standard: 'ease-in-out',
+      },
+    },
+  },
+  plugins: [],
+};</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    body {
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Ensure DESIGN.md tokens render in browser iframes alongside tailwind.config.js */
+    .bg-primary { background-color: #0f172a; }
+    .hover\:bg-primary-hover:hover { background-color: #111a30; }
+    .text-on-primary { color: #ffffff; }
+    .text-primary { color: #0f172a; }
+    .bg-surface { background-color: #ffffff; }
+    .bg-surface-dim { background-color: #f8fafc; }
+    .bg-surface-container { background-color: #f1f5f9; }
+    .text-text-primary { color: #0f172a; }
+    .text-text-secondary { color: #475569; }
+    .text-text-muted { color: #94a3b8; }
+    .border-border { border-color: #e2e8f0; }
+    .border-border-subtle { border-color: #f1f5f9; }
+    .text-success { color: #047857; }
+    .bg-success { background-color: #10b981; }
+    .bg-success\/10 { background-color: rgba(16, 185, 129, 0.10); }
+    .border-success\/20 { border-color: rgba(16, 185, 129, 0.25); }
+    .border-success\/30 { border-color: rgba(16, 185, 129, 0.35); }
+    .text-info { color: #1d4ed8; }
+    .bg-info\/10 { background-color: rgba(37, 99, 235, 0.08); }
+    .border-info\/20 { border-color: rgba(37, 99, 235, 0.20); }
+    .text-error { color: #dc2626; }
+    .bg-error\/10 { background-color: rgba(239, 68, 68, 0.08); }
+    .border-error\/20 { border-color: rgba(239, 68, 68, 0.22); }
+  </style>
+</head>
+<body class="bg-surface-container font-body text-text-primary antialiased min-h-[884px] flex justify-center" data-stitch-vh="min-h-[884px]===min-h-screen">
+  <!-- Mobile Screen Shell (390px Android Portrait Layout) -->
+  <div class="w-full max-w-[390px] bg-surface-dim min-h-[884px] flex flex-col border-x border-border shadow-sm" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- 1. HEADER (Back button + Title/Firm/FY + Period & 4 icon-only export buttons) -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-border px-4 pt-3.5 pb-3 flex flex-col gap-3">
+      <div class="flex items-center gap-3">
+        <button type="button" aria-label="Go back" onclick="showToast(&#39;Navigating back to Reports&#39;)" class="w-10 h-10 rounded-xl bg-surface-dim border border-border flex items-center justify-center text-text-primary hover:bg-surface-container active:scale-95 transition-transform shrink-0">
+          <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+        </button>
+        <div class="flex-1 min-w-0">
+          <h1 class="font-headline text-title-lg font-bold text-text-primary leading-tight truncate" data-design-text-token="title-lg">
+            Godown-wise Sales Report
+          </h1>
+          <p class="text-label-sm font-medium text-text-secondary mt-0.5 truncate tabular-nums" data-design-text-token="label-sm">
+            BLUEBIRD ENTERPRISE • FY 2026-27
+          </p>
+        </div>
+      </div>
+
+      <!-- Period Pill & 4 Export Action Buttons -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="inline-flex items-center gap-1.5 bg-surface border border-border rounded-lg px-2.5 py-1.5 min-w-0">
+          <span class="text-label-sm font-medium text-text-secondary" data-design-text-token="label-sm">Period:</span>
+          <span class="text-label-sm font-semibold text-text-primary truncate">This Month</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0" role="group" aria-label="Report export actions">
+          <button type="button" aria-label="Export PDF" title="PDF" onclick="showToast(&#39;Exporting Sales Report as PDF...&#39;)" class="w-9 h-9 rounded-xl bg-error/10 border border-error/20 flex items-center justify-center text-error active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
+          </button>
+          <button type="button" aria-label="Export Excel" title="Excel" onclick="showToast(&#39;Exporting Sales Report to Excel...&#39;)" class="w-9 h-9 rounded-xl bg-success/10 border border-success/20 flex items-center justify-center text-success active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-[18px]">table_view</span>
+          </button>
+          <button type="button" aria-label="Share Report" title="Share" onclick="showToast(&#39;Opening Share sheet...&#39;)" class="w-9 h-9 rounded-xl bg-success/10 border border-success/20 flex items-center justify-center text-success active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-[18px]">share</span>
+          </button>
+          <button type="button" aria-label="Print Report" title="Print" onclick="showToast(&#39;Preparing thermal/A4 print...&#39;)" class="w-9 h-9 rounded-xl bg-surface-dim border border-border flex items-center justify-center text-text-primary active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-[18px]">print</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN SCROLLABLE CONTENT -->
+    <main class="flex-1 px-4 pt-3.5 pb-24 flex flex-col gap-3.5">
+
+      <!-- 2. DATE RANGE & EXPANDABLE FILTER BAR -->
+      <section aria-label="Report filters" class="flex flex-col gap-2.5">
+        <div class="flex items-center gap-2">
+          <div class="flex-1 min-w-0 bg-surface border border-border rounded-xl px-3 py-2.5 flex items-center gap-2 shadow-xs">
+            <span class="material-symbols-outlined text-[17px] text-info shrink-0">calendar_today</span>
+            <span id="filterSummaryText" class="text-label-sm font-medium text-text-primary truncate tabular-nums" data-design-text-token="label-sm">
+              Apr 01 - Dec 08 • All Godowns
+            </span>
+          </div>
+          <button type="button" id="filterToggleBtn" aria-expanded="false" aria-controls="filterPanelBody" onclick="toggleFilterPanel()" class="min-h-10 bg-surface border border-border rounded-xl px-3.5 py-2 flex items-center gap-1.5 shadow-xs hover:bg-surface-container active:scale-95 transition-transform shrink-0">
+            <span class="material-symbols-outlined text-[17px] text-text-primary">tune</span>
+            <span class="text-label-sm font-medium text-text-primary" data-design-text-token="label-sm">Filters</span>
+          </button>
+        </div>
+
+        <!-- Expandable Filter Controls (Compact) -->
+        <div id="filterPanelBody" class="hidden bg-surface border border-border rounded-xl p-2.5 shadow-xs flex-col gap-2">
+          <div class="grid grid-cols-2 gap-2">
+            <!-- Godown Selection -->
+            <div class="flex flex-col gap-0.5">
+              <label for="filterGodown" class="text-label-sm font-medium text-text-secondary" data-design-text-token="label-sm">Godown Selection</label>
+              <select id="filterGodown" onchange="applyFilters(false)" class="w-full rounded-lg border border-border bg-surface-dim px-2 py-1.5 text-label-sm text-text-primary focus:border-primary focus:ring-0">
+                <option value="all">All Godowns</option>
+                <option value="BENACHITY">BENACHITY</option>
+                <option value="MAIN GODOWN">MAIN GODOWN</option>
+                <option value="WAREHOUSE B">WAREHOUSE B</option>
+              </select>
+            </div>
+
+            <!-- Stock Status -->
+            <div class="flex flex-col gap-0.5">
+              <label for="filterStatus" class="text-label-sm font-medium text-text-secondary" data-design-text-token="label-sm">Stock Status</label>
+              <select id="filterStatus" onchange="applyFilters(false)" class="w-full rounded-lg border border-border bg-surface-dim px-2 py-1.5 text-label-sm text-text-primary focus:border-primary focus:ring-0">
+                <option value="all">All Stock Status</option>
+                <option value="In Stock">In Stock</option>
+                <option value="Low Stock">Low Stock</option>
+                <option value="Zero Stock">Zero Stock</option>
+                <option value="Negative Stock">Negative Stock</option>
+                <option value="Damaged">Damaged</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Date Range -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex flex-col gap-0.5">
+              <label for="filterFromDate" class="text-label-sm font-medium text-text-secondary" data-design-text-token="label-sm">From Date</label>
+              <input id="filterFromDate" type="date" value="2026-04-01" onchange="applyFilters(false)" class="w-full rounded-lg border border-border bg-surface-dim px-2 py-1.5 text-label-sm text-text-primary tabular-nums focus:border-primary focus:ring-0">
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <label for="filterToDate" class="text-label-sm font-medium text-text-secondary" data-design-text-token="label-sm">To Date</label>
+              <input id="filterToDate" type="date" value="2026-12-08" onchange="applyFilters(false)" class="w-full rounded-lg border border-border bg-surface-dim px-2 py-1.5 text-label-sm text-text-primary tabular-nums focus:border-primary focus:ring-0">
+            </div>
+          </div>
+
+          <!-- Product Search, Category & Invoice No. Search -->
+          <div class="grid grid-cols-1 gap-1.5">
+            <div class="flex flex-col gap-0.5">
+              <label for="filterProduct" class="text-label-sm font-medium text-text-secondary" data-design-text-token="label-sm">Product Search</label>
+              <div class="relative">
+                <span class="material-symbols-outlined text-[15px] text-text-secondary absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                <input id="filterProduct" type="text" oninput="applyFilters(false)" placeholder="LOUIS BODY OIL 250ML @155" class="w-full rounded-lg border border-border bg-surface-dim pl-7 pr-2 py-1 text-label-sm text-text-primary placeholder:text-text-muted focus:border-primary focus:ring-0">
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="flex flex-col gap-0.5">
+                <label for="filterCategory" class="text-label-sm font-medium text-text-secondary" data-design-text-token="label-sm">Category</label>
+                <select id="filterCategory" onchange="applyFilters(false)" class="w-full rounded-lg border border-border bg-surface-dim px-2 py-1 text-label-sm text-text-primary focus:border-primary focus:ring-0">
+                  <option value="all">All Category</option>
+                  <option value="Body Oil &amp; Serums">Body Oil &amp; Serums</option>
+                  <option value="Skin Toner">Skin Toner</option>
+                  <option value="Creams &amp; Lotions">Creams &amp; Lotions</option>
+                  <option value="Face Wash">Face Wash</option>
+                </select>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <label for="filterInvoice" class="text-label-sm font-medium text-text-secondary" data-design-text-token="label-sm">Invoice No. Search</label>
+                <div class="relative">
+                  <span class="material-symbols-outlined text-[15px] text-text-secondary absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none">receipt_long</span>
+                  <input id="filterInvoice" type="text" oninput="applyFilters(false)" placeholder="e.g. INV-001" class="w-full rounded-lg border border-border bg-surface-dim pl-7 pr-2 py-1 text-label-sm text-text-primary placeholder:text-text-muted focus:border-primary focus:ring-0">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter Action Buttons -->
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <button type="button" onclick="resetFilters()" class="min-h-8 rounded-lg border border-border bg-surface text-label-sm font-medium text-text-primary hover:bg-surface-container transition-colors">
+              Reset
+            </button>
+            <button type="button" onclick="applyFilters()" class="min-h-8 rounded-lg bg-primary text-on-primary text-label-sm font-semibold hover:bg-primary-hover transition-colors">
+              Apply Filters
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. SALES SUMMARY -->
+      <section aria-label="Sales summary" class="bg-surface border border-border rounded-2xl p-3.5 shadow-xs flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-headline text-body-md font-bold text-text-primary whitespace-nowrap" data-design-text-token="body-md">Sales Summary</h2>
+          <span id="summaryInvoiceCountNote" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-label-sm font-medium bg-info/10 text-info tabular-nums whitespace-nowrap shrink-0" data-design-text-token="label-sm">
+            3 Invoices
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 items-stretch">
+          <!-- Card 1: Total Quantity -->
+          <div class="h-full bg-surface-dim border border-border rounded-xl px-2.5 py-2.5 flex flex-col justify-between gap-1">
+            <span class="text-label-sm font-medium text-text-secondary" data-design-text-token="label-sm">Total Quantity</span>
+            <div id="summaryTotalQty" class="font-headline text-title-lg font-bold text-text-primary tabular-nums" data-design-text-token="title-lg">24 PCS</div>
+          </div>
+
+          <!-- Card 2: Total Sales Amount -->
+          <div class="h-full bg-success/10 border border-success/20 rounded-xl px-2.5 py-2.5 flex flex-col justify-between gap-1">
+            <span class="text-label-sm font-medium text-success" data-design-text-token="label-sm">Total Sales Amount</span>
+            <div id="summaryTotalAmount" class="font-headline text-title-lg font-bold text-success tabular-nums" data-design-text-token="title-lg">₹4,733</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. DETAILED SALES REGISTER -->
+      <section aria-label="Detailed sales register" class="flex flex-col gap-2.5">
+        <div class="flex items-center justify-between px-0.5">
+          <h2 class="font-headline text-body-md font-bold text-text-primary" data-design-text-token="body-md">Detailed Sales Register</h2>
+          <span id="registerCountBadge" class="text-label-sm font-medium text-text-secondary tabular-nums" data-design-text-token="label-sm">
+            6 Items
+          </span>
+        </div>
+
+        <!-- Compact Sales Product Cards Container -->
+        <div id="salesItemsList" class="flex flex-col gap-2"></div>
+
+        <!-- End of register note -->
+        <p id="registerFooterNote" class="text-center text-label-sm font-medium text-text-secondary pt-1 tabular-nums" data-design-text-token="label-sm">
+          Showing all 6 sold products • End of register
+        </p>
+      </section>
+
+    </main>
+
+    <!-- Subtle Toast Notification -->
+    <div id="toastBanner" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-primary text-on-primary px-4 py-2 rounded-full shadow-lg text-label-sm font-medium whitespace-nowrap" role="status"></div>
+  </div>
+
+  <script>
+    const salesInvoices = [
+      {
+        id: 'inv-1',
+        invoiceNumber: 'INV-001',
+        salesDate: '04 Dec 2026',
+        isoDate: '2026-12-04',
+        godownName: 'BENACHITY',
+        stockStatus: 'In Stock',
+        category: 'Body Oil & Serums',
+        items: [
+          { name: 'LOUIS BODY OIL 525ML @280', qty: 2, taxable: 332.21, total: 392 },
+          { name: 'LOUIS BODY OIL 250ML @155', qty: 6, taxable: 551.69, total: 651 }
+        ]
+      },
+      {
+        id: 'inv-2',
+        invoiceNumber: 'INV-002',
+        salesDate: '05 Dec 2026',
+        isoDate: '2026-12-05',
+        godownName: 'MAIN GODOWN',
+        stockStatus: 'In Stock',
+        category: 'Face Wash',
+        items: [
+          { name: 'LOUIS NEEM & TEATREE FACE WASH 150GM @195', qty: 5, taxable: 826.27, total: 975 },
+          { name: 'LOUIS VITAMIN-C FACE WASH 100 ML @145', qty: 4, taxable: 491.53, total: 580 }
+        ]
+      },
+      {
+        id: 'inv-3',
+        invoiceNumber: 'INV-003',
+        salesDate: '06 Dec 2026',
+        isoDate: '2026-12-06',
+        godownName: 'WAREHOUSE B',
+        stockStatus: 'Low Stock',
+        category: 'Creams & Lotions',
+        items: [
+          { name: 'LOUIS PAPAYA ANTI BLEMISH CREAM 50GM @345', qty: 3, taxable: 877.12, total: 1035 },
+          { name: 'LOUIS COCOA BUTTER BODY LOTION 300ML @275', qty: 4, taxable: 932.20, total: 1100 }
+        ]
+      }
+    ];
+
+    function formatINR(value) {
+      const isWhole = Math.abs(value - Math.round(value)) < 0.005;
+      return '₹' + value.toLocaleString('en-IN', {
+        minimumFractionDigits: isWhole ? 0 : 2,
+        maximumFractionDigits: isWhole ? 0 : 2
+      });
+    }
+
+    function formatShortDate(iso) {
+      if (!iso) return '';
+      const d = new Date(iso + 'T00:00:00');
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
+    }
+
+    function formatQty(value) {
+      return value.toLocaleString('en-IN') + ' PCS';
+    }
+
+    function toggleFilterPanel() {
+      const panel = document.getElementById('filterPanelBody');
+      const btn = document.getElementById('filterToggleBtn');
+      const isHidden = panel.classList.contains('hidden');
+      if (isHidden) {
+        panel.classList.remove('hidden');
+        panel.classList.add('flex');
+        btn.setAttribute('aria-expanded', 'true');
+      } else {
+        panel.classList.add('hidden');
+        panel.classList.remove('flex');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    function resetFilters() {
+      document.getElementById('filterGodown').value = 'all';
+      document.getElementById('filterStatus').value = 'all';
+      document.getElementById('filterCategory').value = 'all';
+      document.getElementById('filterFromDate').value = '2026-04-01';
+      document.getElementById('filterToDate').value = '2026-12-08';
+      document.getElementById('filterProduct').value = '';
+      document.getElementById('filterInvoice').value = '';
+      applyFilters(true);
+      showToast('Filters reset');
+    }
+
+    function applyFilters(collapseAfter = true) {
+      const godown = document.getElementById('filterGodown').value;
+      const status = document.getElementById('filterStatus').value;
+      const category = document.getElementById('filterCategory').value;
+      const fromDate = document.getElementById('filterFromDate').value;
+      const toDate = document.getElementById('filterToDate').value;
+      const productQuery = document.getElementById('filterProduct').value.trim().toLowerCase();
+      const invoiceQuery = document.getElementById('filterInvoice').value.trim().toLowerCase();
+
+      const filtered = salesInvoices.filter(inv => {
+        if (godown !== 'all' && inv.godownName !== godown) return false;
+        if (status !== 'all' && inv.stockStatus !== status) return false;
+        if (category !== 'all' && inv.category !== category) return false;
+        if (fromDate && inv.isoDate < fromDate) return false;
+        if (toDate && inv.isoDate > toDate) return false;
+        if (invoiceQuery && !inv.invoiceNumber.toLowerCase().includes(invoiceQuery)) return false;
+        if (productQuery) {
+          const hasMatchingItem = inv.items.some(item => item.name.toLowerCase().includes(productQuery));
+          if (!hasMatchingItem) return false;
+        }
+        return true;
+      });
+
+      const productEntries = [];
+      filtered.forEach(inv => {
+        inv.items.forEach(item => {
+          if (!productQuery || item.name.toLowerCase().includes(productQuery)) {
+            productEntries.push({ inv, item });
+          }
+        });
+      });
+
+      const godownLabel = godown === 'all' ? 'All Godowns' : godown;
+      document.getElementById('filterSummaryText').textContent = `${formatShortDate(fromDate) || 'Start'} - ${formatShortDate(toDate) || 'End'} • ${godownLabel}`;
+
+      const totalQty = productEntries.reduce((sum, e) => sum + e.item.qty, 0);
+      const totalSales = productEntries.reduce((sum, e) => sum + e.item.total, 0);
+      document.getElementById('summaryTotalQty').textContent = formatQty(totalQty);
+      document.getElementById('summaryTotalAmount').textContent = formatINR(totalSales);
+      document.getElementById('summaryInvoiceCountNote').textContent = `${filtered.length} ${filtered.length === 1 ? 'Invoice' : 'Invoices'}`;
+      document.getElementById('registerCountBadge').textContent = `${productEntries.length} ${productEntries.length === 1 ? 'Item' : 'Items'}`;
+      document.getElementById('registerFooterNote').textContent = `Showing all ${productEntries.length} sold ${productEntries.length === 1 ? 'product' : 'products'} • End of register`;
+
+      renderProducts(productEntries);
+
+      if (collapseAfter) {
+        const panel = document.getElementById('filterPanelBody');
+        if (!panel.classList.contains('hidden')) {
+          toggleFilterPanel();
+        }
+      }
+    }
+
+    function renderProducts(entries) {
+      const container = document.getElementById('salesItemsList');
+      if (entries.length === 0) {
+        container.innerHTML = `
+          <div class="bg-surface border border-border rounded-xl p-4 text-center flex flex-col items-center gap-1.5">
+            <span class="material-symbols-outlined text-[24px] text-text-secondary">search_off</span>
+            <p class="text-body-sm font-semibold text-text-primary">No products match your filters</p>
+            <p class="text-label-sm text-text-secondary">Try clearing the search or selecting All Godowns.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = entries.map(({ inv, item }) => `
+        <article class="bg-surface border border-border rounded-xl px-2.5 py-2 shadow-xs flex flex-col gap-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <span class="text-label-sm font-semibold text-text-primary leading-snug text-pretty flex-1 min-w-0">
+              ${item.name}
+            </span>
+            <span class="text-label-sm font-medium text-info tabular-nums shrink-0">
+              ${inv.invoiceNumber}
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-1 border-t border-border-subtle">
+            <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+              <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-surface-container text-label-sm font-medium text-text-primary leading-none shrink-0">${inv.godownName}</span>
+              <span class="text-label-sm font-semibold text-text-primary tabular-nums whitespace-nowrap">Qty: ${item.qty}</span>
+              <span class="text-label-sm text-text-secondary tabular-nums whitespace-nowrap">Tax: ${formatINR(item.taxable)}</span>
+            </div>
+            <span class="text-label-sm font-bold text-success tabular-nums whitespace-nowrap shrink-0">${formatINR(item.total)}</span>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toastBanner');
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2200);
+    }
+
+    // Initial render
+    applyFilters(false);
+  </script>
+
+
+</body></html>

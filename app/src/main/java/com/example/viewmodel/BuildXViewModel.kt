@@ -1480,6 +1480,11 @@ class BuildXViewModel(application: Application) : AndroidViewModel(application) 
             "inventory.edit", "inventory.update", "inventory.adjust" -> "items.edit"
             "inventory.delete" -> "items.delete"
             "staff.manage" -> "users.manage"
+            "inv_godown_manage" -> "godowns.manage"
+            "inv_godown_transfer" -> "godowns.transfer"
+            "inv_godown_transfer_approve" -> "godowns.transfer.approve"
+            "inv_godown_reconcile" -> "godowns.reconcile"
+            "inv_godown_report" -> "godowns.reports"
             else -> permissionKey
         }
         return AndroidRbacGuard.hasPermission(firm, true, mappedKey)

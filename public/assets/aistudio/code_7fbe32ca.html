@@ -1,0 +1,477 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BUILDxGST - Godown Stock Details</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  content: [
+    "./screens/**/*.{html,js}",
+    "./components/**/*.{html,js}",
+    "./*.html",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        primary: '#0f172a',
+        'primary-hover': '#111a30',
+        'on-primary': '#ffffff',
+        secondary: '#64748b',
+        neutral: '#0f172a',
+        accent: '#94a3b8',
+        surface: '#ffffff',
+        'on-surface': '#0f172a',
+        'on-surface-variant': '#475569',
+        'surface-dim': '#f8fafc',
+        'surface-container': '#f1f5f9',
+        background: '#ffffff',
+        'text-primary': '#0f172a',
+        'text-secondary': '#475569',
+        'text-muted': '#94a3b8',
+        border: '#e2e8f0',
+        outline: '#e2e8f0',
+        'border-subtle': '#f1f5f9',
+        error: '#ef4444',
+        success: '#10b981',
+      },
+      fontFamily: {
+        sans: ['"-apple-system"', 'sans-serif'],
+        display: ['"Inter"', 'sans-serif'],
+        headline: ['"Inter"', 'sans-serif'],
+        title: ['"Inter"', 'sans-serif'],
+        body: ['"-apple-system"', 'sans-serif'],
+        label: ['"-apple-system"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '1.2', fontWeight: '700' }],
+        'display-lg-mobile': ['36px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '1.25', fontWeight: '600' }],
+        'headline-sm': ['24px', { lineHeight: '1.3', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '1.3', fontWeight: '600' }],
+        'body-md': ['16px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '1.5', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '1.5', fontWeight: '500' }],
+      },
+      borderRadius: {
+        sm: '2px',
+        DEFAULT: '4px',
+        md: '6px',
+        lg: '8px',
+        xl: '12px',
+        full: '9999px',
+      },
+      spacing: {
+        xs: '4px',
+        sm: '8px',
+        md: '16px',
+        lg: '24px',
+        xl: '32px',
+      },
+      transitionDuration: {
+        fast: '150ms',
+        standard: '250ms',
+      },
+      transitionTimingFunction: {
+        fast: 'ease-out',
+        standard: 'ease-in-out',
+      },
+    },
+  },
+  plugins: [],
+};</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    body {
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Ensure DESIGN.md tokens render in browser iframes alongside tailwind.config.js */
+    .bg-primary { background-color: #0f172a; }
+    .hover\:bg-primary-hover:hover { background-color: #111a30; }
+    .text-on-primary { color: #ffffff; }
+    .text-primary { color: #0f172a; }
+    .bg-surface { background-color: #ffffff; }
+    .bg-surface-dim { background-color: #f8fafc; }
+    .bg-surface-container { background-color: #f1f5f9; }
+    .text-text-primary { color: #0f172a; }
+    .text-text-secondary { color: #475569; }
+    .text-text-muted { color: #94a3b8; }
+    .border-border { border-color: #e2e8f0; }
+    .border-border-subtle { border-color: #f1f5f9; }
+    .text-success { color: #047857; }
+    .bg-success { background-color: #10b981; }
+    .bg-success\/10 { background-color: rgba(16, 185, 129, 0.10); }
+    .border-success\/20 { border-color: rgba(16, 185, 129, 0.25); }
+    .border-success\/30 { border-color: rgba(16, 185, 129, 0.35); }
+    .text-info { color: #1d4ed8; }
+    .bg-info\/10 { background-color: rgba(37, 99, 235, 0.08); }
+    .border-info\/20 { border-color: rgba(37, 99, 235, 0.20); }
+    .text-error { color: #dc2626; }
+    .bg-error\/10 { background-color: rgba(239, 68, 68, 0.08); }
+    .border-error\/20 { border-color: rgba(239, 68, 68, 0.22); }
+  </style>
+</head>
+<body class="bg-surface-container font-body text-text-primary antialiased min-h-[884px] flex justify-center" data-stitch-vh="min-h-[884px]===min-h-screen">
+  <!-- Mobile Screen Shell (390px Android Portrait Layout) -->
+  <div class="w-full max-w-[390px] bg-surface-dim min-h-[884px] flex flex-col border-x border-border shadow-sm" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- 1. HEADER (Back button + Title/Firm/FY + Period & 4 icon-only export buttons) -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-border px-4 pt-3.5 pb-3 flex flex-col gap-3">
+      <div class="flex items-center gap-3">
+        <button type="button" aria-label="Go back" onclick="showToast(&#39;Navigating back to Reports&#39;)" class="w-10 h-10 rounded-xl bg-surface-dim border border-border flex items-center justify-center text-text-primary hover:bg-surface-container active:scale-95 transition-transform shrink-0">
+          <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+        </button>
+        <div class="flex-1 min-w-0">
+          <h1 class="font-headline text-title-lg font-bold text-text-primary leading-tight truncate" data-design-text-token="title-lg">
+            Godown Stock Details
+          </h1>
+          <p class="text-label-sm font-medium text-text-secondary mt-0.5 truncate tabular-nums" data-design-text-token="label-sm">
+            BLUEBIRD ENTERPRISE • FY 2026-27
+          </p>
+        </div>
+      </div>
+
+      <!-- Period Pill & 4 Export Action Buttons -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="inline-flex items-center gap-1.5 bg-surface border border-border rounded-lg px-2.5 py-1.5 min-w-0">
+          <span class="text-label-sm font-medium text-text-secondary" data-design-text-token="label-sm">Period:</span>
+          <span class="text-label-sm font-semibold text-text-primary truncate">This Month</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0" role="group" aria-label="Report export actions">
+          <button type="button" aria-label="Export PDF" title="PDF" onclick="showToast(&#39;Exporting Godown Stock Details as PDF...&#39;)" class="w-9 h-9 rounded-xl bg-error/10 border border-error/20 flex items-center justify-center text-error active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
+          </button>
+          <button type="button" aria-label="Export Excel" title="Excel" onclick="showToast(&#39;Exporting Godown Stock Details to Excel...&#39;)" class="w-9 h-9 rounded-xl bg-success/10 border border-success/20 flex items-center justify-center text-success active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-[18px]">table_view</span>
+          </button>
+          <button type="button" aria-label="Share Report" title="Share" onclick="showToast(&#39;Opening Share sheet...&#39;)" class="w-9 h-9 rounded-xl bg-success/10 border border-success/20 flex items-center justify-center text-success active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-[18px]">share</span>
+          </button>
+          <button type="button" aria-label="Print Report" title="Print" onclick="showToast(&#39;Preparing thermal/A4 print...&#39;)" class="w-9 h-9 rounded-xl bg-surface-dim border border-border flex items-center justify-center text-text-primary active:scale-95 transition-transform">
+            <span class="material-symbols-outlined text-[18px]">print</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN SCROLLABLE CONTENT -->
+    <main class="flex-1 px-4 pt-3.5 pb-24 flex flex-col gap-3.5">
+
+      <!-- 2. DATE RANGE & EXPANDABLE FILTER BAR -->
+      <section aria-label="Report filters" class="flex flex-col gap-2.5">
+        <div class="flex items-center gap-2">
+          <div class="flex-1 min-w-0 bg-surface border border-border rounded-xl px-3 py-2.5 flex items-center gap-2 shadow-xs">
+            <span class="material-symbols-outlined text-[17px] text-info shrink-0">calendar_today</span>
+            <span id="filterSummaryText" class="text-label-sm font-medium text-text-primary truncate tabular-nums" data-design-text-token="label-sm">
+              Apr 01 - Dec 08 • All Godowns
+            </span>
+          </div>
+          <button type="button" id="filterToggleBtn" aria-expanded="false" aria-controls="filterPanelBody" onclick="toggleFilterPanel()" class="min-h-10 bg-surface border border-border rounded-xl px-3.5 py-2 flex items-center gap-1.5 shadow-xs hover:bg-surface-container active:scale-95 transition-transform shrink-0">
+            <span class="material-symbols-outlined text-[17px] text-text-primary">tune</span>
+            <span class="text-label-sm font-medium text-text-primary" data-design-text-token="label-sm">Filters</span>
+          </button>
+        </div>
+
+        <!-- Expandable Filter Controls (Compact) -->
+        <div id="filterPanelBody" class="hidden bg-surface border border-border rounded-xl p-2.5 shadow-xs flex-col gap-2">
+          <div class="grid grid-cols-2 gap-2">
+            <!-- Godown Selection -->
+            <div class="flex flex-col gap-0.5">
+              <label for="filterGodown" class="text-label-sm font-medium text-text-secondary" data-design-text-token="label-sm">Godown Selection</label>
+              <select id="filterGodown" onchange="applyFilters(false)" class="w-full rounded-lg border border-border bg-surface-dim px-2 py-1.5 text-label-sm text-text-primary focus:border-primary focus:ring-0">
+                <option value="all">All Godowns</option>
+                <option value="DURGAPUR">DURGAPUR</option>
+                <option value="BENACHITY">BENACHITY</option>
+              </select>
+            </div>
+
+            <!-- Stock Status -->
+            <div class="flex flex-col gap-0.5">
+              <label for="filterStatus" class="text-label-sm font-medium text-text-secondary" data-design-text-token="label-sm">Stock Status</label>
+              <select id="filterStatus" onchange="applyFilters(false)" class="w-full rounded-lg border border-border bg-surface-dim px-2 py-1.5 text-label-sm text-text-primary focus:border-primary focus:ring-0">
+                <option value="all">All Stock Status</option>
+                <option value="In Stock">In Stock</option>
+                <option value="Low Stock">Low Stock</option>
+                <option value="Zero Stock">Zero Stock</option>
+                <option value="Negative Stock">Negative Stock</option>
+                <option value="Damaged">Damaged</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Date Range -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex flex-col gap-0.5">
+              <label for="filterFromDate" class="text-label-sm font-medium text-text-secondary" data-design-text-token="label-sm">From Date</label>
+              <input id="filterFromDate" type="date" value="2026-04-01" onchange="applyFilters(false)" class="w-full rounded-lg border border-border bg-surface-dim px-2 py-1.5 text-label-sm text-text-primary tabular-nums focus:border-primary focus:ring-0">
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <label for="filterToDate" class="text-label-sm font-medium text-text-secondary" data-design-text-token="label-sm">To Date</label>
+              <input id="filterToDate" type="date" value="2026-12-08" onchange="applyFilters(false)" class="w-full rounded-lg border border-border bg-surface-dim px-2 py-1.5 text-label-sm text-text-primary tabular-nums focus:border-primary focus:ring-0">
+            </div>
+          </div>
+
+          <!-- Product Search, Category & SKU Search -->
+          <div class="grid grid-cols-1 gap-1.5">
+            <div class="flex flex-col gap-0.5">
+              <label for="filterProduct" class="text-label-sm font-medium text-text-secondary" data-design-text-token="label-sm">Product Search</label>
+              <div class="relative">
+                <span class="material-symbols-outlined text-[15px] text-text-secondary absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                <input id="filterProduct" type="text" oninput="applyFilters(false)" placeholder="Filter by product, godown, voucher..." class="w-full rounded-lg border border-border bg-surface-dim pl-7 pr-2 py-1 text-label-sm text-text-primary placeholder:text-text-muted focus:border-primary focus:ring-0">
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="flex flex-col gap-0.5">
+                <label for="filterCategory" class="text-label-sm font-medium text-text-secondary" data-design-text-token="label-sm">Category</label>
+                <select id="filterCategory" onchange="applyFilters(false)" class="w-full rounded-lg border border-border bg-surface-dim px-2 py-1 text-label-sm text-text-primary focus:border-primary focus:ring-0">
+                  <option value="all">All Category</option>
+                  <option value="Creams &amp; Lotions">Creams &amp; Lotions</option>
+                  <option value="Face Wash">Face Wash</option>
+                  <option value="Body Oil &amp; Serums">Body Oil &amp; Serums</option>
+                  <option value="Skin Toner &amp; Kits">Skin Toner &amp; Kits</option>
+                </select>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <label for="filterSku" class="text-label-sm font-medium text-text-secondary" data-design-text-token="label-sm">SKU / Code</label>
+                <div class="relative">
+                  <span class="material-symbols-outlined text-[15px] text-text-secondary absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none">qr_code_2</span>
+                  <input id="filterSku" type="text" oninput="applyFilters(false)" placeholder="e.g. GD-001" class="w-full rounded-lg border border-border bg-surface-dim pl-7 pr-2 py-1 text-label-sm text-text-primary placeholder:text-text-muted focus:border-primary focus:ring-0">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter Action Buttons -->
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <button type="button" onclick="resetFilters()" class="min-h-8 rounded-lg border border-border bg-surface text-label-sm font-medium text-text-primary hover:bg-surface-container transition-colors">
+              Reset
+            </button>
+            <button type="button" onclick="applyFilters()" class="min-h-8 rounded-lg bg-primary text-on-primary text-label-sm font-semibold hover:bg-primary-hover transition-colors">
+              Apply Filters
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. STOCK SUMMARY -->
+      <section aria-label="Stock summary" class="bg-surface border border-border rounded-2xl p-3.5 shadow-xs flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-headline text-body-md font-bold text-text-primary whitespace-nowrap" data-design-text-token="body-md">Stock Summary</h2>
+          <span id="summaryItemCountNote" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-label-sm font-medium bg-info/10 text-info tabular-nums whitespace-nowrap shrink-0" data-design-text-token="label-sm">
+            19 Items
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 items-stretch">
+          <!-- Card 1: On-Hand Qty -->
+          <div class="h-full bg-surface-dim border border-border rounded-xl px-2.5 py-2.5 flex flex-col justify-between gap-1">
+            <span class="text-label-sm font-medium text-text-secondary" data-design-text-token="label-sm">On-Hand Qty</span>
+            <div id="summaryOnHandQty" class="font-headline text-title-lg font-bold text-text-primary tabular-nums" data-design-text-token="title-lg">97 PCS</div>
+          </div>
+
+          <!-- Card 2: Available Qty -->
+          <div class="h-full bg-success/10 border border-success/20 rounded-xl px-2.5 py-2.5 flex flex-col justify-between gap-1">
+            <span class="text-label-sm font-medium text-success" data-design-text-token="label-sm">Available Qty</span>
+            <div id="summaryAvailableQty" class="font-headline text-title-lg font-bold text-success tabular-nums" data-design-text-token="title-lg">97 PCS</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. GODOWN STOCK DETAILS LIST -->
+      <section aria-label="Godown stock items" class="flex flex-col gap-2.5">
+        <div class="flex items-center justify-between px-0.5">
+          <h2 class="font-headline text-body-md font-bold text-text-primary" data-design-text-token="body-md">Godown Stock List</h2>
+          <span id="registerCountBadge" class="text-label-sm font-medium text-text-secondary tabular-nums" data-design-text-token="label-sm">
+            19 Items
+          </span>
+        </div>
+
+        <!-- Compact Stock Cards Container -->
+        <div id="stockItemsList" class="flex flex-col gap-2"></div>
+
+        <!-- End of register note -->
+        <p id="registerFooterNote" class="text-center text-label-sm font-medium text-text-secondary pt-1 tabular-nums" data-design-text-token="label-sm">
+          Showing all 19 stock records • End of list
+        </p>
+      </section>
+
+    </main>
+
+    <!-- Subtle Toast Notification -->
+    <div id="toastBanner" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-primary text-on-primary px-4 py-2 rounded-full shadow-lg text-label-sm font-medium whitespace-nowrap" role="status"></div>
+  </div>
+
+  <script>
+    const stockItems = [
+      { sku: 'item-1796318490076-0-3xr2', product: 'LOUIS NEEM F/W 50ML @69', godownCode: 'NW002', godownName: 'DURGAPUR', onHand: 1, reserved: 0, available: 1, inTransit: 0, damaged: 0, status: 'Low Stock', category: 'Face Wash' },
+      { sku: 'item-1796318490076-27-09t2', product: 'LOUIS BODY OIL 250ML @155', godownCode: 'NW002', godownName: 'DURGAPUR', onHand: 10, reserved: 0, available: 10, inTransit: 0, damaged: 0, status: 'In Stock', category: 'Body Oil & Serums' },
+      { sku: 'item-1796318490076-18-37tk', product: 'LOUIS SIMNIGHT NIGHT CREAM 50GM @ 245', godownCode: 'GD-001', godownName: 'BENACHITY', onHand: 2, reserved: 0, available: 2, inTransit: 0, damaged: 0, status: 'Low Stock', category: 'Creams & Lotions' },
+      { sku: 'item-1796318490076-19-ci55', product: 'LOUIS LIGHTENING & BRIGHTENING CREAM 50GM @ 245', godownCode: 'GD-001', godownName: 'BENACHITY', onHand: 2, reserved: 0, available: 2, inTransit: 0, damaged: 0, status: 'Low Stock', category: 'Creams & Lotions' },
+      { sku: 'item-1796318490076-20-u2ff', product: 'LOUIS PAPAYA ANTI BLEMISH CREAM 50GM @ 295', godownCode: 'GD-001', godownName: 'BENACHITY', onHand: 2, reserved: 0, available: 2, inTransit: 0, damaged: 0, status: 'Low Stock', category: 'Creams & Lotions' },
+      { sku: 'item-1796318490076-22-2s2y', product: 'LOUIS GLOWTONE SKIN LIGHTENING OIL 30ML @ 295', godownCode: 'GD-001', godownName: 'BENACHITY', onHand: 2, reserved: 0, available: 2, inTransit: 0, damaged: 0, status: 'Low Stock', category: 'Body Oil & Serums' },
+      { sku: 'item-1796318490076-21-zbkz', product: 'LOUIS VITAMIN-E UNDER EYE CREAM 30ML @ 295', godownCode: 'GD-001', godownName: 'BENACHITY', onHand: 3, reserved: 0, available: 3, inTransit: 0, damaged: 0, status: 'In Stock', category: 'Creams & Lotions' },
+      { sku: 'item-1796318490076-12-aw8d', product: 'LOUIS COFFEE FACE WASH 150ML @ 195', godownCode: 'GD-001', godownName: 'BENACHITY', onHand: 4, reserved: 0, available: 4, inTransit: 0, damaged: 0, status: 'In Stock', category: 'Face Wash' },
+      { sku: 'item-1796318490076-9-ndrx', product: 'LOUIS VITAMIN-C FACE WASH 100 ML @ 145', godownCode: 'GD-001', godownName: 'BENACHITY', onHand: 6, reserved: 0, available: 6, inTransit: 0, damaged: 0, status: 'In Stock', category: 'Face Wash' },
+      { sku: 'item-1796318490076-10-fzgb', product: 'LOUIS VITAMIN-C & NIACINAMIDE FACE WASH 150ML @ 195', godownCode: 'GD-001', godownName: 'BENACHITY', onHand: 6, reserved: 0, available: 6, inTransit: 0, damaged: 0, status: 'In Stock', category: 'Face Wash' },
+      { sku: 'item-1796318490076-32-epqy', product: 'LOUIS MINT CHARCOAL SCRUB 200GM @245', godownCode: 'GD-001', godownName: 'BENACHITY', onHand: 6, reserved: 0, available: 6, inTransit: 0, damaged: 0, status: 'In Stock', category: 'Skin Toner & Kits' },
+      { sku: 'item-1796318490076-39-ai6a', product: 'LOUIS GREENTEA TREE ANTIDANTUFF SHAMPOO 300ML @ 225', godownCode: 'GD-001', godownName: 'BENACHITY', onHand: 6, reserved: 0, available: 6, inTransit: 0, damaged: 0, status: 'In Stock', category: 'Skin Toner & Kits' },
+      { sku: 'item-1796318490076-43-xe9j', product: 'LOUIS FACIAL GOLD KIT 60GM @ 225', godownCode: 'GD-001', godownName: 'BENACHITY', onHand: 6, reserved: 0, available: 6, inTransit: 0, damaged: 0, status: 'In Stock', category: 'Skin Toner & Kits' },
+      { sku: 'item-1796318490076-44-nhv7', product: 'LOUIS PEARL KIT 60GM @225', godownCode: 'GD-001', godownName: 'BENACHITY', onHand: 6, reserved: 0, available: 6, inTransit: 0, damaged: 0, status: 'In Stock', category: 'Skin Toner & Kits' },
+      { sku: 'item-1796318490076-45-i9ad', product: 'LOUIS PAPAYA KIT 60GM @ 225', godownCode: 'GD-001', godownName: 'BENACHITY', onHand: 6, reserved: 0, available: 6, inTransit: 0, damaged: 0, status: 'In Stock', category: 'Skin Toner & Kits' },
+      { sku: 'item-1796318490076-46-6vej', product: 'LOUIS CHARCOAL KIT 60GM @ 225', godownCode: 'GD-001', godownName: 'BENACHITY', onHand: 6, reserved: 0, available: 6, inTransit: 0, damaged: 0, status: 'In Stock', category: 'Skin Toner & Kits' },
+      { sku: 'item-1796318490076-52-4ncs', product: 'LOUIS DE-TAN ANTI TAN FACE SCRUB 100GM @ 195', godownCode: 'GD-001', godownName: 'BENACHITY', onHand: 6, reserved: 0, available: 6, inTransit: 0, damaged: 0, status: 'In Stock', category: 'Skin Toner & Kits' },
+      { sku: 'item-1796318490076-54-amdc', product: 'LOUIS TEATREE SKIN TONER 200ML @ 245', godownCode: 'GD-001', godownName: 'BENACHITY', onHand: 6, reserved: 0, available: 6, inTransit: 0, damaged: 0, status: 'In Stock', category: 'Skin Toner & Kits' },
+      { sku: 'item-1796318490076-8-47q2', product: 'LOUIS VITAMIN-C FACE WASH 50 ML @ 79', godownCode: 'GD-001', godownName: 'BENACHITY', onHand: 7, reserved: 0, available: 7, inTransit: 0, damaged: 0, status: 'In Stock', category: 'Face Wash' }
+    ];
+
+    function formatShortDate(iso) {
+      if (!iso) return '';
+      const d = new Date(iso + 'T00:00:00');
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
+    }
+
+    function formatQty(value) {
+      return value.toLocaleString('en-IN') + ' PCS';
+    }
+
+    function toggleFilterPanel() {
+      const panel = document.getElementById('filterPanelBody');
+      const btn = document.getElementById('filterToggleBtn');
+      const isHidden = panel.classList.contains('hidden');
+      if (isHidden) {
+        panel.classList.remove('hidden');
+        panel.classList.add('flex');
+        btn.setAttribute('aria-expanded', 'true');
+      } else {
+        panel.classList.add('hidden');
+        panel.classList.remove('flex');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    function resetFilters() {
+      document.getElementById('filterGodown').value = 'all';
+      document.getElementById('filterStatus').value = 'all';
+      document.getElementById('filterCategory').value = 'all';
+      document.getElementById('filterFromDate').value = '2026-04-01';
+      document.getElementById('filterToDate').value = '2026-12-08';
+      document.getElementById('filterProduct').value = '';
+      document.getElementById('filterSku').value = '';
+      applyFilters(true);
+      showToast('Filters reset');
+    }
+
+    function applyFilters(collapseAfter = true) {
+      const godown = document.getElementById('filterGodown').value;
+      const status = document.getElementById('filterStatus').value;
+      const category = document.getElementById('filterCategory').value;
+      const fromDate = document.getElementById('filterFromDate').value;
+      const toDate = document.getElementById('filterToDate').value;
+      const productQuery = document.getElementById('filterProduct').value.trim().toLowerCase();
+      const skuQuery = document.getElementById('filterSku').value.trim().toLowerCase();
+
+      const filtered = stockItems.filter(item => {
+        if (godown !== 'all' && item.godownName !== godown) return false;
+        if (status !== 'all' && item.status !== status) return false;
+        if (category !== 'all' && item.category !== category) return false;
+        if (productQuery) {
+          const hay = `${item.product} ${item.godownName} ${item.godownCode} ${item.sku}`.toLowerCase();
+          if (!hay.includes(productQuery)) return false;
+        }
+        if (skuQuery) {
+          const codeHay = `${item.sku} ${item.godownCode}`.toLowerCase();
+          if (!codeHay.includes(skuQuery)) return false;
+        }
+        return true;
+      });
+
+      const godownLabel = godown === 'all' ? 'All Godowns' : godown;
+      document.getElementById('filterSummaryText').textContent = `${formatShortDate(fromDate) || 'Start'} - ${formatShortDate(toDate) || 'End'} • ${godownLabel}`;
+
+      const totalOnHand = filtered.reduce((sum, i) => sum + i.onHand, 0);
+      const totalAvailable = filtered.reduce((sum, i) => sum + i.available, 0);
+      document.getElementById('summaryOnHandQty').textContent = formatQty(totalOnHand);
+      document.getElementById('summaryAvailableQty').textContent = formatQty(totalAvailable);
+      document.getElementById('summaryItemCountNote').textContent = `${filtered.length} ${filtered.length === 1 ? 'Item' : 'Items'}`;
+      document.getElementById('registerCountBadge').textContent = `${filtered.length} ${filtered.length === 1 ? 'Item' : 'Items'}`;
+      document.getElementById('registerFooterNote').textContent = `Showing all ${filtered.length} stock ${filtered.length === 1 ? 'record' : 'records'} • End of list`;
+
+      renderStockItems(filtered);
+
+      if (collapseAfter) {
+        const panel = document.getElementById('filterPanelBody');
+        if (!panel.classList.contains('hidden')) {
+          toggleFilterPanel();
+        }
+      }
+    }
+
+    function renderStockItems(items) {
+      const container = document.getElementById('stockItemsList');
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="bg-surface border border-border rounded-xl p-4 text-center flex flex-col items-center gap-1.5">
+            <span class="material-symbols-outlined text-[24px] text-text-secondary">search_off</span>
+            <p class="text-body-sm font-semibold text-text-primary">No stock items match your filters</p>
+            <p class="text-label-sm text-text-secondary">Try clearing the search or selecting All Godowns.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = items.map(item => `
+        <article class="bg-surface border border-border rounded-xl px-2.5 py-2 shadow-xs flex flex-col gap-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex-1 min-w-0">
+              <p class="text-label-sm font-semibold text-text-primary leading-snug text-pretty">${item.product}</p>
+              <p class="text-label-sm text-text-secondary tabular-nums truncate">${item.sku}</p>
+            </div>
+            <span class="text-label-sm font-medium text-info tabular-nums shrink-0">${item.godownCode}</span>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-1 border-t border-border-subtle">
+            <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+              <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-surface-container text-label-sm font-medium text-text-primary leading-none shrink-0">${item.godownName}</span>
+              <span class="text-label-sm font-semibold text-text-primary tabular-nums whitespace-nowrap">OH: ${item.onHand}</span>
+              <span class="text-label-sm text-text-secondary tabular-nums whitespace-nowrap">Res: ${item.reserved}</span>
+              <span class="text-label-sm text-text-secondary tabular-nums whitespace-nowrap">Dmg: ${item.damaged}</span>
+            </div>
+            <span class="text-label-sm font-bold text-success tabular-nums whitespace-nowrap shrink-0">Avail: ${item.available}</span>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toastBanner');
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2200);
+    }
+
+    // Initial render
+    applyFilters(false);
+  </script>
+
+
+</body></html>

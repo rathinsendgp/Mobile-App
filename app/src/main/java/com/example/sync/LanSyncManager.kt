@@ -498,9 +498,19 @@ class LanSyncManager(
                 dao.clearSyncedExpensesForCompany(cid)
                 dao.clearSyncedIncomesForCompany(cid)
                 dao.clearSyncedBankAccountsForCompany(cid)
+                godownDao.clearGodownUsersForFirm(firm.firmId)
+                godownDao.clearGodownStockForFirm(firm.firmId)
+                godownDao.clearTransferItemsForFirm(firm.firmId)
+                godownDao.clearTransfersForFirm(firm.firmId)
+                godownDao.clearReservationsForFirm(firm.firmId)
+                godownDao.clearAdjustmentsForFirm(firm.firmId)
+                godownDao.clearReconciliationsForFirm(firm.firmId)
+                godownDao.clearBatchesForFirm(firm.firmId)
+                godownDao.clearGodownsForFirm(firm.firmId)
                 dao.deleteSyncCursorForFirm(firm.firmId)
                 dao.deleteSyncConflictsForFirm(firm.firmId)
             }
+            godownDao.clearAllGodownUsers()
             dao.clearAllFirmsCache()
         }
         tokenStore.clearAllPairing()
@@ -515,14 +525,21 @@ class LanSyncManager(
 
     /**
      * Switches the active Host firm when the user selects another firm in the company switcher.
-     * Updates SecureTokenStore, reconnects the WebSocket to the new firm channel, and hydrates/syncs
-     * the new firm's isolated Room cache so mutations NEVER leak into the previous firm.
+     * Updates SecureTokenStore, clears cached per-firm godown_users permissions, reconnects the
+     * WebSocket to the new firm channel, and hydrates/syncs the new firm's isolated Room cache
+     * so mutations NEVER leak into the previous firm.
      */
     suspend fun switchActiveFirm(firmId: String) {
         if (!tokenStore.isPairedAndAuthenticated() || firmId.isBlank()) return
-        if (tokenStore.getActiveFirmId() == firmId) return
+        val prevFirmId = tokenStore.getActiveFirmId()
+        if (prevFirmId == firmId) return
         val firmRow = dao.getFirmById(firmId) ?: return
-        logI("stage=FIRM_SWITCH from=${tokenStore.getActiveFirmId()} to=$firmId")
+        logI("stage=FIRM_SWITCH from=$prevFirmId to=$firmId")
+        if (prevFirmId.isNotBlank()) {
+            database.withTransaction {
+                godownDao.clearGodownUsersForFirm(prevFirmId)
+            }
+        }
         tokenStore.updateActiveFirm(firmRow.firmId, firmRow.name)
         _uiState.update {
             it.copy(
@@ -547,7 +564,7 @@ class LanSyncManager(
 
     /**
      * Controlled fresh-start business data reset: removes all cached business records, outbox items,
-     * cursors, conflicts, stock movements, and journals cleanly without touching Room schemas or migrations.
+     * cursors, conflicts, stock movements, godown tables, and journals cleanly without touching Room schemas or migrations.
      */
     suspend fun resetLocalBusinessData(clearPairing: Boolean = false) {
         logI("stage=RESET_LOCAL_DATA clearPairing=$clearPairing")
@@ -576,6 +593,15 @@ class LanSyncManager(
             dao.clearAllExpenses()
             dao.clearAllIncomes()
             dao.clearAllBankAccounts()
+            godownDao.clearAllGodownUsers()
+            godownDao.clearAllGodownStock()
+            godownDao.clearAllTransferItems()
+            godownDao.clearAllTransfers()
+            godownDao.clearAllReservations()
+            godownDao.clearAllAdjustments()
+            godownDao.clearAllReconciliations()
+            godownDao.clearAllBatches()
+            godownDao.clearAllGodowns()
             if (clearPairing) {
                 dao.clearAllFirmsCache()
                 dao.clearAllFirmSettings()
@@ -1271,6 +1297,7 @@ class LanSyncManager(
                                 JSONObject().apply {
                                     put("operationId", op.operationId)
                                     put("idempotencyKey", op.idempotencyKey)
+                                    put("clientMutationId", op.idempotencyKey)
                                     put("entityType", op.entityType)
                                     put("operationType", op.operationType)
                                     if (!resolvedServerId.isNullOrBlank()) put("entityId", resolvedServerId)
@@ -1282,11 +1309,29 @@ class LanSyncManager(
                             )
                         }
 
+                        val waveSeed = "$pushFirmId|" + wave.map { it.idempotencyKey }.sorted().joinToString("|")
+                        val waveIdempotencyKey = java.util.UUID.nameUUIDFromBytes(waveSeed.toByteArray(Charsets.UTF_8)).toString()
                         stage = "PUSH_HTTP"
-                        var pushRes = apiClient.pushSyncBatch(hostUrl, certFp, accessToken, pushFirmId, deviceId, opsArray)
+                        var pushRes = apiClient.pushSyncBatch(
+                            hostUrl,
+                            certFp,
+                            accessToken,
+                            pushFirmId,
+                            deviceId,
+                            opsArray,
+                            idempotencyKey = waveIdempotencyKey
+                        )
                         if (pushRes.statusCode == 401 && tryRefreshTokens(accessToken)) {
                             accessToken = tokenStore.getAccessToken()
-                            pushRes = apiClient.pushSyncBatch(hostUrl, certFp, accessToken, pushFirmId, deviceId, opsArray)
+                            pushRes = apiClient.pushSyncBatch(
+                                hostUrl,
+                                certFp,
+                                accessToken,
+                                pushFirmId,
+                                deviceId,
+                                opsArray,
+                                idempotencyKey = waveIdempotencyKey
+                            )
                         }
 
                         if (pushRes.statusCode == 403 && pushRes.errorCode == "DEVICE_REVOKED") {
@@ -1342,6 +1387,14 @@ class LanSyncManager(
                         val resultsArr = pushRes.data.optJSONArray("results") ?: JSONArray()
                         val byOpId = wave.associateBy { it.operationId }
 
+                        val godownSyncTypes = setOf(
+                            "GODOWN",
+                            "GODOWN_USER",
+                            "STOCK_TRANSFER",
+                            "STOCK_RESERVATION",
+                            "STOCK_ADJUSTMENT",
+                            "STOCK_RECONCILIATION"
+                        )
                         for (i in 0 until resultsArr.length()) {
                             val r = resultsArr.getJSONObject(i)
                             val opId = r.optString("operationId")
@@ -1358,7 +1411,7 @@ class LanSyncManager(
                                         dao.markOutboxConfirmed(localOp.id, serverId, officialNo, serverSeq)
                                         applyPushConfirmationToCache(localOp, serverId, officialNo, serverVer)
                                     }
-                                    if (localOp.entityType !in masterTypes && pushFirmId == firmId) {
+                                    if ((localOp.entityType !in masterTypes || localOp.entityType in godownSyncTypes) && pushFirmId == firmId) {
                                         needsAuthoritativeReconcile = true
                                     }
                                     pushedCount++
@@ -1388,13 +1441,32 @@ class LanSyncManager(
                                     }
                                 }
                                 "REJECTED", "ERROR", "VALIDATION_ERROR", "FORBIDDEN", "INVALID" -> {
+                                    val errCode = r.optString("errorCode", status)
                                     val msg = r.optString("message", "Host permanently rejected operation ($status)")
+                                    val srvRec = r.optJSONObject("serverRecord")?.toString() ?: "{}"
                                     database.withTransaction {
                                         dao.markOutboxError(localOp.id, SyncEntityStatus.REJECTED, msg)
                                         markLocalEntitySyncState(localOp, SyncEntityStatus.REJECTED)
                                         rollbackRejectedOperation(localOp, pushFirmId)
+                                        if (localOp.entityType in godownSyncTypes) {
+                                            dao.insertSyncConflict(
+                                                SyncConflictEntity(
+                                                    operationId = localOp.operationId,
+                                                    firmId = pushFirmId,
+                                                    entityType = localOp.entityType,
+                                                    localEntityId = localOp.localEntityId,
+                                                    serverEntityId = serverId ?: localOp.serverEntityId,
+                                                    localTempRef = localOp.localTempRef,
+                                                    errorCode = errCode,
+                                                    message = msg,
+                                                    localPayloadJson = redactSensitivePayloadJson(localOp.payloadJson),
+                                                    serverRecordJson = srvRec,
+                                                    status = "OPEN"
+                                                )
+                                            )
+                                        }
                                     }
-                                    if (localOp.entityType !in masterTypes && pushFirmId == firmId) {
+                                    if ((localOp.entityType !in masterTypes || localOp.entityType in godownSyncTypes) && pushFirmId == firmId) {
                                         needsAuthoritativeReconcile = true
                                     }
                                 }
@@ -1486,7 +1558,13 @@ class LanSyncManager(
                                     "PAYMENT_IN",
                                     "PAYMENT_OUT",
                                     "STOCK_ADJUSTMENT",
-                                    "STOCK_MOVEMENT"
+                                    "STOCK_MOVEMENT",
+                                    "GODOWN",
+                                    "GODOWN_USER",
+                                    "GODOWN_STOCK",
+                                    "STOCK_TRANSFER",
+                                    "STOCK_RESERVATION",
+                                    "STOCK_RECONCILIATION"
                                 )
                             ) {
                                 needsAuthoritativeReconcile = true
@@ -1667,6 +1745,40 @@ class LanSyncManager(
             "STOCK_ADJUSTMENT" -> {
                 val existing = dao.getStockMovementById(op.localEntityId)
                 if (existing != null) dao.updateStockMovement(existing.copy(syncStatus = targetStatus))
+                val adjId = op.serverEntityId?.takeIf { it.isNotBlank() }
+                if (adjId != null) {
+                    godownDao.updateAdjustmentSyncStatus(adjId, op.firmId, targetStatus, 0, now)
+                }
+            }
+            "GODOWN" -> {
+                val gid = op.serverEntityId?.takeIf { it.isNotBlank() }
+                if (gid != null) {
+                    godownDao.updateGodownSyncStatus(gid, op.firmId, targetStatus, 0, now)
+                }
+            }
+            "GODOWN_USER" -> {
+                val guid = op.serverEntityId?.takeIf { it.isNotBlank() }
+                if (guid != null) {
+                    godownDao.updateGodownUserSyncStatus(guid, op.firmId, targetStatus, 0, now)
+                }
+            }
+            "STOCK_TRANSFER" -> {
+                val tid = op.serverEntityId?.takeIf { it.isNotBlank() }
+                if (tid != null) {
+                    godownDao.updateTransferSyncStatus(tid, op.firmId, targetStatus, 0, now)
+                }
+            }
+            "STOCK_RESERVATION" -> {
+                val rid = op.serverEntityId?.takeIf { it.isNotBlank() }
+                if (rid != null) {
+                    godownDao.updateReservationSyncStatus(rid, op.firmId, targetStatus, 0, now)
+                }
+            }
+            "STOCK_RECONCILIATION" -> {
+                val recId = op.serverEntityId?.takeIf { it.isNotBlank() }
+                if (recId != null) {
+                    godownDao.updateReconciliationSyncStatus(recId, op.firmId, targetStatus, 0, now)
+                }
             }
             "E_WAY_BILL" -> {
                 val existing = dao.getEWayBillById(op.localEntityId)
@@ -1986,9 +2098,12 @@ class LanSyncManager(
                 upsertGodownFromHostJson(firmId, localCompanyId, godownsArr.getJSONObject(i), now)
             }
 
-            val godownUsersArr = snap.optJSONArray("godownUsers") ?: JSONArray()
-            for (i in 0 until godownUsersArr.length()) {
-                upsertGodownUserFromHostJson(firmId, godownUsersArr.getJSONObject(i), now)
+            if (snap.has("godownUsers")) {
+                godownDao.clearGodownUsersForFirm(firmId)
+                val godownUsersArr = snap.optJSONArray("godownUsers") ?: JSONArray()
+                for (i in 0 until godownUsersArr.length()) {
+                    upsertGodownUserFromHostJson(firmId, godownUsersArr.getJSONObject(i), now)
+                }
             }
 
             val godownStockArr = snap.optJSONArray("godownStock") ?: JSONArray()
@@ -2108,6 +2223,40 @@ class LanSyncManager(
                             syncStatus = SyncEntityStatus.SYNCED
                         )
                     )
+                }
+                val adjId = op.serverEntityId?.takeIf { it.isNotBlank() }
+                if (adjId != null) {
+                    godownDao.updateAdjustmentSyncStatus(adjId, op.firmId, SyncEntityStatus.SYNCED, serverVersion, now)
+                }
+            }
+            "GODOWN" -> {
+                val gid = op.serverEntityId?.takeIf { it.isNotBlank() } ?: serverId
+                if (!gid.isNullOrBlank()) {
+                    godownDao.updateGodownSyncStatus(gid, op.firmId, SyncEntityStatus.SYNCED, serverVersion, now)
+                }
+            }
+            "GODOWN_USER" -> {
+                val guid = op.serverEntityId?.takeIf { it.isNotBlank() } ?: serverId
+                if (!guid.isNullOrBlank()) {
+                    godownDao.updateGodownUserSyncStatus(guid, op.firmId, SyncEntityStatus.SYNCED, serverVersion, now)
+                }
+            }
+            "STOCK_TRANSFER" -> {
+                val tid = op.serverEntityId?.takeIf { it.isNotBlank() } ?: serverId
+                if (!tid.isNullOrBlank()) {
+                    godownDao.updateTransferSyncStatus(tid, op.firmId, SyncEntityStatus.SYNCED, serverVersion, now)
+                }
+            }
+            "STOCK_RESERVATION" -> {
+                val rid = op.serverEntityId?.takeIf { it.isNotBlank() } ?: serverId
+                if (!rid.isNullOrBlank()) {
+                    godownDao.updateReservationSyncStatus(rid, op.firmId, SyncEntityStatus.SYNCED, serverVersion, now)
+                }
+            }
+            "STOCK_RECONCILIATION" -> {
+                val recId = op.serverEntityId?.takeIf { it.isNotBlank() } ?: serverId
+                if (!recId.isNullOrBlank()) {
+                    godownDao.updateReconciliationSyncStatus(recId, op.firmId, SyncEntityStatus.SYNCED, serverVersion, now)
                 }
             }
             "E_WAY_BILL" -> {
@@ -2461,7 +2610,13 @@ class LanSyncManager(
                 }
             }
             "FIRM_PROFILE" -> upsertFirmProfileFromHostJson(firmId, localCompanyId, payload, now)
-            "STOCK_ADJUSTMENT", "STOCK_MOVEMENT" -> upsertStockMovementFromHostJson(firmId, localCompanyId, payload, now, isDeleted)
+            "STOCK_ADJUSTMENT" -> {
+                upsertStockMovementFromHostJson(firmId, localCompanyId, payload, now, isDeleted)
+                if (payload.has("adjustmentType") || payload.has("adjustment_type")) {
+                    upsertGodownAdjustmentFromHostJson(firmId, localCompanyId, payload, now)
+                }
+            }
+            "STOCK_MOVEMENT" -> upsertStockMovementFromHostJson(firmId, localCompanyId, payload, now, isDeleted)
             "PRE_BILLING_DOC", "ESTIMATE", "PROFORMA_INVOICE", "SALE_ORDER", "DELIVERY_CHALLAN", "PURCHASE_ORDER" -> {
                 val pbType = if (entityType == "PRE_BILLING_DOC") resolvePreBillingVoucherType(payload) else entityType
                 upsertPreBillingFromHostJson(firmId, localCompanyId, pbType, payload, now, isDeleted)
@@ -2548,6 +2703,20 @@ class LanSyncManager(
         godownDao.upsertGodown(entity)
     }
 
+    private fun readBoolFlagFailClosed(obj: JSONObject, vararg keys: String): Boolean {
+        for (k in keys) {
+            if (!obj.has(k) || obj.isNull(k)) continue
+            val raw = obj.opt(k)
+            return when (raw) {
+                is Boolean -> raw
+                is Number -> raw.toInt() != 0
+                is String -> raw.equals("true", ignoreCase = true) || raw == "1"
+                else -> false
+            }
+        }
+        return false
+    }
+
     private suspend fun upsertGodownUserFromHostJson(
         firmId: String,
         u: JSONObject,
@@ -2558,19 +2727,21 @@ class LanSyncManager(
         val userId = u.optString("userId", u.optString("user_id", "")).ifBlank { return }
         val id = u.optString("id").ifBlank { "gu_${firmId}_${godownId}_${userId}" }
         val effDeleted = isDeleted || u.optBoolean("isDeleted", u.optInt("is_deleted", 0) == 1)
+        val canManage = readBoolFlagFailClosed(u, "canManage", "can_manage")
+        val canTransfer = readBoolFlagFailClosed(u, "canTransfer", "can_transfer")
         godownDao.upsertGodownUser(
             GodownUserEntity(
                 id = id,
                 firmId = firmId,
                 godownId = godownId,
                 userId = userId,
-                canView = u.optBoolean("canView", u.optInt("can_view", 1) == 1),
-                canPurchase = u.optBoolean("canPurchase", u.optInt("can_purchase", 1) == 1),
-                canSale = u.optBoolean("canSale", u.optInt("can_sale", 1) == 1),
-                canTransferOut = u.optBoolean("canTransferOut", u.optInt("can_transfer_out", 1) == 1),
-                canTransferIn = u.optBoolean("canTransferIn", u.optInt("can_transfer_in", 1) == 1),
-                canAdjust = u.optBoolean("canAdjust", u.optInt("can_adjust", 1) == 1),
-                canApproveTransfer = u.optBoolean("canApproveTransfer", u.optInt("can_approve_transfer", 0) == 1),
+                canView = readBoolFlagFailClosed(u, "canView", "can_view") || canManage,
+                canPurchase = readBoolFlagFailClosed(u, "canPurchase", "can_purchase") || canManage,
+                canSale = readBoolFlagFailClosed(u, "canSale", "can_sale", "canSell", "can_sell") || canManage,
+                canTransferOut = readBoolFlagFailClosed(u, "canTransferOut", "can_transfer_out") || canTransfer || canManage,
+                canTransferIn = readBoolFlagFailClosed(u, "canTransferIn", "can_transfer_in") || canTransfer || canManage,
+                canAdjust = readBoolFlagFailClosed(u, "canAdjust", "can_adjust") || canManage,
+                canApproveTransfer = readBoolFlagFailClosed(u, "canApproveTransfer", "can_approve_transfer") || canManage,
                 isDeleted = effDeleted,
                 version = u.optInt("version", 1),
                 syncStatus = SyncEntityStatus.SYNCED,
@@ -2672,6 +2843,9 @@ class LanSyncManager(
                 val li = lines.optJSONObject(i) ?: continue
                 val srvItemId = li.optString("itemId", li.optString("item_id", ""))
                 val localItem = srvItemId.takeIf { it.isNotBlank() }?.let { dao.getStockItemByServerId(firmId, it) }
+                val serialsStr = li.optJSONArray("serialNumbers")?.toString()
+                    ?: li.optJSONArray("serial_numbers")?.toString()
+                    ?: li.optString("serialNumbersJson", li.optString("serial_numbers_json", "[]")).ifBlank { "[]" }
                 savedLines.add(
                     StockTransferItemEntity(
                         id = li.optString("id").ifBlank { "${id}_line_${i + 1}" },
@@ -2690,6 +2864,7 @@ class LanSyncManager(
                         inTransitQty = li.optDouble("inTransitQty", li.optDouble("in_transit_qty", 0.0)),
                         unitCost = li.optDouble("unitCost", li.optDouble("unit_cost", 0.0)),
                         batchNumber = li.optString("batchNumber", li.optString("batch_number", "")),
+                        serialNumbersJson = serialsStr,
                         remarks = li.optString("remarks", "")
                     )
                 )

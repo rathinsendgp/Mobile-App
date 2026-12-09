@@ -200,7 +200,8 @@ class HostLanApiClient {
         firmId: String? = null,
         deviceId: String? = null,
         body: JSONObject? = null,
-        timeoutSec: Long = 10L
+        timeoutSec: Long = 10L,
+        idempotencyKey: String? = null
     ): ApiCallResult = withContext(Dispatchers.IO) {
         try {
             val fullUrl = "${hostUrl.trimEnd('/')}$path"
@@ -233,15 +234,19 @@ class HostLanApiClient {
                 reqBuilder.header("Authorization", "Bearer $accessToken")
             }
             if (!firmId.isNullOrBlank()) {
-                reqBuilder.header("X-Firm-ID", firmId)
+                reqBuilder.header("X-Firm-Id", firmId)
             }
             if (!deviceId.isNullOrBlank()) {
                 reqBuilder.header("X-Device-ID", deviceId)
+            }
+            if (!idempotencyKey.isNullOrBlank()) {
+                reqBuilder.header("X-Idempotency-Key", idempotencyKey)
             }
 
             when (method.uppercase()) {
                 "POST" -> reqBuilder.post((body?.toString() ?: "{}").toRequestBody(jsonMediaType))
                 "PUT" -> reqBuilder.put((body?.toString() ?: "{}").toRequestBody(jsonMediaType))
+                "PATCH" -> reqBuilder.patch((body?.toString() ?: "{}").toRequestBody(jsonMediaType))
                 "DELETE" -> reqBuilder.delete()
                 else -> reqBuilder.get()
             }
@@ -422,7 +427,8 @@ class HostLanApiClient {
         accessToken: String,
         firmId: String,
         deviceId: String,
-        operations: JSONArray
+        operations: JSONArray,
+        idempotencyKey: String? = null
     ): ApiCallResult {
         val body = JSONObject().apply {
             put("deviceId", deviceId)
@@ -437,7 +443,8 @@ class HostLanApiClient {
             firmId = firmId,
             deviceId = deviceId,
             body = body,
-            timeoutSec = 15L
+            timeoutSec = 15L,
+            idempotencyKey = idempotencyKey
         )
     }
 
@@ -451,7 +458,7 @@ class HostLanApiClient {
         limit: Int = 100
     ): ApiCallResult = executeJson(
         hostUrl,
-        "/api/v1/sync/pull?cursor=$cursor&limit=$limit",
+        "/api/v1/sync/pull?cursor=$cursor&sinceSeq=$cursor&firmId=${Uri.encode(firmId)}&limit=$limit",
         "GET",
         certFingerprint,
         accessToken = accessToken,
@@ -475,6 +482,184 @@ class HostLanApiClient {
         firmId = firmId,
         deviceId = deviceId,
         timeoutSec = 8L
+    )
+
+    // ==================== GODOWN & STOCK TRANSFER REST ENDPOINTS ====================
+
+    suspend fun listGodowns(
+        hostUrl: String,
+        certFingerprint: String,
+        accessToken: String,
+        firmId: String,
+        deviceId: String,
+        includeInactive: Boolean = false
+    ): ApiCallResult = executeJson(
+        hostUrl,
+        "/api/v1/godowns?includeInactive=$includeInactive",
+        "GET",
+        certFingerprint,
+        accessToken = accessToken,
+        firmId = firmId,
+        deviceId = deviceId
+    )
+
+    suspend fun createGodown(
+        hostUrl: String,
+        certFingerprint: String,
+        accessToken: String,
+        firmId: String,
+        deviceId: String,
+        body: JSONObject,
+        idempotencyKey: String = java.util.UUID.randomUUID().toString()
+    ): ApiCallResult = executeJson(
+        hostUrl,
+        "/api/v1/godowns",
+        "POST",
+        certFingerprint,
+        accessToken = accessToken,
+        firmId = firmId,
+        deviceId = deviceId,
+        body = body,
+        idempotencyKey = idempotencyKey
+    )
+
+    suspend fun updateGodown(
+        hostUrl: String,
+        certFingerprint: String,
+        accessToken: String,
+        firmId: String,
+        deviceId: String,
+        godownId: String,
+        body: JSONObject,
+        idempotencyKey: String = java.util.UUID.randomUUID().toString()
+    ): ApiCallResult = executeJson(
+        hostUrl,
+        "/api/v1/godowns/${Uri.encode(godownId)}",
+        "PATCH",
+        certFingerprint,
+        accessToken = accessToken,
+        firmId = firmId,
+        deviceId = deviceId,
+        body = body,
+        idempotencyKey = idempotencyKey
+    )
+
+    suspend fun deactivateGodown(
+        hostUrl: String,
+        certFingerprint: String,
+        accessToken: String,
+        firmId: String,
+        deviceId: String,
+        godownId: String,
+        idempotencyKey: String = java.util.UUID.randomUUID().toString()
+    ): ApiCallResult = executeJson(
+        hostUrl,
+        "/api/v1/godowns/${Uri.encode(godownId)}/deactivate",
+        "POST",
+        certFingerprint,
+        accessToken = accessToken,
+        firmId = firmId,
+        deviceId = deviceId,
+        body = JSONObject(),
+        idempotencyKey = idempotencyKey
+    )
+
+    suspend fun setDefaultGodown(
+        hostUrl: String,
+        certFingerprint: String,
+        accessToken: String,
+        firmId: String,
+        deviceId: String,
+        godownId: String,
+        idempotencyKey: String = java.util.UUID.randomUUID().toString()
+    ): ApiCallResult = executeJson(
+        hostUrl,
+        "/api/v1/godowns/${Uri.encode(godownId)}/set-default",
+        "POST",
+        certFingerprint,
+        accessToken = accessToken,
+        firmId = firmId,
+        deviceId = deviceId,
+        body = JSONObject(),
+        idempotencyKey = idempotencyKey
+    )
+
+    suspend fun getGodownStock(
+        hostUrl: String,
+        certFingerprint: String,
+        accessToken: String,
+        firmId: String,
+        deviceId: String,
+        godownId: String,
+        query: String = "",
+        lowStockOnly: Boolean = false
+    ): ApiCallResult = executeJson(
+        hostUrl,
+        "/api/v1/godowns/${Uri.encode(godownId)}/stock?q=${Uri.encode(query)}&lowStockOnly=$lowStockOnly",
+        "GET",
+        certFingerprint,
+        accessToken = accessToken,
+        firmId = firmId,
+        deviceId = deviceId
+    )
+
+    suspend fun getSmartStockLocator(
+        hostUrl: String,
+        certFingerprint: String,
+        accessToken: String,
+        firmId: String,
+        deviceId: String,
+        query: String = ""
+    ): ApiCallResult = executeJson(
+        hostUrl,
+        "/api/v1/godowns/stock/locator?q=${Uri.encode(query)}",
+        "GET",
+        certFingerprint,
+        accessToken = accessToken,
+        firmId = firmId,
+        deviceId = deviceId
+    )
+
+    suspend fun createStockTransfer(
+        hostUrl: String,
+        certFingerprint: String,
+        accessToken: String,
+        firmId: String,
+        deviceId: String,
+        body: JSONObject,
+        idempotencyKey: String = java.util.UUID.randomUUID().toString()
+    ): ApiCallResult = executeJson(
+        hostUrl,
+        "/api/v1/godowns/transfers",
+        "POST",
+        certFingerprint,
+        accessToken = accessToken,
+        firmId = firmId,
+        deviceId = deviceId,
+        body = body,
+        idempotencyKey = idempotencyKey
+    )
+
+    suspend fun transitionStockTransfer(
+        hostUrl: String,
+        certFingerprint: String,
+        accessToken: String,
+        firmId: String,
+        deviceId: String,
+        transferId: String,
+        action: String,
+        body: JSONObject = JSONObject(),
+        idempotencyKey: String = java.util.UUID.randomUUID().toString()
+    ): ApiCallResult = executeJson(
+        hostUrl,
+        "/api/v1/godowns/transfers/${Uri.encode(transferId)}/${Uri.encode(action)}",
+        "POST",
+        certFingerprint,
+        accessToken = accessToken,
+        firmId = firmId,
+        deviceId = deviceId,
+        body = body,
+        idempotencyKey = idempotencyKey
     )
 
     /**
@@ -502,7 +687,8 @@ class HostLanApiClient {
             onConnectionChanged(false)
             return null
         }
-        if (!loopback && !isValidSha256Pin(certFingerprint)) {
+        val allowSystemCaCloud = certFingerprint.equals("SYSTEM_CA", ignoreCase = true) && isPublicCloudHttpsUrl(hostUrl)
+        if (!loopback && !allowSystemCaCloud && !isValidSha256Pin(certFingerprint)) {
             logWarn("WS_BLOCKED missing SHA-256 TLS pin rejected")
             onConnectionChanged(false)
             return null

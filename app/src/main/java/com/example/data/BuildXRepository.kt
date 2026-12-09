@@ -1073,6 +1073,29 @@ class BuildXRepository(
             return res
         }
 
+        if (applyStock && godownActiveForFirm) {
+            val referencedGodownIds = linkedSetOf<String>()
+            if (headerGodownId.isNotBlank()) referencedGodownIds.add(headerGodownId.trim())
+            for (line in computedLines) {
+                val stock = if (line.input.itemId > 0L) dao.getStockItemById(line.input.itemId)
+                else dao.getStockItemByName(companyId, line.input.itemName)
+                if (stock != null && stock.trackInventory && !stock.isService) {
+                    val required = line.input.qty + line.input.freeQty
+                    parseLineAllocs(line.input, required).forEach { al ->
+                        if (al.godownId.isNotBlank()) referencedGodownIds.add(al.godownId.trim())
+                    }
+                }
+            }
+            for (gid in referencedGodownIds) {
+                val g = database?.godownDao()?.getGodownById(gid, resolvedFirmId)
+                if (g == null || !g.isActive || g.isDeleted) {
+                    throw IllegalStateException(
+                        "Cannot post voucher to inactive or deleted Godown '${g?.name ?: gid}'. Select an active Godown."
+                    )
+                }
+            }
+        }
+
         if (applyStock && stopOnNegativeStock && (voucherType == VoucherType.SALE || voucherType == VoucherType.DEBIT_NOTE)) {
             for (line in computedLines) {
                 val stock = if (line.input.itemId > 0L) dao.getStockItemById(line.input.itemId)

@@ -187,4 +187,79 @@ interface GodownDao {
 
     @Query("SELECT * FROM stock_movements WHERE firmId = :firmId AND isDeleted = 0 ORDER BY createdAt DESC")
     suspend fun getStockMovementsForFirm(firmId: String): List<StockMovementEntity>
+
+    // Sync status update helpers for outbox confirmation & rejection handling
+    @Query("UPDATE godowns SET syncStatus = :status, version = CASE WHEN :version > version THEN :version ELSE version END, updatedAt = :updatedAt WHERE id = :id AND firmId = :firmId")
+    suspend fun updateGodownSyncStatus(id: String, firmId: String, status: String, version: Int, updatedAt: Long)
+
+    @Query("UPDATE godown_users SET syncStatus = :status, version = CASE WHEN :version > version THEN :version ELSE version END, updatedAt = :updatedAt WHERE id = :id AND firmId = :firmId")
+    suspend fun updateGodownUserSyncStatus(id: String, firmId: String, status: String, version: Int, updatedAt: Long)
+
+    @Query("UPDATE stock_transfers SET syncStatus = :status, version = CASE WHEN :version > version THEN :version ELSE version END, updatedAt = :updatedAt WHERE id = :id AND firmId = :firmId")
+    suspend fun updateTransferSyncStatus(id: String, firmId: String, status: String, version: Int, updatedAt: Long)
+
+    @Query("UPDATE stock_reservations SET syncStatus = :status, version = CASE WHEN :version > version THEN :version ELSE version END, updatedAt = :updatedAt WHERE id = :id AND firmId = :firmId")
+    suspend fun updateReservationSyncStatus(id: String, firmId: String, status: String, version: Int, updatedAt: Long)
+
+    @Query("UPDATE stock_adjustments SET syncStatus = :status, version = CASE WHEN :version > version THEN :version ELSE version END, updatedAt = :updatedAt WHERE id = :id AND firmId = :firmId")
+    suspend fun updateAdjustmentSyncStatus(id: String, firmId: String, status: String, version: Int, updatedAt: Long)
+
+    @Query("UPDATE stock_reconciliations SET syncStatus = :status, version = CASE WHEN :version > version THEN :version ELSE version END, updatedAt = :updatedAt WHERE id = :id AND firmId = :firmId")
+    suspend fun updateReconciliationSyncStatus(id: String, firmId: String, status: String, version: Int, updatedAt: Long)
+
+    // Firm-scoped cache purge queries (logout / firm switch isolation)
+    @Query("DELETE FROM godown_users WHERE firmId = :firmId")
+    suspend fun clearGodownUsersForFirm(firmId: String)
+
+    @Query("DELETE FROM product_godown_stock WHERE firmId = :firmId")
+    suspend fun clearGodownStockForFirm(firmId: String)
+
+    @Query("DELETE FROM stock_transfer_items WHERE firmId = :firmId")
+    suspend fun clearTransferItemsForFirm(firmId: String)
+
+    @Query("DELETE FROM stock_transfers WHERE firmId = :firmId")
+    suspend fun clearTransfersForFirm(firmId: String)
+
+    @Query("DELETE FROM stock_reservations WHERE firmId = :firmId")
+    suspend fun clearReservationsForFirm(firmId: String)
+
+    @Query("DELETE FROM stock_adjustments WHERE firmId = :firmId")
+    suspend fun clearAdjustmentsForFirm(firmId: String)
+
+    @Query("DELETE FROM stock_reconciliations WHERE firmId = :firmId")
+    suspend fun clearReconciliationsForFirm(firmId: String)
+
+    @Query("DELETE FROM stock_batches WHERE firmId = :firmId")
+    suspend fun clearBatchesForFirm(firmId: String)
+
+    @Query("DELETE FROM godowns WHERE firmId = :firmId")
+    suspend fun clearGodownsForFirm(firmId: String)
+
+    // Full purge queries for clean reset / logout
+    @Query("DELETE FROM godown_users")
+    suspend fun clearAllGodownUsers()
+
+    @Query("DELETE FROM product_godown_stock")
+    suspend fun clearAllGodownStock()
+
+    @Query("DELETE FROM stock_transfer_items")
+    suspend fun clearAllTransferItems()
+
+    @Query("DELETE FROM stock_transfers")
+    suspend fun clearAllTransfers()
+
+    @Query("DELETE FROM stock_reservations")
+    suspend fun clearAllReservations()
+
+    @Query("DELETE FROM stock_adjustments")
+    suspend fun clearAllAdjustments()
+
+    @Query("DELETE FROM stock_reconciliations")
+    suspend fun clearAllReconciliations()
+
+    @Query("DELETE FROM stock_batches")
+    suspend fun clearAllBatches()
+
+    @Query("DELETE FROM godowns")
+    suspend fun clearAllGodowns()
 }

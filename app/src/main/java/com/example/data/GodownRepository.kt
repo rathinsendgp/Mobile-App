@@ -26,7 +26,9 @@ data class GodownReportFilterState(
     val startDate: String = "",
     val endDate: String = "",
     val stockStatus: String = "ALL",
-    val searchQuery: String = ""
+    val searchQuery: String = "",
+    val godownType: String = "ALL",
+    val codeOrDocQuery: String = ""
 )
 
 data class GodownReportOutput(
@@ -47,7 +49,8 @@ data class TransferReceiveLineRequest(
     val serverItemId: String,
     val itemId: Long = 0L,
     val receiveQty: Double,
-    val damagedQty: Double = 0.0
+    val damagedQty: Double = 0.0,
+    val serialNumbers: List<String> = emptyList()
 )
 
 data class ReconciliationLineInput(
@@ -577,7 +580,7 @@ class GodownRepository(
         val fs = dao.getFirmSettings(firmId)
         if (fs == null || !fs.userManagementEnabled) return active
         val entries = godownDao.getGodownUsersForFirm(firmId).filter { it.userId == userId && !it.isDeleted }
-        if (entries.isEmpty()) return active
+        if (entries.isEmpty()) return emptyList()
         val byGodown = entries.associateBy { it.godownId }
         return active.filter { g ->
             val e = byGodown[g.id] ?: return@filter false
@@ -591,6 +594,21 @@ class GodownRepository(
                 else -> e.canView
             }
         }
+    }
+
+    private suspend fun requireActiveGodown(
+        firmId: String,
+        godownId: String,
+        label: String = "Godown"
+    ): GodownEntity {
+        val cleanId = godownId.trim()
+        require(cleanId.isNotEmpty()) { "$label is required." }
+        val g = godownDao.getGodownById(cleanId, firmId)
+            ?: throw IllegalStateException("$label '$cleanId' not found in this firm.")
+        if (g.isDeleted || !g.isActive) {
+            throw IllegalStateException("$label '${g.name}' (${g.code}) is inactive or deleted and cannot be used for stock operations.")
+        }
+        return g
     }
 
     suspend fun saveGodown(
@@ -614,6 +632,14 @@ class GodownRepository(
         }
         if (input.isDefault && !input.isActive) {
             throw IllegalStateException("Default Godown must remain active.")
+        }
+        if (existing != null && existing.isDefault && !input.isDefault) {
+            val hasOtherDefault = godownDao.getGodownsForFirm(firmId).any {
+                it.id != existing.id && it.isDefault && it.isActive && !it.isDeleted
+            }
+            if (!hasOtherDefault) {
+                throw IllegalStateException("Cannot unset the sole Default Godown. Assign another default first.")
+            }
         }
         if (existing != null && !input.isActive) {
             assertCanDeactivateGodown(firmId, existing)
@@ -817,8 +843,7 @@ class GodownRepository(
         val requested = roundQty(requestedQty)
         if (requested <= 0) return GodownAllocationSuggestionResult(emptyList(), 0.0, mode)
 
-        val permitted = getPermittedGodowns(firmId, userId, userRole, "sale")
-        val godowns = permitted.ifEmpty { godownDao.getGodownsForFirm(firmId).filter { it.isActive && !it.isDeleted } }
+        val godowns = getPermittedGodowns(firmId, userId, userRole, "sale")
         val itemKey = resolveItemSyncKey(item)
         val balances = godownDao.getGodownStockForItem(firmId, item.id, itemKey).associateBy { it.godownId }
 
@@ -890,6 +915,7 @@ class GodownRepository(
     ): StockReservationEntity = runInTransaction {
         val cleanQty = roundQty(qty)
         require(cleanQty > 0) { "Reservation quantity must be positive." }
+        requireActiveGodown(firmId, godownId, "Reservation Godown")
         val pgs = ensureProductGodownRow(firmId, companyId, item, godownId)
         val avail = roundQty(pgs.onHandQty - pgs.reservedQty)
         if (avail + 0.0001 < cleanQty) {
@@ -966,6 +992,7 @@ class GodownRepository(
     ): StockAdjustmentRecordEntity = runInTransaction {
         val qty = abs(roundQty(quantity))
         require(qty > 0) { "Adjustment quantity must be positive." }
+        requireActiveGodown(firmId, godownId, "Adjustment Godown")
         val pgs = ensureProductGodownRow(firmId, companyId, item, godownId)
         val adjId = "adj-${UUID.randomUUID().toString().take(12)}"
         val upperType = adjustmentType.uppercase()
@@ -1214,6 +1241,7 @@ class GodownRepository(
                 return@runInTransaction it
             }
         }
+        requireActiveGodown(firmId, godownId, "Reconciliation Godown")
         val count = godownDao.getReconciliationsForFirm(firmId).size + 1
         val recNo = "REC-${count.toString().padStart(4, '0')}"
         val recId = reconciliationId.ifBlank { "rec-${UUID.randomUUID().toString().take(12)}" }
@@ -1290,6 +1318,8 @@ class GodownRepository(
         require(fromGodownId.isNotBlank() && toGodownId.isNotBlank()) { "Both source and destination Godowns are required." }
         require(fromGodownId != toGodownId) { "Source and destination Godown cannot be the same." }
         require(lines.isNotEmpty()) { "Add at least one item for stock transfer." }
+        requireActiveGodown(firmId, fromGodownId, "Source Godown")
+        requireActiveGodown(firmId, toGodownId, "Destination Godown")
 
         val existing = if (transferId.isNotBlank()) godownDao.getTransferById(transferId, firmId) else null
         if (existing != null && existing.status !in listOf("DRAFT", "PENDING_APPROVAL")) {
@@ -1304,6 +1334,7 @@ class GodownRepository(
         val pgsByItemId = fromRows.filter { it.itemId > 0 }.associateBy { it.itemId }
         val pgsByServer = fromRows.filter { it.serverItemId.isNotBlank() }.associateBy { it.serverItemId }
 
+        val cumulativeRequestedByItem = linkedMapOf<String, Double>()
         for (li in lines) {
             require(li.transferQty > 0) { "Transfer quantity must be greater than zero." }
             val item = (if (li.itemId > 0) itemById[li.itemId] else null)
@@ -1313,8 +1344,10 @@ class GodownRepository(
             val pgs = pgsByItemId[item.id] ?: pgsByServer[key]
                 ?: ensureProductGodownRow(firmId, companyId, item, fromGodownId, skipSeedCheck = true)
             val avail = roundQty(pgs.onHandQty - pgs.reservedQty)
-            if (li.transferQty > avail + 0.0001) {
-                throw IllegalStateException("Cannot transfer ${li.transferQty} of '${item.name}': only $avail available in source Godown.")
+            val nextCumulative = roundQty((cumulativeRequestedByItem[key] ?: 0.0) + li.transferQty)
+            cumulativeRequestedByItem[key] = nextCumulative
+            if (nextCumulative > avail + 0.0001) {
+                throw IllegalStateException("Cannot transfer $nextCumulative of '${item.name}': only $avail available in source Godown.")
             }
         }
 
@@ -1368,13 +1401,25 @@ class GodownRepository(
             )
         }
         godownDao.upsertTransferItems(savedLines)
-        enqueueGodownOutbox(firmId, "STOCK_TRANSFER", id, if (existing == null) "CREATE" else "UPDATE", transferToJson(transfer, savedLines).toString())
+        enqueueGodownOutbox(
+            firmId,
+            "STOCK_TRANSFER",
+            id,
+            if (existing == null) "CREATE" else "UPDATE",
+            transferToJson(
+                transfer,
+                savedLines,
+                action = if (submitForApproval) "submit" else "create"
+            ).toString()
+        )
         transfer
     }
 
     suspend fun approveTransfer(firmId: String, transferId: String, actor: String = ""): StockTransferEntity = runInTransaction {
         val tr = godownDao.getTransferById(transferId, firmId) ?: throw IllegalArgumentException("Stock Transfer not found.")
         if (tr.status !in listOf("DRAFT", "PENDING_APPROVAL")) throw IllegalStateException("Cannot approve from '${tr.status}'.")
+        requireActiveGodown(firmId, tr.fromGodownId, "Source Godown")
+        requireActiveGodown(firmId, tr.toGodownId, "Destination Godown")
         ensureFirmStockSeeded(firmId, tr.companyId)
         val lines = godownDao.getTransferItems(transferId)
         val allItems = loadFirmStockItems(firmId, tr.companyId)
@@ -1383,21 +1428,25 @@ class GodownRepository(
         val fromRows = godownDao.getGodownStockForFirm(firmId).filter { it.godownId == tr.fromGodownId && !it.isDeleted }
         val pgsByItemId = fromRows.filter { it.itemId > 0 }.associateBy { it.itemId }
         val pgsByServer = fromRows.filter { it.serverItemId.isNotBlank() }.associateBy { it.serverItemId }
+        val cumulativeRequestedByItem = linkedMapOf<String, Double>()
         for (li in lines) {
             val item = (if (li.itemId > 0) itemById[li.itemId] else null)
                 ?: li.serverItemId.takeIf { it.isNotBlank() }?.let { itemByServer[it] }
                 ?: continue
-            val pgs = pgsByItemId[item.id] ?: pgsByServer[resolveItemSyncKey(item)]
+            val key = resolveItemSyncKey(item)
+            val pgs = pgsByItemId[item.id] ?: pgsByServer[key]
                 ?: ensureProductGodownRow(firmId, tr.companyId, item, tr.fromGodownId, skipSeedCheck = true)
             val avail = roundQty(pgs.onHandQty - pgs.reservedQty)
-            if (li.transferQty > avail + 0.0001) throw IllegalStateException("Insufficient stock for '${li.itemName}': $avail available.")
+            val nextCumulative = roundQty((cumulativeRequestedByItem[key] ?: 0.0) + li.transferQty)
+            cumulativeRequestedByItem[key] = nextCumulative
+            if (nextCumulative > avail + 0.0001) throw IllegalStateException("Insufficient stock for '${li.itemName}': $avail available.")
         }
         val now = nowIso()
         val trail = try { JSONArray(tr.auditTrailJson) } catch (_: Exception) { JSONArray() }
         trail.put(JSONObject().apply { put("status", "APPROVED"); put("at", now); put("by", actor) })
         val updated = tr.copy(status = "APPROVED", approvedBy = actor, approvedAt = now, auditTrailJson = trail.toString(), version = tr.version + 1, syncStatus = SyncEntityStatus.PENDING, updatedAt = System.currentTimeMillis())
         godownDao.upsertTransfer(updated)
-        enqueueGodownOutbox(firmId, "STOCK_TRANSFER", transferId, "UPDATE", transferToJson(updated, lines).toString())
+        enqueueGodownOutbox(firmId, "STOCK_TRANSFER", transferId, "UPDATE", transferToJson(updated, lines, action = "approve").toString())
         updated
     }
 
@@ -1410,7 +1459,7 @@ class GodownRepository(
         trail.put(JSONObject().apply { put("status", "REJECTED"); put("at", now); put("by", actor); put("reason", reason) })
         val updated = tr.copy(status = "REJECTED", rejectionReason = reason, auditTrailJson = trail.toString(), version = tr.version + 1, syncStatus = SyncEntityStatus.PENDING, updatedAt = System.currentTimeMillis())
         godownDao.upsertTransfer(updated)
-        enqueueGodownOutbox(firmId, "STOCK_TRANSFER", transferId, "UPDATE", transferToJson(updated, lines).toString())
+        enqueueGodownOutbox(firmId, "STOCK_TRANSFER", transferId, "UPDATE", transferToJson(updated, lines, action = "reject", reason = reason).toString())
         updated
     }
 
@@ -1453,7 +1502,13 @@ class GodownRepository(
             syncStatus = SyncEntityStatus.PENDING, updatedAt = System.currentTimeMillis()
         )
         godownDao.upsertTransfer(updated)
-        enqueueGodownOutbox(firmId, "STOCK_TRANSFER", transferId, "UPDATE", transferToJson(updated, updatedLines).toString())
+        enqueueGodownOutbox(
+            firmId,
+            "STOCK_TRANSFER",
+            transferId,
+            "UPDATE",
+            transferToJson(updated, updatedLines, action = if (markInTransit) "in-transit" else "dispatch").toString()
+        )
         updated
     }
 
@@ -1467,7 +1522,7 @@ class GodownRepository(
         trail.put(JSONObject().apply { put("status", "IN_TRANSIT"); put("at", now); put("by", actor) })
         val updated = tr.copy(status = "IN_TRANSIT", auditTrailJson = trail.toString(), version = tr.version + 1, syncStatus = SyncEntityStatus.PENDING, updatedAt = System.currentTimeMillis())
         godownDao.upsertTransfer(updated)
-        enqueueGodownOutbox(firmId, "STOCK_TRANSFER", transferId, "UPDATE", transferToJson(updated, lines).toString())
+        enqueueGodownOutbox(firmId, "STOCK_TRANSFER", transferId, "UPDATE", transferToJson(updated, lines, action = "in-transit").toString())
         updated
     }
 
@@ -1539,7 +1594,13 @@ class GodownRepository(
         trail.put(JSONObject().apply { put("status", nextStatus); put("at", now); put("by", actor) })
         val updated = tr.copy(status = nextStatus, receivedBy = actor, receivedAt = now, auditTrailJson = trail.toString(), version = tr.version + 1, syncStatus = SyncEntityStatus.PENDING, updatedAt = System.currentTimeMillis())
         godownDao.upsertTransfer(updated)
-        enqueueGodownOutbox(firmId, "STOCK_TRANSFER", transferId, "UPDATE", transferToJson(updated, nextLines).toString())
+        enqueueGodownOutbox(
+            firmId,
+            "STOCK_TRANSFER",
+            transferId,
+            "UPDATE",
+            transferToJson(updated, nextLines, action = "receive", receivedItems = requests).toString()
+        )
         updated
     }
 
@@ -1591,7 +1652,7 @@ class GodownRepository(
                 updatedAt = System.currentTimeMillis()
             )
             godownDao.upsertTransfer(updated)
-            enqueueGodownOutbox(firmId, "STOCK_TRANSFER", transferId, "UPDATE", transferToJson(updated, nextLines).toString())
+            enqueueGodownOutbox(firmId, "STOCK_TRANSFER", transferId, "UPDATE", transferToJson(updated, nextLines, action = "complete").toString())
             return@runInTransaction updated
         }
 
@@ -1632,7 +1693,7 @@ class GodownRepository(
                 updatedAt = System.currentTimeMillis()
             )
             godownDao.upsertTransfer(updated)
-            enqueueGodownOutbox(firmId, "STOCK_TRANSFER", transferId, "UPDATE", transferToJson(updated, nextLines).toString())
+            enqueueGodownOutbox(firmId, "STOCK_TRANSFER", transferId, "UPDATE", transferToJson(updated, nextLines, action = "complete").toString())
             return@runInTransaction updated
         }
 
@@ -1655,7 +1716,7 @@ class GodownRepository(
         trail.put(JSONObject().apply { put("status", "COMPLETED"); put("at", now); put("by", actor) })
         val updated = tr.copy(status = "COMPLETED", completedAt = now, auditTrailJson = trail.toString(), version = tr.version + 1, syncStatus = SyncEntityStatus.PENDING, updatedAt = System.currentTimeMillis())
         godownDao.upsertTransfer(updated)
-        enqueueGodownOutbox(firmId, "STOCK_TRANSFER", transferId, "UPDATE", transferToJson(updated, nextLines).toString())
+        enqueueGodownOutbox(firmId, "STOCK_TRANSFER", transferId, "UPDATE", transferToJson(updated, nextLines, action = "complete").toString())
         updated
     }
 
@@ -1691,7 +1752,7 @@ class GodownRepository(
             version = tr.version + 1, syncStatus = SyncEntityStatus.PENDING, updatedAt = System.currentTimeMillis()
         )
         godownDao.upsertTransfer(updated)
-        enqueueGodownOutbox(firmId, "STOCK_TRANSFER", transferId, "UPDATE", transferToJson(updated, nextLines).toString())
+        enqueueGodownOutbox(firmId, "STOCK_TRANSFER", transferId, "UPDATE", transferToJson(updated, nextLines, action = "cancel", reason = reason).toString())
         updated
     }
 
@@ -1769,7 +1830,11 @@ class GodownRepository(
         val gMap = godowns.associateBy { it.id }
         val filterGid = filters.godownId.takeIf { it.isNotBlank() && !it.equals("ALL", true) }
         val filterCat = filters.category.takeIf { it.isNotBlank() && !it.equals("ALL", true) }?.lowercase()
+        val filterType = filters.godownType.takeIf { it.isNotBlank() && !it.equals("ALL", true) }
+        val filterStatus = filters.stockStatus.trim().uppercase(Locale.US)
+        val hasStatusFilter = filterStatus.isNotEmpty() && filterStatus != "ALL" && filterStatus != "ALL STATUS"
         val q = filters.searchQuery.trim().lowercase()
+        val codeQ = filters.codeOrDocQuery.trim().lowercase()
         val items = loadFirmStockItems(firmId, companyId)
         val itemMap = items.associateBy { it.id }
         val itemByServerId = items.mapNotNull { it.serverId?.let { sid -> sid to it } }.toMap()
@@ -1777,51 +1842,100 @@ class GodownRepository(
         fun findItem(itemId: Long, serverId: String): StockItemEntity? =
             itemMap[itemId] ?: itemByServerId[serverId]
 
-        fun matchesItem(it: StockItemEntity?): Boolean {
-            if (it == null) return false
-            if (filters.itemId > 0 && it.id != filters.itemId) return false
-            if (filterCat != null && it.category.lowercase() != filterCat) return false
-            if (q.isNotEmpty()) {
-                val hay = "${it.name} ${it.itemCode} ${it.barcode}".lowercase()
-                if (!hay.contains(q)) return false
+        fun matchesStockStatus(onHand: Double, damaged: Double, minAlert: Double): Boolean {
+            if (!hasStatusFilter) return true
+            val threshold = if (minAlert > 0.0) minAlert else 5.0
+            return when (filterStatus) {
+                "IN_STOCK", "POSITIVE", "IN STOCK" -> onHand > 0.0001
+                "LOW_STOCK", "LOW", "LOW STOCK" -> onHand > 0.0001 && onHand <= threshold
+                "ZERO_STOCK", "ZERO", "ZERO STOCK" -> abs(onHand) <= 0.0001
+                "NEGATIVE_STOCK", "NEGATIVE", "NEGATIVE STOCK" -> onHand < -0.0001
+                "DAMAGED" -> damaged > 0.0001
+                else -> true
             }
-            return true
         }
 
-        val pgsRows = godownDao.getGodownStockForFirm(firmId).filter { r ->
-            (filterGid == null || r.godownId == filterGid) && matchesItem(findItem(r.itemId, r.serverItemId))
+        fun matchesTransferStatus(status: String): Boolean {
+            if (!hasStatusFilter) return true
+            val norm = status.trim().uppercase(Locale.US)
+            return when (filterStatus) {
+                "COMPLETED" -> norm == "COMPLETED"
+                "IN_TRANSIT", "IN TRANSIT" -> norm == "IN_TRANSIT" || norm == "DISPATCHED" || norm == "PARTIALLY_RECEIVED" || norm == "RECEIVED"
+                "PENDING", "PENDING_APPROVAL" -> norm == "PENDING_APPROVAL" || norm == "DRAFT" || norm == "APPROVED"
+                else -> norm == filterStatus
+            }
         }
 
         fun dateInRange(d: String): Boolean {
-            val s = d.take(10)
-            if (filters.startDate.isNotBlank() && s < filters.startDate) return false
-            if (filters.endDate.isNotBlank() && s > filters.endDate) return false
+            val s = d.trim().take(10)
+            if (filters.startDate.isNotBlank() && (s.isBlank() || s < filters.startDate)) return false
+            if (filters.endDate.isNotBlank() && (s.isBlank() || s > filters.endDate)) return false
             return true
         }
 
+        val allPgs = godownDao.getGodownStockForFirm(firmId)
+
         return when (reportId) {
             "godown_stock_summary" -> {
-                val rows = godowns.filter { filterGid == null || it.id == filterGid }.map { g ->
-                    val rowsForG = pgsRows.filter { it.godownId == g.id }
-                    val onHand = roundQty(rowsForG.sumOf { it.onHandQty })
-                    val reserved = roundQty(rowsForG.sumOf { it.reservedQty })
-                    val stockVal = roundMoney(rowsForG.sumOf { it.onHandQty * (findItem(it.itemId, it.serverItemId)?.purchasePrice ?: 0.0) })
+                val candidateGodowns = godowns.filter { g ->
+                    (filterGid == null || g.id == filterGid) &&
+                        (filterType == null || g.type.equals(filterType, ignoreCase = true)) &&
+                        (codeQ.isEmpty() || g.code.lowercase().contains(codeQ))
+                }
+                val rows = candidateGodowns.mapNotNull { g ->
+                    val godownMatchesQuery = q.isEmpty() ||
+                        "${g.name} ${g.code} ${g.type}".lowercase().contains(q)
+                    val baseRows = allPgs.filter { r ->
+                        if (r.godownId != g.id) return@filter false
+                        val it = findItem(r.itemId, r.serverItemId) ?: return@filter false
+                        if (filters.itemId > 0 && it.id != filters.itemId) return@filter false
+                        if (filterCat != null && it.category.lowercase() != filterCat) return@filter false
+                        true
+                    }
+                    val matchedRows = if (godownMatchesQuery) {
+                        baseRows
+                    } else {
+                        baseRows.filter { r ->
+                            val it = findItem(r.itemId, r.serverItemId)
+                            it != null && "${it.name} ${it.itemCode} ${it.barcode}".lowercase().contains(q)
+                        }
+                    }
+                    if (!godownMatchesQuery && matchedRows.isEmpty()) return@mapNotNull null
+
+                    val onHand = roundQty(matchedRows.sumOf { it.onHandQty })
+                    val reserved = roundQty(matchedRows.sumOf { it.reservedQty })
+                    val available = roundQty(onHand - reserved)
+                    val inTransit = roundQty(matchedRows.sumOf { it.inTransitQty })
+                    val damaged = roundQty(matchedRows.sumOf { it.damagedQty })
+                    val stockVal = roundMoney(
+                        matchedRows.sumOf { r ->
+                            r.onHandQty * (findItem(r.itemId, r.serverItemId)?.purchasePrice ?: 0.0)
+                        }
+                    )
+                    if (hasStatusFilter && !matchesStockStatus(onHand, damaged, 5.0)) {
+                        return@mapNotNull null
+                    }
                     mapOf(
+                        "godownId" to g.id,
                         "godownCode" to g.code,
                         "godownName" to g.name,
                         "godownType" to g.type,
-                        "skuCount" to rowsForG.size.toString(),
+                        "skuCount" to matchedRows.size.toString(),
                         "onHandQty" to onHand.toString(),
                         "reservedQty" to reserved.toString(),
-                        "availableQty" to roundQty(onHand - reserved).toString(),
-                        "inTransitQty" to roundQty(rowsForG.sumOf { it.inTransitQty }).toString(),
-                        "damagedQty" to roundQty(rowsForG.sumOf { it.damagedQty }).toString(),
+                        "availableQty" to available.toString(),
+                        "inTransitQty" to inTransit.toString(),
+                        "damagedQty" to damaged.toString(),
                         "stockValue" to stockVal.toString()
                     )
                 }
+                val totalOnHand = roundQty(rows.sumOf { it["onHandQty"]?.toDoubleOrNull() ?: 0.0 })
+                val totalAvail = roundQty(rows.sumOf { it["availableQty"]?.toDoubleOrNull() ?: 0.0 })
+                val totalVal = roundMoney(rows.sumOf { it["stockValue"]?.toDoubleOrNull() ?: 0.0 })
                 GodownReportOutput(
-                    reportId, "Godown-wise Stock Summary",
-                    listOf(
+                    reportId = reportId,
+                    title = "Godown-wise Stock Summary",
+                    columns = listOf(
                         GodownReportColumn("godownCode", "Code"),
                         GodownReportColumn("godownName", "Godown Name"),
                         GodownReportColumn("godownType", "Type"),
@@ -1830,16 +1944,50 @@ class GodownRepository(
                         GodownReportColumn("availableQty", "Available", true),
                         GodownReportColumn("stockValue", "Value", true)
                     ),
-                    rows, mapOf("onHandQty" to rows.sumOf { it["onHandQty"]?.toDoubleOrNull() ?: 0.0 })
+                    rows = rows,
+                    totals = mapOf(
+                        "onHandQty" to totalOnHand,
+                        "availableQty" to totalAvail,
+                        "stockValue" to totalVal,
+                        "godownCount" to rows.size.toDouble()
+                    )
                 )
             }
             "godown_stock_details" -> {
-                val rows = pgsRows.map { r ->
+                val filteredRows = allPgs.filter { r ->
+                    if (filterGid != null && r.godownId != filterGid) return@filter false
+                    val it = findItem(r.itemId, r.serverItemId) ?: return@filter false
+                    val g = gMap[r.godownId]
+                    if (filters.itemId > 0 && it.id != filters.itemId) return@filter false
+                    if (filterCat != null && it.category.lowercase() != filterCat) return@filter false
+                    val alertLevel = if (r.minStockAlert > 0.0) r.minStockAlert else it.minStockAlert
+                    if (!matchesStockStatus(r.onHandQty, r.damagedQty, alertLevel)) return@filter false
+                    if (codeQ.isNotEmpty()) {
+                        val codeHay = "${it.itemCode} ${r.serverItemId} ${g?.code.orEmpty()}".lowercase()
+                        if (!codeHay.contains(codeQ)) return@filter false
+                    }
+                    if (q.isNotEmpty()) {
+                        val hay = "${it.name} ${it.itemCode} ${it.barcode} ${it.category} ${g?.name.orEmpty()} ${g?.code.orEmpty()}".lowercase()
+                        if (!hay.contains(q)) return@filter false
+                    }
+                    true
+                }.sortedWith(
+                    compareBy<ProductGodownStockEntity>(
+                        { (findItem(it.itemId, it.serverItemId)?.name ?: "").lowercase() },
+                        { (gMap[it.godownId]?.name ?: "").lowercase() }
+                    )
+                )
+                val rows = filteredRows.map { r ->
                     val g = gMap[r.godownId]
                     val it = findItem(r.itemId, r.serverItemId)
+                    val sku = it?.itemCode?.ifBlank { r.serverItemId } ?: r.serverItemId
                     mapOf(
                         "itemCode" to (it?.itemCode ?: ""),
+                        "sku" to sku,
                         "itemName" to (it?.name ?: ""),
+                        "category" to (it?.category ?: ""),
+                        "unit" to (it?.unit ?: "PCS"),
+                        "godownId" to r.godownId,
                         "godownCode" to (g?.code ?: ""),
                         "godownName" to (g?.name ?: ""),
                         "onHandQty" to roundQty(r.onHandQty).toString(),
@@ -1849,10 +1997,12 @@ class GodownRepository(
                         "damagedQty" to roundQty(r.damagedQty).toString()
                     )
                 }
+                val totalOnHand = roundQty(rows.sumOf { it["onHandQty"]?.toDoubleOrNull() ?: 0.0 })
+                val totalAvail = roundQty(rows.sumOf { it["availableQty"]?.toDoubleOrNull() ?: 0.0 })
                 GodownReportOutput(
-                    reportId,
-                    "Godown Stock Details",
-                    listOf(
+                    reportId = reportId,
+                    title = "Godown Stock Details",
+                    columns = listOf(
                         GodownReportColumn("itemCode", "SKU"),
                         GodownReportColumn("itemName", "Product"),
                         GodownReportColumn("godownName", "Godown"),
@@ -1860,72 +2010,236 @@ class GodownRepository(
                         GodownReportColumn("availableQty", "Available", true),
                         GodownReportColumn("inTransitQty", "In-Transit", true)
                     ),
-                    rows, emptyMap()
+                    rows = rows,
+                    totals = mapOf(
+                        "onHandQty" to totalOnHand,
+                        "availableQty" to totalAvail,
+                        "rowCount" to rows.size.toDouble()
+                    )
                 )
             }
             "godown_transfer_register" -> {
-                val transfers = godownDao.getTransfersForFirm(firmId).filter { t ->
-                    (filterGid == null || t.fromGodownId == filterGid || t.toGodownId == filterGid) && dateInRange(t.transferDate)
-                }
                 val allLines = godownDao.getAllTransferItemsForFirm(firmId).groupBy { it.transferId }
+                val transfers = godownDao.getTransfersForFirm(firmId)
+                    .filter { t ->
+                        if (filterGid != null && t.fromGodownId != filterGid && t.toGodownId != filterGid) return@filter false
+                        if (!dateInRange(t.transferDate)) return@filter false
+                        if (!matchesTransferStatus(t.status)) return@filter false
+                        if (codeQ.isNotEmpty() && !t.transferNumber.lowercase().contains(codeQ)) return@filter false
+                        val lines = allLines[t.id].orEmpty()
+                        if (filterCat != null) {
+                            val hasCat = lines.any { l ->
+                                findItem(l.itemId, l.serverItemId)?.category?.lowercase() == filterCat
+                            }
+                            if (!hasCat) return@filter false
+                        }
+                        if (q.isNotEmpty()) {
+                            val fromName = gMap[t.fromGodownId]?.name.orEmpty()
+                            val fromCode = gMap[t.fromGodownId]?.code.orEmpty()
+                            val toName = gMap[t.toGodownId]?.name.orEmpty()
+                            val toCode = gMap[t.toGodownId]?.code.orEmpty()
+                            val lineHay = lines.joinToString(" ") { l ->
+                                val item = findItem(l.itemId, l.serverItemId)
+                                "${l.itemName} ${l.itemCode} ${item?.name.orEmpty()} ${item?.itemCode.orEmpty()}"
+                            }
+                            val hay = "${t.transferNumber} $fromName $fromCode $toName $toCode ${t.remarks} $lineHay".lowercase()
+                            if (!hay.contains(q)) return@filter false
+                        }
+                        true
+                    }
+                    .sortedWith(compareByDescending<StockTransferEntity> { it.transferDate }.thenByDescending { it.createdAt })
+
                 val rows = transfers.map { t ->
                     val lines = allLines[t.id].orEmpty()
+                    val firstLineName = lines.firstOrNull()?.let { l ->
+                        l.itemName.ifBlank { findItem(l.itemId, l.serverItemId)?.name ?: "Stock Item" }
+                    } ?: "Stock Transfer"
+                    val productSummary = if (lines.size > 1) {
+                        "$firstLineName + ${lines.size - 1} more"
+                    } else {
+                        firstLineName
+                    }
+                    val totalQty = roundQty(lines.sumOf { it.transferQty })
+                    val receivedQty = roundQty(
+                        lines.sumOf { l ->
+                            if (l.receivedQty > 0.0001) l.receivedQty
+                            else if (t.status.equals("COMPLETED", true) || t.status.equals("RECEIVED", true)) l.transferQty
+                            else 0.0
+                        }
+                    )
                     mapOf(
+                        "transferId" to t.id,
                         "transferNumber" to t.transferNumber,
                         "transferDate" to t.transferDate,
                         "fromGodownName" to (gMap[t.fromGodownId]?.name ?: t.fromGodownId),
                         "toGodownName" to (gMap[t.toGodownId]?.name ?: t.toGodownId),
                         "status" to t.status,
-                        "totalQty" to roundQty(lines.sumOf { it.transferQty }).toString(),
-                        "receivedQty" to roundQty(lines.sumOf { it.receivedQty }).toString()
+                        "productSummary" to productSummary,
+                        "lineCount" to lines.size.toString(),
+                        "totalQty" to totalQty.toString(),
+                        "receivedQty" to receivedQty.toString()
                     )
                 }
+                val sumTransferQty = roundQty(rows.sumOf { it["totalQty"]?.toDoubleOrNull() ?: 0.0 })
+                val sumReceivedQty = roundQty(rows.sumOf { it["receivedQty"]?.toDoubleOrNull() ?: 0.0 })
                 GodownReportOutput(
-                    reportId, "Stock Transfer Register",
-                    listOf(
+                    reportId = reportId,
+                    title = "Stock Transfer Register",
+                    columns = listOf(
                         GodownReportColumn("transferNumber", "Transfer No"),
                         GodownReportColumn("transferDate", "Date"),
                         GodownReportColumn("fromGodownName", "From"),
                         GodownReportColumn("toGodownName", "To"),
                         GodownReportColumn("status", "Status"),
-                        GodownReportColumn("totalQty", "Qty", true)
+                        GodownReportColumn("totalQty", "Qty", true),
+                        GodownReportColumn("receivedQty", "Received", true)
                     ),
-                    rows, emptyMap()
+                    rows = rows,
+                    totals = mapOf(
+                        "transferQty" to sumTransferQty,
+                        "receivedQty" to sumReceivedQty,
+                        "transferCount" to rows.size.toDouble()
+                    )
                 )
             }
             "godown_sales_report", "godown_purchase_report" -> {
                 val isSale = reportId == "godown_sales_report"
-                val vouchers = godownDao.getVouchersForFirm(firmId).filter { v ->
-                    v.voucherType == (if (isSale) VoucherType.SALE else VoucherType.PURCHASE) && dateInRange(v.isoDate)
-                }
+                val vouchers = godownDao.getVouchersForFirm(firmId)
+                    .filter { v ->
+                        !v.isDeleted &&
+                            !v.status.equals("CANCELLED", true) &&
+                            v.voucherType == (if (isSale) VoucherType.SALE else VoucherType.PURCHASE) &&
+                            dateInRange(v.isoDate)
+                    }
+                    .sortedWith(compareByDescending<VoucherEntity> { it.isoDate }.thenByDescending { it.createdAt })
                 val vLinesByVoucher = godownDao.getVoucherLineItemsForFirm(firmId).groupBy { it.voucherId }
+                val pgsByItemAndGodown = allPgs.associateBy { "${it.itemId}|${it.godownId}" }
+                val pgsByServerAndGodown = allPgs.filter { it.serverItemId.isNotBlank() }.associateBy { "${it.serverItemId}|${it.godownId}" }
+                val fallbackMainGid = defaultMainGodownId(firmId)
                 val rows = mutableListOf<Map<String, String>>()
+                val matchedVoucherIds = mutableSetOf<Long>()
+
                 for (v in vouchers) {
+                    if (codeQ.isNotEmpty() && !v.voucherNumber.lowercase().contains(codeQ)) continue
                     for (li in vLinesByVoucher[v.id].orEmpty()) {
-                        val gid = li.godownId.ifBlank { v.godownId }.ifBlank { defaultMainGodownId(firmId) }
-                        if (filterGid != null && gid != filterGid) continue
-                        rows.add(mapOf(
-                            "docNumber" to v.voucherNumber,
-                            "date" to v.isoDate,
-                            "godownName" to (gMap[gid]?.name ?: li.godownName.ifBlank { "Main Godown" }),
-                            "itemName" to li.itemName,
-                            "quantity" to roundQty(li.qty).toString(),
-                            "totalAmount" to roundMoney(li.totalAmount).toString()
-                        ))
+                        val item = findItem(li.itemId, li.serverItemId.orEmpty())
+                        if (filters.itemId > 0 && li.itemId != filters.itemId) continue
+                        if (filterCat != null && item?.category?.lowercase() != filterCat) continue
+
+                        data class AllocSlice(
+                            val godownId: String,
+                            val godownNameFallback: String,
+                            val qty: Double,
+                            val taxable: Double,
+                            val total: Double
+                        )
+                        val slices = mutableListOf<AllocSlice>()
+                        val rawTaxable = if (li.taxableAmount > 0.0001) li.taxableAmount else li.totalAmount
+                        val parsedAlloc = runCatching {
+                            if (li.allocationsJson.isNotBlank() && li.allocationsJson.trim().startsWith("[")) {
+                                JSONArray(li.allocationsJson)
+                            } else null
+                        }.getOrNull()
+
+                        if (parsedAlloc != null && parsedAlloc.length() > 0) {
+                            var allocQtySum = 0.0
+                            val entries = mutableListOf<Triple<String, String, Double>>()
+                            for (idx in 0 until parsedAlloc.length()) {
+                                val obj = parsedAlloc.optJSONObject(idx) ?: continue
+                                val aGid = obj.optString("godownId").ifBlank { fallbackMainGid }
+                                val aGName = obj.optString("godownName")
+                                val aQty = obj.optDouble("qty", 0.0)
+                                if (aQty > 0.0001) {
+                                    allocQtySum += aQty
+                                    entries.add(Triple(aGid, aGName, aQty))
+                                }
+                            }
+                            val denom = if (allocQtySum > 0.0001) allocQtySum else li.qty.coerceAtLeast(1.0)
+                            for ((aGid, aGName, aQty) in entries) {
+                                val ratio = aQty / denom
+                                slices.add(
+                                    AllocSlice(
+                                        godownId = aGid,
+                                        godownNameFallback = aGName,
+                                        qty = aQty,
+                                        taxable = rawTaxable * ratio,
+                                        total = li.totalAmount * ratio
+                                    )
+                                )
+                            }
+                        }
+                        if (slices.isEmpty()) {
+                            val gid = li.godownId.ifBlank { v.godownId }.ifBlank { fallbackMainGid }
+                            slices.add(
+                                AllocSlice(
+                                    godownId = gid,
+                                    godownNameFallback = li.godownName,
+                                    qty = li.qty,
+                                    taxable = rawTaxable,
+                                    total = li.totalAmount
+                                )
+                            )
+                        }
+
+                        for (slice in slices) {
+                            if (filterGid != null && slice.godownId != filterGid) continue
+                            val g = gMap[slice.godownId]
+                            val gName = g?.name ?: slice.godownNameFallback.ifBlank { "Main Godown" }
+                            val gCode = g?.code.orEmpty()
+                            if (hasStatusFilter) {
+                                val pgs = pgsByItemAndGodown["${li.itemId}|${slice.godownId}"]
+                                    ?: li.serverItemId?.let { pgsByServerAndGodown["$it|${slice.godownId}"] }
+                                val onHand = pgs?.onHandQty ?: 0.0
+                                val damaged = pgs?.damagedQty ?: 0.0
+                                val alertLevel = (pgs?.minStockAlert ?: 0.0).takeIf { it > 0.0 } ?: (item?.minStockAlert ?: 5.0)
+                                if (!matchesStockStatus(onHand, damaged, alertLevel)) continue
+                            }
+                            if (q.isNotEmpty()) {
+                                val hay = "${li.itemName} ${li.itemCode} ${v.voucherNumber} ${v.partyName} $gName $gCode ${item?.category.orEmpty()}".lowercase()
+                                if (!hay.contains(q)) continue
+                            }
+                            matchedVoucherIds.add(v.id)
+                            rows.add(
+                                mapOf(
+                                    "voucherId" to v.id.toString(),
+                                    "docNumber" to v.voucherNumber,
+                                    "date" to v.isoDate,
+                                    "godownId" to slice.godownId,
+                                    "godownCode" to gCode,
+                                    "godownName" to gName,
+                                    "itemName" to li.itemName,
+                                    "itemCode" to li.itemCode,
+                                    "category" to (item?.category ?: ""),
+                                    "quantity" to roundQty(slice.qty).toString(),
+                                    "taxableAmount" to roundMoney(slice.taxable).toString(),
+                                    "totalAmount" to roundMoney(slice.total).toString()
+                                )
+                            )
+                        }
                     }
                 }
+                val sumQty = roundQty(rows.sumOf { it["quantity"]?.toDoubleOrNull() ?: 0.0 })
+                val sumTaxable = roundMoney(rows.sumOf { it["taxableAmount"]?.toDoubleOrNull() ?: 0.0 })
+                val sumTotal = roundMoney(rows.sumOf { it["totalAmount"]?.toDoubleOrNull() ?: 0.0 })
                 GodownReportOutput(
-                    reportId,
-                    if (isSale) "Godown-wise Sales Report" else "Godown-wise Purchase Report",
-                    listOf(
+                    reportId = reportId,
+                    title = if (isSale) "Godown-wise Sales Report" else "Godown-wise Purchase Report",
+                    columns = listOf(
                         GodownReportColumn("docNumber", if (isSale) "Invoice No" else "Bill No"),
                         GodownReportColumn("date", "Date"),
                         GodownReportColumn("godownName", "Godown"),
                         GodownReportColumn("itemName", "Product"),
                         GodownReportColumn("quantity", "Qty", true),
+                        GodownReportColumn("taxableAmount", "Taxable", true),
                         GodownReportColumn("totalAmount", "Total", true)
                     ),
-                    rows, emptyMap()
+                    rows = rows,
+                    totals = mapOf(
+                        "totalQty" to sumQty,
+                        "totalTaxable" to sumTaxable,
+                        "totalAmount" to sumTotal,
+                        "docCount" to matchedVoucherIds.size.toDouble()
+                    )
                 )
             }
             else -> GodownReportOutput(reportId, "Godown Report", emptyList(), emptyList(), emptyMap())
@@ -1942,10 +2256,11 @@ class GodownRepository(
         payloadJson: String
     ) {
         val now = System.currentTimeMillis()
+        val idempotencyUuid = UUID.randomUUID().toString()
         dao.insertOutboxOperation(
             OfflineOutboxEntity(
                 operationId = "op_${entityType.lowercase()}_${UUID.randomUUID().toString().take(10)}",
-                idempotencyKey = "${entityType}_${entityId}_${opType}_$now",
+                idempotencyKey = idempotencyUuid,
                 firmId = firmId,
                 entityType = entityType,
                 localEntityId = 0L,
@@ -2000,7 +2315,13 @@ class GodownRepository(
         put("remarks", remarks); put("createdBy", createdBy); put("version", version)
     }
 
-    private fun transferToJson(tr: StockTransferEntity, lines: List<StockTransferItemEntity>): JSONObject {
+    private fun transferToJson(
+        tr: StockTransferEntity,
+        lines: List<StockTransferItemEntity>,
+        action: String? = null,
+        reason: String? = null,
+        receivedItems: List<TransferReceiveLineRequest>? = null
+    ): JSONObject {
         val arr = JSONArray()
         for (l in lines) {
             arr.put(JSONObject().apply {
@@ -2010,12 +2331,18 @@ class GodownRepository(
                 put("receivedQty", l.receivedQty); put("damagedQty", l.damagedQty)
                 put("inTransitQty", l.inTransitQty); put("unitCost", l.unitCost)
                 put("batchNumber", l.batchNumber); put("remarks", l.remarks)
+                val serials = try { JSONArray(l.serialNumbersJson.ifBlank { "[]" }) } catch (_: Exception) { JSONArray() }
+                if (serials.length() > 0) {
+                    put("serialNumbers", serials)
+                }
             })
         }
         return JSONObject().apply {
             put("id", tr.id); put("firmId", tr.firmId); put("transferNumber", tr.transferNumber)
             put("transferDate", tr.transferDate); put("fromGodownId", tr.fromGodownId)
             put("toGodownId", tr.toGodownId); put("status", tr.status)
+            if (!action.isNullOrBlank()) put("action", action)
+            if (!reason.isNullOrBlank()) put("reason", reason)
             put("remarks", tr.remarks); put("rejectionReason", tr.rejectionReason)
             put("createdBy", tr.createdBy); put("approvedBy", tr.approvedBy)
             put("approvedAt", tr.approvedAt); put("dispatchedBy", tr.dispatchedBy)
@@ -2024,6 +2351,20 @@ class GodownRepository(
             put("cancelledBy", tr.cancelledBy); put("cancelledAt", tr.cancelledAt)
             put("auditTrailJson", tr.auditTrailJson); put("version", tr.version)
             put("items", arr)
+            if (!receivedItems.isNullOrEmpty()) {
+                val recArr = JSONArray()
+                for (r in receivedItems) {
+                    recArr.put(JSONObject().apply {
+                        put("itemId", r.serverItemId.ifBlank { "local_item_${r.itemId}" })
+                        put("receivedQty", r.receiveQty)
+                        put("damagedQty", r.damagedQty)
+                        if (r.serialNumbers.isNotEmpty()) {
+                            put("serialNumbers", JSONArray(r.serialNumbers))
+                        }
+                    })
+                }
+                put("receivedItems", recArr)
+            }
         }
     }
 }

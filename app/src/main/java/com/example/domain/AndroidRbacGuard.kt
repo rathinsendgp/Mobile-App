@@ -86,7 +86,7 @@ object AndroidRbacGuard {
         "godowns.view" to listOf("inv_godown_manage", "inv_item_view", "items.view", "inventory.manage"),
         "godowns.manage" to listOf("inv_godown_manage", "i11", "t02", "inventory.manage"),
         "godowns.transfer" to listOf("inv_godown_transfer", "i09", "inventory.manage"),
-        "godowns.transfer.approve" to listOf("inv_godown_transfer_approve", "inv_godown_transfer", "inventory.manage"),
+        "godowns.transfer.approve" to listOf("inv_godown_transfer_approve"),
         "godowns.reconcile" to listOf("inv_godown_reconcile", "inv_adj_entry", "inventory.adjust", "inventory.manage"),
         "godowns.reports" to listOf("inv_godown_report", "reports.view", "rep_stock_view"),
         "reports.view" to listOf("report_view", "rep_sales_view", "rep_gst_view", "rep_stock_view"),

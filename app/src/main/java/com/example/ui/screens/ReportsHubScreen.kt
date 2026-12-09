@@ -309,7 +309,7 @@ private val ReportGroupsCatalog: List<ReportGroupSpec> = listOf(
         defaultExpanded = false,
         items = listOf(
             ReportEntrySpec(id = "godown_stock_summary", name = "Godown-wise Stock Summary", groupId = "godown"),
-            ReportEntrySpec(id = "godown_stock_details", name = "Godown-wise Stock Details", groupId = "godown"),
+            ReportEntrySpec(id = "godown_stock_details", name = "Godown Stock Details", groupId = "godown"),
             ReportEntrySpec(id = "godown_transfer_register", name = "Stock Transfer Register", groupId = "godown"),
             ReportEntrySpec(id = "godown_sales_report", name = "Godown-wise Sales Report", groupId = "godown"),
             ReportEntrySpec(id = "godown_purchase_report", name = "Godown-wise Purchase Report", groupId = "godown")

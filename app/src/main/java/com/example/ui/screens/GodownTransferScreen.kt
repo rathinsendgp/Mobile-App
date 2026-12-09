@@ -65,9 +65,18 @@ fun GodownTransferScreen(
     viewModel: BuildXViewModel,
     onBack: () -> Unit
 ) {
-    val statuses = listOf("ALL", "DRAFT", "APPROVED", "COMPLETED")
+    val statuses = listOf("ALL", "DRAFT", "PENDING_APPROVAL", "APPROVED", "COMPLETED", "REJECTED")
     var statusFilter by remember { mutableStateOf("ALL") }
     var showCreateVoucher by remember { mutableStateOf(false) }
+    var rejectTargetTransferId by remember { mutableStateOf<String?>(null) }
+    var rejectReasonInput by remember { mutableStateOf("") }
+
+    val canApproveTransfer = remember(uiState.activeHostFirmId, uiState.activeCompany.id, uiState.godownUsers) {
+        viewModel.hasPermission("godowns.transfer.approve")
+    }
+    val canTransfer = remember(uiState.activeHostFirmId, uiState.activeCompany.id, uiState.godownUsers, canApproveTransfer) {
+        canApproveTransfer || viewModel.hasPermission("godowns.transfer")
+    }
 
     BackHandler {
         if (showCreateVoucher) showCreateVoucher = false else onBack()
@@ -76,8 +85,10 @@ fun GodownTransferScreen(
     if (showCreateVoucher) {
         CreateTransferFullPage(
             uiState = uiState,
+            canApproveTransfer = canApproveTransfer,
             onClose = { showCreateVoucher = false },
             onSave = { fromId, toId, transferDate, lines, remarks, approveNow, onDone ->
+                val allowImmediateApprove = approveNow && canApproveTransfer
                 val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
                 val itemMap = uiState.stockItems.associateBy { it.id }
                 val transferLines = lines.mapNotNull { dl ->
@@ -103,8 +114,8 @@ fun GodownTransferScreen(
                     transferLines,
                     transferDate.ifBlank { today },
                     remarks,
-                    submitForApproval = false,
-                    approveImmediately = approveNow
+                    submitForApproval = !allowImmediateApprove,
+                    approveImmediately = allowImmediateApprove
                 ) {
                     onDone()
                     if (it.isSuccess) showCreateVoucher = false
@@ -159,13 +170,15 @@ fun GodownTransferScreen(
             }
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { showCreateVoucher = true },
-                containerColor = TrNavy,
-                contentColor = Color.White,
-                icon = { Icon(Icons.Rounded.Add, "New Stock Transfer") },
-                text = { Text("New Stock Transfer", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
-            )
+            if (canTransfer) {
+                ExtendedFloatingActionButton(
+                    onClick = { showCreateVoucher = true },
+                    containerColor = TrNavy,
+                    contentColor = Color.White,
+                    icon = { Icon(Icons.Rounded.Add, "New Stock Transfer") },
+                    text = { Text("New Stock Transfer", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                )
+            }
         }
     ) { padding ->
         LazyColumn(
@@ -219,9 +232,10 @@ fun GodownTransferScreen(
                                     )
                                 }
                             }
-                            val showApproveAction = tr.status == "DRAFT" || tr.status == "PENDING_APPROVAL"
-                            val showCompleteAction = tr.status in listOf("APPROVED", "DISPATCHED", "IN_TRANSIT", "PARTIALLY_RECEIVED", "RECEIVED")
-                            if (showApproveAction || showCompleteAction) {
+                            val showApproveAction = canApproveTransfer && (tr.status == "DRAFT" || tr.status == "PENDING_APPROVAL")
+                            val showRejectAction = canApproveTransfer && (tr.status == "DRAFT" || tr.status == "PENDING_APPROVAL")
+                            val showCompleteAction = canTransfer && tr.status in listOf("APPROVED", "DISPATCHED", "IN_TRANSIT", "PARTIALLY_RECEIVED", "RECEIVED")
+                            if (showApproveAction || showRejectAction || showCompleteAction) {
                                 HorizontalDivider(color = TrBorder)
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     if (showApproveAction) {
@@ -229,6 +243,16 @@ fun GodownTransferScreen(
                                             onClick = { viewModel.executeStockTransferAction(tr.id, "APPROVE") },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669))
                                         ) { Text("Approve", fontSize = 11.sp) }
+                                    }
+                                    if (showRejectAction) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                rejectTargetTransferId = tr.id
+                                                rejectReasonInput = ""
+                                            },
+                                            border = BorderStroke(1.dp, TrError),
+                                            colors = ButtonDefaults.outlinedButtonColors(contentColor = TrError)
+                                        ) { Text("Reject", fontSize = 11.sp) }
                                     }
                                     if (showCompleteAction) {
                                         Button(
@@ -244,12 +268,43 @@ fun GodownTransferScreen(
             }
         }
     }
+
+    val pendingRejectId = rejectTargetTransferId
+    if (pendingRejectId != null && canApproveTransfer) {
+        AlertDialog(
+            onDismissRequest = { rejectTargetTransferId = null },
+            title = { Text("Reject Stock Transfer", fontWeight = FontWeight.Bold) },
+            text = {
+                OutlinedTextField(
+                    value = rejectReasonInput,
+                    onValueChange = { rejectReasonInput = it },
+                    label = { Text("Rejection Reason") },
+                    singleLine = false,
+                    maxLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.executeStockTransferAction(pendingRejectId, "REJECT", reason = rejectReasonInput.trim())
+                        rejectTargetTransferId = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = TrError)
+                ) { Text("Reject") }
+            },
+            dismissButton = {
+                TextButton(onClick = { rejectTargetTransferId = null }) { Text("Cancel") }
+            }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CreateTransferFullPage(
     uiState: BuildXUiState,
+    canApproveTransfer: Boolean,
     onClose: () -> Unit,
     onSave: (String, String, String, List<TransferVoucherDraftLine>, String, Boolean, () -> Unit) -> Unit
 ) {
@@ -520,26 +575,28 @@ private fun CreateTransferFullPage(
                                 color = if (validation.valid && !isSaving) TrNavy else TrOnSurfaceVar
                             )
                         }
-                        Button(
-                            onClick = {
-                                if (isSaving) return@Button
-                                if (!validation.valid) {
-                                    voucherNotice = validation.error
-                                } else {
-                                    isSaving = true
-                                    onSave(fromId, toId, transferDate, addedLines, remarks, true) { isSaving = false }
-                                }
-                            },
-                            enabled = validation.valid && !isSaving,
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = TrNavy, contentColor = Color.White),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(44.dp)
-                        ) {
-                            Icon(Icons.Rounded.Check, null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(if (isSaving) "Saving..." else "Save & Approve", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        if (canApproveTransfer) {
+                            Button(
+                                onClick = {
+                                    if (isSaving) return@Button
+                                    if (!validation.valid) {
+                                        voucherNotice = validation.error
+                                    } else {
+                                        isSaving = true
+                                        onSave(fromId, toId, transferDate, addedLines, remarks, true) { isSaving = false }
+                                    }
+                                },
+                                enabled = validation.valid && !isSaving,
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = TrNavy, contentColor = Color.White),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(44.dp)
+                            ) {
+                                Icon(Icons.Rounded.Check, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (isSaving) "Saving..." else "Save & Approve", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }

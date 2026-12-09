@@ -1535,6 +1535,7 @@ fun SettingsGeneralTaxesScreen(
                             titleBadge = if (godownManagementEnabled) "MULTI-GODOWN ON" else "SINGLE STOCK",
                             titleBadgeBg = if (godownManagementEnabled) Emerald100 else Slate100,
                             titleBadgeFg = if (godownManagementEnabled) Emerald800 else Slate600,
+                            badgeBelowTitle = true,
                             subtitle = "Multi-warehouse stock tracking & inter-godown transfer",
                             trailing = {
                                 GtCompactSwitch(
@@ -2565,6 +2566,7 @@ private fun GtCardHeader(
     titleBadge: String? = null,
     titleBadgeBg: Color = Teal100,
     titleBadgeFg: Color = Teal800,
+    badgeBelowTitle: Boolean = false,
     trailing: (@Composable () -> Unit)? = null
 ) {
     Column {
@@ -2590,17 +2592,32 @@ private fun GtCardHeader(
                 ) {
                     Icon(icon, null, tint = iconTint, modifier = Modifier.size(14.dp))
                 }
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    if (badgeBelowTitle) {
                         Text(
                             text = title,
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
+                            lineHeight = 16.sp,
                             color = Slate900
                         )
                         if (titleBadge != null) {
                             GtMicroBadge(titleBadge, titleBadgeBg, titleBadgeFg)
+                        }
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(
+                                text = title,
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                color = Slate900,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            if (titleBadge != null) {
+                                GtMicroBadge(titleBadge, titleBadgeBg, titleBadgeFg)
+                            }
                         }
                     }
                     if (!subtitle.isNullOrBlank()) {
@@ -2640,7 +2657,9 @@ private fun GtMicroBadge(
             fontWeight = FontWeight.Bold,
             fontSize = 10.sp,
             color = fg,
-            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
         )
     }
 }
